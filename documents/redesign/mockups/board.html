@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aufgaben – EffSync</title>
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="app.css">
+<script src="../../../frontend/node_modules/lucide/dist/umd/lucide.min.js"></script>
+</head>
+<body data-page="tasks" data-role="teacher">
+<div class="app">
+  <div data-slot="topbar"></div>
+  <div data-slot="sidebar"></div>
+  <main class="main">
+    <div class="sheet">
+      <div class="page-head">
+        <div><h1>Aufgaben</h1><p class="sub">Projekte und Aufgaben deiner Klassen und deine privaten Aufgaben</p></div>
+        <div class="actions">
+          <div class="segmented" role="tablist" aria-label="Ansicht"><button class="on" role="tab" aria-selected="true" aria-label="Board"><i data-lucide="columns-3"></i><span class="lbl">Board</span></button><button role="tab" aria-selected="false" aria-label="Liste"><i data-lucide="list"></i><span class="lbl">Liste</span></button></div>
+          <button class="btn btn-primary hide-m"><i data-lucide="plus"></i>Neue Aufgabe</button>
+        </div>
+      </div>
+      <div class="toolbar" aria-label="Filter">
+        <div class="input-icon search-sm"><i data-lucide="search" class="ic-sm"></i><input class="input" type="search" placeholder="In Aufgaben filtern" aria-label="In Aufgaben filtern"></div>
+        <button class="filter-chip on"><i data-lucide="user-round-check" class="ic-sm"></i>Meine Aufgaben</button>
+        <button class="filter-chip"><i data-lucide="flag" class="ic-sm"></i>Priorität<i data-lucide="chevron-down" class="ic-sm"></i></button>
+        <button class="filter-chip"><i data-lucide="calendar-clock" class="ic-sm"></i>Fälligkeit<i data-lucide="chevron-down" class="ic-sm"></i></button>
+        <button class="filter-chip hide-m"><i data-lucide="tag" class="ic-sm"></i>Tags<i data-lucide="chevron-down" class="ic-sm"></i></button>
+        <button class="filter-chip hide-m" style="margin-left:auto"><i data-lucide="arrow-down-up" class="ic-sm"></i>Nach Fälligkeit</button>
+      </div>
+      <nav class="col-tabs" aria-label="Zu Spalte springen">
+        <a class="filter-chip on" href="#col-todo">Offen 3</a><a class="filter-chip" href="#col-progress">In Arbeit 3</a><a class="filter-chip" href="#col-review">In Prüfung 2</a><a class="filter-chip" href="#col-hold">Pausiert 1</a><a class="filter-chip" href="#col-done">Erledigt 2</a>
+      </nav>
+      <div class="board" id="board"></div>
+    </div>
+  </main>
+  <div data-slot="bottombar"></div>
+</div>
+<button class="fab" aria-label="Neue Aufgabe"><i data-lucide="plus"></i></button>
+<script src="board.js"></script>
+<script>renderBoard(document.getElementById('board'), { dragDemo: new URLSearchParams(location.search).has('drag') });</script>
+<script src="shell.js"></script>
+</body>
+</html>

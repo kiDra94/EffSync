@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat – EffSync</title>
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="app.css">
+<style>
+  .sheet.chat { padding: 0; display: grid; grid-template-columns: 300px 1fr; height: calc(100dvh - var(--topbar-h) - var(--sp-4)); min-height: 0; }
+  .rooms { border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; }
+  .rooms-head { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-4) var(--sp-4) var(--sp-2); }
+  .rooms-head h1 { font-size: var(--fs-xl); font-weight: 650; }
+  .rooms-head .btn { margin-left: auto; }
+  .rooms .input-icon { padding: 0 var(--sp-3) var(--sp-2); }
+  .rooms .input-icon > svg { left: 24px; top: 11px; }
+  .rooms .input { height: 38px; border-radius: var(--r-full); background: var(--bg-hover); border-color: transparent; }
+  .room { display: grid; grid-template-columns: 36px 1fr auto; gap: 10px; align-items: center; padding: 8px var(--sp-3); margin: 0 var(--sp-2); border-radius: 10px; color: inherit; text-decoration: none; }
+  .room:hover { background: var(--bg-hover); text-decoration: none; }
+  .room.on { background: var(--primary-subtle); }
+  .room .nm { font-weight: 600; font-size: var(--fs-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .room .last { font-size: var(--fs-sm); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .room .tm { font-size: var(--fs-xs); color: var(--text-muted); align-self: start; margin-top: 3px; text-align: right; display: grid; gap: 4px; justify-items: end; }
+  .room .unread { min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--r-full); background: var(--primary); color: var(--text-on-primary); font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+  .room.unread-row .nm, .room.unread-row .last { color: var(--text); font-weight: 700; }
+  .grp { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--primary-subtle); color: var(--primary-text); }
+  .rooms .lbl { font-size: var(--fs-xs); font-weight: 600; color: var(--text-muted); padding: var(--sp-3) var(--sp-5) 4px; }
+  .conv { display: flex; flex-direction: column; min-height: 0; }
+  .conv-head { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-5); border-bottom: 1px solid var(--border); }
+  .conv-head .nm { font-weight: 650; font-size: var(--fs-lg); }
+  .conv-head .sub { font-size: var(--fs-xs); color: var(--text-muted); }
+  .conv-head .actions { margin-left: auto; display: flex; gap: 4px; align-items: center; }
+  .task-link { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); font-weight: 600; padding: 4px 10px; border-radius: var(--r-full); background: var(--bg-hover); color: var(--text-2); text-decoration: none; }
+  .msgs { flex: 1; overflow-y: auto; padding: var(--sp-4) var(--sp-5); display: flex; flex-direction: column; gap: 2px; }
+  .day-sep { align-self: center; font-size: var(--fs-xs); font-weight: 600; color: var(--text-muted); margin: var(--sp-3) 0; }
+  .m { display: grid; grid-template-columns: 32px minmax(0, 560px); gap: 10px; margin-top: 10px; }
+  .m .who { font-size: var(--fs-sm); font-weight: 650; }
+  .m .who span { font-weight: 500; color: var(--text-muted); font-size: var(--fs-xs); margin-left: 6px; }
+  .bub { background: var(--bg-hover); padding: 7px 12px; border-radius: 4px 14px 14px 14px; width: fit-content; max-width: 100%; margin-top: 2px; }
+  .bub + .bub { border-radius: 14px; }
+  .m.me { grid-template-columns: minmax(0, 560px); justify-content: end; }
+  .m.me .bub { background: var(--primary); color: var(--text-on-primary); border-radius: 14px 4px 14px 14px; margin-left: auto; }
+  .m.me .meta-r { text-align: right; font-size: var(--fs-xs); color: var(--text-muted); margin-top: 2px; }
+  .file { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-sheet); margin-top: 4px; width: fit-content; }
+  .file b { display: block; font-size: var(--fs-sm); }
+  .file span { font-size: var(--fs-xs); color: var(--text-muted); }
+  .composer { padding: var(--sp-3) var(--sp-5) var(--sp-4); display: flex; gap: var(--sp-2); align-items: center; }
+  .composer .input { height: 44px; border-radius: var(--r-full); background: var(--bg-hover); border-color: transparent; padding-left: var(--sp-5); }
+  .composer .send { width: 44px; height: 44px; border-radius: var(--r-full); padding: 0; }
+  .typing { font-size: var(--fs-xs); color: var(--text-muted); padding: 0 var(--sp-5); }
+  @media (max-width: 900px) {
+    .sheet.chat { grid-template-columns: minmax(0, 1fr); height: calc(100dvh - var(--topbar-h) - 68px); }
+    .conv { min-width: 0; }
+    .conv-head > div:nth-of-type(1) { min-width: 0; }
+    .conv-head .nm, .conv-head .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rooms { display: none; }
+    .conv-head { padding: var(--sp-2) var(--sp-3); }
+    .conv-head .task-link span, .conv-head .hide-m { display: none; }
+    .msgs { padding: var(--sp-3); }
+    .composer { padding: var(--sp-2) var(--sp-3) var(--sp-3); }
+  }
+  @media (min-width: 901px) { .conv-head .back { display: none; } }
+</style>
+<script src="../../../frontend/node_modules/lucide/dist/umd/lucide.min.js"></script>
+</head>
+<body data-page="chat" data-role="teacher">
+<div class="app">
+  <div data-slot="topbar"></div>
+  <div data-slot="sidebar"></div>
+  <main class="main">
+    <div class="sheet chat">
+      <aside class="rooms" aria-label="Chats">
+        <div class="rooms-head"><h1>Chat</h1><button class="btn btn-tonal btn-sm"><i data-lucide="square-pen" class="ic-sm"></i>Neu</button></div>
+        <div class="input-icon"><i data-lucide="search" class="ic-sm"></i><input class="input" placeholder="Chats durchsuchen" aria-label="Chats durchsuchen"></div>
+        <div class="lbl">Gruppen</div>
+        <a class="room on" href="#" aria-current="true"><span class="grp"><i data-lucide="cloud-sun"></i></span><div style="min-width:0"><div class="nm">Projekt Wetterstation</div><div class="last">Lukas: Server läuft jetzt auf Port 8080</div></div><div class="tm num">09:12</div></a>
+        <a class="room unread-row" href="#"><span class="grp"><i data-lucide="users-round"></i></span><div style="min-width:0"><div class="nm">4AHIF Klassenchat</div><div class="last">Julia: Wann ist die NVS-Abgabe?</div></div><div class="tm num">08:47<span class="unread">2</span></div></a>
+        <a class="room" href="#"><span class="grp"><i data-lucide="presentation"></i></span><div style="min-width:0"><div class="nm">Lehrerkonferenz</div><div class="last">Peter: Protokoll ist hochgeladen</div></div><div class="tm">gestern</div></a>
+        <div class="lbl">Direkt</div>
+        <a class="room unread-row" href="#"><span class="avatar a3" style="width:36px;height:36px">FF</span><div style="min-width:0"><div class="nm">Felix Fuchs</div><div class="last">Darf ich die Abgabe nochmal hochladen?</div></div><div class="tm num">07:58<span class="unread">1</span></div></a>
+        <a class="room" href="#"><span class="avatar a5" style="width:36px;height:36px">PS</span><div style="min-width:0"><div class="nm">Peter Schmidt</div><div class="last">Du: Passt, danke!</div></div><div class="tm">Mo</div></a>
+        <a class="room" href="#"><span class="avatar a1" style="width:36px;height:36px">MH</span><div style="min-width:0"><div class="nm">Maria Huber</div><div class="last">Die Raumänderung für Freitag ...</div></div><div class="tm">Fr</div></a>
+      </aside>
+      <section class="conv" aria-label="Projekt Wetterstation">
+        <div class="conv-head">
+          <button class="icon-btn back" aria-label="Zurück zu den Chats"><i data-lucide="arrow-left"></i></button>
+          <span class="grp"><i data-lucide="cloud-sun"></i></span>
+          <div><div class="nm">Projekt Wetterstation</div><div class="sub">5 Mitglieder · Felix, Lukas, Julia, Peter und du</div></div>
+          <div class="actions">
+            <a class="task-link" href="#" aria-label="Zur Aufgabe Projekt Wetterstation"><i data-lucide="square-check-big" class="ic-sm"></i><span>Zur Aufgabe</span></a>
+            <button class="icon-btn hide-m" aria-label="Mitglieder"><i data-lucide="users-round"></i></button>
+            <button class="icon-btn" aria-label="Weitere Aktionen"><i data-lucide="ellipsis-vertical"></i></button>
+          </div>
+        </div>
+        <div class="msgs">
+          <div class="day-sep">Gestern</div>
+          <div class="m"><span class="avatar a4">LW</span><div><div class="who">Lukas Wagner<span>18:40</span></div><div class="bub">Der DHT22 liefert manchmal NaN. Sollen wir dann den letzten gültigen Wert schicken?</div></div></div>
+          <div class="m"><span class="avatar a3">FF</span><div><div class="who">Felix Fuchs<span>18:52</span></div><div class="bub">Ich würde den Wert verwerfen und loggen.</div><div class="bub">Sonst sieht die Kurve schöner aus, als sie ist.</div></div></div>
+          <div class="day-sep">Heute</div>
+          <div class="m me"><div><div class="bub">Letzten gültigen Wert schicken und im Protokoll markieren. Zeitstempel bitte in UTC.</div><div class="meta-r num">07:55 · gelesen</div></div></div>
+          <div class="m"><span class="avatar a6">JB</span><div><div class="who">Julia Bauer<span>08:30</span></div><div class="bub">Hier ist der Schaltplan, Version 2:</div><div class="file"><i data-lucide="file-text"></i><div><b>schaltplan_v2.pdf</b><span>412 KB</span></div><button class="icon-btn" aria-label="Herunterladen" style="width:32px;height:32px"><i data-lucide="download" class="ic-sm"></i></button></div></div></div>
+          <div class="m"><span class="avatar a4">LW</span><div><div class="who">Lukas Wagner<span>09:12</span></div><div class="bub">Server läuft jetzt auf Port 8080 👍</div></div></div>
+        </div>
+        <div class="typing">Felix schreibt ...</div>
+        <div class="composer">
+          <button class="icon-btn" aria-label="Datei anhängen"><i data-lucide="paperclip"></i></button>
+          <input class="input" placeholder="Nachricht an Projekt Wetterstation" aria-label="Nachricht schreiben">
+          <button class="btn btn-primary send" aria-label="Senden"><i data-lucide="send-horizontal"></i></button>
+        </div>
+      </section>
+    </div>
+  </main>
+  <div data-slot="bottombar"></div>
+</div>
+<script src="shell.js"></script>
+</body>
+</html>

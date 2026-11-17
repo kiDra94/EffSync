@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Übersicht – EffSync</title>
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="app.css">
+<style>
+  .hello h1 { font-size: var(--fs-3xl); font-weight: 650; letter-spacing: -0.02em; }
+  .hello p { color: var(--text-muted); margin-top: 4px; }
+  .hello { display: flex; align-items: flex-end; gap: var(--sp-4); margin-bottom: var(--sp-5); flex-wrap: wrap; }
+  .hello .quick { margin-left: auto; }
+  .due-row { display: grid; grid-template-columns: auto 1fr auto; gap: var(--sp-3); align-items: center; padding: 10px 4px; border-bottom: 1px solid var(--border); }
+  .due-row:last-child { border-bottom: 0; }
+  .due-row .t { font-weight: 600; }
+  .due-row .s { font-size: var(--fs-xs); color: var(--text-muted); font-weight: 500; }
+  .date-tile { width: 44px; text-align: center; border-radius: 10px; background: var(--bg-subtle); padding: 4px 0; }
+  .date-tile b { display: block; font-size: var(--fs-lg); line-height: 1.1; }
+  .date-tile span { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; }
+  .proj { display: grid; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .proj:last-child { border-bottom: 0; }
+  .proj .top { display: flex; justify-content: space-between; gap: var(--sp-3); }
+  .proj .top b { font-weight: 600; }
+  .proj .top span { font-size: var(--fs-xs); color: var(--text-muted); font-weight: 500; white-space: nowrap; }
+  .lesson { display: grid; grid-template-columns: 52px 1fr auto; gap: var(--sp-3); align-items: center; padding: 8px 0; }
+  .lesson .time { font-size: var(--fs-xs); color: var(--text-muted); font-weight: 600; line-height: 1.3; }
+  .lesson .subj { font-weight: 600; }
+  .lesson .room { font-size: var(--fs-xs); color: var(--text-muted); }
+  .lesson.now { background: var(--primary-subtle); border-radius: 10px; padding: 8px; margin: 0 -8px; }
+  .lesson.now .subj { color: var(--primary-text); }
+  .donut-wrap { display: grid; grid-template-columns: 140px 1fr; gap: var(--sp-5); align-items: center; }
+  .legend { display: grid; gap: 6px; font-size: var(--fs-sm); }
+  .legend div { display: flex; align-items: center; gap: 8px; }
+  .legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .legend b { margin-left: auto; font-variant-numeric: tabular-nums; }
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-3); margin-top: var(--sp-4); padding-top: var(--sp-4); border-top: 1px solid var(--border); }
+  .metrics b { font-size: var(--fs-xl); display: block; font-variant-numeric: tabular-nums; }
+  .metrics span { font-size: var(--fs-xs); color: var(--text-muted); font-weight: 500; }
+  .top5 { display: grid; gap: 8px; }
+  .top5 div { display: grid; grid-template-columns: 18px 26px 1fr auto; gap: var(--sp-2); align-items: center; font-size: var(--fs-sm); }
+  .top5 .rk { color: var(--text-muted); font-weight: 600; font-size: var(--fs-xs); }
+  .top5 b { font-variant-numeric: tabular-nums; }
+  .chart { width: 100%; height: 150px; }
+  .chart .grid line { stroke: var(--border); }
+  .chart .ln { fill: none; stroke: var(--primary-text); stroke-width: 2.25; }
+  .chart .ln2 { fill: none; stroke: var(--st-done); stroke-width: 2.25; stroke-dasharray: 5 4; }
+  .chart text { fill: var(--text-muted); font-size: 11px; font-family: var(--font); }
+  .quicknote { display: flex; gap: var(--sp-2); }
+  @media (max-width: 900px) { .hello h1 { font-size: var(--fs-2xl); } .hello .quick { margin-left: 0; width: 100%; } .hello .quick .btn { flex: 1; } .metrics { grid-template-columns: repeat(2, 1fr); } .donut-wrap { grid-template-columns: 112px 1fr; } }
+</style>
+<script src="../../../frontend/node_modules/lucide/dist/umd/lucide.min.js"></script>
+</head>
+<body data-page="dashboard" data-role="teacher">
+<div class="app">
+  <div data-slot="topbar"></div>
+  <div data-slot="sidebar"></div>
+  <main class="main">
+    <div class="sheet">
+      <div class="hello">
+        <div><h1>Guten Morgen, Anna</h1><p>Dienstag, 17. November · 3 Abgaben warten auf deine Bewertung</p></div>
+        <div class="quick">
+          <button class="btn btn-primary"><i data-lucide="plus"></i>Neue Aufgabe</button>
+          <button class="btn btn-secondary"><i data-lucide="messages-square"></i>Chat öffnen</button>
+        </div>
+      </div>
+
+      <div class="kpis">
+        <a class="kpi" href="#"><span class="ic"><i data-lucide="square-check-big"></i></span><div><b class="num">12</b><span>Offene Aufgaben</span></div></a>
+        <a class="kpi" href="#"><span class="ic"><i data-lucide="users-round"></i></span><div><b class="num">4</b><span>Klassen</span></div></a>
+        <a class="kpi" href="#"><span class="ic"><i data-lucide="folder-open"></i></span><div><b class="num">27</b><span>Geteilte Dokumente</span></div></a>
+        <a class="kpi" href="#"><span class="ic"><i data-lucide="notebook-pen"></i></span><div><b class="num">9</b><span>Notizen</span></div></a>
+      </div>
+
+      <div class="grid-dash">
+        <div class="stack">
+          <section class="panel">
+            <div class="panel-head"><h2>Demnächst fällig</h2><a class="link" href="#">Alle Aufgaben</a></div>
+            <div class="due-row"><div class="date-tile"><span>Mi</span><b class="num">18</b></div><div><div class="t">Projekt Wetterstation (Arduino)</div><div class="s">4AHIF · 3/5 Teilaufgaben · 2 Abgaben offen</div></div><span class="chip st-overdue"><i data-lucide="triangle-alert"></i>morgen</span></div>
+            <div class="due-row"><div class="date-tile"><span>Fr</span><b class="num">20</b></div><div><div class="t">POS: Unit-Tests für den TaskService</div><div class="s">4AHIF · 2/6 Teilaufgaben</div></div><span class="chip st-soon"><i data-lucide="clock-alert"></i>in 3 Tagen</span></div>
+            <div class="due-row"><div class="date-tile"><span>Mo</span><b class="num">23</b></div><div><div class="t">Erörterung: Social Media in der Schule</div><div class="s">4AHIF · Deutsch</div></div><span class="chip st-soon"><i data-lucide="clock-alert"></i>in 6 Tagen</span></div>
+            <div class="due-row"><div class="date-tile"><span>Fr</span><b class="num">13</b></div><div><div class="t">SYP: Pflichtenheft Diplomarbeit</div><div class="s">5AHIF · 4 Abgaben zu bewerten</div></div><span class="chip st-overdue"><i data-lucide="triangle-alert"></i>überfällig</span></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head"><h2>Aktive Projekte</h2><a class="link" href="#">Board öffnen</a></div>
+            <div class="proj"><div class="top"><b>Projekt Wetterstation (Arduino)</b><span class="num">5 Teilaufgaben · fällig 18.11.</span></div><div class="bar"><i style="width:60%"></i></div></div>
+            <div class="proj"><div class="top"><b>SYP: Pflichtenheft Diplomarbeit</b><span class="num">4 Teilaufgaben · fällig 13.11.</span></div><div class="bar done"><i style="width:100%"></i></div></div>
+            <div class="proj"><div class="top"><b>POS: Unit-Tests für den TaskService</b><span class="num">6 Teilaufgaben · fällig 20.11.</span></div><div class="bar"><i style="width:33%"></i></div></div>
+            <div class="proj"><div class="top"><b>DBI: ER-Diagramm Bibliothek</b><span class="num">4 Teilaufgaben · fällig 26.11.</span></div><div class="bar"><i style="width:4%"></i></div></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head"><h2>Trends</h2><div class="segmented" style="margin-left:auto"><button class="on">Wöchentlich</button><button>Monatlich</button></div></div>
+            <svg class="chart" viewBox="0 0 600 150" preserveAspectRatio="none" role="img" aria-label="Erstellte und erledigte Aufgaben pro Woche, letzte 8 Wochen">
+              <g class="grid"><line x1="30" y1="20" x2="600" y2="20"/><line x1="30" y1="60" x2="600" y2="60"/><line x1="30" y1="100" x2="600" y2="100"/><line x1="30" y1="130" x2="600" y2="130"/></g>
+              <polyline class="ln" points="40,95 120,80 200,88 280,60 360,66 440,45 520,52 590,34"/>
+              <polyline class="ln2" points="40,118 120,104 200,100 280,92 360,78 440,74 520,62 590,58"/>
+              <text x="0" y="24">15</text><text x="0" y="104">5</text>
+            </svg>
+            <div class="legend" style="grid-template-columns:auto auto;justify-content:start;gap:6px 20px"><div><i style="background:var(--primary-text)"></i>Erstellt</div><div><i style="background:var(--st-done)"></i>Erledigt</div></div>
+          </section>
+        </div>
+
+        <div class="stack">
+          <section class="panel">
+            <div class="panel-head"><h2>Heute</h2><a class="link" href="#">Stundenplan</a></div>
+            <div class="lesson"><span class="time num">08:00<br>08:50</span><div><div class="subj">NVS</div><div class="room">4AHIF · Raum 2.14</div></div></div>
+            <div class="lesson now"><span class="time num">08:55<br>09:45</span><div><div class="subj">POS</div><div class="room">4AHIF · EDV 3</div></div><span class="chip st-progress">Jetzt</span></div>
+            <div class="lesson"><span class="time num">10:00<br>10:50</span><div><div class="subj">SYP</div><div class="room">5AHIF · Raum 1.07</div></div></div>
+            <div class="lesson"><span class="time num">11:00<br>11:50</span><div><div class="subj">Freistunde</div><div class="room">Sprechstunde nach Vereinbarung</div></div></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head"><h2>Statusverteilung</h2></div>
+            <div class="donut-wrap">
+              <svg viewBox="0 0 42 42" role="img" aria-label="Statusverteilung: 3 offen, 3 in Arbeit, 2 in Prüfung, 1 pausiert, 2 erledigt">
+                <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--bg-hover)" stroke-width="6"/>
+                <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--st-todo)" stroke-width="6" stroke-dasharray="27.3 72.7" stroke-dashoffset="25"/>
+                <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--primary-text)" stroke-width="6" stroke-dasharray="27.3 72.7" stroke-dashoffset="97.7"/>
+                <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--st-review)" stroke-width="6" stroke-dasharray="18.2 81.8" stroke-dashoffset="70.4"/>
+                <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--st-hold)" stroke-width="6" stroke-dasharray="9.1 90.9" stroke-dashoffset="52.2"/>
+                <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--st-done)" stroke-width="6" stroke-dasharray="18.2 81.8" stroke-dashoffset="43.1"/>
+                <text x="21" y="22.5" text-anchor="middle" style="font: 700 7px var(--font); fill: var(--text)">11</text>
+                <text x="21" y="28" text-anchor="middle" style="font: 500 3px var(--font); fill: var(--text-muted)">Aufgaben</text>
+              </svg>
+              <div class="legend">
+                <div><i style="background:var(--st-todo)"></i>Offen<b>3</b></div>
+                <div><i style="background:var(--primary-text)"></i>In Arbeit<b>3</b></div>
+                <div><i style="background:var(--st-review)"></i>In Prüfung<b>2</b></div>
+                <div><i style="background:var(--st-hold)"></i>Pausiert<b>1</b></div>
+                <div><i style="background:var(--st-done)"></i>Erledigt<b>2</b></div>
+              </div>
+            </div>
+            <div class="metrics">
+              <div><b>18 %</b><span>Abschlussquote</span></div>
+              <div><b>41 %</b><span>Ø Fortschritt</span></div>
+              <div><b style="color:var(--st-overdue)">1</b><span>Überfällig</span></div>
+              <div><b>11</b><span>Gesamt</span></div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head"><h2>Top 5 Mitglieder</h2><span class="muted" style="margin-left:auto;font-size:var(--fs-xs)">erledigte Aufgaben</span></div>
+            <div class="top5">
+              <div><span class="rk">1</span><span class="avatar sm a3">FF</span>Felix Fuchs<b>14</b></div>
+              <div><span class="rk">2</span><span class="avatar sm a6">JB</span>Julia Bauer<b>11</b></div>
+              <div><span class="rk">3</span><span class="avatar sm a4">LW</span>Lukas Wagner<b>9</b></div>
+              <div><span class="rk">4</span><span class="avatar sm a5">LG</span>Laura Gruber<b>7</b></div>
+              <div><span class="rk">5</span><span class="avatar sm a4">DW</span>David Wolf<b>6</b></div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head"><h2>Schnelle Notiz</h2></div>
+            <div class="quicknote"><input class="input" placeholder="Gedanke festhalten" aria-label="Schnelle Notiz"><button class="btn btn-secondary">Speichern</button></div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+  <div data-slot="bottombar"></div>
+</div>
+<script src="shell.js"></script>
+</body>
+</html>
