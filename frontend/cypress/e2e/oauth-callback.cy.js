@@ -12,6 +12,8 @@ describe('OAuth Callback E2E', () => {
   };
 
   beforeEach(() => {
+    // FE2: no backend; a stray call to a real one would answer 401 and end the session
+    cy.isolateFromBackend();
     cy.intercept('GET', '**/api/auth/profile', { statusCode: 200, body: user }).as('authProfile');
 
     cy.intercept('GET', '**/api/metrics/status-distribution', {
@@ -44,6 +46,8 @@ describe('OAuth Callback E2E', () => {
   });
 
   it('verarbeitet OAuth Callback und leitet auf Dashboard weiter', () => {
+    // no real socket either (cy.intercept can't stop WebSockets)
+    cy.on('window:before:load', (win) => { win.WebSocket = class extends win.EventTarget { send() {} close() {} }; });
     cy.visit('/auth-callback#token=test.oauth.jwt');
 
     cy.wait('@authProfile');

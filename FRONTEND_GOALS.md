@@ -422,7 +422,7 @@ Every screen milestone (FE5–FE16) ends with these checks, referenced as C1–C
     - The `knip` config knows the scripts as entries; knip, lint and build pass.
   - Risk: low.
 
-- [ ] **FE2: Cypress in CI**
+- [x] **FE2: Cypress in CI**
   - Why: Q15, W11; the specs must protect every later milestone.
   - Steps:
     1. A new CI job `frontend-e2e`: a PostgreSQL 17 service as in `backend-e2e`, the backend with migrations and the seed, the Vite dev server, then `npx cypress run`. Wait for both servers with a health check.

@@ -59,3 +59,45 @@ Tick the milestone checkbox in FRONTEND_GOALS.md only when its "Done when" condi
 
 **Failed / open:**
 - Firefox runs of the script aren't part of FE1's "Done when"; they're used from the screen milestones on (C4) and in FE17.
+
+## 2026-11-17 – FE2: Cypress in CI
+
+**Done:**
+- New CI job `frontend-e2e`. It runs in the container `cypress/browsers:node-22.21.0-chrome-141…` with a PostgreSQL 17 service. It migrates and seeds the test database, starts the backend (`.env.test`, port 3001) and Vite (`127.0.0.1:5173`), then runs `npx cypress run --browser chrome`.
+- `cypress/support/commands.js`:
+  - `cy.login(role)`: a real login through the API with the seed users from `scripts/seed-users.mjs`, shared with the screenshot script.
+  - `cy.isolateFromBackend()`: every unstubbed `/api` call fails.
+  - `cy.visitAs(path, user)`: a fake session, with a WebSocket that never connects.
+  - `cy.cleanUpTask` with `/api` and a token.
+- Specs rewritten for the routes and session format since #144:
+  - `create-task` runs against the real backend.
+  - `documents` and `oauth-callback` are isolated.
+  - `notifications` and `email-preferences` were rewritten: they faked `effsync_auth` and `effsync_notifications` in localStorage, which the app no longer uses. Same intent: show, filter, read and delete notifications; load and save preferences.
+- `cypress.config.js`: viewport 1280×800, `env.apiUrl`.
+- Screenshot script: a role's login is reused for up to 8 minutes, without the refresh token, with clear errors for throttling, failed logins and 2FA.
+- `check:colors`: reads only declarations, not selectors; `--write-baseline` refuses an existing baseline.
+
+**Verified:**
+- Locally, `npx cypress run --browser chromium`: 5 specs, 12 tests, all pass. Before: 1 of 21.
+- `act -j frontend-e2e`: green twice in a row, about 2.5 minutes per run.
+- `npx vitest run scripts`: 20 tests pass. Lint and knip are clean. `check:colors`: 85 files, 2,375 literals, unchanged.
+- A stubbed spec opened no socket connection on the running backend (backend log unchanged).
+- Code review (medium): 10 findings, all fixed:
+  - socket isolation
+  - weak assertions in `create-task` and `notifications`
+  - stale refresh tokens and unclear login errors in the screenshot script
+  - the token check in `cy.login`
+  - the task id reset
+  - selectors read as colors
+  - the `--write-baseline` guard
+  - the duplicated seed users
+
+**Learned:**
+- Cypress's Electron paints no frames in this headless setup (no text, transitions never finish), so the specs run in Chrome or Chromium.
+- `cy.intercept` can't stop WebSockets; stubbed specs need a fake `window.WebSocket`.
+- A catch-all `**/api/**` intercept also catches Vite's modules under `/src/api/`.
+- After a reload the app loads the user from `/users/profile`.
+- The `cypress/browsers` image has no `curl`, and `localhost` resolved differently for Vite and Node there.
+
+**Failed / open:**
+- The image also contains Edge, a possible way to settle O1 (T71) in FE17.

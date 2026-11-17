@@ -1,104 +1,33 @@
-describe('Email Preferences UI - Issue #26', () => {
+// FA-44 (T46): the e-mail preferences are loaded and saved (FE2: rewritten for
+// the session format and routes since #144; stubbed, no backend)
+describe('E-Mail-Einstellungen', () => {
+  const user = { user_id: 1, id: 1, username: 'alehrerin', firstname: 'Anna', lastname: 'Lehrerin', role: 'teacher' };
+  const prefs = {
+    preference_id: 1, user_id: 1, email_on_deadline: true, email_on_mention: true,
+    email_on_comment: false, email_digest: false, digest_frequency: 'daily',
+  };
+
   beforeEach(() => {
-    // Simple start on homepage with auth    
-    cy.visit('http://localhost:5173', {
-      onBeforeLoad: (win) => {
-        win.localStorage.setItem('effsync_auth', JSON.stringify({
-          accessToken: 'test-token-12345',
-          userId: 1,
-          username: 'testuser',
-          userRole: 'Lehrer',
-          userDetails: {
-            username: 'testuser',
-            firstname: 'Test',
-            lastname: 'User',
-            email: 'test@test.com'
-          }
-        }))
-      }
-    })
+    cy.isolateFromBackend();
+    cy.intercept('GET', '**/api/email-preferences', { statusCode: 200, body: { data: prefs } }).as('getPreferences');
+    cy.intercept('PUT', '**/api/email-preferences', (req) => {
+      req.reply({ statusCode: 200, body: { data: { ...prefs, ...req.body } } });
+    }).as('updatePreferences');
+  });
 
-    // Wait for app to load
-    cy.get('.app-container', { timeout: 10000 }).should('exist')
-    cy.wait(500)
+  it('lädt die Einstellungen und speichert eine Änderung', () => {
+    cy.visitAs('/profile/1?tab=security', user);
+    cy.wait('@getPreferences');
 
-    // Intercept email preferences API
-    cy.intercept('GET', '/email-preferences', {
-      statusCode: 200,
-      body: {
-        preference_id: 1,
-        user_id: 1,
-        email_on_deadline: true,
-        email_on_mention: true,
-        email_on_comment: false,
-        email_digest: false,
-        digest_frequency: 'daily'
-      }
-    }).as('getPreferences')
+    cy.contains('label', 'E-Mail bei neuen Kommentaren').find('input[type="checkbox"]').should('not.be.checked').check();
+    cy.contains('label', 'Tägliche E-Mail-Zusammenfassung').find('input[type="checkbox"]').check();
+    cy.get('#digest_frequency').select('weekly');
+    cy.get('.email-preferences-form').parent().contains('button', /speichern/i).click();
 
-    cy.intercept('PUT', '/email-preferences', {
-      statusCode: 200,
-      body: {
-        preference_id: 1,
-        user_id: 1,
-        email_on_deadline: true,
-        email_on_mention: true,
-        email_on_comment: true,
-        email_digest: true,
-        digest_frequency: 'weekly'
-      }
-    }).as('updatePreferences')
-  })
-
-  it('should save email preferences via API', () => {
-    // Mock auth and navigate
-    cy.visit('http://localhost:5173', {
-      onBeforeLoad: (win) => {
-        win.localStorage.setItem('effsync_auth', JSON.stringify({
-          accessToken: 'test-token',
-          userId: 1
-        }))
-      }
-    })
-
-    cy.wait(500)
-
-    // Trigger the email preferences API call manually by visiting a component that loads it
-    // In a real scenario, this would be the profile page
-    cy.window().then(win => {
-      // Verify localStorage is set correctly
-      const auth = JSON.parse(win.localStorage.getItem('effsync_auth'))
-      expect(auth.userId).to.equal(1)
-      expect(auth.accessToken).to.equal('test-token')
-    })
-  })
-
-  it('Frontend builds successfully with Email Preferences UI components', () => {
-    // This test verifies that the EmailPreferences.cy.js file and all dependencies compile  
-    // by visiting the app and checking it loads without JS errors
-    
-    cy.visit('http://localhost:5173', {
-      onBeforeLoad: (win) => {
-        // Capture any JS errors
-        const errors = []
-        win.addEventListener('error', e => {
-          errors.push(e.message)
-        })
-        
-        win.storedErrors = errors
-      }
-    })
-
-    cy.get('.app-container', { timeout: 10000 }).should('exist')
-    
-    // Check no critical errors occurred  
-    cy.window().then(win => {
-      const errors = win.storedErrors || []
-      // Some errors might be expected, but Vue/app shouldn't have fatal errors
-      const fatalErrors = errors.filter(e => 
-        e.includes('Cannot read') || e.includes('undefined')
-      )
-      expect(fatalErrors.length).to.equal(0, `Fatal errors: ${fatalErrors.join(', ')}`)
-    })
-  })
-})
+    cy.wait('@updatePreferences').its('request.body').should((body) => {
+      expect(body.email_on_comment).to.eq(true);
+      expect(body.email_digest).to.eq(true);
+      expect(body.digest_frequency).to.eq('weekly');
+    });
+  });
+});

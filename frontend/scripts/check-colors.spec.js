@@ -50,6 +50,11 @@ describe('findColorLiterals', () => {
     expect(findColorLiterals('.a { background: rgb(var(--primary-rgb) / .5); color: rgba( var(--x), .1); }', 'x.css')).toEqual([]);
   });
 
+  it('reads only declarations, not selectors', () => {
+    expect(findColorLiterals('#fade { display: block; } .text-color:not(.white) { margin: 0; }', 'x.css')).toEqual([]);
+    expect(findColorLiterals('@media (max-width: 900px) { #bed .a { color: #123; } }', 'x.css').map((f) => f.value)).toEqual(['#123']);
+  });
+
   it('reports the line of each literal', () => {
     const found = findColorLiterals('.a {\n  color: #123456;\n}', 'x.css');
     expect(found[0].line).toBe(2);

@@ -55,11 +55,17 @@ function namedInProps(text, offset, out) {
   }
 }
 
-function css(raw, offset, out) {
-  const text = stripComments(raw, 'css');
+/** Declarations without a selector: a block's content or a style attribute. */
+function declarations(text, offset, out) {
   matches(HEX_CSS, text, offset, out);
   matches(FUNC, text, offset, out);
   namedInProps(text, offset, out);
+}
+
+/** A stylesheet: only what is inside rule blocks, so `#fade { … }` isn't a color. */
+function css(raw, offset, out) {
+  const text = stripComments(raw, 'css');
+  for (const m of text.matchAll(/\{([^{}]*)\}/g)) declarations(m[1], offset + m.index + 1, out);
 }
 
 function script(raw, offset, out) {
@@ -72,7 +78,7 @@ function script(raw, offset, out) {
 function template(raw, offset, out) {
   const text = stripComments(raw, 'html');
   for (const re of [COLOR_ATTR, STYLE_ATTR]) {
-    for (const m of text.matchAll(re)) css(m[1], offset + m.index + m[0].indexOf(m[1]), out);
+    for (const m of text.matchAll(re)) declarations(m[1], offset + m.index + m[0].indexOf(m[1]), out);
   }
   for (const m of text.matchAll(STYLE_BINDING)) script(m[1], offset + m.index + m[0].indexOf(m[1]), out);
   matches(FUNC, text, offset, out);
@@ -134,7 +140,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   const write = () => writeFileSync(BASELINE, JSON.stringify(counts, null, 2) + '\n');
   if (process.argv.includes('--write-baseline')) {
-    // only for the first baseline (FE1); afterwards use --lower-baseline
+    // only for the first baseline (FE1); afterwards only --lower-baseline, which
+    // refuses grown counts, so the baseline can't be reset to more literals
+    if (existsSync(BASELINE)) {
+      console.error('check:colors: the baseline exists; use --lower-baseline');
+      process.exit(1);
+    }
     write();
     console.log(`check:colors: baseline written, ${Object.keys(counts).length} files, ${total} literals`);
     process.exit(0);

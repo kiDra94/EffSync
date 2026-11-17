@@ -11,9 +11,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, firefox, request } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { SEED_USERS as USERS, SEED_PASSWORD as PASSWORD } from './seed-users.mjs';
 
-const USERS = { superuser: 'adminadmin', admin: 'adminadmin', teacher: 'alehrerin', student: 'ffuchs' };
-const PASSWORD = 'password123';
 const PUBLIC = ['/login', '/register', '/forgot-password', '/reset-password'];
 
 const { values: opts } = parseArgs({
@@ -47,17 +46,38 @@ function parseRoute(spec) {
 const slug = (role, path) => `${role}${path.replace(/[^a-zA-Z0-9]+/g, '-').replace(/-$/, '') || '-root'}`;
 
 /** Logs in through the form, as a user would, and returns the storage state. */
-async function login(browser, role) {
+async function login(browser, role, attempt = 1) {
   const context = await browser.newContext();
   const page = await context.newPage();
   await page.goto(`${opts.base}/login`);
   await page.locator('input[autocomplete="username"]').fill(USERS[role]);
   await page.locator('input[type="password"]').fill(PASSWORD);
+  const answer = page.waitForResponse((res) => res.url().endsWith('/auth/login'));
   await page.locator('input[type="password"]').press('Enter');
+  const response = await answer;
+  // the login endpoint allows 3 requests a minute (T98): wait and try again
+  if (response.status() === 429) {
+    await context.close();
+    if (attempt > 2) throw new Error(`login as ${USERS[role]} still throttled after ${attempt} attempts`);
+    console.log(`screenshots: login throttled, waiting 60 s (${role})`);
+    await new Promise((resolve) => setTimeout(resolve, 61000));
+    return login(browser, role, attempt + 1);
+  }
+  if (!response.ok()) {
+    await context.close();
+    throw new Error(`login as ${USERS[role]} failed: HTTP ${response.status()}`);
+  }
+  if ((await response.json()).two_factor_required) {
+    await context.close();
+    throw new Error(`login as ${USERS[role]} asks for a 2FA code; use a seed user without 2FA`);
+  }
   await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 15000 });
   const state = await context.storageState();
   await context.close();
-  if (!token(state)) throw new Error(`login as ${USERS[role]} left no access token (2FA enabled?)`);
+  if (!token(state)) throw new Error(`login as ${USERS[role]} left no access token`);
+  // without the refresh token no page can rotate it: refresh tokens rotate, so
+  // one page's refresh would log out every later page that reuses this state
+  for (const origin of state.origins) origin.localStorage = origin.localStorage.filter((e) => e.name !== 'refreshToken');
   return state;
 }
 
@@ -139,13 +159,19 @@ const states = {};
 const results = [];
 for (const spec of opts.routes.split(',')) {
   const { role, path } = parseRoute(spec);
-  // a fresh login per route: access tokens last 15 minutes and refresh tokens
-  // rotate, so a state reused across a long run would go stale
-  if (role !== 'public') states[role] = await login(browser, role);
+  // access tokens last 15 minutes and the reused state has no refresh token,
+  // so a role's login is renewed when it is 8 minutes old (checked before every
+  // page); logging in more often would hit the throttle of 3 a minute
+  const session = async () => {
+    if (!(states[role] && Date.now() - states[role].at < 8 * 60 * 1000)) {
+      states[role] = { state: await login(browser, role), at: Date.now() };
+    }
+    return states[role].state;
+  };
   for (const theme of themes) {
-    if (role !== 'public') await setTheme(states[role], theme);
+    if (role !== 'public') await setTheme(await session(), theme);
     for (const width of widths) {
-      const context = await browser.newContext({ viewport: { width, height: width < 600 ? 812 : 900 }, storageState: role === 'public' ? undefined : states[role] });
+      const context = await browser.newContext({ viewport: { width, height: width < 600 ? 812 : 900 }, storageState: role === 'public' ? undefined : await session() });
       const page = await context.newPage();
       // the live socket keeps the network busy, so wait for the load and a
       // short quiet phase instead of networkidle

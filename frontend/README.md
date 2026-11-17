@@ -48,7 +48,10 @@ Data flows **view/component → store → `api/` → backend**. Views and compon
 ## Tests
 
 - **Component and store tests** (Vitest, `*.spec.js` next to the code). CI enforces at least 90 % coverage for `authStore.js`, `taskStore.js` and `httpClient.js`, and 75 % for the router guards.
-- **Cypress** (`cypress/e2e/`): task creation, documents, notifications, e-mail preferences and the Google sign-in callback; most specs stub the API with `cy.intercept`. Start `npm run frontend` first.
+- **Cypress** (`cypress/e2e/`): task creation, documents, notifications, e-mail preferences and the Google sign-in callback. They run in CI (job `frontend-e2e`) against the Vite dev server and a backend on the seeded test database.
+  - `create-task.cy.js` logs in for real (`cy.login(role)` with a seed user) and talks to that backend.
+  - The other specs are fully stubbed: `cy.isolateFromBackend()` turns every unstubbed `/api` call into a network error, and `cy.visitAs(path, user)` opens a page with a fake session.
+  - Locally: start the backend on the test database and the frontend as in "Screenshots" below, then `npx cypress run --browser chromium`. Cypress's built-in Electron browser may paint no text in headless setups.
 
 ## Checks for the redesign (#147)
 
