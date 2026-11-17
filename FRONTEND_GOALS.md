@@ -397,7 +397,7 @@ Every screen milestone (FE5–FE16) ends with these checks, referenced as C1–C
 
 ### Foundation
 
-- [ ] **FE1: Tooling, checks and baselines**
+- [x] **FE1: Tooling, checks and baselines**
   - Why: Q14 (screenshot script in the repo), Q16 (size check in CI), Q2 (color check, claim T131), Q17 (progress log), W12.
   - Steps:
     1. `frontend/scripts/check-size.mjs` and the npm script `check:size`: fails when a `.vue` file in `src/` has more than 800 lines and lists the offenders. Add it to the `frontend-tests` CI job.

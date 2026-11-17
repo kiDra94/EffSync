@@ -38,6 +38,11 @@ export default defineConfig([
     },
   },
   {
+    // FE1: the check and screenshot scripts run in Node
+    files: ["scripts/**/*.mjs"],
+    languageOptions: { globals: globals.node },
+  },
+  {
     files: ["cypress/**/*.js", "cypress.config.js"],
     extends: [pluginCypress.configs.globals],
   },

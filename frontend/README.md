@@ -50,6 +50,38 @@ Data flows **view/component → store → `api/` → backend**. Views and compon
 - **Component and store tests** (Vitest, `*.spec.js` next to the code). CI enforces at least 90 % coverage for `authStore.js`, `taskStore.js` and `httpClient.js`, and 75 % for the router guards.
 - **Cypress** (`cypress/e2e/`): task creation, documents, notifications, e-mail preferences and the Google sign-in callback; most specs stub the API with `cy.intercept`. Start `npm run frontend` first.
 
+## Checks for the redesign (#147)
+
+| Script | What it does |
+|---|---|
+| `npm run check:size` | fails when a `.vue` file in `src/` has more than 800 lines |
+| `npm run check:colors` | fails when a color literal (hex, `rgb()`, `hsl()`, a named color, also in camelCase style objects) appears outside `src/styles/tokens.css`; comments and `rgb(var(--token))` don't count. Files that still have literals are listed with their count in `scripts/check-colors.baseline.json`. A count may not grow, and once a file has fewer literals the baseline must be lowered with `npm run check:colors -- --lower-baseline`, so it only shrinks |
+| `npm run screenshots` | screenshots of routes at 320, 375, 768 and 1440 px in light and dark mode, with a `report.json` on overflow past the right edge, axe-core (WCAG 2.0/2.1 A and AA) and the Tab order |
+
+All three run in CI except the screenshots, which need a running backend.
+
+### Screenshots
+
+The script logs in through the login form as the seed users (`adminadmin`, `alehrerin`, `ffuchs`) and changes their theme setting, so it must run against the **disposable test database**, never the development one:
+
+```bash
+# 1. the test database (empty on every start) with the schema and the seed
+cd backend
+docker compose -f docker-compose.test.yml up -d --wait
+set -a && . ./.env.test && set +a
+npx prisma migrate deploy && npx prisma db seed
+npm run build && node dist/src/main.js          # the API on port 3001
+
+# 2. the frontend against it (second terminal)
+cd frontend
+VITE_API_URL=http://localhost:3001/api VITE_WS_URL=http://localhost:3001 npx vite --port 5173
+
+# 3. the screenshots (third terminal); browsers once: npx playwright install chromium firefox
+npm run screenshots -- --routes /login,/dashboard,student:/tasks --out screenshots/my-run
+```
+
+Options: `--routes` (a path, or `role:path` with the roles `superuser`, `admin`, `teacher`, `student`; the default role is `teacher`), `--widths`, `--themes`, `--browser firefox`, `--full` (whole page), `--strict` (exit code 1 on overflow, axe violations or focus stops without a visible style). The output folder `screenshots/` is not committed.
+
 ## License
 
 MIT, see [`LICENSE`](../LICENSE).

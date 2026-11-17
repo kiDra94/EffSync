@@ -144,6 +144,7 @@ Audit date: 2026-11-06 (branch `development`, commit `e484b02`). Companion to [G
 | T95 | `06_TechnologienUndSystemarchitektur.tex:207` | Default permissions are added automatically on role assignment, from a central per-role config | Implemented | `contexts/identity-access/application/users.service.ts:312`; `contexts/identity-access/domain/role-permissions.ts` | **Decision I3 (M35):** the role's permissions come from `roles_permissions` (seeded from the central config) and count through the role from the moment it is assigned; nothing is copied into the user's direct grants any more |
 | T96 | `06_TechnologienUndSystemarchitektur.tex:213` | Object-level checks via `document_shares`, `chat_room_users` and `task_members` (least privilege) | Implemented | `modules/documents/documents.service.ts:583`; `modules/chat-messages/chat-messages.service.ts:16`, `:92`; `modules/task-members/` | Room management skips `chat_room_users` (T02), and `findRoomsByUser` also lists rooms the user has left (`chat-rooms.service.ts:29-31`) **#144 (M6, M19):** tested in `backend/test/chat-rooms.e2e-spec.ts`, `backend/src/contexts/communication/presentation/chat.gateway.spec.ts` |
 | T97 | `06_TechnologienUndSystemarchitektur.tex:221` (fig. `jwt_flow`) | Check order in the backend: token, then role, then permission | Implemented | – | There is no role step (T92) **#144 (M7):** tested in `backend/test/guard-order.e2e-spec.ts` |
+| T131 | `06_TechnologienUndSystemarchitektur.tex:68` | Theming uses global CSS variables, and "sämtliche Komponenten [werden] ausschließlich über diese CSS-Variablen eingefärbt", so dark mode needed no change to the components | Partial | `frontend/scripts/check-colors.mjs`, `frontend/scripts/check-colors.baseline.json` | Added by #147 (decision Q2 in FRONTEND_GOALS.md); the audit of 2026-11-06 didn't list this sentence. Measured 2026-11-17: 85 files in `frontend/src` hold 2,375 color literals (hex, `rgb()`, named colors) and 788 `dark-mode` selectors restate colors for dark mode. **#147 (FE1):** `npm run check:colors` runs in CI; the baseline of files that still have literals may only shrink. The claim is Implemented when the baseline is empty and no `dark-mode` selector is left (FE17) |
 
 ### Chapter 7 – Implementierung der Kernfunktionen
 
@@ -195,17 +196,17 @@ Audit date: 2026-11-06 (branch `development`, commit `e484b02`). Companion to [G
 
 ### Status summary
 
-After the refactor of issue #144 (2026-11-10). The notes of each claim name the milestone and the evidence: a test that names the claim, or a check documented in PROGRESS.md. The assessment before the refactor (2026-11-06) had 56 Implemented, 41 Partial, 18 Missing and 9 Contradicted.
+After the refactor of issue #144 (2026-11-10); T131 was added by #147 (2026-11-17). The notes of each claim name the milestone and the evidence: a test that names the claim, or a check documented in PROGRESS.md. The assessment before the refactor (2026-11-06) had 56 Implemented, 41 Partial, 18 Missing and 9 Contradicted.
 
 | Status | Count | IDs |
 |---|---|---|
 | Implemented | 123 | T01–T17, T19–T24, T26, T27, T29, T31–T34, T36–T68, T70, T72–T130 |
-| Partial | 1 | T71 |
+| Partial | 2 | T71, T131 |
 | Missing | 0 |  |
 | Contradicted | 0 |  |
 | Ambiguous | 0 |  |
 | Deferred | 5 | T25, T28, T30, T35, T69 (Q1: company version; Q4: production operation) |
-| **Total** | **129** | (T18 was merged into T31) |
+| **Total** | **130** | (T18 was merged into T31) |
 
 ## 2. Lessons learned (refactoring targets)
 

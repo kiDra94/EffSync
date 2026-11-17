@@ -18,6 +18,9 @@
     "lint": "eslint .",
     "lint:check": "eslint .",
     "knip": "knip",
+    "check:size": "node scripts/check-size.mjs",
+    "check:colors": "node scripts/check-colors.mjs",
+    "screenshots": "node scripts/screenshots.mjs",
     "lint:fix": "eslint --fix"
   },
   "dependencies": {
@@ -33,7 +36,9 @@
     "vue-router": "^4.6.3"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
     "@eslint/js": "^9.39.2",
+    "@playwright/test": "^1.65.1",
     "@testing-library/vue": "^8.1.0",
     "@vitejs/plugin-vue": "^6.0.1",
     "@vitest/coverage-v8": "^4.0.17",
