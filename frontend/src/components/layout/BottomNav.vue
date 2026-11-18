@@ -18,7 +18,7 @@ const tabs = computed(() => {
 </script>
 
 <template>
-  <nav class="bottom-nav" :aria-label="t('nav.phone')">
+  <nav class="bottom-nav ds" :aria-label="t('nav.phone')">
     <router-link v-for="tab in tabs" :key="tab.id" :to="tab.to" class="bottom-nav__item">
       <span class="bottom-nav__pill"><component :is="tab.icon" aria-hidden="true" /></span>{{ t(tab.labelKey) }}
     </router-link>

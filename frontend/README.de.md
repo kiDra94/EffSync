@@ -94,7 +94,7 @@ VITE_API_URL=http://localhost:3001/api VITE_WS_URL=http://localhost:3001 npx vit
 npm run screenshots -- --routes /login,/dashboard,student:/tasks --out screenshots/my-run
 ```
 
-Optionen: `--routes` (ein Pfad oder `rolle:pfad` mit den Rollen `superuser`, `admin`, `teacher`, `student`; Standard ist `teacher`), `--widths`, `--themes`, `--lang de|en`, `--browser firefox`, `--full` (ganze Seite), `--strict` (Exit-Code 1 bei Überlauf, axe-Verstößen oder Fokus-Stopps ohne sichtbaren Stil). Der Ausgabeordner `screenshots/` wird nicht committet.
+Optionen: `--routes` (ein Pfad oder `rolle:pfad` mit den Rollen `superuser`, `admin`, `teacher`, `student`, oder `public` für einen beliebigen Pfad ohne Anmeldung; Standard ist `teacher`), `--widths`, `--themes`, `--lang de|en`, `--browser firefox`, `--full` (ganze Seite), `--strict` (Exit-Code 1 bei Überlauf, axe-Verstößen oder Fokus-Stopps ohne sichtbaren Stil). Der Ausgabeordner `screenshots/` wird nicht committet.
 
 ## Lizenz
 

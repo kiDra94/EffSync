@@ -89,6 +89,30 @@ describe('settingsStore', () => {
     expect(localStorage.getItem('darkMode')).toBeNull()
   })
 
+  // #147 FE6: before login there is no user to save the theme for
+  it('lets the server theme win over a switch on the login page during the login', async () => {
+    let answer
+    settingsApi.getSettings.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve }))
+    const store = useSettingsStore()
+
+    const loading = store.load()
+    await store.toggleDark({ save: false })
+    answer({ data: { theme: 'light' } })
+    await loading
+
+    expect(store.theme).toBe('light')
+  })
+
+  it('switches the theme without saving it when asked to (login pages)', async () => {
+    const store = useSettingsStore()
+
+    await store.toggleDark({ save: false })
+
+    expect(store.theme).toBe('dark')
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(settingsApi.updateSettings).not.toHaveBeenCalled()
+  })
+
   it('switches between light and dark', async () => {
     const store = useSettingsStore()
     await store.load()

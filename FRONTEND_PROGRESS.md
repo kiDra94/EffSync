@@ -268,3 +268,68 @@ Tick the milestone checkbox in FRONTEND_GOALS.md only when its "Done when" condi
 **Failed / open:**
 - The old dashboard and task views inside the new shell still have overflow at 320/375 px and their own axe findings. The axe findings are progress bars without names, contrast, canvases without text, unnamed selects and a scroll area that can't be focused; on `/tasks` there are also 6 controls without a focus style. The plan expects this ("old views sit inside the new shell and look mixed"); FE7 (dashboard) and FE8 (board) replace them.
 - C3/C10 exception: `TaskView.vue`, `TaskMembersList.vue` and `SubtaskBuilder.vue` got only small FE5 fixes and stay on the color and i18n baselines with their emoji until FE8 and FE9.
+
+## 2026-11-18 – FE6: Login and account pages
+
+**Done:**
+- `src/components/auth/AuthLayout.vue` frames all account pages (frames 9-2, 8-2):
+  - the full logo (`src/assets/logo-full.svg`, a copy of `logos/EffSync.svg`, I5) centered above the heading
+  - language and theme top right: only for this browser before login, saved when signed in (the 404 page)
+  - "EffSync · Diplomarbeit HTL BULME Graz" below the card
+  - on phones the card has no shadow
+  - shared form styles in `src/components/auth/auth-form.css`
+- Rewritten on it, all texts in German and English:
+  - `LoginView` (395 → 137 lines): labels above the fields, an eye button for the password, "Passwort vergessen?" right-aligned, a full-width primary button, "oder", "Mit Google anmelden" without a logo (I3), "Noch kein Konto? Registrieren", and the 2FA step with one numeric 6-digit field.
+  - `RegisterView`: the backend's rules (`CreateUserDto`) as help and attributes, first and last name side by side.
+  - `ForgotPasswordView` (the Google-colored "G" removed, I3), `ResetPasswordView`.
+  - `AuthCallbackView`: a loading state; a failure, or an arrival without a token, goes back to the login with "Die Anmeldung mit Google hat nicht geklappt."
+  - `NotFoundView`.
+- New parts:
+  - `ThemeToggle.vue` (shared with the FE5 top bar).
+  - `UiPasswordInput.vue`.
+  - `utils/serverMessage.js` (`serverMessage`, `messageText`: a message key or the server's German text, decision L3).
+  - `utils/withoutKeys.js`.
+  - `settingsStore.setTheme(theme, { save })` and `toggleDark({ save })`: before login the toggle only switches the page.
+- `httpClient` marks a 429 as `rateLimited`. The login shows its own translated text and, without an answer, "Der Server ist gerade nicht erreichbar."
+- Registration bug fixed: the page read `error.response.data.errors`, which NestJS never sends, so every rejected registration said only "Ein Fehler ist aufgetreten." It now shows the server's message.
+- Global CSS: the old login and switch rules are deleted from `style.css` (144 lines fewer). The old global element rules with `!important` (`body.dark-mode input`, `label`, `h1`, `h2`, tables, and the global `text-decoration: none`) now skip everything inside `.ds`. Specificity is unchanged, via `:not(:where(.ds *))`.
+  - In dark mode, these rules had colored the new fields, headings and the FE5 search field.
+  - The class `ds` is on the shell parts, `UiDialog` and `AuthLayout`. New screens put it on their root until FE17 removes the old rules.
+- Screenshot script: `public:/path` for any path without a login. Public pages switch through their own theme toggle, which is only clicked when the page shows the other theme.
+
+**Verified:**
+- Tests first. New specs: `AuthLayout`, `ThemeToggle`, `UiPasswordInput`, `RegisterView`, `ForgotPasswordView`, `NotFoundView`, `serverMessage`, `withoutKeys`. Additions to `LoginView`, `AuthCallbackView`, `ResetPasswordView`, `settingsStore` and `httpClient`.
+  - The "Done when" cases are covered: the 2FA field with `inputmode="numeric"` and `maxlength="6"`, the 401 text "Der Code ist falsch oder abgelaufen.", username or e-mail (T49), and the Google button text.
+- C1:
+  - Vitest: 109 files, 719 tests (before 101 / 685), coverage thresholds hold.
+  - lint 0 errors, knip clean, build passes.
+- C2: `check:size` ok.
+- C3: `check:colors` ok, baseline 2,281 → 2,187 (83 → 77 files). The six views and all new files have 0 literals. `style.css` stays on the baseline with 59 literals, which FE17 removes.
+- C4–C6:
+  - Command: `npm run screenshots -- --routes /login,/register,/forgot-password,/reset-password,public:/gibt-es-nicht --widths 320,375,768,1440 --lang de|en`, giving `screenshots/FE6/de/` and `screenshots/FE6/en/`, 40 shots each.
+  - 0 overflow, 0 axe violations, 0 focus stops without a style.
+  - The shell (`/dashboard`, `/tasks` in dark) was checked again after the `.ds` change: clean.
+- Checklist against 9-2 and 8-2: it matches. The full logo is centered above the card; the heading "Anmelden" and "Willkommen zurück bei EffSync"; labels above the fields; "Passwort vergessen?" right-aligned; a full-width primary button; the divider "oder"; the Google button; "Noch kein Konto? Registrieren" underlined; the toggle top right; on phones the card has no shadow.
+  - One addition to the frame: the language switch next to the toggle (decision L1).
+- C7: the Tab order is language, theme, identifier, password, eye, "Passwort vergessen?", "Anmelden", Google, "Registrieren". The eye button is a toggle with `aria-pressed` and `aria-controls`.
+- C8: all 5 Cypress specs pass locally, `oauth-callback.cy.js` included. The CI jobs `frontend-tests` and `frontend-e2e` succeed with `act` on the final state (no backend change in FE6).
+- C9: T31, T48, T49 and T52 in THESIS_ALIGNMENT.md name the new frontend tests. The code references point into the backend and the API modules, which didn't move.
+- C10: no emoji and no raw text in the touched files. Six views are off the i18n baseline (80 → 74 files); 132 keys.
+- Code review (medium): 10 findings, all fixed with tests:
+  - the 429 and network texts
+  - the reset success that was never visible (logout navigated at once)
+  - reset messages that didn't follow the language
+  - unsaved choices on the 404 page when signed in
+  - `?error=google` staying in the address
+  - the callback without a token giving no message
+  - the screenshot script's blind toggle click
+  - `class`/`style` of `UiPasswordInput` landing on the input
+  - the duplicated "key or text" rule
+  - a login-page toggle outranking the user's theme during the login
+
+**Learned:**
+- The old global CSS isn't only colors: element rules with `!important` (`input`, `label`, `h1`, `h2`) reach into every new component. `:not(:where(.ds *))` excludes the new parts without changing the old rules' specificity.
+- `authStore.logout()` navigates to the login itself. A message before it needs the delay in front of the logout, not after it.
+
+**Failed / open:**
+- Nothing open for FE6.

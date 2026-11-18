@@ -104,6 +104,12 @@ describe('httpClient refresh on 401', () => {
     expect(authStore.logout).not.toHaveBeenCalled()
   })
 
+  // #147 FE6 review: the views tell a 429 apart and show their own (translated) text
+  it('marks an answer 429 as rate limited', async () => {
+    mock.onPost('/auth/login').replyOnce(429)
+    await expect(apiClient.post('/auth/login', {})).rejects.toMatchObject({ rateLimited: true })
+  })
+
   it('keeps the session when the refresh fails without a 401 (network, 429, 500)', async () => {
     mock.onGet('/tasks').replyOnce(401)
     mock.onPost('/auth/refresh').networkErrorOnce()

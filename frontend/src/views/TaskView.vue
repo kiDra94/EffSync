@@ -2,6 +2,7 @@
 import { ref, onMounted, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useTaskStore } from '@/stores/entities/taskStore';
+import { withoutKeys } from '@/utils/withoutKeys';
 import { useAuthStore } from '@/stores/authStore';
 import { useTaskFilters } from '@/composables/useTaskFilters';
 import TaskList from '@/components/tasks/TaskList.vue';
@@ -78,9 +79,7 @@ watch(() => route.query.task, openTaskFromQuery);
 const openNewFromQuery = () => {
   if (!route.query.new) return;
   openTaskForm(null);
-  // eslint-disable-next-line no-unused-vars
-  const { new: _new, ...rest } = route.query;
-  router.replace({ query: rest });
+  router.replace({ query: withoutKeys(route.query, 'new') });
 };
 watch(() => route.query.new, openNewFromQuery);
 

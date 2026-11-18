@@ -102,5 +102,81 @@
     "templates": "Vorlagen",
     "note": "Notiz",
     "template": "Vorlage"
+  },
+  "password": {
+    "show": "Passwort anzeigen",
+    "hide": "Passwort verbergen"
+  },
+  "notFound": {
+    "title": "Seite nicht gefunden",
+    "lead": "Diese Seite gibt es nicht oder sie wurde verschoben.",
+    "back": "Zur Übersicht"
+  },
+  "auth": {
+    "legal": "EffSync · Diplomarbeit HTL BULME Graz",
+    "or": "oder",
+    "backToLogin": "Zurück zur Anmeldung",
+    "login": {
+      "title": "Anmelden",
+      "lead": "Willkommen zurück bei EffSync",
+      "identifier": "Benutzername oder E-Mail",
+      "password": "Passwort",
+      "forgot": "Passwort vergessen?",
+      "submit": "Anmelden",
+      "google": "Mit Google anmelden",
+      "noAccount": "Noch kein Konto?",
+      "register": "Registrieren"
+    },
+    "code": {
+      "lead": "Gib den 6-stelligen Code aus deiner Authenticator-App ein.",
+      "label": "Bestätigungscode",
+      "submit": "Bestätigen",
+      "back": "Zurück zur Anmeldung"
+    },
+    "register": {
+      "title": "Konto erstellen",
+      "lead": "Für Schule, Projekte und deine eigenen Aufgaben",
+      "firstname": "Vorname",
+      "lastname": "Nachname",
+      "username": "Benutzername",
+      "email": "E-Mail",
+      "confirm": "Passwort bestätigen",
+      "rule": "7 bis 32 Zeichen",
+      "submit": "Konto erstellen",
+      "haveAccount": "Schon ein Konto?"
+    },
+    "forgot": {
+      "title": "Passwort vergessen?",
+      "lead": "Wir senden dir einen Link, mit dem du ein neues Passwort setzt.",
+      "submit": "Link senden",
+      "google": "Mit Google zurücksetzen",
+      "sent": "Falls es ein Konto mit dieser E-Mail-Adresse gibt, ist der Link unterwegs."
+    },
+    "reset": {
+      "title": "Neues Passwort setzen",
+      "lead": "Google hat bestätigt, dass du es bist.",
+      "password": "Neues Passwort",
+      "submit": "Passwort speichern",
+      "done": "Passwort geändert. Du wirst gleich zur Anmeldung geleitet.",
+      "failed": "Das Passwort konnte nicht geändert werden.",
+      "badLink": "Der Link ist ungültig oder abgelaufen. Fordere einen neuen an."
+    },
+    "callback": {
+      "title": "Anmelden",
+      "busy": "Anmeldung wird abgeschlossen …"
+    },
+    "error": {
+      "credentials": "Benutzername, E-Mail oder Passwort ist falsch.",
+      "code": "Der Code ist falsch oder abgelaufen.",
+      "codeFormat": "Der Code hat 6 Ziffern.",
+      "tooMany": "Zu viele Versuche. Bitte warte eine Minute.",
+      "invalid": "Bitte prüfe deine Eingaben.",
+      "generic": "Etwas ist schiefgelaufen. Bitte versuche es noch einmal.",
+      "later": "Etwas ist schiefgelaufen. Bitte versuche es später noch einmal.",
+      "mismatch": "Die Passwörter stimmen nicht überein.",
+      "google": "Die Anmeldung mit Google hat nicht geklappt. Bitte versuche es noch einmal.",
+      "offline": "Der Server ist gerade nicht erreichbar. Bitte prüfe deine Verbindung.",
+      "length": "Das Passwort muss 7 bis 32 Zeichen lang sein."
+    }
   }
 }

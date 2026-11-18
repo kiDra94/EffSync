@@ -8,7 +8,9 @@ body {
 }
 
 /* WICHTIG: Das verhindert den "Alles durchgestrichen"-Fehler global */
-body, h1, h2, h3, h4, h5, h6, p, span, div, button, input {
+/* #147 FE6: the old global element rules skip the new design system's parts
+   (class "ds" on their root) until FE17 removes them */
+body, h1:not(:where(.ds *)), h2:not(:where(.ds *)), h3:not(:where(.ds *)), h4:not(:where(.ds *)), h5:not(:where(.ds *)), h6:not(:where(.ds *)), p:not(:where(.ds *)), span:not(:where(.ds *)), div:not(:where(.ds *)), button:not(:where(.ds *)), input:not(:where(.ds *)) {
     text-decoration: none !important;
 }
 
@@ -20,43 +22,15 @@ body, h1, h2, h3, h4, h5, h6, p, span, div, button, input {
 
 
 /* ========================================= */
-/* 2. AUTH LAYOUT (Login/Register)           */
+/* 2. FORMS OF THE OLD SCREENS               */
 /* ========================================= */
-
-.login-wrapper {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  height: 100vh;
-  background-color: #f4f4f9;
-  transition: background-color 0.3s;
-}
-
-.login-card {
-  background-color: white;
-  padding: 2.5rem;
-  border-radius: 12px;
-  box-shadow: 0 10px 25px rgba(0,0,0,0.05);
-  width: 100%;
-  max-width: 400px;
-  text-align: center;
-  transition: background-color 0.3s, color 0.3s;
-}
-
-.logo {
-  font-size: 1.5rem;
-  margin-bottom: 1rem;
-  color: #23234c;
-  font-weight: bold;
-}
 
 .form-group {
   margin-bottom: 1.2rem;
   text-align: left;
 }
 
-.form-group label,
-.login-card label {
+.form-group label {
   display: block;
   font-size: 0.9rem;
   margin-bottom: 0.5rem;
@@ -64,104 +38,11 @@ body, h1, h2, h3, h4, h5, h6, p, span, div, button, input {
   color: #555;
 }
 
-.login-card input,
-.login-card input[type="text"],
-.login-card input[type="password"],
-.login-card input[type="email"] {
-  width: 100%;
-  padding: 10px;
-  border: 1px solid #ddd;
-  border-radius: 6px;
-  box-sizing: border-box;
-  transition: background-color 0.3s, color 0.3s, border 0.3s;
-}
-
-.login-card button:not([class*="ui-"]),
-.login-wrapper button:not([class*="ui-"]) {
-  width: 100%;
-  padding: 12px;
-  background-color: #23234c;
-  color: white;
-  border: none;
-  border-radius: 6px;
-  font-size: 1rem;
-  cursor: pointer;
-  transition: background 0.3s;
-  margin-top: 1rem;
-}
-
-.login-card button:not([class*="ui-"]):hover,
-.login-wrapper button:not([class*="ui-"]):hover {
-  background-color: #343458;
-}
-
 .error-msg {
   color: #e74c3c;
   margin-bottom: 1rem;
   font-size: 0.9rem;
 }
-
-.login-footer {
-    margin-top: 1.5rem;
-    display: flex;
-    justify-content: center;
-    gap: 5px;
-    font-size: 0.9rem;
-}
-.link-text {
-    color: #23234c;
-    text-decoration: none !important; /* Sicherheit */
-    font-weight: bold;
-    transition: color 0.2s;
-}
-.link-text:hover { text-decoration: underline !important; }
-
-
-/* ========================================= */
-/* 3. SWITCH / TOGGLER STYLES                */
-/* ========================================= */
-.top-right-actions {
-    position: absolute;
-    top: 20px;
-    right: 20px;
-    z-index: 10;
-}
-
-.switch-label {
-  position: relative;
-  width: 60px;
-  height: 30px;
-  background-color: #28292c;
-  border-radius: 25px;
-  cursor: pointer;
-  margin: 0;
-  display: inline-block;
-}
-.checkbox { display: none; }
-.slider {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  border-radius: 25px;
-  transition: 0.3s;
-}
-.slider::before {
-  content: "";
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background-color: #d8dbe0;
-  transition: 0.3s;
-}
-.checkbox:checked ~ .slider { background-color: #d8dbe0; }
-.checkbox:checked ~ .slider::before {
-  transform: translateX(28px);
-  background-color: #28292c;
-}
-
 
 /* ========================================= */
 /* 4. DARK MODE GLOBAL OVERRIDES             */
@@ -173,48 +54,23 @@ body.dark-mode {
     color: #ddd !important;
 }
 
-/* Auth Cards & Wrapper im Dark Mode */
-body.dark-mode .login-wrapper {
-    background-color: #1e1e2f !important;
-}
-
-body.dark-mode .login-card {
-    background-color: #2c2c3e !important;
-    color: #e0e0e0 !important;
-    border: 1px solid #444 !important;
-    box-shadow: none !important;
-}
-
 /* Inputs global im Dark Mode (Login, Suche, etc.) */
-body.dark-mode input,
-body.dark-mode select,
-body.dark-mode textarea {
+body.dark-mode input:not(:where(.ds *)),
+body.dark-mode select:not(:where(.ds *)),
+body.dark-mode textarea:not(:where(.ds *)) {
     background-color: #1e1e2f !important;
     border: 1px solid #555 !important;
     color: white !important;
 }
 
 /* Texte und Labels global */
-body.dark-mode label,
-body.dark-mode h1, 
-body.dark-mode h2, 
-body.dark-mode .logo,
-body.dark-mode .link-text {
+body.dark-mode label:not(:where(.ds *)),
+body.dark-mode h1:not(:where(.ds *)),
+body.dark-mode h2:not(:where(.ds *)),
+body.dark-mode .logo:not(:where(.ds *)),
+body.dark-mode .link-text:not(:where(.ds *)) {
     color: #ffffff !important;
 }
-
-/* Buttons im Auth-Bereich (nicht global überschreiben!) */
-body.dark-mode .login-card button:not([class*="ui-"]),
-body.dark-mode .login-wrapper button:not([class*="ui-"]) {
-    background-color: #3b3b54 !important;
-    border: 1px solid #555 !important;
-    color: white !important;
-}
-body.dark-mode .login-card button:not([class*="ui-"]):hover,
-body.dark-mode .login-wrapper button:not([class*="ui-"]):hover {
-    background-color: #4b4b6a !important;
-}
-
 
 /* ========================================= */
 /* 5. DASHBOARD & TASKS DARK MODE SPECIFIC   */
@@ -247,30 +103,30 @@ body.dark-mode .task-card {
 
   /* Tabellen im Dark Mode */
   body.dark-mode .document-table,
-  body.dark-mode table {
+  body.dark-mode table:not(:where(.ds *)) {
     background-color: #2c2c3e !important;
     color: white !important;
   }
 
   body.dark-mode .document-table thead,
-  body.dark-mode table thead {
+  body.dark-mode table:not(:where(.ds *)) thead {
     background-color: #1e1e2f !important;
   }
 
   body.dark-mode .document-table th,
-  body.dark-mode table th {
+  body.dark-mode table:not(:where(.ds *)) th {
     color: #ffffff !important;
     border-bottom: 1px solid #444 !important;
   }
 
   body.dark-mode .document-table td,
-  body.dark-mode table td {
+  body.dark-mode table:not(:where(.ds *)) td {
     border-bottom: 1px solid #444 !important;
     color: #ddd !important;
   }
 
   body.dark-mode .document-table tbody tr:hover,
-  body.dark-mode table tbody tr:hover {
+  body.dark-mode table:not(:where(.ds *)) tbody tr:hover {
     background-color: #343a50 !important;
   }
 
@@ -325,16 +181,16 @@ body.dark-mode .task-card {
   }
 
   /* Input Felder im Dark Mode (nicht nur Login) */
-  body.dark-mode input[type="text"],
-  body.dark-mode input[type="file"],
-  body.dark-mode .hidden-input {
+  body.dark-mode input[type="text"]:not(:where(.ds *)),
+  body.dark-mode input[type="file"]:not(:where(.ds *)),
+  body.dark-mode .hidden-input:not(:where(.ds *)) {
     background-color: #1e1e2f !important;
     color: white !important;
     border: 1px solid #555 !important;
   }
 
-  body.dark-mode input[type="text"]::placeholder,
-  body.dark-mode input[type="file"]::placeholder {
+  body.dark-mode input[type="text"]:not(:where(.ds *))::placeholder,
+  body.dark-mode input[type="file"]:not(:where(.ds *))::placeholder {
     color: #888 !important;
   }
 

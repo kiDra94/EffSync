@@ -539,7 +539,7 @@ Every screen milestone (FE5–FE16) ends with these checks, referenced as C1–C
 
 ### Screens (most used first)
 
-- [ ] **FE6: Login and account pages**
+- [x] **FE6: Login and account pages**
   - Why: frames [9-2](https://www.figma.com/design/c9Q8eU1yUp5u0W804zeRvD?node-id=9-2) and [8-2](https://www.figma.com/design/c9Q8eU1yUp5u0W804zeRvD?node-id=8-2); FA-01, FA-04, FA-06 and UC-01b, FA-07; T31, T48, T49, T52.
   - Steps:
     - `LoginView.vue` (392 lines), including the 2FA code step.

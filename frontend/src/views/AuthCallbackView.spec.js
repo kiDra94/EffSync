@@ -87,6 +87,7 @@ describe('AuthCallbackView', () => {
     expect(replaceMock).toHaveBeenCalledWith({ path: '/auth-callback', query: {}, hash: '' })
   })
 
+  // #147 FE6 review: without a token the Google sign-in failed too
   it('ignores a token in the query string and redirects to the login', async () => {
     routeMock.query = { token: 'old.style.token' }
 
@@ -95,9 +96,10 @@ describe('AuthCallbackView', () => {
     await flushPromises()
 
     expect(getAuthProfile).not.toHaveBeenCalled()
-    expect(pushMock).toHaveBeenCalledWith({ name: 'Login' })
+    expect(pushMock).toHaveBeenCalledWith({ name: 'Login', query: { error: 'google' } })
   })
 
+  // #147 FE6: the login page then says that the Google sign-in failed
   it('redirects to the login when loading the profile fails', async () => {
     routeMock.hash = '#token=expired.jwt.token&refreshToken=r'
     getAuthProfile.mockRejectedValue(new Error('401'))
@@ -106,7 +108,7 @@ describe('AuthCallbackView', () => {
     mount(AuthCallbackView)
     await flushPromises()
 
-    expect(pushMock).toHaveBeenCalledWith({ name: 'Login' })
+    expect(pushMock).toHaveBeenCalledWith({ name: 'Login', query: { error: 'google' } })
     expect(localStorage.getItem('authToken')).toBeNull()
     expect(localStorage.getItem('refreshToken')).toBeNull()
   })
@@ -135,5 +137,13 @@ describe('AuthCallbackView', () => {
     expect(getAuthProfile).not.toHaveBeenCalled()
     expect(localStorage.getItem('authToken')).toBeNull()
     expect(pushMock).toHaveBeenCalledWith({ name: 'Login' })
+  })
+
+  // #147 FE6: the loading state while the sign-in completes
+  it('shows that the sign-in is being completed', async () => {
+    window.location.hash = ''
+    const { default: AuthCallbackView } = await import('./AuthCallbackView.vue')
+    const wrapper = mount(AuthCallbackView, { global: { stubs: { RouterLink: true } } })
+    expect(wrapper.find('[role="status"]').text()).toBe('Anmeldung wird abgeschlossen …')
   })
 })

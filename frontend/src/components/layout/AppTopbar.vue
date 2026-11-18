@@ -2,11 +2,10 @@
 import { ref, onMounted, onBeforeUnmount } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { Search, Moon, Sun } from '@lucide/vue';
+import { Search } from '@lucide/vue';
 import { useSearchStore } from '@/stores/searchStore';
-import { useSettingsStore } from '@/stores/settingsStore';
 import { useMediaQuery, PHONE_QUERY } from '@/composables/useMediaQuery';
-import UiIconButton from '@/components/ui/UiIconButton.vue';
+import ThemeToggle from '@/components/settings/ThemeToggle.vue';
 import SearchResults from './SearchResults.vue';
 import NotificationMenu from './NotificationMenu.vue';
 import AccountMenu from './AccountMenu.vue';
@@ -17,7 +16,6 @@ import logoMark from '@/assets/logo-mark.svg';
 const { t } = useI18n();
 const router = useRouter();
 const searchStore = useSearchStore();
-const settingsStore = useSettingsStore();
 const isPhone = useMediaQuery(PHONE_QUERY);
 // the wordmark in two colors, as in the logo
 const WORD = ['Eff', 'Sync'];
@@ -69,7 +67,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <header class="topbar">
+  <header class="topbar ds">
     <router-link :to="{ name: 'Dashboard' }" class="brand">
       <!-- the name comes from the image: the wordmark is hidden on phones -->
       <img :src="logoMark" alt="EffSync" width="34" height="28" />
@@ -100,11 +98,7 @@ onBeforeUnmount(() => {
     </div>
 
     <div class="topbar__actions">
-      <UiIconButton data-test="theme-toggle" :label="settingsStore.isDark ? t('theme.toLight') : t('theme.toDark')"
-        @click="settingsStore.toggleDark()">
-        <Sun v-if="settingsStore.isDark" aria-hidden="true" />
-        <Moon v-else aria-hidden="true" />
-      </UiIconButton>
+      <ThemeToggle />
       <NotificationMenu />
       <AccountMenu />
     </div>

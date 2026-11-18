@@ -94,7 +94,7 @@ VITE_API_URL=http://localhost:3001/api VITE_WS_URL=http://localhost:3001 npx vit
 npm run screenshots -- --routes /login,/dashboard,student:/tasks --out screenshots/my-run
 ```
 
-Options: `--routes` (a path, or `role:path` with the roles `superuser`, `admin`, `teacher`, `student`; the default role is `teacher`), `--widths`, `--themes`, `--lang de|en`, `--browser firefox`, `--full` (whole page), `--strict` (exit code 1 on overflow, axe violations or focus stops without a visible style). The output folder `screenshots/` is not committed.
+Options: `--routes` (a path, or `role:path` with the roles `superuser`, `admin`, `teacher`, `student`, or `public` for any path without a login; the default role is `teacher`), `--widths`, `--themes`, `--lang de|en`, `--browser firefox`, `--full` (whole page), `--strict` (exit code 1 on overflow, axe violations or focus stops without a visible style). The output folder `screenshots/` is not committed.
 
 ## License
 

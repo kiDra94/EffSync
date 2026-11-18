@@ -72,7 +72,7 @@ onBeforeUnmount(() => {
 
 <template>
   <Teleport to="body">
-    <div v-if="open" class="ui-dialog-backdrop" :class="`ui-dialog-backdrop--${placement}`" @mousedown.self="closeOnBackdrop && close()">
+    <div v-if="open" class="ui-dialog-backdrop ds" :class="`ui-dialog-backdrop--${placement}`" @mousedown.self="closeOnBackdrop && close()">
       <div
         ref="panel"
         class="ui-dialog"

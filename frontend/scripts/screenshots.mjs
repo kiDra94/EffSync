@@ -40,7 +40,8 @@ const engine = opts.browser === 'firefox' ? firefox : chromium;
 
 function parseRoute(spec) {
   const [role, path] = spec.includes(':/') ? spec.split(/:(?=\/)/) : [opts.role, spec];
-  const isPublic = PUBLIC.includes(new URL(path, 'http://x').pathname);
+  // FE6: "public:/path" opens any path without a login (e.g. a 404 route)
+  const isPublic = role === 'public' || PUBLIC.includes(new URL(path, 'http://x').pathname);
   if (!isPublic && !USERS[role]) throw new Error(`unknown role "${role}" in ${spec}`);
   return { role: isPublic ? 'public' : role, path };
 }
@@ -96,8 +97,18 @@ async function setTheme(state, theme) {
   }
 }
 
-/** Without a user there is no setting: switch the page's theme directly. */
+/**
+ * Without a user there is no setting: the page's own theme toggle (FE6), or
+ * the theme switched directly where the page has none.
+ */
 async function applyPublicTheme(page, theme) {
+  const toggle = page.locator('[data-test="theme-toggle"]');
+  if (await toggle.count()) {
+    // click only when the page shows the other theme (FE6 review)
+    const shown = await page.evaluate(() => document.documentElement.dataset.theme || 'light');
+    if (shown !== theme) await toggle.click();
+    return;
+  }
   await page.evaluate((dark) => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     document.body.classList.toggle('dark-mode', dark);

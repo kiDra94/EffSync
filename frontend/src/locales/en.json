@@ -102,5 +102,81 @@
     "templates": "Templates",
     "note": "Note",
     "template": "Template"
+  },
+  "password": {
+    "show": "Show password",
+    "hide": "Hide password"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "lead": "This page doesn't exist or has moved.",
+    "back": "Go to overview"
+  },
+  "auth": {
+    "legal": "EffSync · Diploma thesis HTL BULME Graz",
+    "or": "or",
+    "backToLogin": "Back to login",
+    "login": {
+      "title": "Log in",
+      "lead": "Welcome back to EffSync",
+      "identifier": "Username or e-mail",
+      "password": "Password",
+      "forgot": "Forgot password?",
+      "submit": "Log in",
+      "google": "Log in with Google",
+      "noAccount": "No account yet?",
+      "register": "Sign up"
+    },
+    "code": {
+      "lead": "Enter the 6-digit code from your authenticator app.",
+      "label": "Verification code",
+      "submit": "Confirm",
+      "back": "Back to login"
+    },
+    "register": {
+      "title": "Create account",
+      "lead": "For school, projects and your own tasks",
+      "firstname": "First name",
+      "lastname": "Last name",
+      "username": "Username",
+      "email": "E-mail",
+      "confirm": "Confirm password",
+      "rule": "7 to 32 characters",
+      "submit": "Create account",
+      "haveAccount": "Already have an account?"
+    },
+    "forgot": {
+      "title": "Forgot your password?",
+      "lead": "We'll send you a link to set a new password.",
+      "submit": "Send link",
+      "google": "Reset with Google",
+      "sent": "If there is an account with this e-mail address, the link is on its way."
+    },
+    "reset": {
+      "title": "Set a new password",
+      "lead": "Google confirmed that it's you.",
+      "password": "New password",
+      "submit": "Save password",
+      "done": "Password changed. Taking you to the login.",
+      "failed": "The password could not be changed.",
+      "badLink": "The link is invalid or has expired. Request a new one."
+    },
+    "callback": {
+      "title": "Log in",
+      "busy": "Completing your login …"
+    },
+    "error": {
+      "credentials": "Username, e-mail or password is wrong.",
+      "code": "The code is wrong or has expired.",
+      "codeFormat": "The code has 6 digits.",
+      "tooMany": "Too many attempts. Please wait a minute.",
+      "invalid": "Please check your input.",
+      "generic": "Something went wrong. Please try again.",
+      "later": "Something went wrong. Please try again later.",
+      "mismatch": "The passwords don't match.",
+      "google": "Logging in with Google didn't work. Please try again.",
+      "offline": "The server can't be reached right now. Please check your connection.",
+      "length": "The password must be 7 to 32 characters long."
+    }
   }
 }

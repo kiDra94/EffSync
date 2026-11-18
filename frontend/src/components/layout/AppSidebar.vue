@@ -30,7 +30,7 @@ const counts = computed(() => ({
 </script>
 
 <template>
-  <nav class="sidebar" :aria-label="t('nav.label')">
+  <nav class="sidebar ds" :aria-label="t('nav.label')">
     <button type="button" class="new-task-btn" @click="newTask">
       <Plus aria-hidden="true" />{{ t('nav.newTask') }}
     </button>

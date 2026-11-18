@@ -139,15 +139,18 @@ export const useSettingsStore = defineStore('settings', () => {
 
     /**
      * Shows the theme at once and stores it for all of the user's devices;
-     * if that fails, the previous theme comes back with a message.
+     * if that fails, the previous theme comes back with a message. Before
+     * login (save: false, #147 FE6) it only switches the page.
      */
-    async function setTheme(newTheme) {
+    async function setTheme(newTheme, { save = true } = {}) {
         watchSystem();
-        changesSinceLoad++;
+        // a switch before login (not saved) doesn't outrank the user's theme
+        if (save) changesSinceLoad++;
         const previous = theme.value;
         saveError.value = '';
         theme.value = newTheme;
         apply();
+        if (!save) return;
         try {
             await settingsApi.updateSettings({ theme: newTheme });
         } catch (error) {
@@ -196,8 +199,8 @@ export const useSettingsStore = defineStore('settings', () => {
         }
     }
 
-    function toggleDark() {
-        return setTheme(isDark.value ? 'light' : 'dark');
+    function toggleDark({ save = true } = {}) {
+        return setTheme(isDark.value ? 'light' : 'dark', { save });
     }
 
     /**
