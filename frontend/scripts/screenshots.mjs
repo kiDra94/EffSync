@@ -26,6 +26,8 @@ const { values: opts } = parseArgs({
     themes: { type: 'string', default: 'light,dark' },
     'axe-widths': { type: 'string', default: '375,1440' },
     browser: { type: 'string', default: 'chromium' },
+    // FE4: de or en; signed in through the user's setting, public pages through this browser's choice
+    lang: { type: 'string', default: 'de' },
     full: { type: 'boolean', default: false },
     strict: { type: 'boolean', default: false },
   },
@@ -83,11 +85,11 @@ async function login(browser, role, attempt = 1) {
 
 const token = (state) => state.origins.flatMap((o) => o.localStorage).find((e) => e.name === 'authToken')?.value;
 
-/** The theme the real way: the user's setting on the server (T68). */
+/** Theme and language the real way: the user's settings on the server (T68, L2). */
 async function setTheme(state, theme) {
   const api = await request.newContext({ extraHTTPHeaders: { Authorization: `Bearer ${token(state)}` } });
   try {
-    const res = await api.patch(`${opts.api}/users/me/settings`, { data: { theme } });
+    const res = await api.patch(`${opts.api}/users/me/settings`, { data: { theme, language: opts.lang } });
     if (!res.ok()) throw new Error(`PATCH /users/me/settings failed: ${res.status()}`);
   } finally {
     await api.dispose();
@@ -172,6 +174,8 @@ for (const spec of opts.routes.split(',')) {
     if (role !== 'public') await setTheme(await session(), theme);
     for (const width of widths) {
       const context = await browser.newContext({ viewport: { width, height: width < 600 ? 812 : 900 }, storageState: role === 'public' ? undefined : await session() });
+      // before login the language is this browser's last choice (FE4)
+      if (role === 'public') await context.addInitScript((lang) => localStorage.setItem('language', lang), opts.lang);
       const page = await context.newPage();
       // the live socket keeps the network busy, so wait for the load and a
       // short quiet phase instead of networkidle
@@ -180,7 +184,7 @@ for (const spec of opts.routes.split(',')) {
       if (role === 'public') await applyPublicTheme(page, theme);
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(400);
-      const file = `${slug(role, path)}-${theme}-${width}.png`;
+      const file = `${slug(role, path)}${opts.lang === 'de' ? '' : `-${opts.lang}`}-${theme}-${width}.png`;
       await page.screenshot({ path: join(opts.out, file), fullPage: opts.full });
       const result = { route: path, role, theme, width, file, overflow: await overflow(page), axe: null, focus: null };
       if (axeWidths.includes(width)) {

@@ -1,0 +1,38 @@
+{
+  "common": {
+    "close": "Close"
+  },
+  "language": {
+    "label": "Language",
+    "de": "Deutsch",
+    "en": "English",
+    "saveError": "The language could not be saved."
+  },
+  "status": {
+    "todo": "Open",
+    "progress": "In progress",
+    "review": "In review",
+    "hold": "On hold",
+    "done": "Done"
+  },
+  "priority": {
+    "low": "Low",
+    "mid": "Medium",
+    "high": "High",
+    "urgent": "Urgent",
+    "named": "Priority: {label}"
+  },
+  "due": {
+    "today": "due today",
+    "tomorrow": "due tomorrow",
+    "inDays": "in {n} day | in {n} days",
+    "overdueToday": "overdue since today",
+    "overdueDays": "Overdue by {n} day | Overdue by {n} days",
+    "none": "No deadline"
+  },
+  "remaining": {
+    "days": "{n} day | {n} days",
+    "hours": "{n} h",
+    "minutes": "{n} min"
+  }
+}

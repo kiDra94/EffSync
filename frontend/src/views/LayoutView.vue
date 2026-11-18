@@ -7,6 +7,7 @@ import { useSearchStore } from "@/stores/searchStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import SearchResults from "@/components/layout/SearchResults.vue";
 import UserAvatar from "@/components/profile/UserAvatar.vue";
+import LanguageSwitch from "@/components/settings/LanguageSwitch.vue";
 
 const authStore = useAuthStore();
 const notificationStore = useNotificationStore();
@@ -161,6 +162,8 @@ const closeSearch = () => {
                   👤 Mein Profil
                 </router-link>
                 <router-link :to="{name: 'Settings'}" class="dropdown-item" @click="showDropdown = false">⚙️ Einstellungen</router-link>
+                <!-- #147 FE4 (decision L2): FE5 moves this into AccountMenu -->
+                <div class="dropdown-item language-item"><LanguageSwitch /></div>
 
                 <hr>
 

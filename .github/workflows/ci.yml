@@ -47,6 +47,11 @@ jobs:
       - name: Colors only from the tokens (check:colors)
         run: npm run check:colors
 
+      # FE4 (decisions L1-L3): German and English have the same keys, every key
+      # is used, and the files with raw text only shrink
+      - name: Both languages complete (check:i18n)
+        run: npm run check:i18n
+
       # M29 (T115, T117): fails when a unit drops below its coverage target
       - name: Run Vitest with coverage thresholds
         run: npm run test:coverage

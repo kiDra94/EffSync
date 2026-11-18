@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { Plus, Columns3, List, UserRoundCheck, Flag, CalendarClock } from '@lucide/vue';
 import UiButton from '@/components/ui/UiButton.vue';
 import UiIconButton from '@/components/ui/UiIconButton.vue';
@@ -22,6 +23,7 @@ import { STATUSES } from '@/config/taskStatus';
 
 // FE3: every base component in every state, for the comparison with the
 // design-system frame 2-2. Registered only in development (router/index.js).
+const { t } = useI18n();
 const now = new Date(2026, 10, 17, 14, 0);
 const at = (day, hour = 23, minute = 59) => new Date(2026, 10, day, hour, minute);
 
@@ -173,7 +175,7 @@ const menuItems = [
           </div>
           <div class="cat-row">
             <UiMenu label="Weitere Aktionen" :items="menuItems" align="start" @select="lastAction = $event" />
-            <UiMenu label="Status ändern" text="Status" :items="STATUSES.map((s) => ({ id: s.id, label: s.label }))" align="start" @select="lastAction = $event" />
+            <UiMenu label="Status ändern" text="Status" :items="STATUSES.map((s) => ({ id: s.id, label: t(s.labelKey) }))" align="start" @select="lastAction = $event" />
             <span class="muted" aria-live="polite">{{ lastAction && `Gewählt: ${lastAction}` }}</span>
           </div>
           <UiButton @click="dialogOpen = true">Dialog öffnen</UiButton>

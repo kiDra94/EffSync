@@ -76,8 +76,8 @@ body, h1, h2, h3, h4, h5, h6, p, span, div, button, input {
   transition: background-color 0.3s, color 0.3s, border 0.3s;
 }
 
-.login-card button,
-.login-wrapper button {
+.login-card button:not([class*="ui-"]),
+.login-wrapper button:not([class*="ui-"]) {
   width: 100%;
   padding: 12px;
   background-color: #23234c;
@@ -90,8 +90,8 @@ body, h1, h2, h3, h4, h5, h6, p, span, div, button, input {
   margin-top: 1rem;
 }
 
-.login-card button:hover,
-.login-wrapper button:hover {
+.login-card button:not([class*="ui-"]):hover,
+.login-wrapper button:not([class*="ui-"]):hover {
   background-color: #343458;
 }
 
@@ -204,14 +204,14 @@ body.dark-mode .link-text {
 }
 
 /* Buttons im Auth-Bereich (nicht global überschreiben!) */
-body.dark-mode .login-card button,
-body.dark-mode .login-wrapper button {
+body.dark-mode .login-card button:not([class*="ui-"]),
+body.dark-mode .login-wrapper button:not([class*="ui-"]) {
     background-color: #3b3b54 !important;
     border: 1px solid #555 !important;
     color: white !important;
 }
-body.dark-mode .login-card button:hover,
-body.dark-mode .login-wrapper button:hover {
+body.dark-mode .login-card button:not([class*="ui-"]):hover,
+body.dark-mode .login-wrapper button:not([class*="ui-"]):hover {
     background-color: #4b4b6a !important;
 }
 

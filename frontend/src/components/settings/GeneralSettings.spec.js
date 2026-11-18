@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { reactive } from 'vue'
 
-const settings = reactive({ theme: 'light', setTheme: vi.fn() })
+const settings = reactive({ theme: 'light', setTheme: vi.fn(), language: 'de', setLanguage: vi.fn() })
 vi.mock('@/stores/settingsStore', () => ({ useSettingsStore: () => settings }))
 
 import GeneralSettings from './GeneralSettings.vue'
@@ -24,5 +24,16 @@ describe('GeneralSettings', () => {
 
     expect(settings.setTheme).toHaveBeenCalledWith('dark')
     expect(localStorage.getItem('darkMode')).toBeNull()
+  })
+
+  // #147 FE4 (decision L2): the language next to the theme, saved on the server
+  it('offers the language and saves a new one for the user', async () => {
+    const wrapper = mount(GeneralSettings)
+    const radios = wrapper.findAll('[role="radio"]')
+    expect(radios.map((r) => r.text())).toEqual(['Deutsch', 'English'])
+
+    await radios[1].trigger('click')
+
+    expect(settings.setLanguage).toHaveBeenCalledWith('en', { save: true })
   })
 })

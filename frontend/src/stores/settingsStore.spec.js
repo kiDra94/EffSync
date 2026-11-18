@@ -12,6 +12,7 @@ const emailPreferencesService = vi.hoisted(() => ({
 vi.mock('@/api/settings', () => ({ settingsApi }))
 vi.mock('@/api/emailPreferences', () => ({ emailPreferencesService }))
 
+import { i18n, setLocale } from '@/i18n'
 import { useSettingsStore } from './settingsStore'
 
 // T67, T68, decision Q8f (M25): the theme is stored per user on the server
@@ -204,5 +205,116 @@ describe('settingsStore', () => {
       email_on_deadline: true,
     })
     expect(emailPreferencesService.updatePreferences).toHaveBeenCalledWith({ email_on_deadline: true })
+  })
+
+  // #147 FE4 (decisions L1, L2): the language per user on the server, German by default
+  describe('language', () => {
+    afterEach(() => setLocale('de'))
+
+    it('takes the language from the server after login', async () => {
+      settingsApi.getSettings.mockResolvedValue({ data: { theme: 'light', language: 'en' } })
+      const store = useSettingsStore()
+
+      await store.load()
+
+      expect(store.language).toBe('en')
+      expect(i18n.global.locale.value).toBe('en')
+      expect(document.documentElement.lang).toBe('en')
+    })
+
+    it('saves a new language on the server, apart from the theme', async () => {
+      const store = useSettingsStore()
+
+      await store.setLanguage('en')
+
+      expect(settingsApi.updateSettings).toHaveBeenCalledWith({ language: 'en' })
+      expect(i18n.global.locale.value).toBe('en')
+    })
+
+    it("lets the server's language win over this browser's", async () => {
+      localStorage.setItem('language', 'en')
+      settingsApi.getSettings.mockResolvedValue({ data: { theme: 'light', language: 'de' } })
+      const store = useSettingsStore()
+
+      store.initLanguage()
+      expect(i18n.global.locale.value).toBe('en')
+      await store.load()
+
+      expect(i18n.global.locale.value).toBe('de')
+      expect(localStorage.getItem('language')).toBe('de')
+    })
+
+    it("uses this browser's last choice before login, and saves nothing on the server then", async () => {
+      localStorage.setItem('language', 'en')
+      const store = useSettingsStore()
+
+      store.initLanguage()
+      expect(store.language).toBe('en')
+
+      await store.setLanguage('de', { save: false })
+      expect(i18n.global.locale.value).toBe('de')
+      expect(settingsApi.updateSettings).not.toHaveBeenCalled()
+      expect(localStorage.getItem('language')).toBe('de')
+    })
+
+    it('goes back to the saved language and says so in its own message when saving fails', async () => {
+      settingsApi.updateSettings.mockRejectedValueOnce(new Error('offline'))
+      const store = useSettingsStore()
+
+      await store.setLanguage('en')
+
+      expect(store.language).toBe('de')
+      expect(i18n.global.locale.value).toBe('de')
+      expect(store.languageSaveError).toBe('language.saveError')
+      expect(store.saveError).toBe('')
+    })
+
+    it('keeps the language picked before the first login and stores it for the user', async () => {
+      localStorage.setItem('language', 'en')
+      settingsApi.getSettings.mockResolvedValue({ data: { theme: 'light', language: null } })
+      const store = useSettingsStore()
+
+      store.initLanguage()
+      await store.load()
+
+      expect(store.language).toBe('en')
+      expect(settingsApi.updateSettings).toHaveBeenCalledWith({ language: 'en' })
+    })
+
+    it('stays German without a choice anywhere, and stores nothing', async () => {
+      settingsApi.getSettings.mockResolvedValue({ data: { theme: 'light', language: null } })
+      const store = useSettingsStore()
+
+      store.initLanguage()
+      await store.load()
+
+      expect(store.language).toBe('de')
+      expect(settingsApi.updateSettings).not.toHaveBeenCalled()
+    })
+
+    it('lets only the newest switch decide when saves overlap', async () => {
+      let failFirst
+      settingsApi.updateSettings
+        .mockImplementationOnce(() => new Promise((_, reject) => { failFirst = reject }))
+        .mockResolvedValueOnce({ data: {} })
+      const store = useSettingsStore()
+
+      const first = store.setLanguage('en')
+      await store.setLanguage('de')
+      failFirst(new Error('offline'))
+      await first
+
+      expect(store.language).toBe('de')
+      expect(store.languageSaveError).toBe('')
+    })
+
+    it('keeps the language at logout, as this browser\'s last choice (decision L2)', async () => {
+      const store = useSettingsStore()
+      await store.setLanguage('en')
+
+      store.reset()
+
+      expect(store.language).toBe('en')
+    })
   })
 })

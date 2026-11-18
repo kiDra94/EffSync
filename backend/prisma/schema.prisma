@@ -498,9 +498,11 @@ model user_two_factor {
 
 /// T68 (decision Q8f, M25): the user's settings, stored on the server so they
 /// follow the user to every device; theme is light, dark or system.
+/// #147 FE4 (decision L2): language is de or en, null until the user chooses.
 model user_settings {
-  user_id Int    @id
-  theme   String @default("light") @db.VarChar(10)
+  user_id  Int    @id
+  theme    String @default("light") @db.VarChar(10)
+  language String? @db.VarChar(5)
   users   users  @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
 }
 

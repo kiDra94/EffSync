@@ -2,11 +2,33 @@ import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import { settingsApi } from '@/api/settings';
 import { emailPreferencesService } from '@/api/emailPreferences';
+import { LANGUAGES, DEFAULT_LANGUAGE, setLocale } from '@/i18n';
 
 const DEFAULT_THEME = 'light';
 const THEMES = ['light', 'dark', 'system'];
 // where the theme lived before M25: LayoutView ('theme') and the settings ('darkMode')
 const LEGACY_KEYS = ['darkMode', 'theme'];
+
+// #147 FE4 (decision L2): this browser's last language, used before login only
+// (a per-browser UI convenience, decision D1); after login the server's wins
+const LANGUAGE_KEY = 'language';
+
+function readBrowserLanguage() {
+    try {
+        const stored = localStorage.getItem(LANGUAGE_KEY);
+        return LANGUAGES.includes(stored) ? stored : null;
+    } catch {
+        return null;
+    }
+}
+
+function rememberBrowserLanguage(language) {
+    try {
+        localStorage.setItem(LANGUAGE_KEY, language);
+    } catch {
+        // private mode: the choice lasts for this page only
+    }
+}
 
 /** This browser's theme from before M25, once, and gone afterwards. */
 function takeLegacyTheme() {
@@ -27,6 +49,16 @@ function takeLegacyTheme() {
  */
 export const useSettingsStore = defineStore('settings', () => {
     const theme = ref(DEFAULT_THEME);
+    const language = ref(DEFAULT_LANGUAGE);
+    // a message key (translated where it is shown), apart from the theme's error
+    const languageSaveError = ref('');
+    let languageChangesSinceLoad = 0;
+    // the language the server holds, to go back to when a save fails
+    let savedLanguage = DEFAULT_LANGUAGE;
+    // the language picked in this browser before login, if any
+    let browserChoice = null;
+    // only the newest switch may decide what a failed save goes back to
+    let languageSaveSeq = 0;
     const saveError = ref('');
     // the device's preference, for the theme "system"
     const systemDark = ref(false);
@@ -65,12 +97,29 @@ export const useSettingsStore = defineStore('settings', () => {
         watchSystem();
         loaded = true;
         const changesBefore = changesSinceLoad;
+        const languageChangesBefore = languageChangesSinceLoad;
         let stored = null;
+        let storedLanguage = null;
+        let reached = false;
         try {
             const { data } = await settingsApi.getSettings();
+            reached = true;
             stored = data?.theme ?? DEFAULT_THEME;
+            storedLanguage = LANGUAGES.includes(data?.language) ? data.language : null;
         } catch (error) {
             console.error('Fehler beim Laden der Einstellungen:', error);
+        }
+        // the server's language wins over this browser's, unless the user
+        // switched while the settings were loading; a user who never chose
+        // keeps the language picked before login, which is then stored
+        if (reached && languageChangesSinceLoad === languageChangesBefore) {
+            if (storedLanguage) {
+                savedLanguage = storedLanguage;
+                language.value = storedLanguage;
+                applyLanguage();
+            } else if (browserChoice) {
+                await setLanguage(browserChoice);
+            }
         }
         if (changesSinceLoad !== changesBefore) return;
         if (stored !== null) theme.value = stored;
@@ -109,11 +158,53 @@ export const useSettingsStore = defineStore('settings', () => {
         }
     }
 
+    function applyLanguage() {
+        setLocale(language.value);
+        rememberBrowserLanguage(language.value);
+    }
+
+    /** At startup: this browser's last language until the user's arrives. */
+    function initLanguage() {
+        browserChoice = readBrowserLanguage();
+        language.value = browserChoice ?? DEFAULT_LANGUAGE;
+        applyLanguage();
+    }
+
+    /**
+     * Shows the language at once and, when signed in (save), stores it for
+     * all of the user's devices; if that fails, the previous one comes back.
+     */
+    async function setLanguage(newLanguage, { save = true } = {}) {
+        if (!LANGUAGES.includes(newLanguage)) return;
+        languageChangesSinceLoad++;
+        const seq = ++languageSaveSeq;
+        languageSaveError.value = '';
+        language.value = newLanguage;
+        browserChoice = newLanguage;
+        applyLanguage();
+        if (!save) return;
+        try {
+            await settingsApi.updateSettings({ language: newLanguage });
+            if (seq === languageSaveSeq) savedLanguage = newLanguage;
+        } catch (error) {
+            console.error('Fehler beim Speichern der Sprache:', error);
+            // a newer switch has its own save; this failure no longer counts
+            if (seq !== languageSaveSeq) return;
+            language.value = savedLanguage;
+            applyLanguage();
+            languageSaveError.value = 'language.saveError';
+        }
+    }
+
     function toggleDark() {
         return setTheme(isDark.value ? 'light' : 'dark');
     }
 
-    /** At logout: the next user in this browser starts with the default. */
+    /**
+     * At logout: the next user in this browser starts with the default theme.
+     * The language stays: it is this browser's last choice, which applies
+     * before login (decision L2).
+     */
     function reset() {
         loaded = false;
         changesSinceLoad++;
@@ -132,6 +223,10 @@ export const useSettingsStore = defineStore('settings', () => {
 
     return {
         theme,
+        language,
+        languageSaveError,
+        initLanguage,
+        setLanguage,
         isDark,
         saveError,
         load,

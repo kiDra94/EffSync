@@ -1,0 +1,38 @@
+{
+  "common": {
+    "close": "Schließen"
+  },
+  "language": {
+    "label": "Sprache",
+    "de": "Deutsch",
+    "en": "English",
+    "saveError": "Die Sprache konnte nicht gespeichert werden."
+  },
+  "status": {
+    "todo": "Offen",
+    "progress": "In Arbeit",
+    "review": "In Prüfung",
+    "hold": "Pausiert",
+    "done": "Erledigt"
+  },
+  "priority": {
+    "low": "Niedrig",
+    "mid": "Mittel",
+    "high": "Hoch",
+    "urgent": "Dringend",
+    "named": "Priorität: {label}"
+  },
+  "due": {
+    "today": "heute fällig",
+    "tomorrow": "morgen fällig",
+    "inDays": "in {n} Tag | in {n} Tagen",
+    "overdueToday": "seit heute überfällig",
+    "overdueDays": "Überfällig seit {n} Tag | Überfällig seit {n} Tagen",
+    "none": "Kein Termin"
+  },
+  "remaining": {
+    "days": "{n} Tag | {n} Tage",
+    "hours": "{n} Std.",
+    "minutes": "{n} Min."
+  }
+}

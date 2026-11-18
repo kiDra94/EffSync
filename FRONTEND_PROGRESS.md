@@ -153,3 +153,63 @@ Tick the milestone checkbox in FRONTEND_GOALS.md only when its "Done when" condi
 
 **Failed / open:**
 - The `TaskMembersList` spec pinned the old fallback `'UD'` for a missing first name; the shared rule shows `'D'`. Changed deliberately (FE3 review, one rule).
+
+## 2026-11-18 – FE4: German and English, language saved per user
+
+**Done:**
+- **Backend** (the only approved backend change, decision L2), in the `identity-access` context:
+  - `user_settings.language VARCHAR(5)`, nullable, with the migration `20261118100000_user_settings_language`. Null means "not chosen yet".
+  - The domain has `LANGUAGES` and `UserSettings`.
+  - The port's `save` answers the stored settings, so a `PATCH` is one round trip.
+  - `UpdateUserSettingsDto` takes `theme` and `language`, both optional. `null` gives 400 (`ValidateIf` instead of `IsOptional`).
+  - Swagger texts updated. `GET/PATCH /users/me/settings` answers `{ theme, language }`. No other route or table changed.
+- **Frontend:**
+  - `vue-i18n` 11.4.22 with `src/i18n.js` (Composition API, German as default and fallback, `setLocale` sets `<html lang>`, `intlLocale` gives `de-AT`/`en-GB`).
+  - `src/locales/de.json` and `en.json`: 24 keys.
+  - `settingsStore` handles the language:
+    - Before login, the browser's last choice applies.
+    - After login, the server's language wins. If the server has none, the choice from before login is stored for the user.
+    - With overlapping saves only the newest counts.
+    - The language has its own error (`language.saveError`).
+    - At logout the language stays as this browser's choice.
+  - `LanguageSwitch` (Deutsch / English) is in the account menu (`LayoutView`, until FE5 moves it), in `GeneralSettings` and on the login page (`local`).
+  - The FE3 texts became keys: statuses, priorities (`PRIORITIES` labels now follow the language on the old screens too), `dueLabel`, `remaining`/`formatRemaining`, `formatDue` per language, and `UiDialog`'s close button.
+  - `check:i18n` (`scripts/check-i18n.mjs`) checks key parity, unused keys and a stale baseline.
+  - ESLint `@intlify/vue-i18n/no-raw-text` runs for every `.vue` file not on `scripts/check-i18n.baseline.json` (82 of 111 files; `UiCatalogView` is exempt as a development tool).
+  - CI step "Both languages complete (check:i18n)". The screenshot script got `--lang`.
+  - `frontend/README.md` got a "Design system and languages" section, and the German twin `frontend/README.de.md` is new.
+- **Old login page:** the "oder" divider uses `--text-muted` (axe color-contrast, also present before), and the old global login button rules skip the new `ui-` components.
+
+**Verified:**
+- Tests first, except for `LanguageSwitch.vue`: its spec and the component were written together.
+- Backend:
+  - `npx jest`: 709 tests pass.
+  - `npm run test:e2e`: 35 suites, 191 tests, on the test database `effsync_test`, reset with your consent (decision T1).
+  - lint, knip, depcruise (errors and context cycles) and `tsc` are clean; the build passes.
+- Frontend:
+  - 94 files, 651 tests pass, with the coverage thresholds.
+  - Lint: 0 errors, which includes the raw-text rule. Knip: clean. Build: passes.
+  - `check:size` ok; `check:colors` ok, baseline 2,375 → 2,373; `check:i18n` ok, 24 keys, 82 files with raw text left.
+  - The raw-text rule bites: raw text added to `UiPanel` gave `no-raw-text`.
+- C4–C6 in both languages (`npm run screenshots -- --routes /ui-katalog,/login --lang de|en`, `screenshots/FE4/`): 0 overflow, 0 axe violations, 0 focus stops without a style. The English chips read Open, In progress, In review, On hold, Done, "Overdue by 4 days", "due tomorrow", "in 3 days", and Low to Urgent.
+- Code review (medium): 10 findings, all fixed with tests first:
+  - the catalog's status menu
+  - `null` getting past the DTO
+  - "never chose" versus "chose de", which made the column nullable
+  - overlapping language saves
+  - a shared, untranslated error
+  - the logout behavior, now documented as part of L2
+  - two sources of priority labels
+  - the fragile `:not([class^="ui-"])`, now `[class*=…]`
+  - two round trips per `PATCH`
+  - an e2e test depending on the order of tests
+- The CI jobs `frontend-tests`, `backend-tests`, `backend-e2e` (35 suites, 191 tests) and `frontend-e2e` all succeeded with `act` on the final state. `backend-e2e` first failed at "Set up job": its database service binds port 5433, which the local test database was using ("port is already allocated"). With the local database stopped it succeeded.
+
+**Learned:**
+- `@IsOptional()` also skips `null`; `@ValidateIf((_, v) => v !== undefined)` rejects it.
+- A column default `'de'` would turn every theme save into a stored language choice. Null keeps "not chosen" apart.
+- The `act` jobs copy the working tree when each job starts: don't edit files while they run. Before `act -j backend-e2e`, stop the local test database, because both use port 5433.
+- After an e2e run the test database holds the test seed. Recreate the container and run `prisma db seed` before taking screenshots.
+
+**Failed / open:**
+- Nothing open.

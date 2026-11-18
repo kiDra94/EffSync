@@ -1,6 +1,6 @@
 import { dueLabel, formatDue } from './dueLabel';
 
-// FE3 (P2, decision I1): the urgency chip on task cards and lists
+// FE3 (P2, decision I1), FE4 (keys instead of text): the urgency chip on task cards
 describe('dueLabel', () => {
   const now = new Date(2026, 10, 17, 14, 0); // Tue 17.11.2026, 14:00 local
   const at = (d, h = 23, m = 59) => new Date(2026, 10, d, h, m);
@@ -11,36 +11,36 @@ describe('dueLabel', () => {
   });
 
   it('is red for today and tomorrow', () => {
-    expect(dueLabel(at(17, 18), { now })).toEqual({ text: 'heute fällig', tone: 'overdue', icon: 'alert' });
-    expect(dueLabel(at(18), { now })).toEqual({ text: 'morgen fällig', tone: 'overdue', icon: 'alert' });
+    expect(dueLabel(at(17, 18), { now })).toEqual({ key: 'due.today', tone: 'overdue', icon: 'alert' });
+    expect(dueLabel(at(18), { now })).toEqual({ key: 'due.tomorrow', tone: 'overdue', icon: 'alert' });
   });
 
   it('is amber from 2 to 7 days', () => {
-    expect(dueLabel(at(20), { now })).toEqual({ text: 'in 3 Tagen', tone: 'soon', icon: 'clock' });
-    expect(dueLabel(at(24), { now })).toEqual({ text: 'in 7 Tagen', tone: 'soon', icon: 'clock' });
+    expect(dueLabel(at(20), { now })).toEqual({ key: 'due.inDays', n: 3, tone: 'soon', icon: 'clock' });
+    expect(dueLabel(at(24), { now })).toEqual({ key: 'due.inDays', n: 7, tone: 'soon', icon: 'clock' });
   });
 
   it('has no chip more than a week ahead', () => {
     expect(dueLabel(at(25), { now })).toBeNull();
   });
 
-  it('counts overdue calendar days, singular and plural', () => {
-    expect(dueLabel(at(17, 9), { now })).toEqual({ text: 'seit heute überfällig', tone: 'overdue', icon: 'alert' });
-    expect(dueLabel(at(16), { now })).toEqual({ text: 'Überfällig seit 1 Tag', tone: 'overdue', icon: 'alert' });
-    expect(dueLabel(at(13, 12), { now })).toEqual({ text: 'Überfällig seit 4 Tagen', tone: 'overdue', icon: 'alert' });
+  it('counts overdue calendar days', () => {
+    expect(dueLabel(at(17, 9), { now })).toEqual({ key: 'due.overdueToday', tone: 'overdue', icon: 'alert' });
+    expect(dueLabel(at(16), { now })).toEqual({ key: 'due.overdueDays', n: 1, tone: 'overdue', icon: 'alert' });
+    expect(dueLabel(at(13, 12), { now })).toEqual({ key: 'due.overdueDays', n: 4, tone: 'overdue', icon: 'alert' });
   });
 
   it('accepts ISO strings', () => {
-    expect(dueLabel(at(18).toISOString(), { now }).text).toBe('morgen fällig');
+    expect(dueLabel(at(18).toISOString(), { now }).key).toBe('due.tomorrow');
   });
 });
 
 describe('formatDue', () => {
-  it('formats weekday, date and time the German way', () => {
+  it('formats weekday, date and time the German way by default', () => {
     expect(formatDue(new Date(2026, 10, 18, 23, 59))).toBe('Mi, 18.11., 23:59');
   });
 
-  it('says "Kein Termin" without a deadline', () => {
+  it('says that there is no deadline', () => {
     expect(formatDue(null)).toBe('Kein Termin');
   });
 });

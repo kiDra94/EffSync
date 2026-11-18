@@ -136,4 +136,13 @@ describe('LoginView (Google OAuth)', () => {
     expect(completeMock).toHaveBeenCalledWith('google.challenge', '123456')
     expect(pushMock).toHaveBeenCalledWith({ name: 'Dashboard' })
   })
+
+  // #147 FE4 (decision L2): before login the language is only this browser's
+  it('offers the language on the login page without saving it on the server', async () => {
+    const { default: LoginView } = await import('./LoginView.vue')
+    const wrapper = mount(LoginView, { global: { stubs: { RouterLink: true } } })
+    const languageSwitch = wrapper.findComponent({ name: 'LanguageSwitch' })
+    expect(languageSwitch.exists()).toBe(true)
+    expect(languageSwitch.props('local')).toBe(true)
+  })
 })

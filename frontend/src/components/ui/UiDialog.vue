@@ -1,6 +1,7 @@
 <script setup>
 import { nextTick, ref, useId, watch, onBeforeUnmount } from 'vue';
 import { X } from '@lucide/vue';
+import { useI18n } from 'vue-i18n';
 import UiIconButton from './UiIconButton.vue';
 
 // FE3 (C7): a modal dialog. The focus moves in, stays in (Tab wraps), and goes
@@ -13,6 +14,7 @@ const props = defineProps({
 });
 const emit = defineEmits(['update:open']);
 
+const { t } = useI18n();
 const titleId = `dialog-${useId()}`;
 const panel = ref(null);
 let returnFocusTo = null;
@@ -81,7 +83,7 @@ onBeforeUnmount(() => {
       >
         <header class="ui-dialog__head">
           <h2 :id="titleId" class="ui-dialog__title">{{ title }}</h2>
-          <UiIconButton label="Schließen" size="sm" @click="close"><X /></UiIconButton>
+          <UiIconButton :label="t('common.close')" size="sm" @click="close"><X /></UiIconButton>
         </header>
         <div class="ui-dialog__body"><slot /></div>
         <footer v-if="$slots.footer" class="ui-dialog__foot"><slot name="footer" /></footer>

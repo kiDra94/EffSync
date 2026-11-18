@@ -1,4 +1,5 @@
 <script setup>
+import LanguageSwitch from '@/components/settings/LanguageSwitch.vue'
 import { API_URL } from '@/config/urls'
 import { ref, reactive, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
@@ -107,6 +108,8 @@ const handleGoogleLogin = () => {
   <div class="login-wrapper">
 
     <div class="top-right-actions">
+      <!-- #147 FE4: before login the language is only this browser's -->
+      <LanguageSwitch local />
       <label class="switch-label">
         <input type="checkbox" class="checkbox" v-model="isDark" />
         <span class="slider"></span>
@@ -186,6 +189,9 @@ const handleGoogleLogin = () => {
   top: 20px;
   right: 20px;
   z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .login-wrapper {
@@ -265,7 +271,8 @@ button:hover {
   align-items: center;
   gap: 1rem;
   margin: 1.5rem 0;
-  color: #999;
+  /* FE4: the token reaches 4.5:1 in both themes (axe color-contrast) */
+  color: var(--text-muted);
 }
 
 .divider-line::before,
@@ -299,10 +306,6 @@ button:hover {
 :global(body.dark-mode) .btn-google:hover {
   background-color: #3a4060;
   border-color: #555;
-}
-
-:global(body.dark-mode) .divider-line {
-  color: #7a8199;
 }
 
 :global(body.dark-mode) .divider-line::before,

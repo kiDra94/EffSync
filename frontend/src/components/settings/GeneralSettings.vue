@@ -1,4 +1,5 @@
 <script setup>
+import LanguageSwitch from '@/components/settings/LanguageSwitch.vue';
 import { computed } from 'vue'
 import { useSettingsStore } from '@/stores/settingsStore'
 
@@ -36,6 +37,10 @@ const darkMode = computed(() => settingsStore.theme)
         </button>
       </div>
     </label>
+    <!-- #147 FE4 (decision L2): the language, saved for the user like the theme -->
+    <div class="language-row">
+      <LanguageSwitch />
+    </div>
     <p v-if="settingsStore.saveError" class="save-error" role="alert">{{ settingsStore.saveError }}</p>
   </div>
 </template>
@@ -98,6 +103,10 @@ const darkMode = computed(() => settingsStore.theme)
 
 .toggle-btn.system.active {
   background: linear-gradient(135deg, #10b981, #059669);
+}
+
+.language-row {
+  margin-top: var(--sp-4);
 }
 </style>
 

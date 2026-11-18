@@ -73,7 +73,7 @@
   "views/ForgotPasswordView.vue": 24,
   "views/GradesView.vue": 49,
   "views/LayoutView.vue": 77,
-  "views/LoginView.vue": 35,
+  "views/LoginView.vue": 33,
   "views/NotFoundView.vue": 2,
   "views/NoteView.vue": 47,
   "views/PermissionsDetailView.vue": 54,

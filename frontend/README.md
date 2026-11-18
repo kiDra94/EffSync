@@ -1,6 +1,6 @@
 # EffSync Frontend
 
-The web app of EffSync, built with **Vue 3**, **Vite**, **Pinia**, **Vue Router** and **Bootstrap 5**. How to run the whole project is in the [main README](../README.md).
+The web app of EffSync, built with **Vue 3**, **Vite**, **Pinia**, **Vue Router** and **Bootstrap 5**, in German and English. How to run the whole project is in the [main README](../README.md). Deutsch: [README.de.md](README.de.md).
 
 ## Getting started
 
@@ -25,12 +25,22 @@ src/
 │   └── entities/  entity stores (tasks, chats, documents, notes, users, ...)
 ├── views/         one component per route
 ├── components/    UI components, grouped by feature (tasks, chat, calendar, admin, ...)
+│   └── ui/        the base components of the design system (buttons, fields, chips, dialog, menu, ...)
 ├── composables/   shared logic (calendar, chat, task filters and validation)
 ├── router/        routes and the auth/role guards
-└── config/        backend URLs, priorities
+├── config/        backend URLs, priorities, task statuses
+├── styles/        tokens.css (every color), base.css, bootstrap-theme.css
+├── locales/       de.json and en.json, the UI texts
+└── i18n.js        vue-i18n setup (German default and fallback)
 ```
 
 Data flows **view/component → store → `api/` → backend**. Views and components only render and call stores; they never import from `@/api/` or call `fetch` directly, which an ESLint `no-restricted-imports` rule enforces. There is exactly one axios instance (`src/api/httpClient.js`), which attaches the access token and refreshes it when it expires.
+
+## Design system and languages (#147)
+
+- **Colors only from tokens:** `src/styles/tokens.css` holds every color, light by default and dark under `[data-theme="dark"]` on `<html>`, which `settingsStore` sets from the user's theme. Bootstrap's variables point to the tokens (`bootstrap-theme.css`). Font: Inter (self-hosted); icons: `@lucide/vue`.
+- **Base components:** `src/components/ui/` (`UiButton`, `UiField`, `UiInput`, `UiSelect`, `UiSegmented`, `StatusChip`, `PriorityFlag`, `DueChip`, `UiDialog`, `UiMenu`, ...). In development, `/ui-katalog` shows all of them in every state. Don't reuse Bootstrap class names (`row`, `card`, `btn`, ...) in new components.
+- **German and English:** every UI text comes from `src/locales/de.json` and `en.json` through vue-i18n (`useI18n()` / `t('key')`). German is the default and the fallback. Each user's language is saved on the server (`GET/PATCH /api/users/me/settings`, `language`). Before login, the browser's last choice applies. Texts from the backend (e-mails, notifications, server messages) stay German.
 
 ## Scripts
 
@@ -59,9 +69,10 @@ Data flows **view/component → store → `api/` → backend**. Views and compon
 |---|---|
 | `npm run check:size` | fails when a `.vue` file in `src/` has more than 800 lines |
 | `npm run check:colors` | fails when a color literal (hex, `rgb()`, `hsl()`, a named color, also in camelCase style objects) appears outside `src/styles/tokens.css`; comments and `rgb(var(--token))` don't count. Files that still have literals are listed with their count in `scripts/check-colors.baseline.json`. A count may not grow, and once a file has fewer literals the baseline must be lowered with `npm run check:colors -- --lower-baseline`, so it only shrinks |
+| `npm run check:i18n` | fails when `de.json` and `en.json` differ in their keys, when a key is used nowhere, or when a file on `scripts/check-i18n.baseline.json` has no raw text left. Files off that list may hold no raw text in their templates (ESLint `@intlify/vue-i18n/no-raw-text`) |
 | `npm run screenshots` | screenshots of routes at 320, 375, 768 and 1440 px in light and dark mode, with a `report.json` on overflow past the right edge, axe-core (WCAG 2.0/2.1 A and AA) and the Tab order |
 
-All three run in CI except the screenshots, which need a running backend.
+All of them run in CI except the screenshots, which need a running backend.
 
 ### Screenshots
 
@@ -83,7 +94,7 @@ VITE_API_URL=http://localhost:3001/api VITE_WS_URL=http://localhost:3001 npx vit
 npm run screenshots -- --routes /login,/dashboard,student:/tasks --out screenshots/my-run
 ```
 
-Options: `--routes` (a path, or `role:path` with the roles `superuser`, `admin`, `teacher`, `student`; the default role is `teacher`), `--widths`, `--themes`, `--browser firefox`, `--full` (whole page), `--strict` (exit code 1 on overflow, axe violations or focus stops without a visible style). The output folder `screenshots/` is not committed.
+Options: `--routes` (a path, or `role:path` with the roles `superuser`, `admin`, `teacher`, `student`; the default role is `teacher`), `--widths`, `--themes`, `--lang de|en`, `--browser firefox`, `--full` (whole page), `--strict` (exit code 1 on overflow, axe violations or focus stops without a visible style). The output folder `screenshots/` is not committed.
 
 ## License
 

@@ -87,10 +87,11 @@ export class UsersController {
 
   /**
    * GET /users/me/settings
-   * The signed-in user's settings: the theme (T68, decision Q8f, M25).
+   * The signed-in user's settings: the theme (T68, decision Q8f, M25) and the
+   * language (#147 FE4, decision L2).
    */
   @ApiOperation({
-    summary: "Returns the current user's settings (the theme)",
+    summary: "Returns the current user's settings (theme and language)",
     description: "Requires the permission view_dashboard.",
   })
   @Get("me/settings")
@@ -101,10 +102,11 @@ export class UsersController {
 
   /**
    * PATCH /users/me/settings
-   * Stores the signed-in user's theme, for all their devices (T68, M25).
+   * Stores the signed-in user's theme and/or language, for all their devices
+   * (T68, M25; language #147 FE4).
    */
   @ApiOperation({
-    summary: "Changes the current user's settings (the theme)",
+    summary: "Changes the current user's settings (theme and/or language)",
     description: "Requires the permission view_dashboard.",
   })
   @Patch("me/settings")

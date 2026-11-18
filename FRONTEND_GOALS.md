@@ -466,7 +466,7 @@ Every screen milestone (FE5–FE16) ends with these checks, referenced as C1–C
     - C4 on `/ui-katalog` against frame 2-2: color swatches, status chips and priority flags, type scale, buttons including focus and disabled, inputs including the error state, segmented control, filter chips, toggle and task card all present in both themes.
   - Risk: medium. The Bootstrap variable mapping changes colors on old screens at once. Old screens with hard-coded colors are mostly unaffected; any visible break gets listed in FRONTEND_PROGRESS and fixed in this milestone.
 
-- [ ] **FE4: German and English (vue-i18n), language saved per user**
+- [x] **FE4: German and English (vue-i18n), language saved per user**
   - Why: decisions L1–L4. The thesis says nothing about the UI language. This is a decision of yours, not a thesis claim, and no claim may get worse.
   - Steps:
     1. **Backend (approved exception, L2)** in the `identity-access` context, tests first:
@@ -871,3 +871,4 @@ Run with the `loop` skill, one milestone after the other:
 - **L2 Language saved per user on the server** (2026-11-17): German is the default. The choice is saved like the theme, in `user_settings.language` through `GET/PATCH /users/me/settings`. This is the only approved backend change of the redesign (exception to ground rule 5). Before login, the browser's last choice or German applies.
 - **L3 When** (2026-11-17): the language setup is milestone FE4, right after the tokens and base components, so every later screen milestone writes its texts in both languages at once. FE17 checks completeness.
 - **L4 Backend texts stay German** (2026-11-17): e-mails, notification texts and server error messages are not translated; the redesign doesn't touch them.
+- **T1 Resetting the test database** (2026-11-18): the backend E2E tests run `prisma migrate reset --force` on the disposable test database `effsync_test` (Docker container on port 5433, tmpfs). You allowed this for FE4 and later milestones, for that database only, never `devdb`. After an E2E run, the container is recreated and filled with the demo seed for the screenshots.

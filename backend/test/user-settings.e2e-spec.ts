@@ -8,7 +8,8 @@ import { PrismaService } from "../src/shared/infrastructure/prisma/prisma.servic
 import { createTestApp } from "./setup/create-test-app";
 
 // GOALS.md M25 (T68, decision Q8f): the theme is stored per user, so a
-// second session (another browser, another device) gets it back
+// second session (another browser, another device) gets it back.
+// #147 FE4 (decision L2): the language too, null until the user chooses
 describe("User settings (e2e)", () => {
   let app: INestApplication<App>;
   let firstSession: string;
@@ -56,9 +57,10 @@ describe("User settings (e2e)", () => {
     await app.close();
   });
 
-  it("starts with the light theme", async () => {
+  it("starts with the light theme and no language chosen", async () => {
     expect((await settings(firstSession).expect(200)).body).toEqual({
       theme: "light",
+      language: null,
     });
   });
 
@@ -67,10 +69,12 @@ describe("User settings (e2e)", () => {
       (await save(firstSession, { theme: "dark" }).expect(200)).body,
     ).toEqual({
       theme: "dark",
+      language: null,
     });
 
     expect((await settings(secondSession).expect(200)).body).toEqual({
       theme: "dark",
+      language: null,
     });
   });
 
@@ -81,5 +85,27 @@ describe("User settings (e2e)", () => {
     await request(app.getHttpServer())
       .get("/api/users/me/settings")
       .expect(401);
+  });
+
+  it("stores the language independently of the theme", async () => {
+    await save(firstSession, { theme: "dark" }).expect(200);
+    expect(
+      (await save(firstSession, { language: "en" }).expect(200)).body,
+    ).toEqual({ theme: "dark", language: "en" });
+    expect(
+      (await save(secondSession, { theme: "light" }).expect(200)).body,
+    ).toEqual({ theme: "light", language: "en" });
+    expect((await settings(firstSession).expect(200)).body).toEqual({
+      theme: "light",
+      language: "en",
+    });
+  });
+
+  it("takes de and en only", async () => {
+    await save(firstSession, { language: "fr" }).expect(400);
+    await save(firstSession, { language: "" }).expect(400);
+    // null is no language either (and no theme): 400, not a database error
+    await save(firstSession, { language: null }).expect(400);
+    await save(firstSession, { theme: null }).expect(400);
   });
 });

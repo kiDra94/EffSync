@@ -15,8 +15,10 @@ import './styles/bootstrap-theme.css'
 
 // 2. Main components
 import App from './App.vue'
+import { i18n } from './i18n'
 import router from './router'
 import { useAuthStore } from '@/stores/authStore'
+import { useSettingsStore } from '@/stores/settingsStore'
 import { setAuthStore } from '@/api/httpClient'
 
 // 2b. Auth store configuration
@@ -32,7 +34,11 @@ app.config.errorHandler = (err, instance, info) => {
 
 // 4. Register the plugins
 app.use(pinia)
+app.use(i18n)
 app.use(router)
+
+// 4a. #147 FE4: this browser's last language until the user's comes from the server
+useSettingsStore().initLanguage()
 
 // 4b. Initialize the auth store after Pinia
 const authStore = useAuthStore()

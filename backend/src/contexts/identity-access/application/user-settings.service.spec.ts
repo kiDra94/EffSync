@@ -1,7 +1,9 @@
 import type { UserSettingsRepository } from "./ports/user-settings.repository";
 import { UserSettingsService } from "./user-settings.service";
 
-// T68, decision Q8f (M25): the theme per user, light until changed
+// T68, decision Q8f (M25): the theme per user, light until changed;
+// #147 FE4 (decision L2): the language per user, null until the user chooses
+// (the frontend then shows German, or the language picked before login)
 describe("UserSettingsService", () => {
   let repository: { find: jest.Mock; save: jest.Mock };
   let service: UserSettingsService;
@@ -9,28 +11,47 @@ describe("UserSettingsService", () => {
   beforeEach(() => {
     repository = {
       find: jest.fn().mockResolvedValue(null),
-      save: jest.fn().mockResolvedValue(undefined),
+      save: jest.fn(),
     };
     service = new UserSettingsService(
       repository as unknown as UserSettingsRepository,
     );
   });
 
-  it("answers the light theme for a user who never chose one", async () => {
-    await expect(service.find(4)).resolves.toEqual({ theme: "light" });
+  it("answers light and no language for a user who never chose", async () => {
+    await expect(service.find(4)).resolves.toEqual({
+      theme: "light",
+      language: null,
+    });
   });
 
-  it("answers the stored theme", async () => {
-    repository.find.mockResolvedValue({ theme: "dark" });
+  it("answers the stored settings", async () => {
+    repository.find.mockResolvedValue({ theme: "dark", language: "en" });
 
-    await expect(service.find(4)).resolves.toEqual({ theme: "dark" });
+    await expect(service.find(4)).resolves.toEqual({
+      theme: "dark",
+      language: "en",
+    });
     expect(repository.find).toHaveBeenCalledWith(4);
   });
 
-  it("stores a new theme for the user", async () => {
+  it("stores a change and answers what was saved, in one round trip", async () => {
+    repository.save.mockResolvedValue({ theme: "system", language: "en" });
+
     await expect(service.update(4, { theme: "system" })).resolves.toEqual({
       theme: "system",
+      language: "en",
     });
-    expect(repository.save).toHaveBeenCalledWith(4, "system");
+    expect(repository.save).toHaveBeenCalledWith(4, { theme: "system" });
+    expect(repository.find).not.toHaveBeenCalled();
+  });
+
+  it("fills in the defaults for fields that were never set", async () => {
+    repository.save.mockResolvedValue({ language: "en" });
+
+    await expect(service.update(4, { language: "en" })).resolves.toEqual({
+      theme: "light",
+      language: "en",
+    });
   });
 });
