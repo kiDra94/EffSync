@@ -40,6 +40,11 @@ export const useSettingsStore = defineStore('settings', () => {
     );
 
     function apply() {
+        // #147 (FE3, T131): the design tokens switch through data-theme on
+        // <html>; the body class serves the old screens until FE17 removes it
+        document.documentElement.dataset.theme = isDark.value ? 'dark' : 'light';
+        // Bootstrap switches its own parts (select chevrons, close icons) with it
+        document.documentElement.dataset.bsTheme = isDark.value ? 'dark' : 'light';
         document.body.classList.toggle('dark-mode', isDark.value);
     }
 

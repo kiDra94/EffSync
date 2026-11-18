@@ -537,6 +537,7 @@ describe('TaskMembersList.vue', () => {
 
     expect(wrapper.vm.getInitials('John', 'Doe')).toBe('JD');
     expect(wrapper.vm.getInitials('Jane', 'Smith')).toBe('JS');
-    expect(wrapper.vm.getInitials('', 'Doe')).toBe('UD');
+    // FE3 review: one shared rule (utils/initials); no made-up letter for a missing name
+    expect(wrapper.vm.getInitials('', 'Doe')).toBe('D');
   });
 });

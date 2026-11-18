@@ -13,7 +13,7 @@ import { chromium, firefox, request } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { SEED_USERS as USERS, SEED_PASSWORD as PASSWORD } from './seed-users.mjs';
 
-const PUBLIC = ['/login', '/register', '/forgot-password', '/reset-password'];
+const PUBLIC = ['/login', '/register', '/forgot-password', '/reset-password', '/ui-katalog'];
 
 const { values: opts } = parseArgs({
   options: {

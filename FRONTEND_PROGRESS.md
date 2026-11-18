@@ -101,3 +101,55 @@ Tick the milestone checkbox in FRONTEND_GOALS.md only when its "Done when" condi
 
 **Failed / open:**
 - The image also contains Edge, a possible way to settle O1 (T71) in FE17.
+
+## 2026-11-18 – FE3: Design tokens, theme switch and base components
+
+**Done:**
+- `src/styles/tokens.css`, taken from `documents/redesign/mockups/tokens.css`:
+  - light, and dark under `[data-theme="dark"]`
+  - new: `--primary-rgb`/`--primary-text-rgb` for Bootstrap, and six avatar colors
+  - the font is `Inter Variable` from `@fontsource-variable/inter`
+- `src/styles/base.css` (font, colors, focus ring, selection, scrollbars, `.num`, `.sr-only`, the Lucide stroke, reduced motion) and `src/styles/bootstrap-theme.css` (`--bs-*` pointing at the tokens). `main.js` imports them after `style.css`.
+- New dependencies: `@fontsource-variable/inter` 5.3.0 and `@lucide/vue` 1.74.0 (decisions Q5, Q18). The lockfile was regenerated with Node 22's npm.
+- `settingsStore.apply()` sets `data-theme` and `data-bs-theme` on `<html>`. The `dark-mode` body class stays until FE17.
+- `src/config/taskStatus.js` holds the statuses (Offen, In Arbeit, In Prüfung, Pausiert, Erledigt) and the priority traffic light; an unknown priority gives `null`. Also new:
+  - `src/utils/dueLabel.js`: "heute/morgen fällig", "in n Tagen", "Überfällig seit n Tagen", and `formatDue`
+  - `src/utils/remaining.js`
+  - `src/utils/initials.js`, the one rule for initials, now also used by `TaskMemberChips`, `TaskMembersList` and `UserProfileView`
+  - `src/composables/useNow.js`, a shared minute clock
+- 17 base components in `src/components/ui/`: `UiButton`, `UiIconButton`, `UiField`, `UiInput`, `UiSelect`, `UiTextarea`, `UiSegmented`, `UiFilterChip`, `StatusChip`, `PriorityFlag`, `DueChip`, `UiProgress`, `UiToggle`, `UiPanel`, `UiAvatar` (around `UserAvatar`), `UiDialog`, `UiMenu`.
+- `src/views/UiCatalogView.vue` at `/ui-katalog`, registered only when `import.meta.env.DEV`. `src/assets/logo-mark.svg`.
+
+**Verified:**
+- Tests first: the specs for the utils, the config, `settingsStore` and the 17 components failed first, then passed.
+- `npx vitest run`: 91 files, 624 tests pass (FE2: 70 files).
+- `npm run test:coverage` thresholds hold. Lint: 0 errors. Knip: clean. `check:size`: ok.
+- `check:colors`: ok; the new files hold no color literals. The baseline is unchanged: 85 files, 2,375 literals; no old file was touched except for initials.
+- The build contains no catalog code (`grep -rl 'EffSync Designsystem' dist/`: 0 files).
+- The `frontend-tests` job with `act`: succeeded.
+- No emoji in the new files.
+- C4 against frame 2-2 (`npm run screenshots -- --routes /ui-katalog --full`, `screenshots/FE3/`, 320, 375, 768 and 1440 in both themes):
+  - Matching: the color swatches, the status, due-date and priority chips, the type scale, buttons (all variants, disabled, loading), the form fields including the error state, the segmented controls, the filter chips and the toggle.
+  - Not yet shown: the task card of frame 2-2, which comes with FE8.
+- C5: 0 overflowing shots. C6: 0 axe violations. C7: 0 focus stops without a visible style, plus the keyboard tests of `UiSegmented`, `UiDialog` and `UiMenu`.
+- The old screens (`screenshots/FE3-old/`, `/dashboard` and `/tasks`) don't break. The dark-blue project names on the dark dashboard were the same before FE3 (`FE1-before`); FE7 replaces them.
+- Code review (medium): 10 findings, all fixed with tests first:
+  - a `UiSelect` value that matches no option
+  - `UiMenu` Escape closing a surrounding dialog
+  - `UiMenu` ref order
+  - `UiSegmented` without a tab stop
+  - the `UiDialog` trap when the panel has the focus
+  - link hover in Bootstrap
+  - the select chevron in dark mode (`data-bs-theme`)
+  - `DueChip` without a clock
+  - the made-up "Mittel" priority
+  - four rules for initials
+
+**Learned:**
+- **Never use Bootstrap class names in new components:** a `.row` in the catalog took Bootstrap's grid rule, `> * { width: 100% }`.
+- Bootstrap 5.3's `a:hover` reads `--bs-link-hover-color-rgb`, not `--bs-link-hover-color`.
+- Its select chevron only switches with `data-bs-theme`.
+- Lucide's Vue package uses the new names: `CircleExclamationPoint`, `TriangleExclamationPoint`, `ClockExclamationPoint`.
+
+**Failed / open:**
+- The `TaskMembersList` spec pinned the old fallback `'UD'` for a missing first name; the shared rule shows `'D'`. Changed deliberately (FE3 review, one rule).

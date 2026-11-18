@@ -6,6 +6,12 @@ import './assets/css/normalize.css'
 import 'bootstrap/dist/css/bootstrap.min.css'
 import 'bootstrap/dist/js/bootstrap.bundle.min.js'
 import './style.css' 
+// #147 (FE3): the design tokens and base styles come after the old styles, so
+// they win where both set the same thing; Bootstrap follows the tokens
+import '@fontsource-variable/inter'
+import './styles/tokens.css'
+import './styles/base.css'
+import './styles/bootstrap-theme.css'
 
 // 2. Main components
 import App from './App.vue'

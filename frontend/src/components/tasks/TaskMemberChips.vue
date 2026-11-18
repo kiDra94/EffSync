@@ -1,4 +1,5 @@
 <script setup>
+import { initials as initialsOf } from '@/utils/initials';
 // the members chosen for a new task, as chips that can be removed
 // (Definition of done: out of TaskForm)
 defineProps({
@@ -6,7 +7,8 @@ defineProps({
 });
 const emit = defineEmits(['remove']);
 
-const initials = (firstname, lastname) => `${(firstname || 'U')[0]}${(lastname || 'S')[0]}`.toUpperCase();
+// FE3 review: the shared rule for initials
+const initials = initialsOf;
 </script>
 
 <template>

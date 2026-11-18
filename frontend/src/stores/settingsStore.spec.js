@@ -23,6 +23,8 @@ describe('settingsStore', () => {
     vi.clearAllMocks()
     setActivePinia(createPinia())
     document.body.classList.remove('dark-mode')
+    delete document.documentElement.dataset.theme
+    delete document.documentElement.dataset.bsTheme
     localStorage.clear()
     systemDark = false
     listeners.length = 0
@@ -45,6 +47,34 @@ describe('settingsStore', () => {
     expect(store.theme).toBe('dark')
     expect(store.isDark).toBe(true)
     expect(document.body.classList.contains('dark-mode')).toBe(true)
+  })
+
+  // FE3 (T131, 06_…:68): the tokens switch through data-theme on <html>
+  it('sets data-theme on <html> when loading and when switching', async () => {
+    const store = useSettingsStore()
+
+    await store.load()
+    expect(document.documentElement.dataset.theme).toBe('dark')
+
+    // Bootstrap switches its own parts (e.g. the select chevron) with data-bs-theme
+    expect(document.documentElement.dataset.bsTheme).toBe('dark')
+
+    await store.toggleDark()
+    expect(document.documentElement.dataset.theme).toBe('light')
+    expect(document.documentElement.dataset.bsTheme).toBe('light')
+
+    store.reset()
+    expect(document.documentElement.dataset.theme).toBe('light')
+  })
+
+  it('sets data-theme from the device with the system theme', async () => {
+    settingsApi.getSettings.mockResolvedValue({ data: { theme: 'system' } })
+    systemDark = true
+    const store = useSettingsStore()
+
+    await store.load()
+
+    expect(document.documentElement.dataset.theme).toBe('dark')
   })
 
   it('saves a new theme on the server, never in localStorage', async () => {

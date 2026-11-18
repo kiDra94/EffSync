@@ -117,6 +117,7 @@
 </template>
 
 <script setup>
+import { initials } from '@/utils/initials';
 import { ref, computed, onMounted, watch } from 'vue';
 import { useTaskMemberStore } from '@/stores/entities/taskMemberStore';
 import { useUserStore } from '@/stores/entities/userStore';
@@ -194,9 +195,8 @@ const availableUsers = computed(() => {
 });
 
 // Methods
-const getInitials = (firstname, lastname) => {
-  return `${(firstname || 'U')[0]}${(lastname || 'S')[0]}`.toUpperCase();
-};
+// FE3 review: the shared rule for initials
+const getInitials = initials;
 
 // the latest load only: an answer for a task shown before is dropped (review of M38)
 let loadRun = 0;

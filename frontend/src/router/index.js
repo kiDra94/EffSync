@@ -146,6 +146,13 @@ const routes = [
             },
         ]
     },
+    // FE3: every base component in every state, for screenshots against the
+    // design-system frame; only in development, the build drops it
+    ...(import.meta.env.DEV ? [{
+        path: '/ui-katalog',
+        name: 'UiCatalog',
+        component: () => import('@/views/UiCatalogView.vue'),
+    }] : []),
     {
         path: '/:pathMatch(.*)*',
         name: 'NotFound',

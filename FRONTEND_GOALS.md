@@ -433,7 +433,7 @@ Every screen milestone (FE5–FE16) ends with these checks, referenced as C1–C
   - Done when: the job is green in CI with all 5 specs, twice in a row (flakiness check), and its runtime is recorded in FRONTEND_PROGRESS.
   - Risk: medium. CI service setup; the specs may reveal behavior that differs from what they expect. A difference that is a real bug goes to you as a question, not into a silent fix.
 
-- [ ] **FE3: Design tokens, theme switch and base components**
+- [x] **FE3: Design tokens, theme switch and base components**
   - Why: approved design-system frame [2-2](https://www.figma.com/design/c9Q8eU1yUp5u0W804zeRvD?node-id=2-2); T67, T68, T131 (`06_…:68`); decisions Q3–Q6, I1.
   - Steps:
     1. `src/styles/tokens.css` from `documents/redesign/mockups/tokens.css` (light, and dark under `[data-theme="dark"]`).

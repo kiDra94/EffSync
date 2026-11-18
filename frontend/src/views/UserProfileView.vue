@@ -1,4 +1,5 @@
 <script setup>
+import { initials as initialsOf } from '@/utils/initials';
 import { ref, onMounted, computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/authStore';
@@ -55,7 +56,8 @@ const getBaseUser = () => {
 };
 
 const user = ref(getBaseUser());
-const initials = computed(() => `${user.value.firstname?.[0] ?? ''}${user.value.lastname?.[0] ?? ''}`);
+// FE3 review: the shared rule for initials
+const initials = computed(() => initialsOf(user.value.firstname, user.value.lastname));
 
 const editMode = ref(false);
 const formData = ref({ ...user.value });

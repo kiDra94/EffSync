@@ -1,0 +1,59 @@
+/*
+ * Bootstrap 5 follows the design tokens (#147, FE3, decision Q3): its CSS
+ * variables point to tokens.css, so its components and utilities switch with
+ * light and dark mode like everything else. Both sets live on <html>, where
+ * settingsStore sets data-theme, so the dark token values apply here too.
+ */
+:root {
+  --bs-body-font-family: var(--font);
+  --bs-body-font-size: var(--fs-md);
+  --bs-body-line-height: var(--lh-body);
+  --bs-body-color: var(--text);
+  --bs-body-bg: var(--bg-canvas);
+  --bs-emphasis-color: var(--text);
+  --bs-secondary-color: var(--text-muted);
+  --bs-secondary-bg: var(--bg-hover);
+  --bs-tertiary-color: var(--text-muted);
+  --bs-tertiary-bg: var(--bg-subtle);
+  --bs-heading-color: var(--text);
+  --bs-primary: var(--primary);
+  --bs-primary-rgb: var(--primary-rgb);
+  --bs-link-color: var(--primary-text);
+  --bs-link-color-rgb: var(--primary-text-rgb);
+  /* Bootstrap's a:hover reads the -rgb variable, so both follow the token */
+  --bs-link-hover-color: var(--primary-text);
+  --bs-link-hover-color-rgb: var(--primary-text-rgb);
+  --bs-border-color: var(--border);
+  --bs-border-color-translucent: var(--border);
+  --bs-border-radius: var(--r-control);
+  --bs-border-radius-lg: var(--r-card);
+  --bs-border-radius-sm: var(--r-chip);
+  --bs-focus-ring-color: var(--focus-ring);
+  --bs-form-invalid-color: var(--st-overdue);
+  --bs-form-invalid-border-color: var(--st-overdue);
+  --bs-form-valid-color: var(--st-done);
+  --bs-form-valid-border-color: var(--st-done);
+}
+
+.form-control,
+.form-select {
+  background-color: var(--bg-sheet);
+  color: var(--text);
+  border-color: var(--border-input);
+}
+
+.dropdown-menu {
+  --bs-dropdown-bg: var(--bg-sheet);
+  --bs-dropdown-color: var(--text);
+  --bs-dropdown-border-color: var(--border);
+  --bs-dropdown-link-color: var(--text);
+  --bs-dropdown-link-hover-bg: var(--bg-hover);
+  --bs-dropdown-link-active-bg: var(--primary-subtle);
+  --bs-dropdown-link-active-color: var(--primary-text);
+}
+
+.modal {
+  --bs-modal-bg: var(--bg-sheet);
+  --bs-modal-color: var(--text);
+  --bs-modal-border-color: var(--border);
+}
