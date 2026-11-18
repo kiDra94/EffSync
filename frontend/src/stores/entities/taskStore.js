@@ -209,7 +209,9 @@ export const useTaskStore = defineStore('task', () => {
             console.log('✅ [taskStore] Task aktualisiert vom Backend:', updatedTask);
             const index = tasks.value.findIndex((i) => i.task_id === task_id);
             if (index !== -1) {
-                tasks.value[index] = updatedTask.data || updatedTask;
+                // #147 FE8: the answer lacks the list's relations (counts, tags,
+                // members); keep them until the next load
+                tasks.value[index] = { ...tasks.value[index], ...(updatedTask.data || updatedTask) };
             }
         } catch (error) {
             console.error('❌ [taskStore] Fehler beim Bearbeiten eines Tasks:', error);

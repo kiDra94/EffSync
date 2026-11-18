@@ -240,5 +240,71 @@
     "quickNoteError": "Die Notiz konnte nicht gespeichert werden.",
     "overdueNote": "Überfällige Aufgaben zählen nur unter „Überfällig“.",
     "metricsError": "Die Kennzahlen konnten nicht geladen werden."
+  },
+  "board": {
+    "moveTo": "Nach „{status}“ verschieben",
+    "edit": "Bearbeiten",
+    "rule": "Abschlussregel",
+    "grade": "Bewerten",
+    "upload": "Abgabe hochladen",
+    "chat": "Chat zur Aufgabe",
+    "delete": "Löschen",
+    "private": "Privat",
+    "locked": "Gesperrt",
+    "menu": "Aktionen für {title}",
+    "comments": "{n} Kommentar | {n} Kommentare",
+    "files": "{n} Datei | {n} Dateien",
+    "column": "{status}, {n} Aufgaben",
+    "addIn": "Aufgabe in „{status}“ anlegen",
+    "add": "Aufgabe hinzufügen",
+    "empty": "Keine Aufgaben",
+    "dropHere": "Hier ablegen",
+    "jump": "Zu Spalte springen",
+    "needs100": "Erst bei 100 % Fortschritt erledigt",
+    "lockedMove": "Diese Aufgabe ist gesperrt.",
+    "moved": "„{title}“ ist jetzt in „{status}“.",
+    "moveFailed": "Die Aufgabe konnte nicht verschoben werden.",
+    "noMatch": "Keine Aufgaben gefunden. Ändere die Filter oder lege eine neue an."
+  },
+  "toolbar": {
+    "label": "Filter",
+    "search": "In Aufgaben filtern",
+    "mine": "Meine Aufgaben",
+    "priority": "Priorität",
+    "dueLabel": "Fälligkeit",
+    "tags": "Tags",
+    "all": "Alle",
+    "sortLabel": "Sortierung",
+    "clearStatus": "Filter „{status}“ entfernen",
+    "due": {
+      "all": "Alle",
+      "overdue": "Überfällig",
+      "today": "Heute",
+      "week": "Nächste 7 Tage",
+      "none": "Ohne Termin"
+    },
+    "sort": {
+      "date": "Nach Fälligkeit",
+      "priority": "Nach Priorität",
+      "title": "Alphabetisch",
+      "progress": "Nach Fortschritt"
+    }
+  },
+  "tasks": {
+    "subtitle": "Projekte und Aufgaben deiner Klassen und deine privaten Aufgaben",
+    "view": "Ansicht",
+    "board": "Board",
+    "list": "Liste",
+    "saveError": "Die Aufgabe konnte nicht gespeichert werden: {reason}",
+    "deleteError": "Die Aufgabe konnte nicht gelöscht werden: {reason}",
+    "ruleError": "Die Abschlussregel konnte nicht gespeichert werden: {reason}",
+    "moveError": "Die Aufgabe konnte nicht verschoben werden: {reason}",
+    "unknownError": "Unbekannter Fehler",
+    "rulePrompt": {
+      "title": "Teilaufgaben angelegt",
+      "text": "Möchtest du jetzt festlegen, wann das Projekt als erledigt gilt?",
+      "later": "Später",
+      "yes": "Regel festlegen"
+    }
   }
 }

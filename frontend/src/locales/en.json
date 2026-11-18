@@ -240,5 +240,71 @@
     "quickNoteError": "The note could not be saved.",
     "overdueNote": "Overdue tasks count only under \"Overdue\".",
     "metricsError": "The figures could not be loaded."
+  },
+  "board": {
+    "moveTo": "Move to \"{status}\"",
+    "edit": "Edit",
+    "rule": "Completion rule",
+    "grade": "Grade",
+    "upload": "Upload submission",
+    "chat": "Task chat",
+    "delete": "Delete",
+    "private": "Private",
+    "locked": "Locked",
+    "menu": "Actions for {title}",
+    "comments": "{n} comment | {n} comments",
+    "files": "{n} file | {n} files",
+    "column": "{status}, {n} tasks",
+    "addIn": "New task in \"{status}\"",
+    "add": "Add task",
+    "empty": "No tasks",
+    "dropHere": "Drop here",
+    "jump": "Jump to column",
+    "needs100": "Done only at 100 % progress",
+    "lockedMove": "This task is locked.",
+    "moved": "\"{title}\" is now in \"{status}\".",
+    "moveFailed": "The task could not be moved.",
+    "noMatch": "No tasks found. Change the filters or create a new one."
+  },
+  "toolbar": {
+    "label": "Filters",
+    "search": "Filter tasks",
+    "mine": "My tasks",
+    "priority": "Priority",
+    "dueLabel": "Due date",
+    "tags": "Tags",
+    "all": "All",
+    "sortLabel": "Sort order",
+    "clearStatus": "Remove filter \"{status}\"",
+    "due": {
+      "all": "All",
+      "overdue": "Overdue",
+      "today": "Today",
+      "week": "Next 7 days",
+      "none": "No deadline"
+    },
+    "sort": {
+      "date": "By due date",
+      "priority": "By priority",
+      "title": "Alphabetical",
+      "progress": "By progress"
+    }
+  },
+  "tasks": {
+    "subtitle": "Projects and tasks of your classes, and your private tasks",
+    "view": "View",
+    "board": "Board",
+    "list": "List",
+    "saveError": "The task could not be saved: {reason}",
+    "deleteError": "The task could not be deleted: {reason}",
+    "ruleError": "The completion rule could not be saved: {reason}",
+    "moveError": "The task could not be moved: {reason}",
+    "unknownError": "Unknown error",
+    "rulePrompt": {
+      "title": "Subtasks created",
+      "text": "Do you want to define now when the project counts as done?",
+      "later": "Later",
+      "yes": "Set rule"
+    }
   }
 }

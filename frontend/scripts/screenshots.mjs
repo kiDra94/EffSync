@@ -144,17 +144,20 @@ async function focusWalk(page, steps = 40) {
       const el = document.activeElement;
       if (!el || el === document.body) return null;
       // a focus style is anything that visibly changes on focus: a real outline,
-      // a shadow, a border or a background (compared with the blurred element)
+      // a shadow, a border or a background (compared with the blurred element).
+      // FE8: also the outline of ::before or ::after, where a stretched link
+      // (a button covering its whole card) draws its focus ring
+      const hasOutline = (s) => s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0 && !/rgba\(.*,\s*0\)$|transparent/.test(s.outlineColor);
       const look = () => {
         const s = getComputedStyle(el);
-        const outline = s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0 && !/rgba\(.*,\s*0\)$|transparent/.test(s.outlineColor);
-        return { outline, shadow: s.boxShadow, border: s.borderColor, background: s.backgroundColor };
+        const pseudo = hasOutline(getComputedStyle(el, '::after')) || hasOutline(getComputedStyle(el, '::before'));
+        return { outline: hasOutline(s), pseudo, shadow: s.boxShadow, border: s.borderColor, background: s.backgroundColor };
       };
       const focused = look();
       el.blur();
       const resting = look();
       el.focus({ focusVisible: true });
-      const visibleFocus = focused.outline || focused.shadow !== resting.shadow
+      const visibleFocus = focused.outline || (focused.pseudo && !resting.pseudo) || focused.shadow !== resting.shadow
         || focused.border !== resting.border || focused.background !== resting.background;
       const name = el.getAttribute('aria-label') || el.textContent?.trim().replace(/\s+/g, ' ').slice(0, 40) || el.getAttribute('placeholder') || '';
       return { element: el.tagName.toLowerCase(), name, visibleFocus };

@@ -2,7 +2,7 @@
   <div class="modal-overlay task-form-overlay" @click.self="close">
     <div class="modal-content task-form-modal">
       <div class="modal-header">
-        <h2>{{ task ? 'Aufgabe bearbeiten' : 'Neue Aufgabe' }}</h2>
+        <h2>{{ task?.task_id ? 'Aufgabe bearbeiten' : 'Neue Aufgabe' }}</h2>
         <button @click="close" class="close-btn" aria-label="Schließen">×</button>
       </div>
 
@@ -11,7 +11,7 @@
 
       <form @submit.prevent="submitTask" class="task-form" novalidate :class="{ 'is-locked': isTaskLocked }">
 
-        <TaskTemplateSelector v-if="!task" @templateSelected="applyTemplate" />
+        <TaskTemplateSelector v-if="!task?.task_id" @templateSelected="applyTemplate" />
 
         <div class="form-group" :class="{ 'has-error': errors.title }">
           <label for="title">Titel *</label>
@@ -68,7 +68,7 @@
           <span v-else-if="warnings.status" class="warning-message">{{ warnings.status }}</span>
         </div>
 
-        <div v-if="task" class="form-group" :class="{ 'has-error': errors.progress }">
+        <div v-if="task?.task_id" class="form-group" :class="{ 'has-error': errors.progress }">
           <label for="progress">Fortschritt (%)</label>
           <div class="progress-input-group">
             <input type="range" v-model.number="formData.progress" id="progress" min="0" max="100"
@@ -82,7 +82,7 @@
 
         <SubtaskBuilder v-if="canAddSubtasks" v-model="subtasks" />
 
-        <div v-if="!task" class="form-group">
+        <div v-if="!task?.task_id" class="form-group">
           <label for="creation-members">Zusätzliche Mitglieder (optional)</label>
           <select
             id="creation-members"
@@ -122,7 +122,7 @@
 
         <div class="form-actions">
           <button type="submit" class="btn-primary" :disabled="isTaskLocked">
-            {{ task ? 'Speichern' : 'Erstellen' }}
+            {{ task?.task_id ? 'Speichern' : 'Erstellen' }}
           </button>
           <button type="button" @click="close" class="btn-secondary">
             Abbrechen

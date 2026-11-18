@@ -13,8 +13,9 @@ describe('Aufgabe erstellen (UC-10)', () => {
     cy.cleanUpTask(newTaskId);
   });
 
-  it('legt eine Aufgabe an und zeigt sie in der Liste', () => {
-    cy.contains('button', 'Neue Aufgabe').click();
+  it('legt eine Aufgabe an und zeigt sie auf dem Board', () => {
+    // #147 FE8: the button in the page header (the sidebar has one too)
+    cy.get('.tasks__new').click();
 
     cy.get('input[id="title"]').type('E2E Proof Task');
     cy.get('textarea[id="description"]').type('Cypress test task');
@@ -31,6 +32,7 @@ describe('Aufgabe erstellen (UC-10)', () => {
       newTaskId = response.body.task_id ?? response.body.id;
     });
     cy.get('.modal-overlay').should('not.exist');
-    cy.contains('.task-card', 'E2E Proof Task').scrollIntoView().should('be.visible');
+    // the new task is a card in the board's first column, Offen
+    cy.contains('[data-status="TODO"] .tcard', 'E2E Proof Task').scrollIntoView().should('be.visible');
   });
 });

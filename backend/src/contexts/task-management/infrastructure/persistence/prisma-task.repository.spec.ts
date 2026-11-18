@@ -108,4 +108,22 @@ describe("PrismaTaskRepository.findPage", () => {
     ).rejects.toThrow("Unknown sort key");
     expect(db.$queryRaw).not.toHaveBeenCalled();
   });
+
+  // #147 FE8 (decision K3): the board shows comment and file counts per card
+  it("reads the page with the comment and file counts when relations are asked for", async () => {
+    answer([3], 1);
+
+    await repository.findPage(
+      {},
+      { all: true },
+      { ...page, includeRelations: true },
+    );
+
+    const [query] = db.tasks.findMany.mock.calls[0] as [
+      { include: { _count?: unknown } },
+    ];
+    expect(query.include._count).toEqual({
+      select: { comments: true, task_documents: true },
+    });
+  });
 });

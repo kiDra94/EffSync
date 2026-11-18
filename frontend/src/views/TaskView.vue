@@ -1,14 +1,22 @@
 <script setup>
 import { ref, onMounted, computed, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { LayoutGrid, List, Plus } from '@lucide/vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useTaskStore } from '@/stores/entities/taskStore';
 import { withoutKeys } from '@/utils/withoutKeys';
+import { serverMessage } from '@/utils/serverMessage';
 import { useAuthStore } from '@/stores/authStore';
-import { useTaskFilters } from '@/composables/useTaskFilters';
+import { useTaskFilters, tagNames } from '@/composables/useTaskFilters';
+import { useUserStore } from '@/stores/entities/userStore';
+import { useMediaQuery, PHONE_QUERY } from '@/composables/useMediaQuery';
+import TaskBoard from '@/components/tasks/TaskBoard.vue';
 import TaskList from '@/components/tasks/TaskList.vue';
+import TaskToolbar from '@/components/tasks/TaskToolbar.vue';
+import UiSegmented from '@/components/ui/UiSegmented.vue';
+import UiButton from '@/components/ui/UiButton.vue';
 import TaskForm from '@/components/tasks/TaskForm.vue';
 import TaskDeleteDialog from '@/components/tasks/TaskDeleteDialog.vue';
-import TaskFilters from '@/components/tasks/TaskFilters.vue';
 import RuleBuilder from '@/components/tasks/RuleBuilder.vue';
 import GradeModal from '@/components/tasks/GradeModal.vue';
 import { useTaskMemberStore } from '@/stores/entities/taskMemberStore';
@@ -19,12 +27,33 @@ const route = useRoute();
 const router = useRouter();
 const taskStore = useTaskStore();
 const authStore = useAuthStore();
+const userStore = useUserStore();
+const { t } = useI18n();
+const isPhone = useMediaQuery(PHONE_QUERY);
+const role = computed(() => (authStore.userRole || '').toLowerCase() || null);
 
-// Determine whether the user is a teacher
-const isTeacher = computed(() => {
-  const roles = ['teacher', 'admin', 'superuser'];
-  return roles.includes((authStore.userRole || '').toLowerCase());
-});
+// #147 FE8 (decision Q7): board or list, kept in the address (/tasks?ansicht=liste)
+const view = computed(() => (route.query.ansicht === 'liste' ? 'list' : 'board'));
+const views = computed(() => [
+  { value: 'board', label: t('tasks.board'), icon: LayoutGrid },
+  { value: 'list', label: t('tasks.list'), icon: List },
+]);
+function setView(next) {
+  const query = withoutKeys(route.query, 'ansicht');
+  router.replace({ query: next === 'list' ? { ...query, ansicht: 'liste' } : query });
+}
+
+// the members' names for the cards' avatars (the chat's user list)
+const people = ref({});
+async function loadPeople() {
+  try {
+    const answer = await userStore.fetchForSelection();
+    const users = [answer?.data?.data, answer?.data, answer].find(Array.isArray) ?? [];
+    people.value = Object.fromEntries(users.map((u) => [u.user_id, `${u.firstname} ${u.lastname}`]));
+  } catch {
+    // the avatars show the id instead
+  }
+}
 
 const activeModal = ref(null);
 const selectedTask = ref(null);
@@ -36,14 +65,40 @@ const filterStatus = ref('all');
 const sortBy = ref('date');
 const filterPriority = ref('all');
 const filterDue = ref('all');
+const filterMine = ref(false);
+const filterTag = ref('all');
 
 const { filteredAndSorted: filteredAndSortedTasks } = useTaskFilters(
   computed(() => taskStore.tasks),
   searchQuery,
   filterStatus,
   sortBy,
-  { filterPriority, filterDue }
+  { filterPriority, filterDue, filterMine, filterTag, userId: computed(() => authStore.userId) }
 );
+
+// #147 FE8: the toolbar edits all filters as one object
+const filters = computed(() => ({
+  search: searchQuery.value, mine: filterMine.value, priority: filterPriority.value, due: filterDue.value,
+  tag: filterTag.value, sortBy: sortBy.value, status: filterStatus.value,
+}));
+function setFilters(next) {
+  searchQuery.value = next.search;
+  filterMine.value = next.mine;
+  filterPriority.value = next.priority;
+  filterDue.value = next.due;
+  filterTag.value = next.tag;
+  sortBy.value = next.sortBy;
+  filterStatus.value = next.status;
+}
+const tags = computed(() => tagNames(taskStore.tasks));
+
+// the board's and the list's menu actions
+function onAction(id, task) {
+  if (id === 'edit') openTaskForm(task);
+  else if (id === 'delete') openDeleteDialog(task);
+  else if (id === 'rule') openRuleBuilder(task);
+  else if (id === 'grade') openGradeModal(task);
+}
 
 const subtasksForRuleBuilder = computed(() => {
   if (!selectedTask.value) return [];
@@ -56,6 +111,7 @@ const subtasksForRuleBuilder = computed(() => {
 onMounted(async () => {
   // the empty form needs no list: open it before the list arrives (or fails)
   openNewFromQuery();
+  loadPeople();
   await taskStore.getTasks();
   applyStatusFilter();
   openTaskFromQuery();
@@ -115,6 +171,9 @@ const openGradeModal = (task) => {
   activeModal.value = 'grade';
 };
 
+// the server's message, else the HTTP status text or the error's own
+const errorReason = (error) => serverMessage(error) || error?.response?.statusText || error?.message || t('tasks.unknownError');
+
 const closeModal = () => {
   activeModal.value = null;
   selectedTask.value = null;
@@ -124,7 +183,6 @@ const closeModal = () => {
 
 const saveTask = async (task) => {
   try {
-    console.log('💾 [TaskView] Speichere Task:', task);
     const { member_user_ids, ...taskPayload } = task;
     const pendingMemberIds = Array.isArray(member_user_ids)
       ? [...new Set(member_user_ids.map((id) => Number(id)).filter((id) => Number.isFinite(id) && id > 0))]
@@ -132,10 +190,8 @@ const saveTask = async (task) => {
 
     const taskId = taskPayload.task_id || taskPayload.id;
     if (taskId) {
-      console.log('✏️ Editiere Task:', taskId);
       await taskStore.editTask(taskId, taskPayload);
     } else {
-      console.log('✨ Erstelle neuen Task');
       const createdTask = await taskStore.addTask(taskPayload);
       const createdTaskId = createdTask?.task_id || createdTask?.id;
 
@@ -147,20 +203,15 @@ const saveTask = async (task) => {
         );
       }
     }
-    console.log('✅ Task erfolgreich gespeichert!');
     closeModal();
   } catch (error) {
-    console.error('❌ Fehler beim Speichern des Tasks:', error);
-    const errorMessage = error?.response?.data?.message || error?.response?.statusText || error?.message || 'Unbekannter Fehler';
-    const errorDetails = error?.response?.data;
-    console.error('📋 Backend-Fehler Details:', errorDetails);
-    alert(`Fehler beim Speichern: ${errorMessage}`);
+    console.error('Fehler beim Speichern des Tasks:', error);
+    alert(t('tasks.saveError', { reason: errorReason(error) }));
   }
 };
 
 const saveTaskWithSubtasks = async ({ taskData, subtasks }) => {
   try {
-    console.log('💾 [TaskView] Speichere Task mit Subtasks:', { taskData, subtasks });
     const { member_user_ids, ...taskPayload } = taskData;
     const pendingMemberIds = Array.isArray(member_user_ids)
       ? [...new Set(member_user_ids.map((id) => Number(id)).filter((id) => Number.isFinite(id) && id > 0))]
@@ -168,11 +219,9 @@ const saveTaskWithSubtasks = async ({ taskData, subtasks }) => {
 
     const taskId = taskPayload.task_id || taskPayload.id;
     if (taskId) {
-      console.log('✏️ Editiere Task mit Subtasks:', taskId);
       await taskStore.editTaskWithSubtasks(taskId, taskPayload, subtasks);
       closeModal();
     } else {
-      console.log('✨ Erstelle neuen Task mit Subtasks');
       const result = await taskStore.createTaskWithSubtasks(taskPayload, subtasks);
 
       const createdTaskId = result?.parentTask?.task_id || result?.parentTask?.id;
@@ -191,13 +240,9 @@ const saveTaskWithSubtasks = async ({ taskData, subtasks }) => {
         showRulePrompt.value = true;
       }
     }
-    console.log('✅ Task mit Subtasks erfolgreich gespeichert!');
   } catch (error) {
-    console.error('❌ Fehler beim Speichern des Tasks mit Subtasks:', error);
-    const errorMessage = error?.response?.data?.message || error?.response?.statusText || error?.message || 'Unbekannter Fehler';
-    const errorDetails = error?.response?.data;
-    console.error('📋 Backend-Fehler Details:', errorDetails);
-    alert(`Fehler beim Speichern: ${errorMessage}`);
+    console.error('Fehler beim Speichern des Tasks mit Subtasks:', error);
+    alert(t('tasks.saveError', { reason: errorReason(error) }));
   }
 };
 
@@ -223,10 +268,6 @@ const handleRulePromptNo = () => {
   newlyCreatedTask.value = null;
 };
 
-const handleGradeSaved = () => {
-  // Optionally refresh tasks or show notification
-  console.log('Bewertung gespeichert');
-};
 
 const deleteTask = async () => {
   if (!selectedTask.value) return;
@@ -236,21 +277,18 @@ const deleteTask = async () => {
     await taskStore.removeTask(taskId);
     closeModal();
   } catch (error) {
-    console.error('❌ Fehler beim Löschen des Tasks:', error);
-    const errorMessage = error?.response?.data?.message || error?.response?.statusText || error?.message || 'Unbekannter Fehler';
-    alert(`Fehler beim Löschen: ${errorMessage}`);
+    console.error('Fehler beim Löschen des Tasks:', error);
+    alert(t('tasks.deleteError', { reason: errorReason(error) }));
   }
 };
 
-const toggleTaskStatus = async (task) => {
-  const newStatus = task.status === 'COMPLETED' ? 'TODO' : 'COMPLETED';
-  const taskId = task.task_id || task.id;
-  await taskStore.changeStatus(taskId, newStatus);
-};
-
+// the list's moves; the board moves its cards itself (with its messages)
 const handleStatusChange = async (task, newStatus) => {
-  const taskId = task.task_id || task.id;
-  await taskStore.changeStatus(taskId, newStatus);
+  try {
+    await taskStore.changeStatus(task.task_id, newStatus);
+  } catch (error) {
+    alert(t('tasks.moveError', { reason: errorReason(error) }));
+  }
 };
 
 const saveRule = async ({ rule, autoComplete }) => {
@@ -261,35 +299,31 @@ const saveRule = async ({ rule, autoComplete }) => {
     await taskStore.saveCompletionRule(taskId, rule, autoComplete);
     closeModal();
   } catch (error) {
-    console.error('❌ Fehler beim Speichern der Verknüpfungslogik:', error);
-    const errorMessage = error?.response?.data?.message || error?.response?.statusText || error?.message || 'Unbekannter Fehler';
-    alert(`Fehler beim Speichern der Verknüpfungslogik: ${errorMessage}`);
+    console.error('Fehler beim Speichern der Verknüpfungslogik:', error);
+    alert(t('tasks.ruleError', { reason: errorReason(error) }));
   }
 };
 </script>
 
 <template>
-  <div class="task-view">
-    <div class="task-header">
-      <div v-if="isTeacher" class="header-content">
-        <h1>📝 Taskliste</h1>
-        <p class="header-subtitle">Schüler-Submitals überprüfen und bewerten</p>
+  <div class="tasks ds">
+    <header class="tasks__head">
+      <div class="tasks__title">
+        <h1>{{ t('nav.tasks') }}</h1>
+        <p class="tasks__sub">{{ t('tasks.subtitle') }}</p>
       </div>
-      <div v-else class="header-content">
-        <h1>📋 Meine Aufgaben</h1>
-        <p class="header-subtitle">Deine persönlichen Tasks verwalten</p>
+      <div class="tasks__actions">
+        <UiSegmented :model-value="view" :options="views" :label="t('tasks.view')" :icon-only="isPhone" @update:model-value="setView" />
+        <UiButton variant="primary" class="tasks__new" @click="openTaskForm()"><template #icon><Plus aria-hidden="true" /></template>{{ t('nav.newTask') }}</UiButton>
       </div>
+    </header>
 
-      <button @click="openTaskForm()" class="btn-primary">
-        + Neue Aufgabe
-      </button>
-    </div>
+    <TaskToolbar :filters="filters" :tags="tags" @update:filters="setFilters" />
 
-    <TaskFilters v-model:searchQuery="searchQuery" v-model:filterStatus="filterStatus" v-model:sortBy="sortBy"
-      v-model:filterPriority="filterPriority" v-model:filterDue="filterDue" />
-
-    <TaskList :tasks="filteredAndSortedTasks" @edit="openTaskForm" @delete="openDeleteDialog"
-      @toggle-status="toggleTaskStatus" @change-status="handleStatusChange" @edit-rule="openRuleBuilder" @grade="openGradeModal" />
+    <TaskBoard v-if="view === 'board'" :tasks="filteredAndSortedTasks" :user-id="authStore.userId" :role="role"
+      :people="people" @open="openTaskForm" @action="onAction" @add="openTaskForm({ status: $event })" />
+    <TaskList v-else :tasks="filteredAndSortedTasks" :all-tasks="taskStore.tasks" :user-id="authStore.userId" :role="role"
+      @open="openTaskForm" @move="handleStatusChange" @action="onAction" />
 
     <TaskForm v-if="activeModal === 'form'" :task="selectedTask" @save="saveTask"
       @save-with-subtasks="saveTaskWithSubtasks" @close="closeModal" />
@@ -304,20 +338,15 @@ const saveRule = async ({ rule, autoComplete }) => {
       </div>
     </div>
 
-    <GradeModal v-if="activeModal === 'grade'" :task="selectedTask" @close="closeModal" @saved="handleGradeSaved" />
+    <GradeModal v-if="activeModal === 'grade'" :task="selectedTask" @close="closeModal" />
 
     <div v-if="showRulePrompt" class="modal-overlay" @click.self="handleRulePromptNo">
-      <div class="prompt-modal">
-        <div class="prompt-icon">🔗</div>
-        <h3>Subtasks erstellt!</h3>
-        <p>Möchtest du jetzt eine Abschlussbedingung für diesen Task definieren?</p>
+      <div class="prompt-modal" role="dialog" aria-modal="true" aria-labelledby="rule-prompt-title">
+        <h3 id="rule-prompt-title">{{ t('tasks.rulePrompt.title') }}</h3>
+        <p>{{ t('tasks.rulePrompt.text') }}</p>
         <div class="prompt-actions">
-          <button @click="handleRulePromptNo" class="btn-secondary">
-            Nein, später
-          </button>
-          <button @click="handleRulePromptYes" class="btn-primary">
-            Ja, Regel erstellen
-          </button>
+          <UiButton @click="handleRulePromptNo">{{ t('tasks.rulePrompt.later') }}</UiButton>
+          <UiButton variant="primary" @click="handleRulePromptYes">{{ t('tasks.rulePrompt.yes') }}</UiButton>
         </div>
       </div>
     </div>
@@ -325,125 +354,23 @@ const saveRule = async ({ rule, autoComplete }) => {
 </template>
 
 <style scoped>
-.task-view {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 20px;
-}
-
-.task-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 24px;
-  padding-bottom: 16px;
-  border-bottom: 2px solid #e5e7eb;
-}
-
-.task-header h1 {
-  margin: 0;
-  color: #1f2937;
-  font-size: 2rem;
-}
-
-.btn-primary {
-  background-color: #4f46e5;
-  color: white;
-  border: none;
-  padding: 12px 24px;
-  border-radius: 8px;
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
-  box-shadow: 0 2px 4px rgba(79, 70, 229, 0.2);
-}
-
-.btn-primary:hover {
-  background-color: #4338ca;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(79, 70, 229, 0.3);
-}
-
-.btn-primary:active {
-  transform: translateY(0);
-}
-
-.btn-primary:focus {
-  outline: 2px solid #4f46e5;
-  outline-offset: 2px;
-}
-
-.btn-secondary {
-  background: #f3f4f6;
-  color: #374151;
-  border: none;
-  padding: 12px 24px;
-  border-radius: 8px;
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.btn-secondary:hover {
-  background: #e5e7eb;
-}
-
-.modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  padding: 20px;
-}
-
-.modal-content {
-  background: white;
-  border-radius: 12px;
-  max-width: 900px;
-  width: 100%;
-  max-height: 90vh;
-  overflow-y: auto;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-}
-
-.prompt-modal {
-  background: white;
-  border-radius: 12px;
-  padding: 2rem;
-  max-width: 500px;
-  width: 100%;
-  text-align: center;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-}
-
-.prompt-icon {
-  font-size: 3rem;
-  margin-bottom: 1rem;
-}
-
-.prompt-modal h3 {
-  margin: 0 0 1rem 0;
-  color: #1f2937;
-  font-size: 1.5rem;
-}
-
-.prompt-modal p {
-  margin: 0 0 2rem 0;
-  color: #6b7280;
-  font-size: 1rem;
-}
-
-.prompt-actions {
-  display: flex;
-  gap: 1rem;
-  justify-content: center;
+.tasks { display: grid; gap: var(--sp-4); min-width: 0; color: var(--text); }
+.tasks__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-4); }
+.tasks__title { flex: 1 1 280px; min-width: 0; }
+.tasks__title h1 { margin: 0; font-size: var(--fs-2xl); font-weight: 650; }
+.tasks__sub { margin: 2px 0 0; color: var(--text-muted); }
+.tasks__actions { display: flex; align-items: center; gap: var(--sp-3); }
+.modal-overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: var(--sp-4); background: var(--bg-overlay); }
+.modal-content { width: 100%; max-width: 760px; max-height: calc(100dvh - 2 * var(--sp-4)); overflow-y: auto; border-radius: var(--r-sheet); background: var(--bg-sheet); }
+.prompt-modal { width: 100%; max-width: 420px; padding: var(--sp-6); border-radius: var(--r-sheet); background: var(--bg-sheet); box-shadow: var(--shadow-3); }
+.prompt-modal h3 { margin: 0 0 var(--sp-2); font-size: var(--fs-xl); }
+.prompt-modal p { margin: 0 0 var(--sp-5); color: var(--text-2); }
+.prompt-actions { display: flex; justify-content: flex-end; gap: var(--sp-2); }
+/* phones: the floating "+" of the shell creates tasks */
+@media (max-width: 900px) {
+  .tasks__new { display: none; }
+  /* frame 22-2: title and view switch in one row */
+  .tasks__sub { display: none; }
+  .tasks__title { flex: 1 1 auto; }
 }
 </style>

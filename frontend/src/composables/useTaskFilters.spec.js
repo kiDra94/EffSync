@@ -79,4 +79,37 @@ describe('useTaskFilters', () => {
     })
     expect(filteredAndSorted.value.map((t) => t.task_id)).toEqual([1])
   })
+
+  // #147 FE8: the toolbar's "Meine Aufgaben" and "Tags", and the sort order
+  describe('board toolbar', () => {
+    const board = ref([
+      { task_id: 1, title: 'Mir zugewiesen', status: 'TODO', assigned_to: 4, created_by: 2, deadline: '2026-11-20T10:00:00Z', task_tags: [{ tags: { name: 'Mathe' } }] },
+      { task_id: 2, title: 'Ich bin Mitglied', status: 'TODO', assigned_to: 9, created_by: 2, task_members: [{ user_id: 4 }], deadline: null, task_tags: [{ tags: { name: 'Deutsch' } }] },
+      { task_id: 3, title: 'Selbst erstellt', status: 'TODO', assigned_to: null, created_by: 4, deadline: '2026-11-18T10:00:00Z' },
+      { task_id: 4, title: 'Fremd', status: 'TODO', assigned_to: 7, created_by: 2, deadline: '2026-11-19T10:00:00Z', task_tags: [{ tags: { name: 'Mathe' } }] },
+    ])
+    const ids = (options, sortBy = 'date') => useTaskFilters(board, ref(''), ref('all'), ref(sortBy), options)
+      .filteredAndSorted.value.map((t) => t.task_id)
+
+    it('keeps my tasks: assigned to me, a member, or created by me', () => {
+      expect(ids({ filterMine: ref(true), userId: ref(4) }).sort()).toEqual([1, 2, 3])
+      expect(ids({ filterMine: ref(false), userId: ref(4) }).sort()).toEqual([1, 2, 3, 4])
+      // FE8 review: without a known user nothing is mine (null isn't "null")
+      expect(ids({ filterMine: ref(true), userId: ref(null) })).toEqual([])
+    })
+
+    it('filters by a tag name', () => {
+      expect(ids({ filterTag: ref('Mathe') }).sort()).toEqual([1, 4])
+      expect(ids({ filterTag: ref('all') })).toHaveLength(4)
+    })
+
+    it('sorts by deadline with the tasks without one last', () => {
+      expect(ids({})).toEqual([3, 4, 1, 2])
+    })
+
+    it('lists the tag names of all tasks, sorted, once each', async () => {
+      const { tagNames } = await import('./useTaskFilters')
+      expect(tagNames(board.value)).toEqual(['Deutsch', 'Mathe'])
+    })
+  })
 })

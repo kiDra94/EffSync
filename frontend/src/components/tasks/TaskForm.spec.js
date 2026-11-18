@@ -66,6 +66,17 @@ describe('TaskForm.vue with TaskMembersList Integration', () => {
     expect(wrapper.find('.modal-content').exists()).toBe(true);
   });
 
+  // #147 FE8: the column's "+" opens a new task in that column
+  it('opens a new task with a preset status as new, not as an edit', () => {
+    const wrapper = mount(TaskForm, { props: { task: { status: 'IN_REVIEW' } } });
+
+    expect(wrapper.find('h2').text()).toBe('Neue Aufgabe');
+    expect(wrapper.text()).toContain('Erstellen');
+    // FE8 review: the template choice and the members of a new task, no progress slider
+    expect(wrapper.findComponent({ name: 'TaskTemplateSelector' }).exists()).toBe(true);
+    expect(wrapper.find('input[type="range"]').exists()).toBe(false);
+  });
+
   it('shows correct title for new task', () => {
     const wrapper = mount(TaskForm, {
       props: {

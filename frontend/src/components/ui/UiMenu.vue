@@ -1,6 +1,7 @@
 <script setup>
 import { nextTick, ref, onBeforeUnmount } from 'vue';
-import { EllipsisVertical } from '@lucide/vue';
+import { EllipsisVertical, ChevronDown, Check } from '@lucide/vue';
+import './ui-chip.css';
 
 // FE3 (C7): a menu button. Arrow keys move (disabled items are skipped),
 // Enter or Space selects, Escape or a click outside closes; the focus returns
@@ -11,6 +12,9 @@ const props = defineProps({
   // a visible text instead of the three-dots icon
   text: { type: String, default: '' },
   align: { type: String, default: 'end', validator: (v) => ['start', 'end'].includes(v) },
+  // #147 FE8: a filter chip (icon slot, chevron); active when its filter is set
+  chip: { type: Boolean, default: false },
+  active: { type: Boolean, default: false },
 });
 const emit = defineEmits(['select']);
 
@@ -78,15 +82,17 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside));
       ref="button"
       type="button"
       class="ui-menu__button"
-      :class="{ 'has-text': text }"
+      :class="chip ? ['ui-chip-btn', { 'is-on': active }] : { 'has-text': text }"
       aria-haspopup="menu"
       :aria-expanded="open ? 'true' : 'false'"
-      :aria-label="text ? undefined : label"
+      :aria-label="chip ? `${label}: ${text}` : text ? undefined : label"
       :title="text ? undefined : label"
       @click="open ? hide() : show()"
     >
+      <slot name="icon" />
       <template v-if="text">{{ text }}</template>
       <EllipsisVertical v-else :size="18" aria-hidden="true" />
+      <ChevronDown v-if="chip" :size="14" aria-hidden="true" />
     </button>
     <div v-if="open" ref="list" class="ui-menu__list" :class="`align-${align}`" role="menu" :aria-label="label" @keydown="onMenuKeydown">
       <button
@@ -94,7 +100,8 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside));
         :key="item.id"
         :data-index="index"
         type="button"
-        role="menuitem"
+        :role="item.checked === undefined ? 'menuitem' : 'menuitemradio'"
+        :aria-checked="item.checked === undefined ? undefined : String(item.checked)"
         tabindex="-1"
         class="ui-menu__item"
         :class="{ 'is-danger': item.danger }"
@@ -105,6 +112,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside));
       >
         <component :is="item.icon" v-if="item.icon" :size="16" aria-hidden="true" />
         {{ item.label }}
+        <Check v-if="item.checked" class="ui-menu__check" :size="16" aria-hidden="true" />
       </button>
     </div>
   </div>
@@ -125,6 +133,9 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside));
   cursor: pointer;
 }
 .ui-menu__button.has-text { padding: 0 var(--sp-3); border-radius: 8px; color: var(--text-2); font: 600 var(--fs-sm) / 1 var(--font); }
+.ui-menu__button.ui-chip-btn { display: inline-flex; gap: 6px; min-width: 0; height: 36px; padding: 0 var(--sp-3); border: 1px solid var(--border-strong); background: var(--bg-sheet); color: var(--text-2); font: 500 var(--fs-sm) / 1 var(--font); }
+.ui-menu__button.ui-chip-btn.is-on { border-color: transparent; background: var(--primary-subtle); color: var(--primary-text); }
+.ui-menu__check { margin-left: auto; color: var(--primary-text); }
 .ui-menu__button:hover, .ui-menu__button[aria-expanded="true"] { background: var(--bg-hover); color: var(--text); }
 .ui-menu__list {
   position: absolute;

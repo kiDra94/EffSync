@@ -410,3 +410,91 @@ Tick the milestone checkbox in FRONTEND_GOALS.md only when its "Done when" condi
 
 **Failed / open:**
 - The demo seed has one schedule for all classes, so a lesson's class name lists all of them. The panel cuts it off with an ellipsis and shows the full text as a tooltip.
+
+## 2026-11-18 – FE8: Task board with drag and drop, with P2
+
+**Questions and decisions:**
+- K3: comment and file counts in `GET /tasks`, a third approved backend change.
+- K4: "Privat" derived in the frontend: created by me, nobody else assigned or a member.
+- Both are recorded in the Decisions log.
+
+**Done:**
+- **Backend (K3):** `TASK_RELATIONS` also reads `_count` of `comments` and `task_documents`. Every task read with relations carries the counts; no schema change.
+- **`TaskView.vue`:**
+  - The header has "Aufgaben", the subtitle, the Board/Liste switch (`UiSegmented`, icons only on phones) and "Neue Aufgabe" (the FAB on phones).
+  - The view is kept in the address: `/tasks?ansicht=liste`; the board is the default.
+  - The error texts are language keys; the emoji logs are gone.
+- **New in `src/components/tasks/`:**
+  - `TaskBoard.vue` and `TaskColumn.vue`: five columns from `taskStatus.js`, one card per project (Q8). A subtask that matches while its project is filtered out becomes a card of its own. Each column has a "+"; "Aufgabe hinzufügen" sits under Offen.
+  - `TaskToolbar.vue` (replaces `TaskFilters.vue`): text, Meine Aufgaben, Priorität, Fälligkeit, Tags and sorting, still computed by `useTaskFilters`.
+  - `TaskCard.vue` rewritten (590 → 170 lines):
+    - priority flag, title, the deadline at 13 px semibold, `DueChip` (**P2**)
+    - subtask progress, which opens the subtask list with checkboxes and the rule (`RuleVisualizer`)
+    - tags, comment and file counts (K3), members, "Privat" (K4), "Gesperrt"
+    - the menu: the moves (the keyboard path) and the role's actions
+  - `TaskList.vue` and `TaskListRow.vue`: the list view with a `StatusChip` per row, the subtasks indented under their project.
+- **Composables:**
+  - `useBoardDragDrop`: pointer events. The mouse drags the whole card; a finger only the grip handle (`touch-action: none`), so a finger elsewhere scrolls. It highlights the drop target, scrolls the board sideways and the page up and down near the edges, cancels on Esc, and swallows the click after a drop.
+  - `useTaskActions`: the menu shared by card and row.
+  - `useTaskFilters` gained Meine Aufgaben and Tags; tasks without a deadline sort last.
+- **On the board:**
+  - A drop into Erledigt below 100 % is refused with "Erst bei 100 % Fortschritt erledigt" before the store is called (T100).
+  - Locked tasks can't be dragged.
+  - A refusal from the server shows its message; the store puts the card back.
+- **Phones (R1, R2):** the columns stack; the status chips wrap, stay pinned and jump to their column; an `IntersectionObserver` highlights the chip of the column in view.
+- **Fixed on the way:**
+  - The `TaskForm` heading and template/members checks now use `task?.task_id`, so the column's "+" opens a real new task.
+  - `taskStore.editTask` keeps the relations the update answer lacks.
+  - `UiMenu` got the chip look and checked items (`menuitemradio`).
+  - The screenshot script counts a focus ring on `::before` or `::after` that appears with focus (stretched links).
+
+**Verified:**
+- Tests first, with two exceptions: `TaskToolbar.spec.js` and the "no click after a drop" test were written together with their code.
+  - New specs: `useBoardDragDrop` (a drag across columns emits a move; the same column emits nothing; Esc cancels; touch from the handle; autoscroll sideways and down; no click after a drop), `TaskBoard` (5 columns in order with counts; subtasks aren't cards; a drop into Erledigt at 60 % shows the message without calling the store; the keyboard status menu moves a card; a 403 shows the server's message; a locked card isn't draggable; "+"; the jump chips), `TaskToolbar`, `TaskList`, `utils/tasks`.
+  - Rewritten: `TaskCard.spec.js` (**P2**: date and chip for tomorrow, 3 days, overdue and no deadline; the four priority classes; private and locked; no emoji; plus the T100, tag and chat cases of the old spec).
+  - Updated: `useTaskFilters.spec.js`, `TaskView.spec.js`, `TaskForm.spec.js`, `UiMenu.spec.js`, `taskStore.test.js`.
+  - `taskStore.js` coverage: 98.6 % lines, 91.6 % branches.
+- Backend: 712 unit tests; E2E 35 suites, 193 tests, with the new count test.
+- C1: Vitest 125 files, 815 tests (before 120 / 759); lint 0 errors, knip clean, build passes.
+- C2: `check:size` ok; `TaskCard.vue` 170 lines (≤ 300).
+- C3: `check:colors` ok, baseline 2,042 → 1,956 (71 → 67 files). `TaskCard`, `TaskList`, `TaskView` and `TaskFilters` (removed) are off it; the new files have 0 literals.
+- C4–C6:
+  - Command: `npm run screenshots -- --routes "teacher:/tasks,student:/tasks,teacher:/tasks?ansicht=liste,student:/tasks?ansicht=liste" --widths 320,375,768,1440 --lang de|en`, giving `screenshots/FE8/de/` and `screenshots/FE8/en/`.
+  - 0 overflow, 0 axe violations, 0 focus stops without a style.
+- In the browser (Playwright on the test database):
+  - A mouse drag from Offen to In Arbeit sends `PATCH {status: IN_PROGRESS}`, the card is in the new column, and the click after the drop opens nothing.
+  - Erledigt below 100 % shows the message without a request; a locked card doesn't move.
+  - On a phone (Pixel 7 emulation, CDP touch events), the grip appears, a finger drag over it moves the card, and the page scrolls along to the target column.
+  - The moved tasks were put back afterwards.
+- Checklist against 3-2, 5-2, 22-2 and 23-2: it matches.
+  - The title "Aufgaben" with subtitle, the view switch and "Neue Aufgabe" top right.
+  - The toolbar row with the filter field, chips and the sort order on the right.
+  - Five tinted columns with a status chip, count and "+"; the cards as listed; "Aufgabe hinzufügen" under Offen.
+  - On phones: an icon-only view switch, a wrapping filter row, pinned wrapping status chips, stacked full-width columns, nothing past the edge.
+  - The Tags chip only appears when tasks have tags (none in the demo data).
+- C7: card title (stretched link), menu, grip, "+" and the toolbar chips are reachable with Tab, all with a visible focus. The status menu is the keyboard path of drag and drop.
+- C8: all 5 Cypress specs pass locally. `create-task.cy.js` now looks for the new card in the Offen column. The CI jobs `frontend-tests`, `backend-tests` (712), `backend-e2e` (193) and `frontend-e2e` succeed with `act` on the final state.
+- C9:
+  - F9 is marked done in THESIS_ALIGNMENT.md.
+  - T20 now points to `PriorityFlag`, T57 to `TaskToolbar` and `useTaskFilters`, and T100 to the status menu, the drop check and the subtask box, each with its tests.
+- C10: no emoji and no raw text in the new and touched task files. 4 files are off the i18n baseline (68 → 64); 242 keys.
+- Code review (medium): 10 findings, all fixed with tests:
+  - The column's "+" showed the edit form.
+  - A matching subtask disappeared with a filtered-out project.
+  - The list hid all subtasks.
+  - Touch dragging lost the gesture to the browser.
+  - Autoscroll didn't move the page on phones.
+  - A refused subtask tick stayed ticked.
+  - The upload was offered to every non-teacher, and the subtask list to everyone (now as before FE8).
+  - Edited tasks lost their counts, tags and members.
+  - A tag filter whose tag was gone couldn't be cleared.
+  - A missing user id matched unassigned tasks as "mine" and "private".
+
+**Learned:**
+- `.row` is a Bootstrap class (`.row > *` gets `width: 100%`), the same trap as in FE3: the list rows are `trow`, the cards `tcard`.
+- Touch drag and drop needs a handle with `touch-action: none`. Without one the browser takes the gesture (pan, pointercancel, context menu).
+- A stretched link (`::after` over the card) draws its focus ring on the pseudo-element; the focus check has to look there.
+
+**Failed / open:**
+- Touch dragging is verified in emulation, not on a real device. The status menu stays the dependable path on phones.
+- The subtask list inside the card is the interim place until the detail panel (FE9) takes it over.

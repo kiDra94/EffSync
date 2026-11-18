@@ -36,13 +36,10 @@
   "components/tasks/RuleNode.vue": 28,
   "components/tasks/RuleVisualizer.vue": 25,
   "components/tasks/SubtaskBuilder.vue": 38,
-  "components/tasks/TaskCard.vue": 62,
   "components/tasks/TaskComments.vue": 13,
   "components/tasks/TaskDeleteDialog.vue": 36,
-  "components/tasks/TaskFilters.vue": 5,
   "components/tasks/TaskForm.vue": 48,
   "components/tasks/TaskGradeRemarks.vue": 12,
-  "components/tasks/TaskList.vue": 1,
   "components/tasks/TaskLockNotice.vue": 21,
   "components/tasks/TaskMemberChips.vue": 12,
   "components/tasks/TaskMemberFlags.vue": 4,
@@ -67,7 +64,6 @@
   "views/PermissionsDetailView.vue": 54,
   "views/SchedulesView.vue": 67,
   "views/SettingsView.vue": 39,
-  "views/TaskView.vue": 18,
   "views/TemplateView.vue": 8,
   "views/UserProfileView.vue": 85
 }

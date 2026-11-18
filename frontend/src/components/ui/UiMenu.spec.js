@@ -82,4 +82,23 @@ describe('UiMenu', () => {
     await nextTick()
     expect(wrapper.find('[role="menu"]').exists()).toBe(false)
   })
+
+  // #147 FE8: the toolbar's filters are menus that look like chips and show the choice
+  it('looks like a filter chip and marks the chosen item', async () => {
+    const wrapper = mount(UiMenu, {
+      props: { label: 'Priorität', text: 'Hoch', chip: true, active: true,
+        items: [{ id: 'all', label: 'Alle', checked: false }, { id: 3, label: 'Hoch', checked: true }] },
+      slots: { icon: '<svg class="icon-stub" />' },
+      attachTo: document.body,
+    })
+    const button = wrapper.find('.ui-menu__button')
+    expect(button.classes()).toEqual(expect.arrayContaining(['ui-chip-btn', 'is-on']))
+    expect(button.find('.icon-stub').exists()).toBe(true)
+    expect(button.find('.lucide-chevron-down').exists()).toBe(true)
+    expect(button.attributes('aria-label')).toBe('Priorität: Hoch')
+    await button.trigger('click')
+    const items = wrapper.findAll('[role="menuitemradio"]')
+    expect(items.map((i) => i.attributes('aria-checked'))).toEqual(['false', 'true'])
+    wrapper.unmount()
+  })
 })

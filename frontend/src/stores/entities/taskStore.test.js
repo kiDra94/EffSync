@@ -102,6 +102,17 @@ describe('TaskStore', () => {
     });
 
     describe('editTask', () => {
+        // #147 FE8 review: the board's counts, tags and members come with the list only
+        it('keeps the relations that the update answer lacks', async () => {
+            const store = useTaskStore();
+            store.tasks = [createMockTask({ _count: { comments: 3, task_documents: 2 }, task_tags: [{ tags: { name: 'NVS' } }], task_members: [{ user_id: 4 }] })];
+            vi.mocked(tasksApi.updateTask).mockResolvedValue(createMockTask({ title: 'Neu' }));
+
+            await store.editTask('1', { title: 'Neu' });
+
+            expect(store.tasks[0]).toMatchObject({ title: 'Neu', _count: { comments: 3, task_documents: 2 }, task_tags: [{ tags: { name: 'NVS' } }], task_members: [{ user_id: 4 }] });
+        });
+
         it('updates existing task', async () => {
             const store = useTaskStore();
             const original = createMockTask({ task_id: '1' });

@@ -81,6 +81,50 @@ describe('TaskView opened from the search', () => {
     route.query = { due: 'overdue' }
     const wrapper = shallowMount(TaskView)
     await flushPromises()
-    expect(wrapper.findComponent({ name: 'TaskFilters' }).props('filterDue')).toBe('overdue')
+    expect(wrapper.findComponent({ name: 'TaskToolbar' }).props('filters').due).toBe('overdue')
+  })
+
+  // #147 FE8 (decision Q7): board or list, kept in the address
+  it('shows the board by default and the list with ?ansicht=liste', async () => {
+    const board = shallowMount(TaskView)
+    await flushPromises()
+    expect(board.find('h1').text()).toBe('Aufgaben')
+    expect(board.findComponent({ name: 'TaskBoard' }).exists()).toBe(true)
+    expect(board.findComponent({ name: 'TaskList' }).exists()).toBe(false)
+
+    route.query = { ansicht: 'liste' }
+    const list = shallowMount(TaskView)
+    await flushPromises()
+    expect(list.findComponent({ name: 'TaskList' }).exists()).toBe(true)
+    expect(list.findComponent({ name: 'TaskBoard' }).exists()).toBe(false)
+  })
+
+  it('switches the view through the address', async () => {
+    route.query = { status: 'TODO' }
+    const wrapper = shallowMount(TaskView)
+    await flushPromises()
+    wrapper.findComponent({ name: 'UiSegmented' }).vm.$emit('update:modelValue', 'list')
+    expect(router.replace).toHaveBeenCalledWith({ query: { status: 'TODO', ansicht: 'liste' } })
+  })
+
+  it('opens the form from the board and a new task in a column', async () => {
+    const wrapper = shallowMount(TaskView)
+    await flushPromises()
+    const board = wrapper.findComponent({ name: 'TaskBoard' })
+    board.vm.$emit('open', taskStore.tasks[0])
+    await nextTick()
+    expect(formTask(wrapper).props('task')).toMatchObject({ task_id: 1 })
+
+    board.vm.$emit('add', 'IN_REVIEW')
+    await nextTick()
+    expect(formTask(wrapper).props('task')).toEqual({ status: 'IN_REVIEW' })
+  })
+
+  it('hands the menu actions to their dialogs', async () => {
+    const wrapper = shallowMount(TaskView)
+    await flushPromises()
+    wrapper.findComponent({ name: 'TaskBoard' }).vm.$emit('action', 'delete', taskStore.tasks[0])
+    await nextTick()
+    expect(wrapper.findComponent({ name: 'TaskDeleteDialog' }).props('task')).toMatchObject({ task_id: 1 })
   })
 })
