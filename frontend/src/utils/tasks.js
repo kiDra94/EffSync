@@ -26,12 +26,27 @@ export function subtaskSummary(task, tasks) {
  * Who may see a task's structure (subtasks and rule), as the card showed it
  * before FE8: teachers, the creator, the assignee and the members.
  */
-export function canViewStructure(task, userId, role) {
+function canViewStructure(task, userId, role) {
     if (['teacher', 'admin', 'superuser'].includes(role)) return true;
     if (userId == null) return false;
     const me = String(userId);
     return String(task.created_by) === me || String(task.assigned_to) === me
         || (task.task_members ?? []).some((member) => String(member.user_id) === me);
+}
+
+/**
+ * #147 FE9 review: what a user may do with a task, the same on the board's
+ * menu, in the list and in the detail panel: edit (who may see its structure,
+ * not while locked), delete (the creator or an admin), save as a template
+ * (teachers and the creator).
+ */
+export function taskRights(task, userId, role) {
+    const creator = userId != null && String(task.created_by) === String(userId);
+    return {
+        edit: canViewStructure(task, userId, role) && !isLocked(task),
+        delete: creator || ['admin', 'superuser'].includes(role),
+        template: creator || ['teacher', 'admin', 'superuser'].includes(role),
+    };
 }
 
 /** Locked by the server (overdue, manual) or a graded submission (TaskLockNotice). */

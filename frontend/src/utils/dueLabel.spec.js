@@ -35,6 +35,19 @@ describe('dueLabel', () => {
   });
 });
 
+// #147 FE9: the deadline box names the date with the year
+describe('formatDeadline', () => {
+  it('names weekday, full date and time in both languages', async () => {
+    const { formatDeadline } = await import('./dueLabel');
+    const date = new Date(2026, 10, 18, 23, 59);
+    expect(formatDeadline(date, 'de')).toBe('Mi, 18.11.2026, 23:59');
+    expect(formatDeadline(date, 'en')).toBe('Wed 18 Nov 2026, 23:59');
+    expect(formatDeadline(null, 'de')).toBe('Kein Termin');
+    // FE9 review: the same function as formatDue, with the year
+    expect(formatDue(date, 'de', { year: true })).toBe('Mi, 18.11.2026, 23:59');
+  });
+});
+
 describe('formatDue', () => {
   it('formats weekday, date and time the German way by default', () => {
     expect(formatDue(new Date(2026, 10, 18, 23, 59))).toBe('Mi, 18.11., 23:59');

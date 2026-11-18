@@ -82,7 +82,8 @@ export const useSearchStore = defineStore('search', () => {
             }
             case 'project':
             case 'task':
-                return { name: 'TaskList', query: { task: result.id } }
+                // #147 FE9: the task's detail panel over the board
+                return { name: 'TaskDetail', params: { id: result.id } }
             case 'note':
                 return { name: 'NoteLists' }
             default:

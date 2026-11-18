@@ -12,6 +12,7 @@ const props = defineProps({
   task: { type: Object, required: true },
   tasks: { type: Array, default: () => [] },
   role: { type: String, default: null },
+  userId: { type: [Number, String], default: null },
   now: { type: Date, default: null },
   // a subtask, indented under its project
   sub: { type: Boolean, default: false },

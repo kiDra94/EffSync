@@ -28,7 +28,7 @@ const rows = computed(() => {
 
 <template>
   <ul v-if="rows.length" class="task-rows">
-    <TaskListRow v-for="row in rows" :key="row.task.task_id" :task="row.task" :sub="row.sub" :tasks="allTasks" :role="role" :now="now"
+    <TaskListRow v-for="row in rows" :key="row.task.task_id" :task="row.task" :sub="row.sub" :tasks="allTasks" :role="role" :user-id="userId" :now="now"
       @open="emit('open', $event)" @move="(task, status) => emit('move', task, status)"
       @action="(id, task) => emit('action', id, task)" />
   </ul>

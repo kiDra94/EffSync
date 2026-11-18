@@ -111,10 +111,11 @@ const subtasksForRuleBuilder = computed(() => {
 onMounted(async () => {
   // the empty form needs no list: open it before the list arrives (or fails)
   openNewFromQuery();
+  // the redirect to the detail panel needs no list either (FE9 review)
+  openTaskFromQuery();
   loadPeople();
   await taskStore.getTasks();
   applyStatusFilter();
-  openTaskFromQuery();
 });
 
 // Watcher for URL changes
@@ -122,11 +123,17 @@ watch(() => route.query.status, () => {
   applyStatusFilter();
 });
 
-// M26 (T42): a search result opens its project or task, /tasks?task=<id>
+// M26 (T42): /tasks?task=<id> still opens a task, now in its detail panel
+// (#147 FE9: /tasks/<id>, decision Q10)
 const openTaskFromQuery = () => {
   const id = Number(route.query.task);
-  const task = id && taskStore.tasks.find((t) => t.task_id === id);
-  if (task) openTaskForm(task);
+  if (!id) return;
+  router.replace({ name: 'TaskDetail', params: { id }, query: withoutKeys(route.query, 'task') });
+};
+
+// a card or row opens the task's detail panel over the board
+const openDetail = (task) => {
+  router.push({ name: 'TaskDetail', params: { id: task.task_id }, query: route.query });
 };
 watch(() => route.query.task, openTaskFromQuery);
 
@@ -276,6 +283,8 @@ const deleteTask = async () => {
     const taskId = selectedTask.value.task_id || selectedTask.value.id;
     await taskStore.removeTask(taskId);
     closeModal();
+    // the deleted task's panel closes with it
+    if (Number(route.params.id) === Number(taskId)) router.push({ name: 'TaskList', query: route.query });
   } catch (error) {
     console.error('Fehler beim Löschen des Tasks:', error);
     alert(t('tasks.deleteError', { reason: errorReason(error) }));
@@ -321,9 +330,15 @@ const saveRule = async ({ rule, autoComplete }) => {
     <TaskToolbar :filters="filters" :tags="tags" @update:filters="setFilters" />
 
     <TaskBoard v-if="view === 'board'" :tasks="filteredAndSortedTasks" :user-id="authStore.userId" :role="role"
-      :people="people" @open="openTaskForm" @action="onAction" @add="openTaskForm({ status: $event })" />
+      :people="people" @open="openDetail" @action="onAction" @add="openTaskForm({ status: $event })" />
     <TaskList v-else :tasks="filteredAndSortedTasks" :all-tasks="taskStore.tasks" :user-id="authStore.userId" :role="role"
-      @open="openTaskForm" @move="handleStatusChange" @action="onAction" />
+      @open="openDetail" @move="handleStatusChange" @action="onAction" />
+
+    <!-- #147 FE9: the detail panel at /tasks/:id, over the board -->
+    <router-view v-slot="{ Component }">
+      <component :is="Component" v-if="Component" :role="role" :user-id="authStore.userId" :people="people"
+        @edit="openTaskForm" @delete="openDeleteDialog" @rule="openRuleBuilder" />
+    </router-view>
 
     <TaskForm v-if="activeModal === 'form'" :task="selectedTask" @save="saveTask"
       @save-with-subtasks="saveTaskWithSubtasks" @close="closeModal" />

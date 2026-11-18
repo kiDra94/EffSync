@@ -306,5 +306,108 @@
       "later": "Später",
       "yes": "Regel festlegen"
     }
+  },
+  "deadline": {
+    "left": "Noch {time}",
+    "overdue": "Überfällig seit {time}",
+    "date": "Abgabe {date}",
+    "done": "Erledigt"
+  },
+  "rule": {
+    "AND": "UND",
+    "OR": "ODER",
+    "XOR": "ENTWEDER-ODER",
+    "NOT": "NICHT"
+  },
+  "detail": {
+    "subtasks": "Teilaufgaben",
+    "addSubtask": "Teilaufgabe",
+    "noSubtasks": "Noch keine Teilaufgaben.",
+    "autoDone": "Automatisch erledigt, wenn",
+    "doneWhen": "Erledigt, wenn",
+    "noRule": "Keine Abschlussregel: das Projekt wird von Hand erledigt.",
+    "editRule": "Regel bearbeiten",
+    "setRule": "Regel festlegen",
+    "submissions": "Abgaben",
+    "upload": "Abgabe hochladen",
+    "uploading": "Wird hochgeladen …",
+    "noSubmissions": "Noch keine Abgaben.",
+    "uploaded": "Abgabe hochgeladen.",
+    "uploadError": "Die Abgabe konnte nicht hochgeladen werden.",
+    "submissionsError": "Die Abgaben konnten nicht geladen werden.",
+    "openError": "Die Datei konnte nicht geöffnet werden.",
+    "gradeError": "Die Bewertung konnte nicht gespeichert werden.",
+    "grade": "Note {grade}",
+    "feedback": "Feedback",
+    "open": "Offen",
+    "overview": "Übersicht",
+    "comments": "Kommentare",
+    "members": "Mitglieder",
+    "status": "Status",
+    "progress": "Fortschritt",
+    "createdBy": "Erstellt von",
+    "description": "Beschreibung",
+    "project": "Projekt",
+    "task": "Aufgabe",
+    "notFound": "Aufgabe nicht gefunden. Vielleicht wurde sie gelöscht.",
+    "sections": "Abschnitte",
+    "copyLink": "Link kopieren",
+    "linkCopied": "Link kopiert.",
+    "linkError": "Der Link konnte nicht kopiert werden.",
+    "saveTemplate": "Als Vorlage speichern",
+    "templateSaved": "Als Vorlage gespeichert.",
+    "templateError": "Die Vorlage konnte nicht gespeichert werden.",
+    "chatError": "Der Chat zur Aufgabe konnte nicht geöffnet werden."
+  },
+  "upload": {
+    "chooseFile": "Bitte wähle eine Datei aus.",
+    "tooLarge": "Datei überschreitet das Limit von 25 MB.",
+    "badType": "Erlaubte Formate: PDF, JPG/JPEG, PNG, GIF, BMP, WEBP, DOC/DOCX, ODT, RTF, TXT, MD, CSV, XLS/XLSX, PPT/PPTX, ODS, ODP."
+  },
+  "members": {
+    "loading": "Mitglieder werden geladen …",
+    "creator": "Ersteller",
+    "assigned": "Zugewiesen",
+    "none": "Noch keine weiteren Mitglieder.",
+    "add": "Mitglieder hinzufügen",
+    "adding": "Wird hinzugefügt …",
+    "addN": "Hinzufügen | {n} hinzufügen | {n} hinzufügen",
+    "hint": "Mit Strg/Cmd oder Umschalt wählst du mehrere aus.",
+    "remove": "{name} entfernen",
+    "loadError": "Die Mitglieder konnten nicht geladen werden.",
+    "flagsChanged": "Rechte von {name} geändert.",
+    "flagsError": "Die Rechte konnten nicht geändert werden.",
+    "addError": "Die Mitglieder konnten nicht hinzugefügt werden.",
+    "removeError": "Das Mitglied konnte nicht entfernt werden.",
+    "added": "{n} Mitglied hinzugefügt. | {n} Mitglieder hinzugefügt.",
+    "removed": "{name} entfernt.",
+    "flag": {
+      "read": "Lesen",
+      "write": "Schreiben",
+      "execute": "Ausführen",
+      "readHint": "Lesen: sieht die Aufgabe und ihre Mitglieder",
+      "writeHint": "Schreiben: darf Mitglieder hinzufügen und entfernen",
+      "executeHint": "Ausführen: darf die Rechte der Mitglieder ändern",
+      "yes": "ja",
+      "no": "nein"
+    }
+  },
+  "comments": {
+    "loadError": "Die Kommentare konnten nicht geladen werden.",
+    "saveError": "Der Kommentar konnte nicht gespeichert werden.",
+    "none": "Noch keine Kommentare.",
+    "label": "Kommentar",
+    "placeholder": "Kommentar schreiben … mit {'@'}benutzername erwähnst du jemanden",
+    "send": "Senden",
+    "deletedUser": "Gelöschter Benutzer"
+  },
+  "remarks": {
+    "loadError": "Die Anmerkungen konnten nicht geladen werden.",
+    "saveError": "Die Anmerkung konnte nicht gespeichert werden.",
+    "title": "Anmerkungen zur Bewertung",
+    "none": "Noch keine Anmerkungen.",
+    "label": "Anmerkung zur Bewertung",
+    "placeholder": "Anmerkung zur Bewertung …",
+    "add": "Hinzufügen"
   }
 }

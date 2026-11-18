@@ -146,8 +146,9 @@ describe('searchStore', () => {
     it('opens the project or task found', async () => {
       const store = useSearchStore()
 
-      await expect(store.targetOf({ type: 'project', id: 1 })).resolves.toEqual({ name: 'TaskList', query: { task: 1 } })
-      await expect(store.targetOf({ type: 'task', id: 2 })).resolves.toEqual({ name: 'TaskList', query: { task: 2 } })
+      // #147 FE9: a project or task opens its detail panel
+      await expect(store.targetOf({ type: 'project', id: 1 })).resolves.toEqual({ name: 'TaskDetail', params: { id: 1 } })
+      await expect(store.targetOf({ type: 'task', id: 2 })).resolves.toEqual({ name: 'TaskDetail', params: { id: 2 } })
       await expect(store.targetOf({ type: 'note', id: 5 })).resolves.toEqual({ name: 'NoteLists' })
       await expect(store.targetOf({ type: 'template', id: 6 })).resolves.toEqual({ name: 'TemplateLists' })
     })

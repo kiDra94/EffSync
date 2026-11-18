@@ -1,6 +1,8 @@
 // The documents page's file rules and labels (Definition of done: out of
 // DocumentView.vue). The backend checks the upload again (M19).
 
+import { i18n } from '@/i18n';
+
 const MAX_FILE_SIZE = 25 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = [
   'pdf', 'jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp',
@@ -10,15 +12,22 @@ const ALLOWED_EXTENSIONS = [
 const PREVIEWABLE_MIME_PREFIXES = ['image/', 'text/'];
 const PREVIEWABLE_MIME_SUBSTRINGS = ['pdf'];
 
-/** Why a file can't be uploaded, or '' when it can. */
-export function validateFile(file) {
-  if (!file) return 'Bitte wähle eine Datei aus.';
-  if (file.size > MAX_FILE_SIZE) return 'Datei überschreitet das Limit von 25 MB.';
+/**
+ * #147 FE9: why a file can't be uploaded, as a message key (upload.*), or ''
+ * when it can.
+ */
+export function fileProblem(file) {
+  if (!file) return 'upload.chooseFile';
+  if (file.size > MAX_FILE_SIZE) return 'upload.tooLarge';
   const extension = file.name.split('.').pop()?.toLowerCase();
-  if (!extension || !ALLOWED_EXTENSIONS.includes(extension)) {
-    return 'Erlaubte Formate: PDF, JPG/JPEG, PNG, GIF, BMP, WEBP, DOC/DOCX, ODT, RTF, TXT, MD, CSV, XLS/XLSX, PPT/PPTX, ODS, ODP.';
-  }
+  if (!extension || !ALLOWED_EXTENSIONS.includes(extension)) return 'upload.badType';
   return '';
+}
+
+/** Why a file can't be uploaded, or '' when it can (the documents page, until FE13). */
+export function validateFile(file) {
+  const problem = fileProblem(file);
+  return problem ? i18n.global.t(problem) : '';
 }
 
 /** Whether the browser can show the file itself. */

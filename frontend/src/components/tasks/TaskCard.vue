@@ -1,16 +1,15 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { CalendarClock, CircleCheck, GripVertical, Lock, MessageSquare, Paperclip } from '@lucide/vue';
 import { formatDue } from '@/utils/dueLabel';
-import { canViewStructure, isLocked, isPrivate, subtaskSummary } from '@/utils/tasks';
+import { isLocked, isPrivate, subtaskSummary } from '@/utils/tasks';
 import { useTaskActions } from '@/composables/useTaskActions';
 import PriorityFlag from '@/components/ui/PriorityFlag.vue';
 import DueChip from '@/components/ui/DueChip.vue';
 import UiProgress from '@/components/ui/UiProgress.vue';
 import UiAvatar from '@/components/ui/UiAvatar.vue';
 import UiMenu from '@/components/ui/UiMenu.vue';
-import RuleVisualizer from './RuleVisualizer.vue';
 
 // #147 FE8 (frame 3-2): a card on the board. P2 (08_…:281, F9): the deadline
 // larger in its own line and its urgency as a colored chip. The menu is the
@@ -39,23 +38,6 @@ const members = computed(() => {
   const ids = [...new Set([props.task.assigned_to, ...(props.task.task_members ?? []).map((m) => m.user_id)].filter((id) => id != null))];
   return ids.map((id) => ({ id, name: props.people[id] ?? `#${id}` }));
 });
-// Q8: the project's subtasks inside its card, until the detail panel (FE9)
-const showSubtasks = ref(false);
-const subtaskList = computed(() => props.tasks.filter((t) => t.parent_task_id === props.task.task_id));
-const rule = computed(() => {
-  const value = props.task.completion_rule;
-  if (!value) return null;
-  try { return typeof value === 'string' ? JSON.parse(value) : value; } catch { return null; }
-});
-// T100 (M16): a subtask is ticked only at 100 %; a ticked one can be unticked
-const canTick = (sub) => sub.status === 'COMPLETED' || (sub.progress ?? 0) >= 100;
-// the box shows the data: a refused move leaves it as it was (FE8 review)
-function tick(event, sub) {
-  const wanted = event.target.checked;
-  event.target.checked = sub.status === 'COMPLETED';
-  emit('move', sub, wanted ? 'COMPLETED' : 'TODO');
-}
-const showStructure = computed(() => canViewStructure(props.task, props.userId, props.role));
 const comments = computed(() => props.task._count?.comments ?? 0);
 const files = computed(() => props.task._count?.task_documents ?? 0);
 </script>
@@ -78,26 +60,11 @@ const files = computed(() => props.task._count?.task_documents ?? 0);
     </p>
     <DueChip v-if="!done" :deadline="task.deadline" :now="now" class="tcard__chip" />
     <div v-if="subtasks" class="tcard__subtasks">
-      <button v-if="showStructure" type="button" class="tcard__subtasks-toggle num" :aria-expanded="String(showSubtasks)"
-        :aria-controls="`subtasks-${task.task_id}`" @click="showSubtasks = !showSubtasks">
-        <span>{{ t('dashboard.subtasks', subtasks) }}</span><span>{{ task.progress ?? 0 }} %</span>
-      </button>
-      <div v-else class="tcard__subtasks-row num">
+      <!-- Q8: the subtasks themselves are in the detail panel (FE9) -->
+      <div class="tcard__subtasks-row num">
         <span>{{ t('dashboard.subtasks', subtasks) }}</span><span>{{ task.progress ?? 0 }} %</span>
       </div>
       <UiProgress :value="task.progress ?? 0" :label="t('dashboard.progressOf', { title: task.title })" />
-      <div v-if="showSubtasks" :id="`subtasks-${task.task_id}`" class="tcard__subtask-box">
-        <RuleVisualizer v-if="rule" :rule="rule" :tasks="tasks" />
-        <ul class="tcard__subtask-list">
-          <li v-for="sub in subtaskList" :key="sub.task_id">
-            <label class="tcard__subtask">
-              <input type="checkbox" :checked="sub.status === 'COMPLETED'" :disabled="!canTick(sub)"
-                :title="canTick(sub) ? undefined : t('board.needs100')"
-                @change="tick($event, sub)" />{{ sub.title }}
-            </label>
-          </li>
-        </ul>
-      </div>
     </div>
     <ul v-if="tags.length" class="tcard__tags">
       <li v-for="tag in tags" :key="tag" class="tcard__tag">{{ tag }}</li>
@@ -153,13 +120,7 @@ const files = computed(() => props.task._count?.task_documents ?? 0);
 .tcard__due svg { width: 16px; height: 16px; stroke-width: 1.75; }
 .tcard__chip { justify-self: start; }
 .tcard__subtasks { display: grid; gap: 6px; }
-.tcard__subtasks-toggle { position: relative; z-index: 1; display: flex; justify-content: space-between; padding: 0; border: 0; background: none; color: var(--text-muted); font: var(--fs-xs) var(--font); cursor: pointer; }
-.tcard__subtasks-toggle:hover { color: var(--text-2); }
 .tcard__subtasks-row { display: flex; justify-content: space-between; color: var(--text-muted); font-size: var(--fs-xs); }
-.tcard__subtask-box { position: relative; z-index: 1; display: grid; gap: var(--sp-2); padding-top: var(--sp-1); }
-.tcard__subtask-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.tcard__subtask { display: flex; align-items: center; gap: var(--sp-2); min-height: 32px; color: var(--text-2); font-size: var(--fs-sm); cursor: pointer; }
-.tcard__subtask input { width: 16px; height: 16px; accent-color: var(--primary); }
 .tcard__tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .tcard__tag { padding: 2px 8px; border-radius: var(--r-chip); background: var(--bg-subtle); color: var(--text-2); font-size: var(--fs-xs); font-weight: 500; }
 .tcard__foot { display: flex; align-items: center; gap: var(--sp-3); color: var(--text-muted); font-size: var(--fs-xs); }

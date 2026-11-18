@@ -28,4 +28,16 @@ describe('task helpers', () => {
     expect(isLocked({ is_student_submission_locked: true })).toBe(true)
     expect(isLocked({})).toBe(false)
   })
+
+  // FE9 review: the board's menu and the panel decide the same way
+  it('decides edit, delete and template the same way everywhere', async () => {
+    const { taskRights } = await import('./tasks')
+    const task = { created_by: 2, assigned_to: 4, task_members: [{ user_id: 5 }] }
+    expect(taskRights(task, 2, 'teacher')).toEqual({ edit: true, delete: true, template: true })
+    expect(taskRights(task, 3, 'teacher')).toEqual({ edit: true, delete: false, template: true })
+    expect(taskRights(task, 4, 'student')).toEqual({ edit: true, delete: false, template: false })
+    expect(taskRights(task, 8, 'student')).toEqual({ edit: false, delete: false, template: false })
+    expect(taskRights(task, 9, 'admin')).toMatchObject({ delete: true })
+    expect(taskRights({ ...task, is_locked: true }, 2, 'teacher')).toMatchObject({ edit: false })
+  })
 })

@@ -1,124 +1,67 @@
 <template>
-  <!-- T99, decision I4 (M38): for everyone with READ on the task -->
-  <div v-if="canRead" class="task-members-section">
-    <h3 class="section-title">👥 Task-Mitglieder</h3>
+  <!-- T99, decision I4 (M38): for everyone with READ on the task; #147 FE9: the new design -->
+  <div v-if="canRead" class="task-members-section ds">
+    <h3 class="section-title">{{ t('detail.members') }}</h3>
 
-    <!-- Loading State -->
-    <div v-if="loading" class="loading-spinner">
-      Mitglieder werden geladen...
-    </div>
+    <p v-if="loading" class="members-loading">{{ t('members.loading') }}</p>
 
-    <!-- Members List -->
-    <div v-else-if="allMembers.length > 0" class="members-container">
-      <div class="members-list">
-        <div v-for="member in allMembers" :key="member.user_id" class="member-card">
-          <div class="member-avatar">
-            <!-- T47, decision Q8c (M27): the picture, loaded with the token -->
-            <div class="avatar-placeholder">
-              <UserAvatar :picture="member.profile_picture" :initials="getInitials(member.firstname, member.lastname)" />
-            </div>
-          </div>
-
-          <div class="member-info">
-            <p class="member-name">{{ member.firstname }} {{ member.lastname }}</p>
-            <p class="member-email">{{ member.email }}</p>
-            <div class="member-badges">
-              <span
-                v-if="member.role === 'creator'"
-                class="badge badge-creator"
-                title="Task-Creator"
-              >
-                👑 Creator
-              </span>
-              <span
-                v-if="member.role === 'assigned'"
-                class="badge badge-assigned"
-                title="Zugewiesen"
-              >
-                ✓ Assigned
-              </span>
-              <span
-                v-if="member.role === 'member'"
-                class="badge badge-member"
-                title="Task-Member"
-              >
-                👤 Member
-              </span>
-            </div>
-            <!-- T99, decision I4 (M38): the member's rights on this task -->
-            <TaskMemberFlags :member="member"
-              :editable="canChangeFlags && member.role === 'member' && !member.fixed_flags
-                && Number(member.user_id) !== Number(currentUserId)"
-              :busy="pendingFlags.has(member.user_id)"
-              @change="(bit, checkbox) => changeFlag(member, bit, checkbox)" />
-          </div>
-
-          <!-- Remove button (only for regular members, not creator/assignee) -->
-          <button
-            v-if="canManageMembers && member.role === 'member' && ((member.flags & 1) === 0 || canChangeFlags)"
-            @click.stop.prevent="openRemoveDialog(member)"
-            class="btn-remove"
-            title="Mitglied entfernen"
-            type="button"
-          >
-            ✕
-          </button>
+    <ul v-else-if="allMembers.length > 0" class="members-list">
+      <li v-for="member in allMembers" :key="member.user_id" class="member-card">
+        <!-- T47, decision Q8c (M27): the picture, loaded with the token -->
+        <span class="member-avatar" aria-hidden="true">
+          <UserAvatar :picture="member.profile_picture" :initials="getInitials(member.firstname, member.lastname)" />
+        </span>
+        <div class="member-info">
+          <p class="member-name">{{ member.firstname }} {{ member.lastname }}
+            <span v-if="member.role === 'creator'" class="badge badge-creator">{{ t('members.creator') }}</span>
+            <span v-else-if="member.role === 'assigned'" class="badge badge-assigned">{{ t('members.assigned') }}</span>
+          </p>
+          <p class="member-email">{{ member.email }}</p>
         </div>
-      </div>
-    </div>
+        <!-- T99, decision I4 (M38): the member's rights on this task -->
+        <TaskMemberFlags :member="member"
+          :editable="canChangeFlags && member.role === 'member' && !member.fixed_flags
+            && Number(member.user_id) !== Number(currentUserId)"
+          :busy="pendingFlags.has(member.user_id)"
+          @change="(bit, checkbox) => changeFlag(member, bit, checkbox)" />
+        <button v-if="canManageMembers && member.role === 'member' && ((member.flags & 1) === 0 || canChangeFlags)"
+          type="button" class="btn-remove" :aria-label="t('members.remove', { name: `${member.firstname} ${member.lastname}` })"
+          :title="t('members.remove', { name: `${member.firstname} ${member.lastname}` })" @click.stop.prevent="openRemoveDialog(member)">
+          <X aria-hidden="true" />
+        </button>
+      </li>
+    </ul>
 
-    <!-- Empty State -->
-    <div v-else class="empty-state">
-      <p>Keine Mitglieder hinzugefügt (nur Creator und Assigned-to)</p>
-    </div>
+    <p v-else class="empty-state">{{ t('members.none') }}</p>
 
-    <!-- Add member section (creator or WRITE permission) -->
+    <!-- creator or WRITE permission -->
     <div v-if="canManageMembers" class="add-member-section">
-      <h4>Mitglieder hinzufügen</h4>
+      <label for="member-select" class="add-member-label">{{ t('members.add') }}</label>
       <div class="add-member-form">
-        <select
-          v-model="selectedUserIds"
-          class="member-select"
-          multiple
-          size="6"
-        >
-          <option
-            v-for="user in availableUsers"
-            :key="user.user_id"
-            :value="user.user_id"
-          >
+        <select id="member-select" v-model="selectedUserIds" class="member-select" multiple size="5" aria-describedby="member-hint">
+          <option v-for="user in availableUsers" :key="user.user_id" :value="user.user_id">
             {{ user.firstname }} {{ user.lastname }} ({{ user.email }})
           </option>
         </select>
-        <button
-          @click.stop.prevent="addMembers"
-          :disabled="selectedUserIds.length === 0 || isAddingMember"
-          class="btn-add"
-          type="button"
-        >
-          {{ isAddingMember ? 'Werden hinzugefügt...' : `+ ${selectedUserIds.length > 0 ? selectedUserIds.length + ' ' : ''}Hinzufügen` }}
+        <button type="button" class="btn-add" :disabled="selectedUserIds.length === 0 || isAddingMember" @click.stop.prevent="addMembers">
+          {{ isAddingMember ? t('members.adding') : t('members.addN', selectedUserIds.length) }}
         </button>
       </div>
-      <p class="add-member-hint">Tipp: Mit Ctrl/Cmd oder Shift mehrere Benutzer gleichzeitig auswählen.</p>
+      <p id="member-hint" class="add-member-hint">{{ t('members.hint') }}</p>
     </div>
 
-    <!-- Remove Confirmation Modal -->
-    <TaskMemberRemoveDialog v-if="showRemoveDialog" :member="memberToRemove" @confirm="confirmRemove"
-      @cancel="closeRemoveDialog" />
+    <TaskMemberRemoveDialog v-if="showRemoveDialog" :member="memberToRemove" @confirm="confirmRemove" @cancel="closeRemoveDialog" />
 
-    <!-- Toast Notifications -->
-    <div v-if="successMessage" class="toast toast-success">
-      {{ successMessage }}
-    </div>
-    <div v-if="errorMessage" class="toast toast-error">
-      {{ errorMessage }}
-    </div>
+    <p v-if="successMessage" class="toast toast-success" role="status">{{ successMessage }}</p>
+    <p v-if="errorMessage" class="toast toast-error" role="alert">{{ errorMessage }}</p>
   </div>
 </template>
 
 <script setup>
 import { initials } from '@/utils/initials';
 import { ref, computed, onMounted, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { X } from '@lucide/vue';
 import { useTaskMemberStore } from '@/stores/entities/taskMemberStore';
 import { useUserStore } from '@/stores/entities/userStore';
 import UserAvatar from '@/components/profile/UserAvatar.vue';
@@ -128,6 +71,7 @@ import TaskMemberRemoveDialog from '@/components/tasks/TaskMemberRemoveDialog.vu
 // M25 (decision Q19): data through stores, not the api/ layer
 const taskMemberStore = useTaskMemberStore();
 const userStore = useUserStore();
+const { t } = useI18n();
 const props = defineProps({
   taskId: {
     type: Number,
@@ -211,7 +155,7 @@ const loadMembers = async () => {
     emit('members-updated', allMembers.value);
   } catch (error) {
     console.error('Fehler beim Laden der Mitglieder:', error);
-    showError('Mitglieder konnten nicht geladen werden');
+    showError(t('members.loadError'));
   } finally {
     loading.value = false;
   }
@@ -271,10 +215,10 @@ const changeFlag = async (member, bit, checkbox) => {
     members.value = members.value.map((m) =>
       Number((m.user || m.users || {}).user_id || m.user_id) === Number(member.user_id) ? { ...m, flags: next } : m,
     );
-    showSuccess(`Rechte von ${member.firstname} ${member.lastname} geändert`);
+    showSuccess(t('members.flagsChanged', { name: `${member.firstname} ${member.lastname}` }));
   } catch (error) {
     checkbox.checked = !checkbox.checked;
-    showError(error?.response?.data?.message || 'Die Rechte konnten nicht geändert werden');
+    showError(error?.response?.data?.message || t('members.flagsError'));
   } finally {
     const pending = new Set(pendingFlags.value);
     pending.delete(member.user_id);
@@ -299,7 +243,7 @@ const addMembers = async () => {
     const failed = results.filter((r) => r.status === 'rejected');
 
     if (successCount > 0) {
-      showSuccess(successCount === 1 ? '1 Mitglied hinzugefügt!' : `${successCount} Mitglieder hinzugefügt!`);
+      showSuccess(t('members.added', successCount));
     }
     if (failed.length > 0) {
       const firstError = failed[0]?.reason?.response?.data?.message;
@@ -310,7 +254,7 @@ const addMembers = async () => {
     selectedUserIds.value = [];
   } catch (error) {
     console.error('Fehler beim Hinzufügen der Mitglieder:', error);
-    showError(error.response?.data?.message || 'Mitglieder konnten nicht hinzugefügt werden');
+    showError(error.response?.data?.message || t('members.addError'));
   } finally {
     isAddingMember.value = false;
   }
@@ -328,38 +272,26 @@ const closeRemoveDialog = () => {
 
 const confirmRemove = async () => {
   if (!memberToRemove.value) {
-    console.error('❌ Kein Mitglied zum Löschen ausgewählt');
     return;
   }
 
-  console.log(`🗑️ Versuche Mitglied ${memberToRemove.value.user_id} zu löschen...`);
-
   try {
-    console.log(`📡 API-Anfrage: DELETE /tasks/${props.taskId}/members/${memberToRemove.value.user_id}`);
     
-    const response = await taskMemberStore.removeMember(
+    await taskMemberStore.removeMember(
       props.taskId,
       memberToRemove.value.user_id
     );
-
-    console.log('✅ Mitglied erfolgreich gelöscht:', response);
-    showSuccess(`${memberToRemove.value.firstname} entfernt!`);
-
-    console.log('🔄 Lade Mitglieder neu...');
+    showSuccess(t('members.removed', { name: memberToRemove.value.firstname }));
     await loadMembers();
     
     // Close the modal
     closeRemoveDialog();
-    console.log('✓ Dialog geschlossen');
   } catch (error) {
-    console.error('❌ Fehler beim Entfernen des Mitglieds:', error);
-    console.error('❌ Response:', error.response?.data);
-    console.error('❌ Status:', error.response?.status);
     
     showError(
       error.response?.data?.message || 
       error.response?.data?.error ||
-      'Mitglied konnte nicht entfernt werden'
+      t('members.removeError')
     );
   }
 };
@@ -386,302 +318,30 @@ watch(() => props.taskId, load);
 </script>
 
 <style scoped>
-.task-members-section {
-  padding: 24px;
-  background: #f8f9fa;
-  border-radius: 8px;
-  border: 1px solid #e0e0e0;
-  margin: 20px 0;
-}
-
-.section-title {
-  font-size: 18px;
-  font-weight: 600;
-  margin: 0 0 20px 0;
-  color: #333;
-}
-
-.loading-spinner {
-  text-align: center;
-  padding: 40px 20px;
-  color: #999;
-  font-style: italic;
-}
-
-.members-container {
-  margin-bottom: 20px;
-}
-
-.members-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.member-card {
-  display: grid;
-  grid-template-columns: 48px 1fr 32px;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  background: white;
-  border: 1px solid #e0e0e0;
-  border-radius: 6px;
-  transition: all 0.2s ease;
-}
-
-.member-card:hover {
-  border-color: #667eea;
-  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.1);
-}
-
-.member-avatar {
-  flex-shrink: 0;
-}
-
-.avatar-placeholder {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #667eea;
-  color: white;
-  font-weight: bold;
-  font-size: 14px;
-}
-
-.member-info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
-}
-
-.member-name {
-  margin: 0;
-  font-weight: 600;
-  color: #333;
-  font-size: 0.95rem;
-}
-
-.member-email {
-  margin: 0;
-  font-size: 0.8rem;
-  color: #666;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.member-badges {
-  display: flex;
-  gap: 4px;
-  flex-wrap: wrap;
-  margin-top: 4px;
-}
-
-.badge {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 3px;
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.badge-creator {
-  background: #fff4e6;
-  color: #d97706;
-}
-
-.badge-assigned {
-  background: #e0f2fe;
-  color: #0284c7;
-}
-
-.badge-member {
-  background: #f0fdf4;
-  color: #16a34a;
-}
-
-.btn-remove {
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: none;
-  background: #fee2e2;
-  color: #dc2626;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 14px;
-  transition: all 0.2s ease;
-}
-
-.btn-remove:hover {
-  background: #fca5a5;
-  color: white;
-}
-
-.empty-state {
-  padding: 40px 20px;
-  text-align: center;
-  color: #999;
-  background: white;
-  border: 1px dashed #e0e0e0;
-  border-radius: 6px;
-}
-
-.add-member-section {
-  padding: 20px;
-  background: white;
-  border: 1px dashed #e0e0e0;
-  border-radius: 6px;
-  margin-top: 16px;
-}
-
-.add-member-section h4 {
-  margin: 0 0 12px 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: #333;
-}
-
-.add-member-form {
-  display: flex;
-  gap: 8px;
-  align-items: stretch;
-  flex-wrap: wrap;
-}
-
-.member-select {
-  flex: 1 1 220px;
-  min-width: 0;
-  padding: 8px 12px;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-  font-size: 14px;
-  font-family: inherit;
-}
-
-.member-select:focus {
-  outline: none;
-  border-color: #667eea;
-  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
-}
-
-.btn-add {
-  padding: 8px 16px;
-  background: #667eea;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  white-space: nowrap;
-  flex: 0 0 auto;
-}
-
-.btn-add:hover:not(:disabled) {
-  background: #764ba2;
-}
-
-.btn-add:disabled {
-  background: #ccc;
-  cursor: not-allowed;
-}
-
-/* Modal */
-
-/* Toast Messages */
-.toast {
-  position: fixed;
-  bottom: 20px;
-  right: 20px;
-  padding: 16px 20px;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 500;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  animation: slideIn 0.3s ease;
-  z-index: 1001;
-}
-
-.toast-success {
-  background: #dcfce7;
-  color: #166534;
-  border: 1px solid #86efac;
-}
-
-.toast-error {
-  background: #fee2e2;
-  color: #991b1b;
-  border: 1px solid #fca5a5;
-}
-
-@keyframes slideIn {
-  from {
-    transform: translateX(100%);
-    opacity: 0;
-  }
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-
-body.dark-mode .task-members-section,
-.app-container.dark-mode .task-members-section {
-  background: #2a2f45 !important;
-  border-color: #4f5672 !important;
-}
-
-body.dark-mode .section-title,
-body.dark-mode .loading-spinner,
-body.dark-mode .empty-state,
-body.dark-mode .add-member-section h4,
-.app-container.dark-mode .section-title,
-.app-container.dark-mode .loading-spinner,
-.app-container.dark-mode .empty-state,
-.app-container.dark-mode .add-member-section h4 {
-  color: #edf0fa !important;
-}
-
-body.dark-mode .member-card,
-.app-container.dark-mode .member-card {
-  background: #25283a !important;
-  border-color: #444b66 !important;
-}
-
-body.dark-mode .member-name,
-.app-container.dark-mode .member-name {
-  color: #f5f7ff !important;
-}
-
-body.dark-mode .member-email,
-.app-container.dark-mode .member-email {
-  color: #b2b9cb !important;
-}
-
-body.dark-mode .empty-state,
-body.dark-mode .add-member-section,
-.app-container.dark-mode .empty-state,
-.app-container.dark-mode .add-member-section {
-  background: #25283a !important;
-  border-color: #4f5672 !important;
-}
-
-body.dark-mode .member-select,
-.app-container.dark-mode .member-select,
-body.dark-mode .btn-add,
-.app-container.dark-mode .btn-add {
-  background: #31364d !important;
-  border-color: #59607d !important;
-  color: #f5f7ff !important;
-}
+.task-members-section { display: grid; gap: var(--sp-3); }
+.section-title { margin: 0; font-size: var(--fs-md); font-weight: 650; }
+.members-loading, .empty-state { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }
+.members-list { margin: 0; padding: 0; list-style: none; }
+.member-card { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); padding: var(--sp-2) 0; border-bottom: 1px solid var(--border); }
+.member-card:last-child { border-bottom: 0; }
+.member-avatar { display: grid; flex: none; place-items: center; width: 32px; height: 32px; overflow: hidden; border-radius: var(--r-full); background: var(--primary); color: var(--text-on-primary); font: 600 var(--fs-xs) var(--font); }
+.member-avatar :deep(img) { width: 100%; height: 100%; object-fit: cover; }
+.member-info { flex: 1 1 160px; min-width: 0; }
+.member-name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; font-weight: 600; }
+.member-email { margin: 0; color: var(--text-muted); font-size: var(--fs-xs); overflow-wrap: anywhere; }
+.badge { padding: 1px 6px; border-radius: var(--r-chip); background: var(--bg-subtle); color: var(--text-2); font-size: var(--fs-xs); font-weight: 600; }
+.badge-creator { background: var(--primary-subtle); color: var(--primary-text); }
+.btn-remove { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: var(--r-full); background: none; color: var(--text-muted); cursor: pointer; }
+.btn-remove:hover { background: var(--st-overdue-bg); color: var(--st-overdue); }
+.btn-remove svg { width: 16px; height: 16px; }
+.add-member-section { display: grid; gap: var(--sp-2); }
+.add-member-label { font-weight: 600; font-size: var(--fs-sm); }
+.add-member-form { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--sp-2); }
+.member-select { flex: 1 1 220px; min-width: 0; padding: var(--sp-1); border: 1px solid var(--border-input); border-radius: var(--r-control); background: var(--bg-sheet); color: var(--text); font: var(--fs-sm) var(--font); }
+.btn-add { padding: var(--sp-2) var(--sp-4); border: 0; border-radius: var(--r-control); background: var(--primary); color: var(--text-on-primary); font: 600 var(--fs-sm) var(--font); cursor: pointer; }
+.btn-add:disabled { opacity: 0.55; cursor: not-allowed; }
+.add-member-hint { margin: 0; color: var(--text-muted); font-size: var(--fs-xs); }
+.toast { margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-control); font-size: var(--fs-sm); }
+.toast-success { background: var(--st-done-bg); color: var(--st-done); }
+.toast-error { background: var(--st-overdue-bg); color: var(--st-overdue); }
 </style>

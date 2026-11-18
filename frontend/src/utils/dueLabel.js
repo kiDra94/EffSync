@@ -31,16 +31,19 @@ const two = (n) => String(n).padStart(2, '0');
 
 /**
  * German "Mi, 18.11., 23:59" (the approved images), English "Wed 18 Nov, 23:59",
- * or the "no deadline" text.
+ * with { year: true } "Mi, 18.11.2026, 23:59" (#147 FE9), or the "no deadline" text.
  */
-export function formatDue(deadline, language = i18n.global.locale.value) {
+export function formatDue(deadline, language = i18n.global.locale.value, { year = false } = {}) {
     if (!deadline) return i18n.global.t('due.none', {}, { locale: language });
     const d = new Date(deadline);
     const time = `${two(d.getHours())}:${two(d.getMinutes())}`;
     if (language === 'de') {
         const weekday = new Intl.DateTimeFormat('de-AT', { weekday: 'short' }).format(d).replace('.', '');
-        return `${weekday}, ${two(d.getDate())}.${two(d.getMonth() + 1)}., ${time}`;
+        return `${weekday}, ${two(d.getDate())}.${two(d.getMonth() + 1)}.${year ? d.getFullYear() : ''}, ${time}`;
     }
-    const date = new Intl.DateTimeFormat(intlLocale(language), { weekday: 'short', day: 'numeric', month: 'short' }).format(d).replace(',', '');
+    const date = new Intl.DateTimeFormat(intlLocale(language), { weekday: 'short', day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}) }).format(d).replace(',', '');
     return `${date}, ${time}`;
 }
+
+/** #147 FE9: the deadline box's date with the year (formatDue with { year: true }). */
+export const formatDeadline = (deadline, language) => formatDue(deadline, language, { year: true });

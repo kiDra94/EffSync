@@ -498,3 +498,81 @@ Tick the milestone checkbox in FRONTEND_GOALS.md only when its "Done when" condi
 **Failed / open:**
 - Touch dragging is verified in emulation, not on a real device. The status menu stays the dependable path on phones.
 - The subtask list inside the card is the interim place until the detail panel (FE9) takes it over.
+
+## 2026-11-18 – FE9: Task detail panel, with P3 (deadline box)
+
+**Done:**
+- **Route `/tasks/:id`** (name `TaskDetail`) as a child of `/tasks`: the board stays behind the panel (Q10).
+  - Cards and list rows open it; `/tasks?task=<id>` redirects to it before the list loads.
+  - `searchStore.targetOf` returns `TaskDetail`.
+  - Deleting the task closes its panel.
+- **`TaskDetailPanel.vue`** (frames 6-2, 7-2):
+  - On desktop a 560 px panel over the dimmed board; on phones full screen with four tabs (R2).
+  - Header: close, project or parent, "Chat zur Aufgabe", copy link, and a menu with Bearbeiten, Als Vorlage speichern and Löschen by right.
+  - Tabs Übersicht, Teilaufgaben, Abgaben and Kommentare scroll to their sections.
+  - Body: the title at 22 px, `TaskLockNotice` when locked, `DeadlineBox`, the meta list (status and priority in place through the store; progress, creator, tags), the description, the subtasks, members, submissions, grading remarks and comments.
+  - The focus moves in, stays in (Tab), and goes back to the card. Escape closes it, but not when pressed in a field or an inner dialog.
+  - The sections are keyed by task, so another task in the same panel loads its own. Only the newest load fills the panel. An unknown or invalid id says "Aufgabe nicht gefunden".
+- **New components:**
+  - `DeadlineBox.vue` (P3): "Noch 1 Tag, 9 Std." or "Überfällig seit 276 Tagen" and "Abgabe Mi, 18.11.2026, 23:59". Yellow where the due chip warns, red when overdue, as in frame 6-2.
+  - `SubtaskList.vue`: the ticks (T100: only at 100 %) and the rule written out by `utils/ruleText.js` (T105), with "Regel bearbeiten" and "+ Teilaufgabe".
+  - `TaskSubmissions.vue`: the task's documents (`linked_task_ids`). Students upload to the task with the documents page's check (25 MB, formats, now as message keys through `fileProblem`); teachers grade with `DocumentGradeDialog`.
+- **Restyled with message keys:** `TaskMembersList.vue` (687 → 347 lines; R/W/X with explaining tooltips in both languages), `TaskMemberFlags.vue`, `TaskComments.vue`, `TaskGradeRemarks.vue`.
+- **Shared parts:**
+  - `utils/tasks.js taskRights`: card, row and panel decide the same way. Edit is for those who may see the structure and only when unlocked; delete for the creator or an admin; a template for teachers or the creator.
+  - `composables/useTaskChat.js`.
+  - `formatDue(…, { year })` with `formatDeadline`.
+  - `useTaskThread` names the deleted author and the date per language.
+- The card's interim subtask list from FE8 moved into the panel; `RuleVisualizer.vue` is gone.
+
+**Verified:**
+- Tests first, except `SubtaskList.spec.js` and the panel's task-chat test, which were written with their code.
+  - New: `TaskDetailPanel.spec.js` covers:
+    - loading by id, also from the server
+    - "Aufgabe nicht gefunden"
+    - Escape closes and the focus returns to the card
+    - the tabs scroll
+    - the menu by permission
+    - template, status and priority in place, the task chat
+    - after the review: sections anew per task, no stale task, an invalid id, Escape in fields
+  - Also new: `DeadlineBox.spec.js` (soon, overdue, calm, none, done, the chip's boundaries), `SubtaskList.spec.js`, `TaskSubmissions.spec.js` (student's own and the upload, teacher's "Bewerten", the `task_id` filter, the 25 MB message), `ruleText.spec.js`.
+  - Updated: `searchStore.spec.js`, `router.spec.js`, `TaskView.spec.js`, `TaskCard.spec.js`, `dueLabel.spec.js`, `documentFiles.spec.js`, `TaskComments.spec.js`, `utils/tasks.spec.js`.
+  - `TaskMembersList.spec.js`, `TaskComments.spec.js`, `TaskGradeRemarks.spec.js`, `TaskLockNotice.spec.js`, `TaskMemberFlags.spec.js`, `tests/integration/TaskMembers.integration.spec.js` and `guards.spec.js` pass. The member tests now expect the new labels (Ersteller, Zugewiesen, Mitglieder) instead of the emoji ones.
+- C1:
+  - Vitest: 130 files, 851 tests (before 125 / 815), coverage thresholds hold (`taskStore.js` 98.6 %).
+  - lint 0 errors, knip clean, build passes.
+- C2: `check:size` ok; `TaskDetailPanel.vue` 269 lines.
+- C3: `check:colors` ok, baseline 1,956 → 1,848 (67 → 62 files); all touched files are off it.
+- C4–C6:
+  - Command: `npm run screenshots -- --routes "teacher:/tasks/25,student:/tasks/25" --widths 320,375,768,1440 --lang de|en`; project 25 "Server aufsetzen" has four subtasks.
+  - 0 overflow, 0 axe violations, 0 focus stops without a style.
+- Checklist against 6-2 and 7-2: it matches.
+  - The panel over a dimmed board, the header actions as listed.
+  - The title at 22 px, the deadline box with "Noch …"/"Überfällig seit …" and the date.
+  - The meta list of five rows; Teilaufgaben with the rule box and checkboxes; Mitglieder with R/W/X; Abgaben with the grade or "Bewerten".
+  - On phones full screen with the four tabs.
+- C7: Tab cycles inside the panel; Escape and the focus return are tested. The status and priority menus are `UiMenu` (arrow keys, FE3 tests).
+- C8: all 5 Cypress specs pass locally, `documents.cy.js` included. The CI jobs `frontend-tests` and `frontend-e2e` succeed with `act` on the final state (no backend change in FE9).
+- C9: T09, T29, T74, T99 and T105 name the new tests in THESIS_ALIGNMENT.md. Their code references point into the backend or into files that kept their place.
+- C10: no emoji and no raw text in the touched files. 3 files are off the i18n baseline (64 → 61); 329 keys.
+- Code review (medium): 10 findings, 9 fixed with tests:
+  - stale comments and submissions for another task in the same panel
+  - a late answer showing an earlier task
+  - a blank panel instead of "not found"
+  - Escape in a grading dialog or a comment closing the whole panel
+  - the deadline box's own day boundaries
+  - German-only author and date in the threads
+  - rights and the task chat copied between board and panel, delete offered to everyone on the board
+  - `formatDeadline` copying `formatDue`
+  - the old address waiting for the task list
+- **Data found on the way:** the seed stores rule task ids as strings ("21"). `ruleText` compares them as numbers, so the rule reads "(Nginx installieren UND SSL Zertifikat einrichten) ODER (…)".
+
+**Learned:**
+- A routed child keeps its instance when only its param changes: sections that load on mount need a `:key` per task.
+- vue-i18n reads `@` as a linked message: a literal `@` in a text is `{'@'}`.
+- Grid children keep `min-width: auto`; a `textarea`'s default width (20 columns) widens a narrow section until its children get `min-width: 0`.
+
+**Failed / open:**
+- The submissions load all documents the user may see and filter by task in the browser. The API has no task filter; adding one is a backend change that hasn't been approved.
+- `DocumentGradeDialog` and `TaskMemberRemoveDialog` keep their old look until FE13 (documents) and FE17.
+- F10 (P3 in the task form) follows in FE10, as planned; the deadline box is the panel's part of P3.

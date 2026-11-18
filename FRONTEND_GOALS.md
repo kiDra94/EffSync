@@ -642,7 +642,7 @@ Every screen milestone (FE5–FE16) ends with these checks, referenced as C1–C
       - on phones: icon-only view switch, wrapping filter row, pinned wrapping status chips, stacked full-width columns, nothing past the edge
   - Risk: high. Drag and drop across mouse, touch and keyboard, plus optimistic updates with rollback.
 
-- [ ] **FE9: Task detail panel, with P3 (deadline box)**
+- [x] **FE9: Task detail panel, with P3 (deadline box)**
   - Why: frames [6-2](https://www.figma.com/design/c9Q8eU1yUp5u0W804zeRvD?node-id=6-2) and [7-2](https://www.figma.com/design/c9Q8eU1yUp5u0W804zeRvD?node-id=7-2); decisions Q10, Q11, R2; FA-22, FA-23, UC-11, UC-13, UC-21, UC-23; T09, T29, T74, T99, T105.
   - Steps:
     1. The route `/tasks/:id` (name `TaskDetail`) as a child of `/tasks`, so the board stays behind the panel; `/tasks?task=<id>` redirects to it. `searchStore.targetOf` returns `TaskDetail`.

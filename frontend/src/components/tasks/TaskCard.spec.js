@@ -99,7 +99,8 @@ describe('TaskCard', () => {
 
   it('offers the actions of the role in the same menu', async () => {
     const student = (await menuItems(mountCard())).map((i) => i.textContent.trim())
-    expect(student).toEqual(expect.arrayContaining(['Bearbeiten', 'Abgabe hochladen', 'Chat zur Aufgabe', 'Löschen']))
+    // delete only for the creator or an admin (FE9 review, see below)
+    expect(student).toEqual(expect.arrayContaining(['Bearbeiten', 'Abgabe hochladen', 'Chat zur Aufgabe']))
     expect(student).not.toContain('Bewerten')
     document.body.innerHTML = ''
     const teacher = (await menuItems(mountCard({}, { role: 'teacher' }))).map((i) => i.textContent.trim())
@@ -119,64 +120,26 @@ describe('TaskCard', () => {
   it('hands the other actions to the board', async () => {
     const wrapper = mountCard()
     const items = await menuItems(wrapper)
-    items.find((i) => i.textContent.includes('Löschen')).click()
+    items.find((i) => i.textContent.includes('Bearbeiten')).click()
     await flushPromises()
-    expect(wrapper.emitted('action')).toEqual([['delete', expect.objectContaining({ task_id: 7 })]])
+    expect(wrapper.emitted('action')).toEqual([['edit', expect.objectContaining({ task_id: 7 })]])
   })
 
-  // Q8: the project's subtasks inside its card; T100 (M16): ticked only at 100 %
-  describe('subtasks', () => {
-    const tasks = [
-      { task_id: 8, title: 'Schaltung', parent_task_id: 7, status: 'COMPLETED', progress: 100 },
-      { task_id: 9, title: 'Messung', parent_task_id: 7, status: 'TODO', progress: 40 },
-      { task_id: 10, title: 'Bericht', parent_task_id: 7, status: 'IN_PROGRESS', progress: 100 },
-    ]
-    const open = async (task = {}) => {
-      const wrapper = mountCard({ progress: 33, ...task }, { tasks })
-      const toggle = wrapper.find('.tcard__subtasks-toggle')
-      expect(toggle.attributes('aria-expanded')).toBe('false')
-      await toggle.trigger('click')
-      expect(toggle.attributes('aria-expanded')).toBe('true')
-      return wrapper
-    }
-
-    it('lists the subtasks with their ticks, a box only from 100 %', async () => {
-      const wrapper = await open()
-      const boxes = wrapper.findAll('.tcard__subtask input[type="checkbox"]')
-      expect(wrapper.findAll('.tcard__subtask').map((s) => s.text())).toEqual(['Schaltung', 'Messung', 'Bericht'])
-      expect(boxes.map((b) => b.element.checked)).toEqual([true, false, false])
-      expect(boxes[1].attributes('disabled')).toBeDefined()
-      expect(boxes[1].attributes('title')).toBe('Erst bei 100 % Fortschritt erledigt')
-      await boxes[2].setValue(true)
-      expect(wrapper.emitted('move')).toEqual([[expect.objectContaining({ task_id: 10 }), 'COMPLETED']])
-      await boxes[0].setValue(false)
-      expect(wrapper.emitted('move')[1]).toEqual([expect.objectContaining({ task_id: 8 }), 'TODO'])
-    })
-
-    it('shows the completion rule with them', async () => {
-      const rule = { operator: 'AND', conditions: [{ taskId: 8 }, { taskId: 9 }] }
-      const wrapper = await open({ completion_rule: rule })
-      expect(wrapper.findComponent({ name: 'RuleVisualizer' }).props('rule')).toEqual(rule)
-    })
-  })
-
-  // FE8 review: the box shows the data; a refused move leaves it as it was
-  it('puts a subtask box back until the data changes', async () => {
-    const tasks = [{ task_id: 10, title: 'Bericht', parent_task_id: 7, status: 'IN_PROGRESS', progress: 100 }]
-    const wrapper = mountCard({ progress: 50 }, { tasks })
-    await wrapper.find('.tcard__subtasks-toggle').trigger('click')
-    const box = wrapper.find('.tcard__subtask input')
-    await box.setValue(true)
-    expect(wrapper.emitted('move')).toHaveLength(1)
-    expect(box.element.checked).toBe(false)
-  })
-
-  // FE8 review: the structure only for those who may see it (as before FE8)
-  it('shows the subtasks only to the teacher, the creator, the assignee or a member', () => {
+  // #147 FE9: the subtasks themselves are in the detail panel, the card counts them
+  it('counts the subtasks without listing them', () => {
     const tasks = [{ task_id: 10, title: 'Bericht', parent_task_id: 7, status: 'TODO' }]
-    const other = mountCard({ created_by: 2, assigned_to: 9, task_members: [] }, { tasks })
-    expect(other.find('.tcard__subtasks-toggle').exists()).toBe(false)
-    expect(mountCard({}, { tasks }).find('.tcard__subtasks-toggle').exists()).toBe(true)
+    const wrapper = mountCard({ progress: 50 }, { tasks })
+    expect(wrapper.find('.tcard__subtasks-row').text()).toContain('0/1 Teilaufgaben')
+    expect(wrapper.find('input[type="checkbox"]').exists()).toBe(false)
+  })
+
+  // FE9 review: delete only for who may delete, as in the detail panel
+  it('offers delete only to the creator or an admin', async () => {
+    const other = (await menuItems(mountCard({ created_by: 2 }, { userId: 4 }))).map((i) => i.textContent.trim())
+    expect(other).not.toContain('Löschen')
+    document.body.innerHTML = ''
+    const own = (await menuItems(mountCard({ created_by: 4, assigned_to: null }, { userId: 4 }))).map((i) => i.textContent.trim())
+    expect(own).toContain('Löschen')
   })
 
   it('offers the upload only to students', async () => {

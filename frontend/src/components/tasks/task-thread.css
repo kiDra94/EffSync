@@ -1,0 +1,15 @@
+/* #147 FE9: the comments and the grading remarks in the detail panel */
+.task-comments, .grade-remarks { display: grid; gap: var(--sp-3); }
+.grade-remarks { padding: var(--sp-3); border-radius: var(--r-control); background: var(--bg-subtle); }
+h4 { margin: 0; font-size: var(--fs-sm); font-weight: 650; }
+.comments-error, .remarks-error { margin: 0; color: var(--st-overdue); font-size: var(--fs-sm); }
+.comments-empty, .remarks-empty { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }
+.comment-list, .remark-list { display: grid; gap: var(--sp-3); margin: 0; padding: 0; list-style: none; }
+.comment-meta, .remark-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-2); font-size: var(--fs-sm); }
+.comment-date, .remark-date { color: var(--text-muted); font-size: var(--fs-xs); }
+.comment-text, .remark-text { margin: 2px 0 0; color: var(--text-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.mention { color: var(--primary-text); font-weight: 600; }
+.comment-form, .remark-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-2); }
+textarea { flex: 1 1 180px; width: 100%; min-width: 0; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--border-input); border-radius: var(--r-control); background: var(--bg-sheet); color: var(--text); font: var(--fs-sm) var(--font); resize: vertical; }
+textarea::placeholder { color: var(--text-muted); }
+textarea:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }

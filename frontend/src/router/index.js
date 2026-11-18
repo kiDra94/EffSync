@@ -48,6 +48,14 @@ const routes = [
                 path: 'tasks',
                 name: 'TaskList',
                 component: () => import('@/views/TaskView.vue'),
+                // #147 FE9 (decision Q10): the detail panel over the board, with its own address
+                children: [
+                    {
+                        path: ':id',
+                        name: 'TaskDetail',
+                        component: () => import('@/components/tasks/TaskDetailPanel.vue'),
+                    },
+                ],
             },
             {
                 path: 'notes',

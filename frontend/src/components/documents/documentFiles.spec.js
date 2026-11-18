@@ -89,4 +89,13 @@ describe('documentFiles', () => {
       expect(click).toHaveBeenCalledTimes(1)
     })
   })
+
+  // #147 FE9: the same check as a message key, for screens in both languages
+  it('names the problem as a message key', async () => {
+    const { fileProblem } = await import('./documentFiles')
+    expect(fileProblem(null)).toBe('upload.chooseFile')
+    expect(fileProblem(file('riesig.pdf', 25 * 1024 * 1024 + 1))).toBe('upload.tooLarge')
+    expect(fileProblem(file('virus.exe', 10))).toBe('upload.badType')
+    expect(fileProblem(file('abgabe.pdf', 10))).toBe('')
+  })
 })

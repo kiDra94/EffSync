@@ -306,5 +306,108 @@
       "later": "Later",
       "yes": "Set rule"
     }
+  },
+  "deadline": {
+    "left": "{time} left",
+    "overdue": "Overdue by {time}",
+    "date": "Due {date}",
+    "done": "Done"
+  },
+  "rule": {
+    "AND": "AND",
+    "OR": "OR",
+    "XOR": "EITHER-OR",
+    "NOT": "NOT"
+  },
+  "detail": {
+    "subtasks": "Subtasks",
+    "addSubtask": "Subtask",
+    "noSubtasks": "No subtasks yet.",
+    "autoDone": "Done automatically when",
+    "doneWhen": "Done when",
+    "noRule": "No completion rule: the project is completed by hand.",
+    "editRule": "Edit rule",
+    "setRule": "Set rule",
+    "submissions": "Submissions",
+    "upload": "Upload submission",
+    "uploading": "Uploading …",
+    "noSubmissions": "No submissions yet.",
+    "uploaded": "Submission uploaded.",
+    "uploadError": "The submission could not be uploaded.",
+    "submissionsError": "The submissions could not be loaded.",
+    "openError": "The file could not be opened.",
+    "gradeError": "The grade could not be saved.",
+    "grade": "Grade {grade}",
+    "feedback": "Feedback",
+    "open": "Open",
+    "overview": "Overview",
+    "comments": "Comments",
+    "members": "Members",
+    "status": "Status",
+    "progress": "Progress",
+    "createdBy": "Created by",
+    "description": "Description",
+    "project": "Project",
+    "task": "Task",
+    "notFound": "Task not found. It may have been deleted.",
+    "sections": "Sections",
+    "copyLink": "Copy link",
+    "linkCopied": "Link copied.",
+    "linkError": "The link could not be copied.",
+    "saveTemplate": "Save as template",
+    "templateSaved": "Saved as a template.",
+    "templateError": "The template could not be saved.",
+    "chatError": "The task chat could not be opened."
+  },
+  "upload": {
+    "chooseFile": "Please choose a file.",
+    "tooLarge": "The file is over the limit of 25 MB.",
+    "badType": "Allowed formats: PDF, JPG/JPEG, PNG, GIF, BMP, WEBP, DOC/DOCX, ODT, RTF, TXT, MD, CSV, XLS/XLSX, PPT/PPTX, ODS, ODP."
+  },
+  "members": {
+    "loading": "Loading members …",
+    "creator": "Creator",
+    "assigned": "Assigned",
+    "none": "No other members yet.",
+    "add": "Add members",
+    "adding": "Adding …",
+    "addN": "Add | Add {n} | Add {n}",
+    "hint": "Hold Ctrl/Cmd or Shift to pick several.",
+    "remove": "Remove {name}",
+    "loadError": "The members could not be loaded.",
+    "flagsChanged": "Rights of {name} changed.",
+    "flagsError": "The rights could not be changed.",
+    "addError": "The members could not be added.",
+    "removeError": "The member could not be removed.",
+    "added": "{n} member added. | {n} members added.",
+    "removed": "{name} removed.",
+    "flag": {
+      "read": "Read",
+      "write": "Write",
+      "execute": "Execute",
+      "readHint": "Read: sees the task and its members",
+      "writeHint": "Write: may add and remove members",
+      "executeHint": "Execute: may change the members' rights",
+      "yes": "yes",
+      "no": "no"
+    }
+  },
+  "comments": {
+    "loadError": "The comments could not be loaded.",
+    "saveError": "The comment could not be saved.",
+    "none": "No comments yet.",
+    "label": "Comment",
+    "placeholder": "Write a comment … mention someone with {'@'}username",
+    "send": "Send",
+    "deletedUser": "Deleted user"
+  },
+  "remarks": {
+    "loadError": "The remarks could not be loaded.",
+    "saveError": "The remark could not be saved.",
+    "title": "Grading remarks",
+    "none": "No remarks yet.",
+    "label": "Grading remark",
+    "placeholder": "Remark on the grade …",
+    "add": "Add"
   }
 }
