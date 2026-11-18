@@ -1,154 +1,98 @@
 <script setup>
-import { onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { Line } from 'vue-chartjs';
-import {
-  CategoryScale,
-  Chart as ChartJS,
-  Legend,
-  LinearScale,
-  LineElement,
-  PointElement,
-  Tooltip,
-} from 'chart.js';
+import { CategoryScale, Chart as ChartJS, LinearScale, LineElement, PointElement, Tooltip } from 'chart.js';
 import { useMetricsStore } from '@/stores/metricsStore';
+import { useTokenColors } from '@/composables/useTokenColors';
+import UiPanel from '@/components/ui/UiPanel.vue';
+import UiSegmented from '@/components/ui/UiSegmented.vue';
 
-ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend);
+ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip);
 
-// M25 (decision Q19): data through the store, not the api/ layer
+// FA-33 (T37, decision A4): created and completed tasks per week or month.
+// #147 FE7: colors from the tokens (T131), switched with the theme
+const { t } = useI18n();
 const metricsStore = useMetricsStore();
-// FA-33 (T37, decision A4): created and completed tasks per week or month
+const colors = useTokenColors(['--primary', '--st-done', '--border', '--text-muted']);
 const period = ref('week');
-const chartData = ref(null);
+const trends = ref(null);
 const loading = ref(true);
-const error = ref('');
+const failed = ref(false);
 
-// the axis and legend colors follow the dashboard's dark mode
-const isDarkMode = () => document.body.classList.contains('dark-mode');
-const optionsFor = (dark) => {
-  const text = dark ? '#d1d5db' : '#4b5563';
-  const grid = dark ? '#3a3a4e' : '#e5e7eb';
+const periods = computed(() => [
+  { value: 'week', label: t('dashboard.weekly') },
+  { value: 'month', label: t('dashboard.monthly') },
+]);
+
+const chartData = computed(() => trends.value && {
+  labels: trends.value.labels,
+  datasets: [
+    { label: t('dashboard.created'), data: trends.value.created, borderColor: colors.value['--primary'], backgroundColor: colors.value['--primary'], tension: 0.3, pointRadius: 2 },
+    { label: t('dashboard.completed'), data: trends.value.completed, borderColor: colors.value['--st-done'], backgroundColor: colors.value['--st-done'], borderDash: [5, 4], tension: 0.3, pointRadius: 2 },
+  ],
+});
+
+const chartOptions = computed(() => {
+  const text = colors.value['--text-muted'];
+  const grid = colors.value['--border'];
   return {
     responsive: true,
     maintainAspectRatio: false,
-    plugins: { legend: { labels: { color: text } } },
+    plugins: { legend: { display: false } },
     scales: {
-      x: { ticks: { color: text }, grid: { color: grid } },
-      y: { beginAtZero: true, ticks: { precision: 0, color: text }, grid: { color: grid } },
+      x: { ticks: { color: text }, grid: { display: false } },
+      y: { beginAtZero: true, ticks: { precision: 0, color: text, maxTicksLimit: 4 }, grid: { color: grid }, border: { display: false } },
     },
   };
-};
-const chartOptions = ref(optionsFor(isDarkMode()));
-let themeObserver;
+});
 
 // only the newest request may fill the chart (review M24)
 let latest = 0;
-
-const load = async () => {
+async function load() {
   const request = ++latest;
   loading.value = true;
-  error.value = '';
+  failed.value = false;
   try {
-    const trends = await metricsStore.getMetric('trends', { period: period.value });
-    if (request !== latest) return;
-    chartData.value = {
-      labels: trends.labels,
-      datasets: [
-        { label: 'Erstellt', data: trends.created, borderColor: '#3498db', backgroundColor: '#3498db', tension: 0.3 },
-        { label: 'Abgeschlossen', data: trends.completed, borderColor: '#2ecc71', backgroundColor: '#2ecc71', tension: 0.3 },
-      ],
-    };
+    const answer = await metricsStore.getMetric('trends', { period: period.value });
+    if (request === latest) trends.value = answer;
   } catch {
-    if (request === latest) error.value = 'Trends konnten nicht geladen werden.';
+    if (request === latest) failed.value = true;
   } finally {
     if (request === latest) loading.value = false;
   }
-};
+}
 
 watch(period, load);
-onMounted(() => {
-  load();
-  themeObserver = new MutationObserver(() => {
-    chartOptions.value = optionsFor(isDarkMode());
-  });
-  themeObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-});
-onUnmounted(() => themeObserver?.disconnect());
+onMounted(load);
 </script>
 
 <template>
-  <div class="chart-container trend-chart">
-    <div class="header-row">
-      <h3>Trends</h3>
-      <div class="period-switch" role="group" aria-label="Zeitraum">
-        <button :class="{ active: period === 'week' }" @click="period = 'week'">Wöchentlich</button>
-        <button :class="{ active: period === 'month' }" @click="period = 'month'">Monatlich</button>
+  <UiPanel :title="t('dashboard.trends')">
+    <template #actions>
+      <UiSegmented v-model="period" :options="periods" :label="t('dashboard.period')" />
+    </template>
+    <div v-if="loading && !chartData" class="panel-loading" aria-hidden="true"></div>
+    <p v-else-if="failed" class="panel-error">{{ t('dashboard.trendsError') }}</p>
+    <template v-else-if="chartData">
+      <div class="trend__chart">
+        <!-- vue-chartjs gives the canvas role="img"; aria-label names it -->
+        <Line :data="chartData" :options="chartOptions" :aria-label="t('dashboard.trendsChart')" />
       </div>
-    </div>
-    <div v-if="loading" class="loading">Lädt...</div>
-    <p v-else-if="error" class="loading">{{ error }}</p>
-    <div v-else-if="chartData" class="chart-wrapper">
-      <Line :data="chartData" :options="chartOptions" />
-    </div>
-  </div>
+      <ul class="trend__legend">
+        <li><span class="swatch swatch--created" aria-hidden="true"></span>{{ t('dashboard.created') }}</li>
+        <li><span class="swatch swatch--done" aria-hidden="true"></span>{{ t('dashboard.completed') }}</li>
+      </ul>
+    </template>
+  </UiPanel>
 </template>
 
+<style scoped src="./dashboard-panel.css"></style>
 <style scoped>
-.chart-container {
-  background: white;
-  padding: 20px;
-  border-radius: 12px;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
-}
-
-.header-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
-}
-
-.header-row h3 {
-  margin: 0;
-  color: #23234c;
-}
-
-.period-switch button {
-  border: 1px solid #d1d5db;
-  background: #f9fafb;
-  padding: 6px 12px;
-  cursor: pointer;
-  font-weight: 600;
-}
-
-.period-switch button:first-child {
-  border-radius: 6px 0 0 6px;
-}
-
-.period-switch button:last-child {
-  border-radius: 0 6px 6px 0;
-}
-
-.period-switch button.active {
-  background: #4f46e5;
-  border-color: #4f46e5;
-  color: white;
-}
-
-.chart-wrapper {
-  height: 260px;
-}
-
-.loading {
-  color: #666;
-}
-
-:global(body.dark-mode) .chart-container {
-  background: #2c2c3e;
-  border: 1px solid #444;
-  box-shadow: none;
-}
-
-:global(body.dark-mode) .header-row h3 {
-  color: #ffffff;
-}
+.trend__chart { position: relative; height: 220px; }
+.trend__legend { display: flex; gap: var(--sp-5); margin: var(--sp-3) 0 0; padding: 0; color: var(--text-2); font-size: var(--fs-sm); list-style: none; }
+.trend__legend li { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.swatch { width: 10px; height: 10px; border-radius: 2px; }
+.swatch--created { background: var(--primary); }
+.swatch--done { background: var(--st-done); }
 </style>

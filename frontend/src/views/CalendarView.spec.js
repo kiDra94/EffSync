@@ -109,6 +109,8 @@ describe('CalendarView', () => {
     expect(days.map((d) => d.find('.day-date').text())).toEqual(['9', '10', '11', '12', '13', '14', '15'])
     expect(days[1].classes()).toContain('is-today')
     expect(wrapper.find('.lesson-card').text()).toContain('R101')
+    // #147 FE7 review: day_of_week 1 is Monday (the backend's DTO), the first column
+    expect(wrapper.findAll('.day-column-grid')[0].find('.lesson-card').exists()).toBe(true)
     expect(wrapper.findAll('.day-tasks')[1].text()).toContain('Mathe-Abgabe')
   })
 

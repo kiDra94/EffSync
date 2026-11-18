@@ -61,7 +61,8 @@ const loadCalendarData = async () => {
     lessons.value = lessonsData
       .map((lesson) => ({
         id: lesson.slot_id,
-        dayOfWeek: lesson.day_of_week || 0,
+        // #147 FE7: day_of_week counts Monday as 1 (the DTO), the columns from 0
+        dayOfWeek: (lesson.day_of_week || 1) - 1,
         startTime: timeOfDay(lesson.start_time, '08:00'),
         endTime: timeOfDay(lesson.end_time, '08:50'),
         subject: lesson.subject_id ? `Fach ${lesson.subject_id}` : 'Unterricht',

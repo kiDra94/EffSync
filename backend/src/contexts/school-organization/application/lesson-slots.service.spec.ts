@@ -40,4 +40,67 @@ describe("LessonSlotService", () => {
     });
     expect(lessonSlots.delete).toHaveBeenCalledWith(where);
   });
+
+  // #147 FE7 (decision K2): the signed-in user's own lessons
+  describe("findMine", () => {
+    it("asks for the teacher's slots and the slots of the student's class schedule", async () => {
+      lessonSlots.findMany.mockResolvedValueOnce([]);
+
+      await service.findMine(4);
+
+      const [query] = lessonSlots.findMany.mock.calls.at(-1) as [
+        { where: unknown; orderBy: unknown },
+      ];
+      expect(query.where).toEqual({
+        OR: [
+          { teacher_id: 4 },
+          {
+            schedules: {
+              classes: { some: { students: { some: { student_id: 4 } } } },
+            },
+          },
+        ],
+      });
+      expect(query.orderBy).toEqual([
+        { day_of_week: "asc" },
+        { start_time: "asc" },
+      ]);
+    });
+
+    it("names the subject, the room and the classes of each slot", async () => {
+      lessonSlots.findMany.mockResolvedValueOnce([
+        {
+          slot_id: 7,
+          day_of_week: 1,
+          start_time: new Date("1970-01-01T08:00:00Z"),
+          subjects: { name: "Mathematik" },
+          rooms: { name: "Raum 2.14" },
+          schedules: { classes: [{ name: "4AHIF" }, { name: "4BHIF" }] },
+        },
+        {
+          slot_id: 8,
+          day_of_week: 2,
+          subjects: null,
+          rooms: null,
+          schedules: null,
+        },
+      ]);
+
+      const [first, second] = await service.findMine(4);
+
+      expect(first).toMatchObject({
+        slot_id: 7,
+        subject_name: "Mathematik",
+        room_name: "Raum 2.14",
+        class_name: "4AHIF, 4BHIF",
+      });
+      expect(first).not.toHaveProperty("subjects");
+      expect(second).toMatchObject({
+        slot_id: 8,
+        subject_name: null,
+        room_name: null,
+        class_name: null,
+      });
+    });
+  });
 });

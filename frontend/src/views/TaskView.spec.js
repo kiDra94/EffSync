@@ -75,4 +75,12 @@ describe('TaskView opened from the search', () => {
 
     expect(formTask(wrapper).props('task')).toBeNull()
   })
+
+  // #147 FE7 review: the dashboard's "Überfällig" opens /tasks?due=overdue
+  it('takes the due filter from the address', async () => {
+    route.query = { due: 'overdue' }
+    const wrapper = shallowMount(TaskView)
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'TaskFilters' }).props('filterDue')).toBe('overdue')
+  })
 })

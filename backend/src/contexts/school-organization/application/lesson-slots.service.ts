@@ -14,6 +14,11 @@ export class LessonSlotService {
     return this.slots.findAll();
   }
 
+  /** #147 FE7 (decision K2): the signed-in user's own lessons. */
+  findMine(userId: number) {
+    return this.slots.findForUser(userId);
+  }
+
   // M36 (open item of M22): a missing slot is a 404, not a 500 or an empty 200
   async findOne(id: number) {
     const slot = await this.slots.findById(id);

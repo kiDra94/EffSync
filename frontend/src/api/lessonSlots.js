@@ -12,6 +12,12 @@ export const fetchAllLessonSlots = async () => {
     }
 };
 
+/** #147 FE7 (decision K2): the signed-in user's own lessons, with names. */
+export const fetchMyLessonSlots = async () => {
+    const response = await apiClient.get(`${ENDPOINT}/mine`);
+    return response.data?.data ?? response.data ?? [];
+};
+
 /** @public lesson-slot CRUD for the schedules area, GOALS.md M36 */
 export const fetchLessonSlotById = async (id) => {
     try {

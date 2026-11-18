@@ -333,3 +333,80 @@ Tick the milestone checkbox in FRONTEND_GOALS.md only when its "Done when" condi
 
 **Failed / open:**
 - Nothing open for FE6.
+
+## 2026-11-18 – FE7: Dashboard, with P1
+
+**Questions and decisions:**
+- K1: the student tiles. The plan named only teachers and admins.
+- K2: the user's own lessons, a second approved backend change next to L2. Both are recorded in the Decisions log.
+
+**Done:**
+- **Backend (K2):** `GET /lesson-slots/mine` (permission `view_schedules`).
+  - Teachers get their slots (`teacher_id`), students the slots of their class's schedule; everyone else gets an empty list.
+  - Each slot carries `subject_name`, `room_name` and `class_name`.
+  - Code: port `LessonSlotRepository.findForUser`, `PrismaLessonSlotRepository`, `LessonSlotService.findMine`, and the controller route before `:id`.
+  - No schema change; the existing routes are unchanged.
+- **`DashboardView.vue`** (443 → 82 lines) is split into `src/components/dashboard/` (frames 1-2, 4-2):
+  - `DashboardGreeting`: the greeting by time of day, the date, and "n Abgaben warten auf deine Bewertung" for teachers. **P1**: "Neue Aufgabe" and "Chat öffnen".
+  - `KpiStrip`: 4 tiles, 2×2 on phones (T83, K1).
+  - Left column: `DueSoonList` (next 5 by deadline, date tiles, `DueChip`), `ProjectProgressList` (`UiProgress`), `TrendChart` (`UiSegmented` weekly/monthly).
+  - Right column: `TodayLessons` (the running lesson highlighted, `aria-current="time"`), `StatusDistributionChart` (donut in board order with a legend; "Überfällig" opens `/tasks?due=overdue`), `TaskProgressChart` (4 figures), `TopMembersList`, `QuickNote`.
+  - The old tiles Stundenplan, Abteilungen, Fächer and Räume are gone; they're in the sidebar since FE5 (W3).
+- **Charts:** colors come from the tokens through the new `useTokenColors`, read again when `data-theme` changes (T131).
+- **Data:**
+  - `metricsStore.loadDashboardCounts({ userId, role })` loads only what the role's tiles show. "To grade" is defined as on `/documents`: may grade, no grade, no feedback.
+  - `getMetric` shares overlapping identical requests.
+  - `lessonSlotStore.fetchMine`; `utils/lessons.js` (`todaysLessons`, using the calendar's `timeOfDay`).
+- The dashboard route has `meta.fab: false`: the greeting carries "Neue Aufgabe" (frame 4-2).
+- `TaskView` reads `?due=` from the address.
+- **Calendar bug fixed on the way:** it placed every lesson one day late. `day_of_week` counts Monday as 1 (DTO, seed), the columns start at 0.
+- 56 new keys in `de.json` and `en.json` (188 in all).
+
+**Verified:**
+- Tests first.
+  - New specs: `DashboardGreeting` (P1: both actions, "Neue Aufgabe" opens the form, "Chat öffnen" routes to `Chat`, the greeting follows the clock), `KpiStrip` (4 tiles per role, links), `DueSoonList` (sorted, at most 5, chips from `dueLabel`), `TrendChart` (weekly to monthly reloads, colors from CSS variables, theme switch), `TodayLessons`, `StatusDistributionChart`, `QuickNote`, `DashboardView`, `useTokenColors`, `lessons`, `lessonSlotStore`.
+  - Updated: `dashboardMetrics.spec.js`, `metricsStore.spec.js`, `CalendarView.spec.js` (Monday column), `TaskView.spec.js`.
+- Backend:
+  - 711 unit tests (`findMine`: query shape and names).
+  - E2E: 35 suites, 192 tests. The new test covers teacher, student and admin on the test database (decision T1).
+  - lint, knip, depcruise and context cycles are clean; the build passes.
+- C1:
+  - Vitest: 120 files, 759 tests (before 109 / 719), coverage thresholds hold.
+  - lint 0 errors, knip clean, build passes.
+- C2: `check:size` ok.
+- C3: `check:colors` ok, baseline 2,187 → 2,042 (77 → 71 files). All dashboard files are off the baseline.
+- C4–C6:
+  - Command: `npm run screenshots -- --routes teacher:/dashboard,student:/dashboard,admin:/dashboard --widths 320,375,768,1440 --lang de|en`, giving `screenshots/FE7/de/` and `screenshots/FE7/en/`, 24 shots each.
+  - 0 overflow, 0 axe violations, 0 focus stops without a style.
+  - The highlight of the running lesson was checked with a slot created briefly in the test database at the current time and deleted afterwards.
+- Checklist against 1-2, 4-2, 14-2 and 16-2: it matches.
+  - The greeting at 28 px with the date line; the quick actions right on desktop, full width on phones.
+  - The KPI strip of 4 in one bordered row, 2×2 on phones.
+  - Left: Demnächst fällig with date tiles and chips, Aktive Projekte with bars, Trends with the segmented control.
+  - Right: Heute with the current lesson highlighted, the Statusverteilung donut with legend and 4 metrics, Top 5, Schnelle Notiz.
+  - One column on phones, left then right.
+  - Deviations: the legend lists "Überfällig" as its own entry with a note (the backend counts overdue tasks only there). The right column is 1.55 : 1, as in the frame.
+- C7: the KPI tiles, due rows, legend entries, the segmented control (arrow keys, FE3 tests) and the quick note are reachable with Tab, all with a visible focus.
+- C8: all 5 Cypress specs pass locally. `oauth-callback.cy.js` now checks the greeting instead of the old "Willkommen zurück". The CI jobs `frontend-tests`, `backend-tests` (711), `backend-e2e` (192) and `frontend-e2e` succeed with `act` on the final state.
+- C9:
+  - F8 is marked done in THESIS_ALIGNMENT.md.
+  - T38, T39, T79 and T83 point into the new files with their tests. T39's bars are in `ProjectProgressList`.
+- C10: no emoji and no raw text in the dashboard files. 6 files are off the i18n baseline (74 → 68).
+- Code review (medium): 9 findings, all handled with tests.
+  - Fixed:
+    - "Überfällig" opened an empty list.
+    - The status counts didn't match the linked list; now explained by the note.
+    - Greeting and "Heute fällig" didn't follow the clock.
+    - The figures showed 0 on an error.
+    - `task-progress` was requested twice.
+    - The dashboard and the calendar each had their own time parsing.
+    - The calendar's weekday.
+  - Kept: the "Klassen" tile counts the school's classes, as `/classes` and the old dashboard do. The class list has no teachers per class, so "my classes" would need another backend change; the comment now says so.
+
+**Learned:**
+- vue-chartjs gives the canvas `role="img"`. Its `aria-label` prop names it; a wrapper with its own `role="img"` doesn't count for axe.
+- Grid items keep `min-width: auto`. A `nowrap` text inside widens the whole column on phones until the item gets `min-width: 0`.
+- The shared clock `useNow` starts one interval for all users. Specs that change the time with fake timers need `enableAutoUnmount`, so no real interval from an earlier test keeps running.
+
+**Failed / open:**
+- The demo seed has one schedule for all classes, so a lesson's class name lists all of them. The panel cuts it off with an ellipsis and shows the full text as a tooltip.

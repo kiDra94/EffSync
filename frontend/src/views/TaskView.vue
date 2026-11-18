@@ -84,6 +84,8 @@ const openNewFromQuery = () => {
 watch(() => route.query.new, openNewFromQuery);
 
 const applyStatusFilter = () => {
+  // #147 FE7: the dashboard's "Überfällig" opens /tasks?due=overdue
+  if (route.query.due) filterDue.value = route.query.due;
   const statusParam = route.query.status;
   if (statusParam) {
     filterStatus.value = statusParam;

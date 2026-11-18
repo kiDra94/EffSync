@@ -12,6 +12,16 @@ export type ScheduleDetails = Prisma.schedulesGetPayload<{
   };
 }>;
 export type LessonSlotRecord = Prisma.lesson_slotsGetPayload<object>;
+
+/**
+ * #147 FE7 (decision K2): one of the user's own lessons, with the names the
+ * dashboard shows (null where the slot has none).
+ */
+export type MyLessonSlot = LessonSlotRecord & {
+  subject_name: string | null;
+  room_name: string | null;
+  class_name: string | null;
+};
 export type ClassRecord = Prisma.classesGetPayload<object>;
 export type DepartmentRecord = Prisma.departmentsGetPayload<object>;
 export type SubjectRecord = Prisma.subjectsGetPayload<object>;

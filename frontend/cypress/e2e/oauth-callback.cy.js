@@ -60,7 +60,8 @@ describe('OAuth Callback E2E', () => {
       expect(win.localStorage.getItem('userRole')).to.eq('student');
     });
 
-    cy.contains('Willkommen zurück').should('be.visible');
+    // #147 FE7: the dashboard greets the user by first name
+    cy.get('h1').should('be.visible').and('contain', 'OAuth');
   });
 
   it('leitet ohne Token auf Login um', () => {

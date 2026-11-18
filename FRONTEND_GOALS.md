@@ -564,7 +564,7 @@ Every screen milestone (FE5–FE16) ends with these checks, referenced as C1–C
       - on phones: the card without a shadow at full width
   - Risk: low.
 
-- [ ] **FE7: Dashboard, with P1**
+- [x] **FE7: Dashboard, with P1**
   - Why: frames [1-2](https://www.figma.com/design/c9Q8eU1yUp5u0W804zeRvD?node-id=1-2), [4-2](https://www.figma.com/design/c9Q8eU1yUp5u0W804zeRvD?node-id=4-2), [14-2](https://www.figma.com/design/c9Q8eU1yUp5u0W804zeRvD?node-id=14-2) and [16-2](https://www.figma.com/design/c9Q8eU1yUp5u0W804zeRvD?node-id=16-2); FA-30–35, UC-03, UC-22, T37–T41, T83 (`06_…:70`); **P1** (`08_…:280`, F8).
   - Steps:
     1. Split `DashboardView.vue` (443 lines) into `src/components/dashboard/`:
@@ -872,3 +872,5 @@ Run with the `loop` skill, one milestone after the other:
 - **L3 When** (2026-11-17): the language setup is milestone FE4, right after the tokens and base components, so every later screen milestone writes its texts in both languages at once. FE17 checks completeness.
 - **L4 Backend texts stay German** (2026-11-17): e-mails, notification texts and server error messages are not translated; the redesign doesn't touch them.
 - **T1 Resetting the test database** (2026-11-18): the backend E2E tests run `prisma migrate reset --force` on the disposable test database `effsync_test` (Docker container on port 5433, tmpfs). You allowed this for FE4 and later milestones, for that database only, never `devdb`. After an E2E run, the container is recreated and filled with the demo seed for the screenshots.
+- **K1 Student KPIs** (2026-11-18, FE7; the plan named only teachers and admins): students see four tiles: Offene Aufgaben, Heute fällig (their tasks due today, links to the task list), Noten (their graded submissions, links to `/grades`) and Notizen. Geteilte Dokumente is left out for students; documents stay in the sidebar. Teachers: Offene Aufgaben, Klassen, Geteilte Dokumente, Notizen. Admins: Abteilungen instead of Klassen.
+- **K2 The user's own lessons** (2026-11-18, FE7; a second approved exception to ground rule 5, next to L2): `GET /lesson-slots` returns every slot of the school, so the dashboard's "Heute" panel couldn't show only my lessons. New route `GET /lesson-slots/mine` (permission `view_schedules`, like `GET /lesson-slots`): a teacher gets the slots with `teacher_id` = their user, a student the slots of their class's schedule (`students.class_id` → `classes.schedule_id`), everyone else an empty list. Each slot carries the subject, room and class names. No schema change; covered by unit and E2E tests. The existing routes don't change.

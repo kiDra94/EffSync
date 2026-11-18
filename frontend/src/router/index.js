@@ -41,6 +41,8 @@ const routes = [
                 path: 'dashboard',
                 name: 'Dashboard',
                 component: () => import('@/views/DashboardView.vue'),
+                // #147 FE7: the greeting has "Neue Aufgabe", no floating "+" (frame 4-2)
+                meta: { fab: false },
             },
             {
                 path: 'tasks',

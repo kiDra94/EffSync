@@ -25,6 +25,38 @@ export class PrismaLessonSlotRepository extends LessonSlotRepository {
     return this.db.lesson_slots.findMany();
   }
 
+  // #147 FE7 (decision K2): teacher_id and student_id are the users' ids
+  async findForUser(userId: number) {
+    const rows = await this.db.lesson_slots.findMany({
+      where: {
+        OR: [
+          { teacher_id: userId },
+          {
+            schedules: {
+              classes: { some: { students: { some: { student_id: userId } } } },
+            },
+          },
+        ],
+      },
+      include: {
+        subjects: { select: { name: true } },
+        rooms: { select: { name: true } },
+        schedules: { select: { classes: { select: { name: true } } } },
+      },
+      orderBy: [{ day_of_week: "asc" }, { start_time: "asc" }],
+    });
+    return rows.map(({ subjects, rooms, schedules, ...slot }) => ({
+      ...slot,
+      subject_name: subjects?.name ?? null,
+      room_name: rooms?.name ?? null,
+      class_name:
+        schedules?.classes
+          .map((c) => c.name)
+          .filter(Boolean)
+          .join(", ") || null,
+    }));
+  }
+
   findById(slotId: number) {
     return this.db.lesson_slots.findUnique({ where: { slot_id: slotId } });
   }
