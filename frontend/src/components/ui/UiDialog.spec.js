@@ -22,6 +22,14 @@ describe('UiDialog', () => {
   })
   const dialog = () => document.querySelector('[role="dialog"]')
 
+  // #147 FE5: the "Mehr" sheet is the same dialog, at the bottom edge
+  it('sits at the bottom edge as a sheet with placement="bottom"', async () => {
+    mount(UiDialog, { props: { open: true, title: 'Mehr', placement: 'bottom' }, attachTo: document.body })
+    await nextTick()
+    expect(dialog().classList).toContain('ui-dialog--bottom')
+    expect(document.querySelector('.ui-dialog-backdrop').classList).toContain('ui-dialog-backdrop--bottom')
+  })
+
   it('renders nothing while closed', () => {
     mountIt(false)
     expect(dialog()).toBeNull()

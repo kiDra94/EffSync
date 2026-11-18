@@ -3,7 +3,8 @@ import { shallowMount, flushPromises } from '@vue/test-utils'
 import { reactive, nextTick } from 'vue'
 
 const route = reactive({ query: {} })
-vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => ({ push: vi.fn() }) }))
+const router = { push: vi.fn(), replace: vi.fn() }
+vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => router }))
 const taskStore = reactive({
   tasks: [],
   getTasks: vi.fn(),
@@ -43,5 +44,35 @@ describe('TaskView opened from the search', () => {
     await nextTick()
 
     expect(formTask(wrapper).props('task')).toMatchObject({ task_id: 1 })
+  })
+
+  // #147 FE5: "Neue Aufgabe" in the shell opens the empty form, /tasks?new=1
+  it('opens the empty form for a new task and takes "new" out of the address', async () => {
+    route.query = { new: '1', status: 'TODO' }
+    const wrapper = shallowMount(TaskView)
+    await flushPromises()
+
+    expect(formTask(wrapper).exists()).toBe(true)
+    expect(formTask(wrapper).props('task')).toBeNull()
+    expect(router.replace).toHaveBeenCalledWith({ query: { status: 'TODO' } })
+  })
+
+  it('opens the empty form without waiting for the task list (FE5 review)', async () => {
+    taskStore.getTasks.mockReturnValueOnce(new Promise(() => {}))
+    route.query = { new: '1' }
+    const wrapper = shallowMount(TaskView)
+    await nextTick()
+
+    expect(formTask(wrapper).exists()).toBe(true)
+  })
+
+  it('opens the empty form also when the list is already open', async () => {
+    const wrapper = shallowMount(TaskView)
+    await flushPromises()
+
+    route.query = { new: '1' }
+    await nextTick()
+
+    expect(formTask(wrapper).props('task')).toBeNull()
   })
 })

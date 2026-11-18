@@ -47,14 +47,15 @@ describe('searchStore', () => {
   it('shows matching top-level tasks as projects', async () => {
     const store = await search('mathe')
 
-    expect(group(store, 'project').label).toBe('Projekte')
+    // #147 FE5: message keys, translated where they are shown
+    expect(group(store, 'project').labelKey).toBe('search.projects')
     expect(group(store, 'project').items.map((i) => i.id)).toEqual([1])
   })
 
   it('keeps the other matching tasks under tasks', async () => {
     const store = await search('mathe')
 
-    expect(group(store, 'task').label).toBe('Aufgaben')
+    expect(group(store, 'task').labelKey).toBe('search.tasks')
     expect(group(store, 'task').items.map((i) => i.id)).toEqual([2])
   })
 
@@ -70,6 +71,13 @@ describe('searchStore', () => {
 
     expect(group(store, 'note').items.map((i) => i.id)).toEqual([5])
     expect(group(store, 'template').items.map((i) => i.id)).toEqual([6])
+    expect(group(store, 'note').items[0].subKey).toBe('search.note')
+  })
+
+  it('names a task by the key of its status (#147 FE5)', async () => {
+    const store = await search('mathe')
+
+    expect(group(store, 'project').items[0].subKey).toMatch(/^status\./)
   })
 
   it('groups in a fixed order and leaves empty groups out', async () => {

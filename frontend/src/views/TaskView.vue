@@ -1,6 +1,6 @@
 <script setup>
 import { ref, onMounted, computed, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useTaskStore } from '@/stores/entities/taskStore';
 import { useAuthStore } from '@/stores/authStore';
 import { useTaskFilters } from '@/composables/useTaskFilters';
@@ -15,6 +15,7 @@ import { useTaskMemberStore } from '@/stores/entities/taskMemberStore';
 // M25 (decision Q19): data through stores, not the api/ layer
 const taskMemberStore = useTaskMemberStore();
 const route = useRoute();
+const router = useRouter();
 const taskStore = useTaskStore();
 const authStore = useAuthStore();
 
@@ -52,6 +53,8 @@ const subtasksForRuleBuilder = computed(() => {
 });
 
 onMounted(async () => {
+  // the empty form needs no list: open it before the list arrives (or fails)
+  openNewFromQuery();
   await taskStore.getTasks();
   applyStatusFilter();
   openTaskFromQuery();
@@ -69,6 +72,17 @@ const openTaskFromQuery = () => {
   if (task) openTaskForm(task);
 };
 watch(() => route.query.task, openTaskFromQuery);
+
+// #147 FE5: "Neue Aufgabe" in the shell (P1, UC-10), /tasks?new=1; "new"
+// leaves the address, so a reload doesn't open the form again
+const openNewFromQuery = () => {
+  if (!route.query.new) return;
+  openTaskForm(null);
+  // eslint-disable-next-line no-unused-vars
+  const { new: _new, ...rest } = route.query;
+  router.replace({ query: rest });
+};
+watch(() => route.query.new, openNewFromQuery);
 
 const applyStatusFilter = () => {
   const statusParam = route.query.status;

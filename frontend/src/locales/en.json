@@ -34,5 +34,73 @@
     "days": "{n} day | {n} days",
     "hours": "{n} h",
     "minutes": "{n} min"
+  },
+  "nav": {
+    "label": "Main navigation",
+    "phone": "Areas",
+    "main": "Areas",
+    "school": "School",
+    "admin": "Administration",
+    "newTask": "New task",
+    "more": "More",
+    "dashboard": "Overview",
+    "tasks": "Tasks",
+    "calendar": "Calendar",
+    "chat": "Chat",
+    "documents": "Documents",
+    "notes": "Notes",
+    "templates": "Templates",
+    "classes": "Classes",
+    "schedules": "Timetable",
+    "grades": "Grades",
+    "users": "Users & permissions",
+    "audit": "Audit log",
+    "subjects": "Subjects",
+    "rooms": "Rooms",
+    "departments": "Departments",
+    "countOpen": ", {n} open",
+    "countUnread": ", {n} unread"
+  },
+  "shell": {
+    "skip": "Skip to content"
+  },
+  "topbar": {
+    "search": "Search tasks, projects and people",
+    "searchShort": "Search"
+  },
+  "theme": {
+    "toDark": "Dark theme",
+    "toLight": "Light theme"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "unread": "Notifications, {n} unread",
+    "markAll": "Mark all as read",
+    "empty": "No new notifications",
+    "all": "Show all"
+  },
+  "account": {
+    "menu": "Account of {name}",
+    "profile": "My profile",
+    "settings": "Settings",
+    "permissions": "My permissions",
+    "logout": "Log out"
+  },
+  "role": {
+    "student": "Student",
+    "teacher": "Teacher",
+    "admin": "Admin",
+    "superuser": "Superuser"
+  },
+  "search": {
+    "results": "Search results",
+    "more": "+{n} more",
+    "projects": "Projects",
+    "tasks": "Tasks",
+    "users": "Users",
+    "notes": "Notes",
+    "templates": "Templates",
+    "note": "Note",
+    "template": "Template"
   }
 }

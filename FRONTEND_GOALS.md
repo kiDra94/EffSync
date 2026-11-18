@@ -501,7 +501,7 @@ Every screen milestone (FE5–FE16) ends with these checks, referenced as C1–C
     - English texts are often longer than German ones, and the other way round; C5 runs in both languages from now on.
     - Every existing test that asserts German text keeps passing through the global German setup.
 
-- [ ] **FE5: App shell (sidebar, top bar, search, phone navigation)**
+- [x] **FE5: App shell (sidebar, top bar, search, phone navigation)**
   - Why: the shell in every approved frame; `06_…:68` (toggle top right), T76 (gear in the sidebar), T42 and T43 (search), T44 and T45 (notifications); Q12; W2, W3, W4, W8.
   - Steps:
     1. Split `src/views/LayoutView.vue` (705 lines) into `src/components/layout/`:

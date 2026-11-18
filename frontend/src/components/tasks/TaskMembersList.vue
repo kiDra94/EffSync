@@ -635,51 +635,51 @@ watch(() => props.taskId, load);
   }
 }
 
-:global(body.dark-mode) .task-members-section,
-:global(.app-container.dark-mode) .task-members-section {
+body.dark-mode .task-members-section,
+.app-container.dark-mode .task-members-section {
   background: #2a2f45 !important;
   border-color: #4f5672 !important;
 }
 
-:global(body.dark-mode) .section-title,
-:global(body.dark-mode) .loading-spinner,
-:global(body.dark-mode) .empty-state,
-:global(body.dark-mode) .add-member-section h4,
-:global(.app-container.dark-mode) .section-title,
-:global(.app-container.dark-mode) .loading-spinner,
-:global(.app-container.dark-mode) .empty-state,
-:global(.app-container.dark-mode) .add-member-section h4 {
+body.dark-mode .section-title,
+body.dark-mode .loading-spinner,
+body.dark-mode .empty-state,
+body.dark-mode .add-member-section h4,
+.app-container.dark-mode .section-title,
+.app-container.dark-mode .loading-spinner,
+.app-container.dark-mode .empty-state,
+.app-container.dark-mode .add-member-section h4 {
   color: #edf0fa !important;
 }
 
-:global(body.dark-mode) .member-card,
-:global(.app-container.dark-mode) .member-card {
+body.dark-mode .member-card,
+.app-container.dark-mode .member-card {
   background: #25283a !important;
   border-color: #444b66 !important;
 }
 
-:global(body.dark-mode) .member-name,
-:global(.app-container.dark-mode) .member-name {
+body.dark-mode .member-name,
+.app-container.dark-mode .member-name {
   color: #f5f7ff !important;
 }
 
-:global(body.dark-mode) .member-email,
-:global(.app-container.dark-mode) .member-email {
+body.dark-mode .member-email,
+.app-container.dark-mode .member-email {
   color: #b2b9cb !important;
 }
 
-:global(body.dark-mode) .empty-state,
-:global(body.dark-mode) .add-member-section,
-:global(.app-container.dark-mode) .empty-state,
-:global(.app-container.dark-mode) .add-member-section {
+body.dark-mode .empty-state,
+body.dark-mode .add-member-section,
+.app-container.dark-mode .empty-state,
+.app-container.dark-mode .add-member-section {
   background: #25283a !important;
   border-color: #4f5672 !important;
 }
 
-:global(body.dark-mode) .member-select,
-:global(.app-container.dark-mode) .member-select,
-:global(body.dark-mode) .btn-add,
-:global(.app-container.dark-mode) .btn-add {
+body.dark-mode .member-select,
+.app-container.dark-mode .member-select,
+body.dark-mode .btn-add,
+.app-container.dark-mode .btn-add {
   background: #31364d !important;
   border-color: #59607d !important;
   color: #f5f7ff !important;

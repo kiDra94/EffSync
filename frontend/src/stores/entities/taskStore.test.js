@@ -31,6 +31,23 @@ describe('TaskStore', () => {
     });
 
     describe('getTasks', () => {
+        // #147 FE5: the shell and the task list load at the same time
+        it('shares one request between calls that overlap, and loads again afterwards', async () => {
+            const store = useTaskStore();
+            let answer;
+            vi.mocked(tasksApi.fetchTasks).mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
+
+            const first = store.getTasks();
+            const second = store.getTasks();
+            answer([createMockTask()]);
+            await Promise.all([first, second]);
+
+            expect(tasksApi.fetchTasks).toHaveBeenCalledTimes(1);
+            vi.mocked(tasksApi.fetchTasks).mockResolvedValueOnce([]);
+            await store.getTasks();
+            expect(tasksApi.fetchTasks).toHaveBeenCalledTimes(2);
+        });
+
         it('loads tasks successfully', async () => {
             const store = useTaskStore();
             const mockTasks = [createMockTask(), createMockTask({ task_id: '2' })];

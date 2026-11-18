@@ -160,15 +160,24 @@ export const useTaskStore = defineStore('task', () => {
         })
     }
 
-    async function getTasks() {
-        try {
-            const response = await fetchTasks();
-            tasks.value = response.data || response;
-            initSocketListeners();
-        } catch (error) {
-            console.error('Fehler beim Abrufen der Tasks:', error);
-            throw error;
-        }
+    // #147 FE5: calls that overlap (the shell and the task list) share one
+    // request, so a late answer can't overwrite a task added in between
+    let loading = null;
+
+    function getTasks() {
+        loading ??= (async () => {
+            try {
+                const response = await fetchTasks();
+                tasks.value = response.data || response;
+                initSocketListeners();
+            } catch (error) {
+                console.error('Fehler beim Abrufen der Tasks:', error);
+                throw error;
+            } finally {
+                loading = null;
+            }
+        })();
+        return loading;
     }
 
     async function getTaskById(task_id) {

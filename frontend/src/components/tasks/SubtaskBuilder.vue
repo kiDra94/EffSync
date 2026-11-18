@@ -166,36 +166,36 @@ const emitUpdate = () => {
     background: #dc2626;
 }
 
-:global(body.dark-mode) .subtask-builder,
-:global(.app-container.dark-mode) .subtask-builder {
+body.dark-mode .subtask-builder,
+.app-container.dark-mode .subtask-builder {
     background: #2c3147 !important;
     border-color: #4f5672 !important;
 }
 
-:global(body.dark-mode) .builder-header h4,
-:global(.app-container.dark-mode) .builder-header h4,
-:global(body.dark-mode) .empty-state,
-:global(.app-container.dark-mode) .empty-state {
+body.dark-mode .builder-header h4,
+.app-container.dark-mode .builder-header h4,
+body.dark-mode .empty-state,
+.app-container.dark-mode .empty-state {
     color: #edf0fa !important;
 }
 
-:global(body.dark-mode) .subtask-item,
-:global(.app-container.dark-mode) .subtask-item {
+body.dark-mode .subtask-item,
+.app-container.dark-mode .subtask-item {
     background: #25283a !important;
     border: 1px solid #444b66 !important;
 }
 
-:global(body.dark-mode) .subtask-input,
-:global(body.dark-mode) .subtask-priority,
-:global(.app-container.dark-mode) .subtask-input,
-:global(.app-container.dark-mode) .subtask-priority {
+body.dark-mode .subtask-input,
+body.dark-mode .subtask-priority,
+.app-container.dark-mode .subtask-input,
+.app-container.dark-mode .subtask-priority {
     background: #31364d !important;
     border-color: #59607d !important;
     color: #f5f7ff !important;
 }
 
-:global(body.dark-mode) .subtask-input::placeholder,
-:global(.app-container.dark-mode) .subtask-input::placeholder {
+body.dark-mode .subtask-input::placeholder,
+.app-container.dark-mode .subtask-input::placeholder {
     color: #b2b9cb !important;
 }
 </style>

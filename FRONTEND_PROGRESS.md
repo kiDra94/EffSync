@@ -213,3 +213,58 @@ Tick the milestone checkbox in FRONTEND_GOALS.md only when its "Done when" condi
 
 **Failed / open:**
 - Nothing open.
+
+## 2026-11-18 – FE5: App shell (sidebar, top bar, search, phone navigation)
+
+**Done:**
+- `src/views/LayoutView.vue` went from 705 to 118 lines. It keeps only the grid, the loading of settings, profile picture, notifications and tasks, and `<router-view>`. The new parts are in `src/components/layout/`:
+  - `AppSidebar.vue`: per role from `src/config/navigation.js`, the one source for sidebar, bottom bar and sheet. It has the "Neue Aufgabe" button, the main areas with the open-task count (counted as the dashboard does) and the unread chat messages, "Schule", and "Verwaltung" with the gear (only admin and superuser, T76).
+  - `AppTopbar.vue`: logo mark and wordmark, the search ("Aufgaben, Projekte und Personen suchen", "Suchen" on phones, `/` focuses it), the theme toggle top right (`06_…:68`), `NotificationMenu.vue` and `AccountMenu.vue`. The account menu has profile, settings, "Meine Rechte" (`/permissions`, W3), the language and logout.
+  - `BottomNav.vue`, `MoreSheet.vue` (a `UiDialog` with the new `placement="bottom"`) and `NewTaskFab.vue`, below 900 px (Q12).
+  - `SearchResults.vue` restyled: Lucide icons per type, texts from the message files; `searchStore` returns message keys.
+- "Neue Aufgabe" opens `/tasks?new=1`. `TaskView` opens the empty form at once and takes `new` out of the address.
+- New composables: `usePopover`, `useMediaQuery`, `useNewTask`. `taskStore.getTasks()` shares one request between calls that overlap.
+- A skip link "Zum Inhalt springen". The shell is a fixed screen: only the content scrolls, as in the old layout. Routes with `meta.fill` (the chat) get the full height.
+- 52 new keys in `de.json` and `en.json` (76 in all).
+
+**Verified:**
+- Tests first. Specs: `AppSidebar`, `AppTopbar`, `BottomNav`, `MoreSheet`, `navigation`, `usePopover`, `LayoutView`, plus additions to `SearchResults`, `searchStore`, `TaskView`, `UiDialog` and the task store.
+- C1:
+  - Vitest: 101 files, 685 tests (before 94 / 651), coverage thresholds hold.
+  - lint 0 errors, knip clean, build passes.
+- C2: `check:size` ok; `LayoutView.vue` 118 lines (target ≤ 150).
+- C3: `check:colors` ok, baseline 2,373 → 2,281 literals (85 → 83 files). Every new shell file has 0 literals.
+- C4–C6:
+  - Command: `npm run screenshots -- --routes /dashboard,/tasks,student:/tasks,admin:/dashboard,/chat --widths 320,375,768,1440 --lang de|en`, giving `screenshots/FE5/de/` and `screenshots/FE5/en/`, 40 shots each.
+  - Shell regions (top bar, sidebar, bottom bar, FAB, menus, sheet): 0 elements past the edge, 0 axe violations and 0 focus stops without a style, in both languages and themes.
+  - The open states were checked with axe as well: account menu, notification menu, search results and the "Mehr" sheet at 1440 and 375 px, light and dark. All clean after the fixes below.
+- Checklist against 1-2, 4-2, 14-2 and 16-2 (shell regions): it matches.
+  - Logo and wordmark top left; search centered; toggle, bell with badge and avatar top right.
+  - Sidebar groups with labels and the "Neue Aufgabe" button; the active item as a tinted pill; content on a white sheet with radius 20.
+  - On phones: no sidebar, the bottom bar with 5 items, the floating "+".
+- C7: the Tab order is skip link, logo, search, toggle, bell, account, "Neue Aufgabe", then the sidebar items. Escape closes the menus and the sheet and returns the focus to their button, tested in `usePopover.spec.js`, `MoreSheet.spec.js` and in the browser.
+- C8: all 5 Cypress specs pass locally. The CI jobs `frontend-tests` and `frontend-e2e` succeed with `act` on the final state (the backend is unchanged in FE5).
+- C9: T43, T67, T68 and T76 in THESIS_ALIGNMENT.md now point into the new files, with the tests that pin them.
+- C10: the shell files have no emoji and no raw text; `check:i18n` ok, 80 files left on the baseline (before 82).
+- Code review (medium): 8 findings, all fixed with tests where they can be tested:
+  - the lost fixed height (chat)
+  - `:global(body.dark-mode) .x` halves still coloring `<body>`
+  - two `GET /tasks` at once
+  - `?new=1` waiting for the list
+  - the sidebar sticking under a scrolled-away top bar
+  - `/` escaping an open dialog
+  - `aria-haspopup="true"` on panels that aren't menus
+- Bugs found on the way:
+  - The wordmark's gray failed contrast; it now uses `--text-muted` instead of `--brand-gray`.
+  - The bell badge in dark was white on light pink; it now uses `--danger` with `--text-on-danger`.
+  - "Abmelden" uses `--st-overdue` as text.
+  - The shell didn't handle a failed task load, which broke 3 stubbed Cypress specs.
+
+**Learned:**
+- `:global(X) .y` in a scoped style compiles to a bare `X` rule (also noted in M26). Here it painted the new shell's background from `TaskMembersList` and `SubtaskBuilder`. A plain `X .y` in a scoped block is scoped correctly. The pattern is still in 14 old files (dashboard, chat, login and password views), which their milestones rewrite.
+- axe flags `label-content-name-mismatch` for an `aria-label` next to visible initials, even when they are `aria-hidden`. A hidden text inside the button avoids it.
+- With the content scrolling inside `<main>`, the screenshot script's `--full` only captures the screen. FE7 needs a fix there if full pages are needed.
+
+**Failed / open:**
+- The old dashboard and task views inside the new shell still have overflow at 320/375 px and their own axe findings. The axe findings are progress bars without names, contrast, canvases without text, unnamed selects and a scroll area that can't be focused; on `/tasks` there are also 6 controls without a focus style. The plan expects this ("old views sit inside the new shell and look mixed"); FE7 (dashboard) and FE8 (board) replace them.
+- C3/C10 exception: `TaskView.vue`, `TaskMembersList.vue` and `SubtaskBuilder.vue` got only small FE5 fixes and stay on the color and i18n baselines with their emoji until FE8 and FE9.

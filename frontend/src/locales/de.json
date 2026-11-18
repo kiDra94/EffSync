@@ -34,5 +34,73 @@
     "days": "{n} Tag | {n} Tage",
     "hours": "{n} Std.",
     "minutes": "{n} Min."
+  },
+  "nav": {
+    "label": "Hauptnavigation",
+    "phone": "Bereiche",
+    "main": "Bereiche",
+    "school": "Schule",
+    "admin": "Verwaltung",
+    "newTask": "Neue Aufgabe",
+    "more": "Mehr",
+    "dashboard": "Übersicht",
+    "tasks": "Aufgaben",
+    "calendar": "Kalender",
+    "chat": "Chat",
+    "documents": "Dokumente",
+    "notes": "Notizen",
+    "templates": "Vorlagen",
+    "classes": "Klassen",
+    "schedules": "Stundenplan",
+    "grades": "Noten",
+    "users": "Benutzer & Rechte",
+    "audit": "Audit-Log",
+    "subjects": "Fächer",
+    "rooms": "Räume",
+    "departments": "Abteilungen",
+    "countOpen": ", {n} offen",
+    "countUnread": ", {n} ungelesen"
+  },
+  "shell": {
+    "skip": "Zum Inhalt springen"
+  },
+  "topbar": {
+    "search": "Aufgaben, Projekte und Personen suchen",
+    "searchShort": "Suchen"
+  },
+  "theme": {
+    "toDark": "Dunkles Design",
+    "toLight": "Helles Design"
+  },
+  "notifications": {
+    "title": "Benachrichtigungen",
+    "unread": "Benachrichtigungen, {n} ungelesen",
+    "markAll": "Alle gelesen",
+    "empty": "Keine neuen Benachrichtigungen",
+    "all": "Alle anzeigen"
+  },
+  "account": {
+    "menu": "Konto von {name}",
+    "profile": "Mein Profil",
+    "settings": "Einstellungen",
+    "permissions": "Meine Rechte",
+    "logout": "Abmelden"
+  },
+  "role": {
+    "student": "Schüler",
+    "teacher": "Lehrer",
+    "admin": "Admin",
+    "superuser": "Superuser"
+  },
+  "search": {
+    "results": "Suchergebnisse",
+    "more": "+{n} weitere",
+    "projects": "Projekte",
+    "tasks": "Aufgaben",
+    "users": "Benutzer",
+    "notes": "Notizen",
+    "templates": "Vorlagen",
+    "note": "Notiz",
+    "template": "Vorlage"
   }
 }

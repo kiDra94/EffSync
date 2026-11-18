@@ -138,6 +138,8 @@ const routes = [
                 path: 'chat',
                 name: 'Chat',
                 component: () => import('@/views/ChatView.vue'),
+                // #147 FE5: room list and messages scroll inside the screen
+                meta: { fill: true },
             },
             {
                 path: 'settings',
