@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { weekdayNames } from '@/utils/calendar';
 import { weekdayIndex } from '@/composables/useCalendarUtils';
@@ -10,10 +10,12 @@ import { TIME_SLOTS, SLOT_HEIGHT_PX, scrollToDefaultTime } from '@/components/ca
 // the week and the day view (M28; #147 FE11: one grid for one or seven days):
 // the days with their tasks in sight above the time grid of the lessons; a
 // task is dragged onto another day (in the day view onto the toolbar's arrows)
-defineProps({
+const props = defineProps({
   // [{ date, dateKey, today, events, lessons }]
   days: { type: Array, required: true },
   drag: { type: Object, required: true },
+  // the hour the grid opens at (#147 FE16, decision K15)
+  dayStart: { type: Number, default: 7 },
 });
 const emit = defineEmits(['open-task']);
 const { t, locale } = useI18n();
@@ -21,7 +23,9 @@ const names = computed(() => weekdayNames(locale.value));
 const timetable = ref(null);
 const hours = TIME_SLOTS.filter((time) => time.endsWith(':00'));
 
-onMounted(() => scrollToDefaultTime(timetable.value));
+onMounted(() => scrollToDefaultTime(timetable.value, props.dayStart));
+// the settings may arrive after the grid (a reload on the week view; FE16 review)
+watch(() => props.dayStart, (hour) => scrollToDefaultTime(timetable.value, hour));
 </script>
 
 <template>

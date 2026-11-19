@@ -1,29 +1,36 @@
 <script setup>
 import { reactive, ref, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { ShieldCheck } from '@lucide/vue'
 import { useAuthStore } from '@/stores/authStore'
+import { serverMessage, messageText } from '@/utils/serverMessage'
+import UiPanel from '@/components/ui/UiPanel.vue'
+import UiField from '@/components/ui/UiField.vue'
+import UiInput from '@/components/ui/UiInput.vue'
+import UiPasswordInput from '@/components/ui/UiPasswordInput.vue'
+import UiButton from '@/components/ui/UiButton.vue'
 
 // T31, FA-06 (M32): 2FA with an authenticator app; T47 (M27): the password
-// change; both through the auth store (M25, decision Q19)
+// change; both through the auth store (M25, decision Q19). #147 FE16: the
+// new design in both languages; messages are { key } or { text } (messageText)
+const { t } = useI18n()
 const authStore = useAuthStore()
+
 const twoFactorEnabled = ref(false)
 const setup = ref(null) // { secret, qr_code } while the setup waits for its code
 const code = ref('')
-const message = ref('')
+const message = ref(null)
 const busy = ref(false)
 
-const errorText = (error) => {
-  const backendMessage = error.response?.data?.message
-  if (Array.isArray(backendMessage)) return backendMessage.join(' ')
-  return backendMessage || 'Ein Fehler ist aufgetreten.'
-}
+const failure = (error, key) => (serverMessage(error) ? { text: serverMessage(error) } : { key })
 
 const run = async (action) => {
   busy.value = true
-  message.value = ''
+  message.value = null
   try {
     await action()
   } catch (error) {
-    message.value = errorText(error)
+    message.value = failure(error, 'security.error')
   } finally {
     busy.value = false
   }
@@ -40,7 +47,11 @@ const startSetup = () =>
     setup.value = await authStore.setupTwoFactor()
     code.value = ''
   })
-
+const cancelSetup = () => {
+  setup.value = null
+  code.value = ''
+  message.value = null
+}
 const confirmSetup = () =>
   run(async () => {
     await authStore.enableTwoFactor(code.value)
@@ -48,280 +59,125 @@ const confirmSetup = () =>
     setup.value = null
     code.value = ''
   })
-
-// T47 (M27): the password change with the current password
-const passwords = reactive({ current: '', next: '', confirm: '' })
-const passwordMessage = ref('')
-const passwordError = ref('')
-
-const changePassword = async () => {
-  passwordMessage.value = ''
-  passwordError.value = ''
-  if (passwords.next !== passwords.confirm) {
-    passwordError.value = 'Die Passwörter stimmen nicht überein.'
-    return
-  }
-  // the backend's rule (registration, NewPasswordDto)
-  if (passwords.next.length < 7 || passwords.next.length > 32) {
-    passwordError.value = 'Das Passwort muss 7 bis 32 Zeichen lang sein.'
-    return
-  }
-  busy.value = true
-  try {
-    await authStore.changePassword(passwords.current, passwords.next)
-    Object.assign(passwords, { current: '', next: '', confirm: '' })
-    passwordMessage.value = 'Passwort geändert.'
-  } catch (error) {
-    passwordError.value = errorText(error)
-  } finally {
-    busy.value = false
-  }
-}
-
 const disable = () =>
   run(async () => {
     await authStore.disableTwoFactor(code.value)
     twoFactorEnabled.value = false
     code.value = ''
   })
+// six digits only, as the backend takes them
+const onCode = (value) => { code.value = String(value).replace(/\D/g, '').slice(0, 6) }
+
+// T47 (M27): the password change with the current password
+const passwords = reactive({ current: '', next: '', confirm: '' })
+const passwordMessage = ref(null)
+const passwordError = ref(null)
+const changePassword = async () => {
+  passwordMessage.value = null
+  passwordError.value = null
+  if (passwords.next !== passwords.confirm) {
+    passwordError.value = { key: 'security.mismatch' }
+    return
+  }
+  // the backend's rule (registration, NewPasswordDto)
+  if (passwords.next.length < 7 || passwords.next.length > 32) {
+    passwordError.value = { key: 'security.length' }
+    return
+  }
+  busy.value = true
+  try {
+    await authStore.changePassword(passwords.current, passwords.next)
+    Object.assign(passwords, { current: '', next: '', confirm: '' })
+    passwordMessage.value = { key: 'security.changed' }
+  } catch (error) {
+    passwordError.value = failure(error, 'security.error')
+  } finally {
+    busy.value = false
+  }
+}
 </script>
 
 <template>
-  <div class="content-section">
-    <!-- Change password -->
-    <div class="security-card">
-      <h2>Passwort ändern</h2>
+  <div class="ds security">
+    <UiPanel :title="t('security.passwordTitle')">
       <form class="security-form" @submit.prevent="changePassword">
-        <div class="form-group">
-          <label for="current-password">Aktuelles Passwort</label>
-          <input id="current-password" v-model="passwords.current" type="password" class="form-input"
-            placeholder="••••••••" autocomplete="current-password" required />
+        <UiField v-slot="field" id="current-password" :label="t('security.current')">
+          <UiPasswordInput :id="field.id" v-model="passwords.current" autocomplete="current-password" required />
+        </UiField>
+        <UiField v-slot="field" id="new-password" :label="t('security.next')" :help="t('security.lengthHint')">
+          <UiPasswordInput :id="field.id" v-model="passwords.next" autocomplete="new-password" required :described-by="field.describedBy" />
+        </UiField>
+        <UiField v-slot="field" id="confirm-password" :label="t('security.confirm')">
+          <UiPasswordInput :id="field.id" v-model="passwords.confirm" autocomplete="new-password" required />
+        </UiField>
+        <p v-if="passwordError" class="security__error password-error" role="alert">{{ messageText(passwordError, t) }}</p>
+        <p v-if="passwordMessage" class="security__ok password-message" role="status">{{ messageText(passwordMessage, t) }}</p>
+        <div class="security__actions">
+          <UiButton type="submit" variant="primary" :loading="busy">{{ t('security.changePassword') }}</UiButton>
         </div>
-        <div class="form-group">
-          <label for="new-password">Neues Passwort</label>
-          <input id="new-password" v-model="passwords.next" type="password" class="form-input"
-            placeholder="••••••••" autocomplete="new-password" required />
-        </div>
-        <div class="form-group">
-          <label for="confirm-password">Passwort bestätigen</label>
-          <input id="confirm-password" v-model="passwords.confirm" type="password" class="form-input"
-            placeholder="••••••••" autocomplete="new-password" required />
-        </div>
-        <p v-if="passwordError" class="error-msg password-error" role="alert">{{ passwordError }}</p>
-        <p v-if="passwordMessage" class="password-message" role="status">{{ passwordMessage }}</p>
-        <button type="submit" class="btn-secondary" :disabled="busy">Passwort ändern</button>
       </form>
-    </div>
+    </UiPanel>
 
     <!-- 2FA (M32) -->
-    <div class="security-card">
-      <h2>Zwei-Faktor-Authentifizierung</h2>
+    <UiPanel :title="t('security.twoFactorTitle')">
+      <template #actions>
+        <span class="security__state" :class="{ 'is-on': twoFactorEnabled }">
+          <ShieldCheck v-if="twoFactorEnabled" :size="14" aria-hidden="true" />{{ twoFactorEnabled ? t('security.on') : t('security.off') }}
+        </span>
+      </template>
 
-      <template v-if="twoFactorEnabled">
-        <p>✅ 2FA ist aktiv: Bei der Anmeldung wird ein Code aus Ihrer Authenticator-App abgefragt.</p>
-        <div class="form-group">
-          <label>Code zum Deaktivieren</label>
-          <input v-model="code" class="form-input code-input" inputmode="numeric" maxlength="6"
-            placeholder="123456" autocomplete="one-time-code" />
+      <div v-if="twoFactorEnabled" class="security__block">
+        <p class="security__text">{{ t('security.active') }}</p>
+        <UiField v-slot="field" id="twofa-off-code" :label="t('security.disableCode')">
+          <UiInput :id="field.id" :model-value="code" class="security__code num" inputmode="numeric" maxlength="6"
+            autocomplete="one-time-code" @update:model-value="onCode" />
+        </UiField>
+        <div class="security__actions">
+          <UiButton variant="danger" :disabled="busy || code.length !== 6" @click="disable">{{ t('security.disable') }}</UiButton>
         </div>
-        <button type="button" class="btn-secondary" :disabled="busy || code.length !== 6" @click="disable">
-          2FA deaktivieren
-        </button>
-      </template>
+      </div>
 
-      <template v-else-if="setup">
-        <p>Scannen Sie den QR-Code mit einer Authenticator-App (z. B. Google Authenticator) und geben Sie den angezeigten Code ein.</p>
-        <img class="qr-code" :src="setup.qr_code" alt="QR-Code für die Authenticator-App" />
-        <p class="secret">Manuell: <code>{{ setup.secret }}</code></p>
-        <div class="form-group">
-          <label>Bestätigungscode</label>
-          <input v-model="code" class="form-input code-input" inputmode="numeric" maxlength="6"
-            placeholder="123456" autocomplete="one-time-code" />
+      <div v-else-if="setup" class="security__block">
+        <ol class="security__steps">
+          <li>{{ t('security.step1') }}</li>
+          <li>{{ t('security.step2') }}</li>
+        </ol>
+        <img class="qr-code" :src="setup.qr_code" :alt="t('security.qrAlt')" width="180" height="180" />
+        <p class="security__text">{{ t('security.manual') }} <code class="security__secret">{{ setup.secret }}</code></p>
+        <UiField v-slot="field" id="twofa-code" :label="t('security.confirmCode')">
+          <UiInput :id="field.id" :model-value="code" class="security__code num" inputmode="numeric" maxlength="6"
+            autocomplete="one-time-code" @update:model-value="onCode" />
+        </UiField>
+        <div class="security__actions">
+          <UiButton :disabled="busy" @click="cancelSetup">{{ t('security.cancel') }}</UiButton>
+          <UiButton variant="primary" :disabled="busy || code.length !== 6" @click="confirmSetup">{{ t('security.confirmButton') }}</UiButton>
         </div>
-        <button type="button" class="btn-secondary" :disabled="busy || code.length !== 6" @click="confirmSetup">
-          Bestätigen
-        </button>
-      </template>
+      </div>
 
-      <template v-else>
-        <p>Sichern Sie Ihr Konto mit 2FA.</p>
-        <button type="button" class="btn-secondary" :disabled="busy" @click="startSetup">2FA aktivieren</button>
-      </template>
+      <div v-else class="security__block">
+        <p class="security__text">{{ t('security.intro') }}</p>
+        <div class="security__actions">
+          <UiButton variant="primary" :disabled="busy" @click="startSetup">{{ t('security.enable') }}</UiButton>
+        </div>
+      </div>
 
-      <p v-if="message" class="error-msg" role="alert">{{ message }}</p>
-    </div>
+      <p v-if="message" class="security__error" role="alert">{{ messageText(message, t) }}</p>
+    </UiPanel>
   </div>
 </template>
 
 <style scoped>
-.security-card {
-  background-color: #f9fafb;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  padding: 16px;
-}
-
-.security-card h2 {
-  margin: 0 0 12px;
-  color: #1f2937;
-}
-
-.security-card p {
-  margin: 0 0 12px;
-  color: #6b7280;
-}
-
-.security-form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.form-group label {
-  font-weight: 600;
-  color: #1f2937;
-  font-size: 0.95rem;
-}
-
-.form-input {
-  padding: 10px 12px;
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
-  font-size: 1rem;
-  font-family: inherit;
-}
-
-.form-input:focus {
-  outline: none;
-  border-color: #4f46e5;
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
-}
-
-.btn-secondary {
-  background-color: #f3f4f6;
-  border: 1px solid #d1d5db;
-  padding: 10px 20px;
-  border-radius: 6px;
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
-  color: #1f2937;
-}
-
-.btn-secondary:hover {
-  background-color: #e5e7eb;
-}
-
-.btn-secondary:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.qr-code {
-  display: block;
-  width: 200px;
-  height: 200px;
-  margin: 0 0 12px;
-  background: white;
-}
-
-.secret code {
-  word-break: break-all;
-}
-
-.code-input {
-  max-width: 12rem;
-  letter-spacing: 0.2em;
-}
-
-.security-card .form-group {
-  margin-bottom: 12px;
-}
-
-.password-message {
-  margin: 0;
-  color: #047857;
-}
-
-.security-card .error-msg {
-  margin: 12px 0 0;
-  color: #b91c1c;
-}
-</style>
-
-<style>
-body.dark-mode .security-card {
-  background-color: #232330 !important;
-  border-color: #444 !important;
-  color: #ddd !important;
-}
-
-body.dark-mode .security-card h2 {
-  color: white !important;
-}
-
-body.dark-mode .security-card p {
-  color: #999 !important;
-}
-
-body.dark-mode .form-group label {
-  color: white !important;
-}
-
-body.dark-mode .form-input {
-  background-color: #1a1a23 !important;
-  color: #e0e0e0 !important;
-  border-color: #444 !important;
-}
-
-body.dark-mode .btn-secondary {
-  background-color: #3b3b54 !important;
-  border-color: #555 !important;
-  color: white !important;
-}
-
-body.dark-mode .btn-secondary:hover {
-  background-color: #4b4b6a !important;
-}
-
-body.dark-mode .security-section,
-.app-container.dark-mode .security-section {
-  background: #2a2f45 !important;
-  border-color: #434963 !important;
-}
-
-body.dark-mode .security-card,
-.app-container.dark-mode .security-card {
-  background: #2a2f45 !important;
-  border-color: #434963 !important;
-}
-
-body.dark-mode .security-card h2,
-.app-container.dark-mode .security-card h2 {
-  color: #edf0fa !important;
-}
-
-body.dark-mode .security-card p,
-.app-container.dark-mode .security-card p {
-  color: #b2b9cb !important;
-}
-
-body.dark-mode .form-group label,
-.app-container.dark-mode .form-group label {
-  color: #b2b9cb !important;
-}
-
-body.dark-mode .form-input,
-.app-container.dark-mode .form-input {
-  background: #31364d !important;
-  border-color: #434963 !important;
-  color: #edf0fa !important;
-}
+.security { display: grid; gap: var(--sp-5); }
+.security-form, .security__block { display: grid; gap: var(--sp-4); max-width: 420px; }
+.security__actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.security__text { margin: 0; color: var(--text-2); }
+.security__steps { margin: 0; padding-left: var(--sp-5); color: var(--text-2); }
+.security__steps li + li { margin-top: var(--sp-1); }
+.security__secret { padding: 2px 6px; border-radius: var(--r-chip); background: var(--bg-subtle); color: var(--text); font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+.qr-code { width: 180px; height: 180px; padding: var(--sp-2); border: 1px solid var(--border); border-radius: var(--r-card); background: var(--qr-bg); }
+.security__code { max-width: 160px; letter-spacing: 0.2em; }
+.security__state { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; padding: 2px var(--sp-2); border-radius: var(--r-full); background: var(--bg-subtle); color: var(--text-2); font-size: var(--fs-xs); font-weight: 600; }
+.security__state.is-on { background: var(--st-done-bg); color: var(--st-done); }
+.security__error { margin: 0; font-size: var(--fs-sm); color: var(--st-overdue); }
+.security__ok { margin: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--st-done); }
 </style>

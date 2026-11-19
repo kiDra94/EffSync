@@ -14,6 +14,11 @@ export default defineConfig({
     screenshotsFolder: 'cypress/screenshots',
     videosFolder: 'cypress/videos',
     video: false,
+    // #147 FE16: the specs run against a cold Vite dev server (FE2, Q15); the
+    // first visit of a spec, or of a lazy page, took 7 to 18 s on a busy
+    // machine, past the 4 s / 5 s defaults. Longer waits, same assertions.
+    defaultCommandTimeout: 15000,
+    requestTimeout: 20000,
     setupNodeEvents(on, config) {
       // implement node event listeners here
       return config;

@@ -78,7 +78,30 @@
     "unread": "Benachrichtigungen, {n} ungelesen",
     "markAll": "Alle gelesen",
     "empty": "Keine neuen Benachrichtigungen",
-    "all": "Alle anzeigen"
+    "all": "Alle anzeigen",
+    "filterLabel": "Benachrichtigungen filtern",
+    "filter": {
+      "all": "Alle",
+      "unread": "Ungelesen",
+      "tasks": "Aufgaben",
+      "deadlines": "Fristen",
+      "documents": "Dokumente",
+      "chat": "Chat"
+    },
+    "markAllRead": "Alle als gelesen markieren",
+    "clearSelection": "Auswahl aufheben",
+    "deleteSelected": "{n} löschen",
+    "selectAll": "Alle auswählen",
+    "select": "Auswählen: {text}",
+    "deleteOne": "Löschen: {text}",
+    "unreadMark": "ungelesen",
+    "emptyTitle": "Keine Benachrichtigungen",
+    "emptyText": "Hier erscheinen Hinweise zu deinen Aufgaben, Fristen, Dokumenten und Chats.",
+    "emptyFilter": "Nichts in diesem Bereich.",
+    "older": "Ältere laden",
+    "loading": "Lädt …",
+    "readError": "Die Benachrichtigung konnte nicht als gelesen markiert werden.",
+    "deleteError": "Die Benachrichtigung konnte nicht gelöscht werden."
   },
   "account": {
     "menu": "Konto von {name}",
@@ -1030,5 +1053,115 @@
       "expired": "{n} abgelaufen",
       "future": "{n} zukünftig"
     }
+  },
+  "profile": {
+    "sections": "Bereiche des Profils",
+    "tab": {
+      "profile": "Profil",
+      "security": "Sicherheit",
+      "notifications": "Benachrichtigungen",
+      "email": "E-Mail"
+    },
+    "unread": "{n} ungelesen",
+    "loading": "Profil wird geladen …",
+    "notFound": "Diese Person wurde nicht gefunden.",
+    "loadError": "Das Profil konnte nicht geladen werden. Lade die Seite neu.",
+    "readOnly": "Du siehst das Profil dieser Person nur an. Konto, Rollen und Rechte änderst du in der Verwaltung.",
+    "manage": "Zur Verwaltung",
+    "details": "Persönliche Daten",
+    "firstname": "Vorname",
+    "lastname": "Nachname",
+    "email": "E-Mail",
+    "username": "Benutzername",
+    "role": "Rolle",
+    "edit": "Bearbeiten",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "adminHint": "Benutzername, E-Mail und Rolle ändert die Administration.",
+    "saved": "Profil gespeichert.",
+    "saveError": "Das Profil konnte nicht gespeichert werden. Versuche es noch einmal.",
+    "tooShort": "Bitte gib mindestens 3 Zeichen ein."
+  },
+  "security": {
+    "passwordTitle": "Passwort ändern",
+    "current": "Aktuelles Passwort",
+    "next": "Neues Passwort",
+    "confirm": "Neues Passwort wiederholen",
+    "lengthHint": "7 bis 32 Zeichen. Deine anderen Geräte werden danach abgemeldet.",
+    "changePassword": "Passwort ändern",
+    "changed": "Passwort geändert.",
+    "mismatch": "Die Passwörter stimmen nicht überein.",
+    "length": "Das Passwort muss 7 bis 32 Zeichen lang sein.",
+    "error": "Das hat nicht geklappt. Versuche es noch einmal.",
+    "twoFactorTitle": "Zwei-Faktor-Authentifizierung",
+    "on": "Aktiv",
+    "off": "Aus",
+    "intro": "Schütze dein Konto mit einem zweiten Schritt: Bei der Anmeldung gibst du zusätzlich einen Code aus einer Authenticator-App ein.",
+    "enable": "2FA aktivieren",
+    "step1": "Scanne den QR-Code mit einer Authenticator-App.",
+    "step2": "Gib den sechsstelligen Code ein, den die App anzeigt.",
+    "qrAlt": "QR-Code für die Authenticator-App",
+    "manual": "Ohne Kamera gibst du diesen Schlüssel ein:",
+    "confirmCode": "Bestätigungscode",
+    "confirmButton": "Bestätigen",
+    "cancel": "Abbrechen",
+    "active": "2FA ist aktiv: Bei der Anmeldung fragen wir einen Code aus deiner Authenticator-App ab.",
+    "disableCode": "Code zum Deaktivieren",
+    "disable": "2FA deaktivieren"
+  },
+  "avatar": {
+    "change": "Bild ändern",
+    "remove": "Entfernen",
+    "hint": "PNG, JPEG, GIF, WebP oder BMP, höchstens 1 MB.",
+    "wrongType": "Bitte wähle ein Bild (PNG, JPEG, GIF, WebP oder BMP).",
+    "tooBig": "Das Bild darf höchstens 1 MB groß sein.",
+    "saveError": "Das Profilbild konnte nicht gespeichert werden."
+  },
+  "toast": {
+    "locked": "Die Aufgabe „{title}“ wurde automatisch gesperrt.",
+    "overdue": "Überfällig",
+    "deadline": "Bald fällig",
+    "lockedTitle": "Gesperrt",
+    "info": "Hinweis"
+  },
+  "email": {
+    "title": "E-Mail-Benachrichtigungen",
+    "intro": "Wähle, worüber wir dir zusätzlich eine E-Mail schreiben.",
+    "introTo": "Wähle, worüber wir dir zusätzlich eine E-Mail an {address} schreiben.",
+    "deadline": "Fristen",
+    "deadlineHint": "Wenn eine deiner Aufgaben bald fällig oder überfällig ist.",
+    "mention": "Erwähnungen",
+    "mentionHint": "Wenn dich jemand in einem Kommentar erwähnt.",
+    "loading": "Einstellungen werden geladen …",
+    "loadError": "Die E-Mail-Einstellungen konnten nicht geladen werden.",
+    "saveError": "Die Änderung wurde nicht gespeichert. Versuche es noch einmal.",
+    "saved": "Gespeichert."
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "sub": "So sieht EffSync für dich aus, auf jedem Gerät.",
+    "general": "Darstellung",
+    "theme": {
+      "label": "Design",
+      "light": "Hell",
+      "dark": "Dunkel",
+      "system": "System",
+      "hint": "System folgt der Einstellung deines Geräts."
+    },
+    "themeSaveError": "Das Design konnte nicht gespeichert werden.",
+    "calendar": {
+      "title": "Kalender",
+      "hideCompleted": "Erledigte Aufgaben ausblenden",
+      "hideCompletedHint": "Der Kalender zeigt nur, was noch offen ist.",
+      "onlyMine": "Nur meine Aufgaben",
+      "onlyMineHint": "Aufgaben, die du erstellt hast, die dir zugewiesen sind oder bei denen du mitarbeitest.",
+      "showLessons": "Stunden anzeigen",
+      "showLessonsHint": "Deine Unterrichtsstunden erscheinen beim Öffnen; in der Kalenderleiste kannst du sie jederzeit ein- und ausblenden.",
+      "dayStart": "Tag beginnt um",
+      "dayStartHint": "Die Wochen- und Tagesansicht öffnen bei dieser Uhrzeit.",
+      "saveError": "Die Änderung wurde nicht gespeichert. Versuche es noch einmal."
+    },
+    "profileNote": "Passwort, Zwei-Faktor-Authentifizierung, Benachrichtigungen und E-Mails findest du in deinem Profil.",
+    "toProfile": "Zum Profil"
   }
 }

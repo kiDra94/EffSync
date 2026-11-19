@@ -23,15 +23,23 @@ export function subtaskSummary(task, tasks) {
 }
 
 /**
+ * A task of mine: I created it, it is assigned to me or I am a member
+ * (#147 FE16: the calendar's "only my tasks", decision K15).
+ */
+export function isMine(task, userId) {
+    if (userId == null) return false;
+    const me = String(userId);
+    return String(task.created_by) === me || String(task.assigned_to) === me
+        || (task.task_members ?? []).some((member) => String(member.user_id) === me);
+}
+
+/**
  * Who may see a task's structure (subtasks and rule), as the card showed it
  * before FE8: teachers, the creator, the assignee and the members.
  */
 function canViewStructure(task, userId, role) {
     if (['teacher', 'admin', 'superuser'].includes(role)) return true;
-    if (userId == null) return false;
-    const me = String(userId);
-    return String(task.created_by) === me || String(task.assigned_to) === me
-        || (task.task_members ?? []).some((member) => String(member.user_id) === me);
+    return isMine(task, userId);
 }
 
 /**

@@ -1,650 +1,159 @@
 <script setup>
-import { initials as initialsOf } from '@/utils/initials';
-import { ref, onMounted, computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '@/stores/authStore';
 import { useNotificationStore } from '@/stores/notificationStore';
-import NotificationsList from '@/components/notifications/NotificationsList.vue';
-import SecurityTab from '@/components/notifications/SecurityTab.vue';
-import EmailPreferences from '@/components/notifications/EmailPreferences.vue';
+import { useUserStore } from '@/stores/entities/userStore';
+import { initials as initialsOf } from '@/utils/initials';
+import UiTabs from '@/components/ui/UiTabs.vue';
+import UserAvatar from '@/components/profile/UserAvatar.vue';
 import AvatarEditor from '@/components/profile/AvatarEditor.vue';
+import ProfileDetails from '@/components/profile/ProfileDetails.vue';
+import SecurityTab from '@/components/notifications/SecurityTab.vue';
+import NotificationsList from '@/components/notifications/NotificationsList.vue';
+import EmailPreferences from '@/components/notifications/EmailPreferences.vue';
 
+// T47 (M27) and #147 FE16: the own profile with the tabs Profil, Sicherheit,
+// Benachrichtigungen and E-Mail. Another person's profile (decision K14) is
+// for admins only and read-only; everyone else is sent to their own.
+const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const authStore = useAuthStore();
 const notificationStore = useNotificationStore();
+const userStore = useUserStore();
 
-const userId = computed(() => route.params.id);
-const isOwnProfile = computed(() => authStore.userId === parseInt(userId.value) || !userId.value);
-// security and notifications are the signed-in user's own (review M27: the
-// password form changes the own password, whose profile is shown or not)
-const OWN_TABS = ['security', 'notifications'];
-const tabs = computed(() =>
-  isOwnProfile.value ? ['profile', 'security', 'activity', 'notifications'] : ['profile', 'activity'],
-);
-
-const STORAGE_KEY_PREFIX = 'effsync_user_profile_';
-
-const deriveNameFromUsername = (username) => {
-  if (!username) return { firstname: '', lastname: '' };
-  const localPart = String(username).split('@')[0] || '';
-  const cleaned = localPart.replace(/[._-]+/g, ' ').trim();
-  if (!cleaned) return { firstname: '', lastname: '' };
-  const parts = cleaned.split(' ').filter(Boolean);
-  if (parts.length === 1) return { firstname: parts[0], lastname: '' };
-  return {
-    firstname: parts[0],
-    lastname: parts.slice(1).join(' '),
-  };
+// the keys written out, so the i18n check finds them
+const TAB_LABELS = {
+  profile: 'profile.tab.profile',
+  security: 'profile.tab.security',
+  notifications: 'profile.tab.notifications',
+  email: 'profile.tab.email',
 };
+const TABS = Object.keys(TAB_LABELS);
 
-const getBaseUser = () => {
-  const details = authStore.userDetails || {};
-  const derived = deriveNameFromUsername(details.username || details.email || '');
+const isOwn = computed(() => !route.params.id || String(route.params.id) === String(authStore.userId));
+const isAdmin = computed(() => authStore.isAdmin);
 
-  return {
-    user_id: userId.value || authStore.userId,
-    firstname: details.firstname || derived.firstname || '',
-    lastname: details.lastname || derived.lastname || '',
-    username: details.username || '',
-    email: details.email || '',
-    role: authStore.userRole || details.role || 'student',
-    department: details.department || '—',
-    created_at: details.created_at || '—',
-    last_login: new Date().toISOString().split('T')[0]
-  };
-};
+// another person's profile, for admins
+const other = ref(null);
+const otherError = ref('');
+const loadingOther = ref(false);
 
-const user = ref(getBaseUser());
-// FE3 review: the shared rule for initials
-const initials = computed(() => initialsOf(user.value.firstname, user.value.lastname));
-
-const editMode = ref(false);
-const formData = ref({ ...user.value });
-const isSaving = ref(false);
-const activeTab = ref('profile');
-
-const loadUserProfile = () => {
+watch(() => route.params.id, async () => {
+  other.value = null;
+  otherError.value = '';
+  if (isOwn.value) return;
+  const toOwn = () => router.replace({ name: 'UserProfile', params: { id: String(authStore.userId) }, query: { ...route.query } });
+  if (!isAdmin.value) {
+    toOwn();
+    return;
+  }
+  loadingOther.value = true;
   try {
-    const storageKey = STORAGE_KEY_PREFIX + userId.value;
-    const stored = localStorage.getItem(storageKey);
-    const base = getBaseUser();
-
-    if (stored) {
-      const storedUser = JSON.parse(stored);
-      // Keep local preferences, but prefer the auth data
-      user.value = {
-        ...storedUser,
-        ...base,
-      };
-    } else {
-      user.value = base;
+    other.value = (await userStore.fetchUser(Number(route.params.id))).data;
+  } catch (error) {
+    // GET /users/:id needs manage_users, which an admin role may lack
+    if (error?.response?.status === 403) {
+      toOwn();
+      return;
     }
-
-    formData.value = { ...user.value };
-  } catch (error) {
-    console.error('Fehler beim Laden des Profils:', error);
-  }
-};
-
-const saveUserProfile = () => {
-  try {
-    const storageKey = STORAGE_KEY_PREFIX + userId.value;
-    localStorage.setItem(storageKey, JSON.stringify(user.value));
-  } catch (error) {
-    console.error('Fehler beim Speichern des Profils:', error);
-  }
-};
-
-const updateProfile = async () => {
-  isSaving.value = true;
-  try {
-    Object.assign(user.value, formData.value);
-    saveUserProfile();
-    editMode.value = false;
-  } catch (error) {
-    console.error('Fehler beim Speichern:', error);
+    otherError.value = error?.response?.status === 404 ? 'profile.notFound' : 'profile.loadError';
   } finally {
-    isSaving.value = false;
+    loadingOther.value = false;
   }
-};
+}, { immediate: true });
 
-const cancelEdit = () => {
-  formData.value = { ...user.value };
-  editMode.value = false;
-};
-
-const goBack = () => {
-  router.back();
-};
-
-onMounted(() => {
-  loadUserProfile();
-  notificationStore.initFromStorage();
-  // Set the tab from the query parameter (e.g. ?tab=notifications)
-  if (route.query.tab) {
-    if (OWN_TABS.includes(route.query.tab) && !isOwnProfile.value) {
-      activeTab.value = 'profile';
-    } else {
-      activeTab.value = route.query.tab;
-    }
-  }
+const user = computed(() => {
+  if (!isOwn.value) return other.value;
+  const details = authStore.userDetails ?? {};
+  return { ...details, role: authStore.userRole || details.role };
 });
+const fullName = computed(() => [user.value?.firstname, user.value?.lastname].filter(Boolean).join(' ') || user.value?.username || '');
+const initials = computed(() => initialsOf(user.value?.firstname, user.value?.lastname));
+const roleText = computed(() => {
+  const role = String(user.value?.role ?? '').toLowerCase();
+  return role ? t(`role.${role}`, user.value.role) : '';
+});
+
+// the tab follows the address (?tab=notifications from the bell)
+const tab = ref(TABS.includes(route.query.tab) ? route.query.tab : 'profile');
+watch(() => route.query.tab, (next) => { if (TABS.includes(next)) tab.value = next; });
+function selectTab(next) {
+  tab.value = next;
+  router.replace({ query: { tab: next } });
+}
+const unread = computed(() => notificationStore.unreadCount);
+const tabs = computed(() => TABS.map((id) => ({
+  id,
+  label: t(TAB_LABELS[id]),
+  ...(id === 'notifications' && unread.value > 0
+    ? { count: unread.value > 99 ? '99+' : unread.value, countLabel: t('profile.unread', { n: unread.value }) }
+    : {}),
+})));
 </script>
 
 <template>
-  <div class="profile-view">
-    <button @click="goBack" class="btn-back">← Zurück</button>
+  <div class="ds profile">
+    <p v-if="loadingOther" class="profile__state" role="status">{{ t('profile.loading') }}</p>
+    <p v-else-if="otherError" class="profile__state profile__state--error" role="alert">{{ t(otherError) }}</p>
 
-    <div class="profile-header">
-      <div class="avatar-section">
-        <!-- T47, decision Q8c (M27): the own picture can be changed here -->
-        <AvatarEditor v-if="isOwnProfile" :initials="initials" />
-        <div v-else class="avatar-large">
-          {{ initials }}
-        </div>
-        <div class="user-title">
-          <h1>{{ user.firstname }} {{ user.lastname }}</h1>
-          <p class="role-badge">{{ user.role }}</p>
-        </div>
-      </div>
-
-      <div v-if="isOwnProfile && !editMode" class="profile-actions">
-        <button @click="editMode = true" class="btn-primary">Profil bearbeiten</button>
-      </div>
-
-      <div v-if="editMode" class="profile-actions">
-        <button @click="updateProfile" :disabled="isSaving" class="btn-primary">Speichern</button>
-        <button @click="cancelEdit" class="btn-secondary">Abbrechen</button>
-      </div>
-    </div>
-
-    <div class="tabs">
-      <button
-        v-for="tab in tabs"
-        :key="tab"
-        :class="{ active: activeTab === tab }"
-        @click="activeTab = tab"
-        class="tab-btn"
-      >
-        {{ tab === 'profile' ? 'Profil' : tab === 'security' ? 'Sicherheit' : tab === 'activity' ? 'Aktivität' : '📬 Benachrichtigungen' }}
-        <span v-if="tab === 'notifications' && notificationStore.unreadCount > 0" class="tab-badge">
-          {{ notificationStore.unreadCount }}
-        </span>
-      </button>
-    </div>
-
-    <div v-if="!isOwnProfile" class="profile-info-banner" role="note">
-      🔒 Benachrichtigungen sind nur im eigenen Profil sichtbar.
-    </div>
-
-    <div class="tab-content">
-      <!-- Profile tab -->
-      <div v-if="activeTab === 'profile'" class="content-section">
-        <div class="form-group">
-          <label>Vorname</label>
-          <input 
-            v-if="editMode"
-            v-model="formData.firstname" 
-            type="text" 
-            class="form-input"
-            :disabled="!editMode"
-          />
-          <div v-else class="form-display">{{ user.firstname }}</div>
-        </div>
-
-        <div class="form-group">
-          <label>Nachname</label>
-          <input 
-            v-if="editMode"
-            v-model="formData.lastname" 
-            type="text" 
-            class="form-input"
-            :disabled="!editMode"
-          />
-          <div v-else class="form-display">{{ user.lastname }}</div>
-        </div>
-
-        <div class="form-group">
-          <label>Benutzername</label>
-          <div class="form-display">{{ user.username }}</div>
-          <small>(Kann nicht geändert werden)</small>
-        </div>
-
-        <div class="form-group">
-          <label>E-Mail</label>
-          <input 
-            v-if="editMode"
-            v-model="formData.email" 
-            type="email" 
-            class="form-input"
-            :disabled="!editMode"
-          />
-          <div v-else class="form-display">{{ user.email }}</div>
-        </div>
-
-        <div class="form-group">
-          <label>Rolle</label>
-          <div class="form-display">{{ user.role }}</div>
-          <small>(Wird vom Administrator geändert)</small>
-        </div>
-
-        <div class="form-group">
-          <label>Abteilung</label>
-          <div class="form-display">{{ user.department }}</div>
-        </div>
-
-        <div class="form-group">
-          <label>Benutzerkonto erstellt am</label>
-          <div class="form-display">{{ user.created_at }}</div>
-        </div>
-
-        <div class="form-group">
-          <label>Letzte Anmeldung</label>
-          <div class="form-display">{{ user.last_login }}</div>
-        </div>
-      </div>
-
-      <!-- Security tab - with the new components -->
-      <div v-if="activeTab === 'security'" class="content-section">
-        <!-- 1. Security features (password + 2FA) -->
-        <SecurityTab />
-        
-        <!-- 2. Email Preferences -->
-        <EmailPreferences />
-      </div>
-
-      <!-- Activity tab -->
-      <div v-if="activeTab === 'activity'" class="content-section">
-        <div class="activity-card">
-          <h2>Anmeldungshistorie</h2>
-          <div class="activity-list">
-            <div class="activity-item">
-              <span class="activity-time">Heute, 09:30 Uhr</span>
-              <span class="activity-location">Chrome - Windows</span>
-            </div>
-            <div class="activity-item">
-              <span class="activity-time">Gestern, 14:15 Uhr</span>
-              <span class="activity-location">Safari - macOS</span>
-            </div>
-            <div class="activity-item">
-              <span class="activity-time">21. Feb, 08:45 Uhr</span>
-              <span class="activity-location">Firefox - Linux</span>
-            </div>
+    <template v-else-if="user">
+      <header class="profile__head">
+        <AvatarEditor v-if="isOwn" :initials="initials">
+          <h1 class="profile__name">{{ fullName }}</h1>
+          <p class="profile__sub">
+            <span v-if="user.username">{{ user.username }}</span>
+            <span v-if="roleText" class="profile__role">{{ roleText }}</span>
+          </p>
+        </AvatarEditor>
+        <template v-else>
+          <div class="profile__avatar" aria-hidden="true">
+            <UserAvatar :picture="user.profile_picture" :initials="initials" />
           </div>
-        </div>
-      </div>
+          <div class="profile__who">
+            <h1 class="profile__name">{{ fullName }}</h1>
+            <p class="profile__sub"><span v-if="user.username">{{ user.username }}</span></p>
+          </div>
+        </template>
+      </header>
 
-      <!-- Notifications tab -->
-      <div v-if="activeTab === 'notifications'" class="content-section">
-        <NotificationsList />
-      </div>
-    </div>
+      <template v-if="isOwn">
+        <UiTabs :model-value="tab" :tabs="tabs" :label="t('profile.sections')" id-prefix="profile" @update:model-value="selectTab" />
+        <section id="profile-panel" class="profile__panel" role="tabpanel" :aria-labelledby="`profile-tab-${tab}`">
+          <ProfileDetails v-if="tab === 'profile'" :user="user" :editable="true" />
+          <SecurityTab v-else-if="tab === 'security'" />
+          <NotificationsList v-else-if="tab === 'notifications'" />
+          <EmailPreferences v-else-if="tab === 'email'" />
+        </section>
+      </template>
+
+      <template v-else-if="isAdmin">
+        <p class="profile__note" role="note">
+          {{ t('profile.readOnly') }}
+          <RouterLink :to="{ name: 'AdminUsers' }" class="profile__link">{{ t('profile.manage') }}</RouterLink>
+        </p>
+        <ProfileDetails :user="user" :editable="false" />
+      </template>
+    </template>
   </div>
 </template>
 
 <style scoped>
-.profile-view {
-  max-width: 900px;
-  margin: 0 auto;
-  padding: 20px;
-  min-height: 100%;
-  background-color: white;
-}
-
-.btn-back {
-  background-color: #f3f4f6;
-  border: 1px solid #d1d5db;
-  padding: 10px 16px;
-  border-radius: 6px;
-  cursor: pointer;
-  font-weight: 600;
-  margin-bottom: 20px;
-  transition: all 0.2s;
-  color: #1f2937;
-}
-
-.btn-back:hover {
-  background-color: #e5e7eb;
-}
-
-.profile-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background-color: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  padding: 20px;
-  margin-bottom: 24px;
-}
-
-.avatar-section {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.avatar-large {
-  width: 80px;
-  height: 80px;
-  border-radius: 50%;
-  background-color: #4f46e5;
-  color: white;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 2rem;
-  font-weight: bold;
-}
-
-.user-title h1 {
-  margin: 0;
-  color: #1f2937;
-  font-size: 1.8rem;
-}
-
-.user-title p {
-  margin: 4px 0 0;
-  color: #e6e8eb;
-}
-
-.role-badge {
-  background-color: #4f46e5;
-  color: rgba(255, 255, 255, 0.944);
-  padding: 4px 12px;
-  border-radius: 4px;
-  display: inline-block;
-  font-size: 0.85rem;
-  font-weight: 600;
-  margin: 0;
-}
-
-.profile-actions {
-  display: flex;
-  gap: 12px;
-}
-
-.tabs {
-  display: flex;
-  gap: 8px;
-  border-bottom: 2px solid #e5e7eb;
-  margin-bottom: 20px;
-}
-
-.profile-info-banner {
-  margin-bottom: 16px;
-  padding: 10px 12px;
-  border: 1px solid #c7d2fe;
-  border-radius: 8px;
-  background: #eef2ff;
-  color: #3730a3;
-  font-size: 0.9rem;
-}
-
-.tab-btn {
-  background-color: transparent;
-  border: none;
-  padding: 12px 16px;
-  cursor: pointer;
-  color: #6b7280;
-  font-weight: 500;
-  border-bottom: 3px solid transparent;
-  transition: all 0.2s;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.tab-btn.active {
-  color: #4f46e5;
-  border-bottom-color: #4f46e5;
-}
-
-.tab-btn:hover {
-  color: #1f2937;
-}
-
-.tab-badge {
-  background-color: #e74c3c;
-  color: white;
-  border-radius: 12px;
-  padding: 2px 8px;
-  font-size: 0.75rem;
-  font-weight: bold;
-}
-
-.tab-content {
-  background-color: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  padding: 20px;
-}
-
-.content-section {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.form-group label {
-  font-weight: 600;
-  color: #1f2937;
-  font-size: 0.95rem;
-}
-
-.form-input {
-  padding: 10px 12px;
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
-  font-size: 1rem;
-  font-family: inherit;
-}
-
-.form-input:focus {
-  outline: none;
-  border-color: #4f46e5;
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
-}
-
-.form-display {
-  padding: 10px 12px;
-  color: #1f2937;
-  background-color: #f9fafb;
-  border-radius: 6px;
-}
-
-.form-group small {
-  color: #999;
-  font-size: 0.85rem;
-}
-
-.activity-card {
-  background-color: #f9fafb;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  padding: 16px;
-}
-
-.activity-card h2 {
-  margin: 0 0 16px;
-  color: #1f2937;
-}
-
-.activity-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.activity-item {
-  display: flex;
-  justify-content: space-between;
-  padding: 12px;
-  background: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
-}
-
-.activity-time {
-  font-weight: 500;
-  color: #1f2937;
-}
-
-.activity-location {
-  color: #6b7280;
-  font-size: 0.9rem;
-}
-
-.btn-primary {
-  background-color: #4f46e5;
-  color: white;
-  border: none;
-  padding: 10px 20px;
-  border-radius: 6px;
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.btn-primary:hover {
-  background-color: #4338ca;
-}
-
-.btn-primary:disabled {
-  background-color: #9ca3af;
-  cursor: not-allowed;
-}
-
-.btn-secondary {
-  background-color: #f3f4f6;
-  border: 1px solid #d1d5db;
-  padding: 10px 20px;
-  border-radius: 6px;
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
-  color: #1f2937;
-}
-
-.btn-secondary:hover {
-  background-color: #e5e7eb;
-}
-
-</style>
-
-<style>
-/* Dark mode styles for UserProfileView */
-body.dark-mode .profile-view {
-  background-color: #1a1a2e !important;
-  color: white !important;
-}
-
-body.dark-mode .btn-back {
-  background-color: #3b3b54 !important;
-  border-color: #555 !important;
-  color: white !important;
-}
-
-body.dark-mode .profile-header {
-  background-color: #2c2c3e !important;
-  border-color: #444 !important;
-}
-
-body.dark-mode .tabs {
-  border-bottom-color: #444 !important;
-}
-
-body.dark-mode .profile-info-banner {
-  background-color: #252849 !important;
-  border-color: #3f4a8a !important;
-  color: #c7d2fe !important;
-}
-
-body.dark-mode .tab-btn {
-  color: #999 !important;
-}
-
-body.dark-mode .tab-btn.active {
-  color: #4f46e5 !important;
-  border-bottom-color: #4f46e5 !important;
-}
-
-body.dark-mode .tab-content {
-  background-color: #2c2c3e !important;
-  border-color: #444 !important;
-  color: #ddd !important;
-}
-
-body.dark-mode .btn-primary {
-  background-color: #4f46e5 !important;
-  color: white !important;
-}
-
-body.dark-mode .btn-primary:hover {
-  background-color: #4338ca !important;
-}
-
-body.dark-mode .btn-secondary {
-  background-color: #3b3b54 !important;
-  border-color: #555 !important;
-  color: white !important;
-}
-
-body.dark-mode .btn-secondary:hover {
-  background-color: #4b4b6a !important;
-}
-
-body.dark-mode .form-group label {
-  color: white !important;
-}
-
-body.dark-mode .form-display {
-  background-color: #1a1a23 !important;
-  color: #e0e0e0 !important;
-  border-color: #444 !important;
-}
-
-body.dark-mode .form-input {
-  background-color: #1a1a23 !important;
-  color: #e0e0e0 !important;
-  border-color: #444 !important;
-}
-
-body.dark-mode .activity-card {
-  background-color: #232330 !important;
-  border-color: #444 !important;
-  color: #ddd !important;
-}
-
-body.dark-mode .activity-item {
-  color: #ddd !important;
-  border-bottom-color: #444 !important;
-}
-
-body.dark-mode .activity-time {
-  color: #4f46e5 !important;
-}
-
-body.dark-mode .activity-location {
-  color: #999 !important;
-}
-
-/* Button disabled state */
-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-button:disabled:hover {
-  background-color: inherit;
-}
+.profile { display: grid; gap: var(--sp-5); max-width: 880px; }
+.profile__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-4); }
+.profile__head > .avatar-editor { flex: 1; }
+.profile__avatar { display: grid; place-items: center; width: 96px; height: 96px; overflow: hidden; border-radius: var(--r-full); background: var(--primary-subtle); color: var(--primary-text); font-size: var(--fs-xl); font-weight: 700; }
+.profile__avatar :deep(img) { width: 100%; height: 100%; object-fit: cover; }
+.profile__who { min-width: 0; }
+.profile__name { margin: 0; font-size: var(--fs-2xl); font-weight: 700; line-height: var(--lh-tight); color: var(--text); overflow-wrap: anywhere; }
+.profile__sub { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: var(--sp-1) 0 0; color: var(--text-muted); }
+.profile__role { padding: 2px var(--sp-2); border-radius: var(--r-full); background: var(--bg-subtle); color: var(--text-2); font-size: var(--fs-xs); font-weight: 600; }
+.profile__panel { min-width: 0; }
+.profile__note { margin: 0; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-card); background: var(--primary-subtle); color: var(--text); font-size: var(--fs-sm); }
+.profile__link { color: var(--primary-text); font-weight: 600; }
+.profile__link:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.profile__state { margin: 0; color: var(--text-muted); }
+.profile__state--error { color: var(--st-overdue); }
 </style>

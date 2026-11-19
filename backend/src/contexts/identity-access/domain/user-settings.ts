@@ -17,4 +17,20 @@ export type Language = (typeof LANGUAGES)[number];
 export interface UserSettings {
   theme: Theme;
   language: Language | null;
+  // #147 FE16 (decision K15): the calendar's settings
+  calendar_hide_completed: boolean;
+  calendar_only_mine: boolean;
+  calendar_show_lessons: boolean;
+  calendar_day_start: number;
 }
+
+/** The calendar's defaults: everything shown, the grid from 07:00 (K15). */
+export const CALENDAR_DEFAULTS = {
+  calendar_hide_completed: false,
+  calendar_only_mine: false,
+  calendar_show_lessons: true,
+  calendar_day_start: 7,
+} as const;
+
+/** The time grid starts at the latest at noon. */
+export const LATEST_DAY_START = 12;

@@ -5,6 +5,19 @@ import { emailPreferencesService } from '@/api/emailPreferences';
 import { LANGUAGES, DEFAULT_LANGUAGE, setLocale } from '@/i18n';
 
 const DEFAULT_THEME = 'light';
+// #147 FE16 (decision K15): the calendar's settings and their defaults
+const CALENDAR_DEFAULTS = Object.freeze({
+    calendar_hide_completed: false,
+    calendar_only_mine: false,
+    calendar_show_lessons: true,
+    calendar_day_start: 7,
+});
+const calendarPart = (data) =>
+    Object.fromEntries(
+        Object.keys(CALENDAR_DEFAULTS)
+            .filter((key) => data?.[key] !== undefined && data[key] !== null)
+            .map((key) => [key, data[key]]),
+    );
 const THEMES = ['light', 'dark', 'system'];
 // where the theme lived before M25: LayoutView ('theme') and the settings ('darkMode')
 const LEGACY_KEYS = ['darkMode', 'theme'];
@@ -60,6 +73,13 @@ export const useSettingsStore = defineStore('settings', () => {
     // only the newest switch may decide what a failed save goes back to
     let languageSaveSeq = 0;
     const saveError = ref('');
+    const calendar = ref({ ...CALENDAR_DEFAULTS });
+    // a message key, shown in the calendar settings
+    const calendarSaveError = ref('');
+    // per setting, how often it was switched: a load or a failed save only
+    // writes a setting nobody switched since (FE16 review)
+    const calendarVersions = {};
+    const versionOf = (key) => calendarVersions[key] ?? 0;
     // the device's preference, for the theme "system"
     const systemDark = ref(false);
     let watchingSystem = false;
@@ -98,6 +118,7 @@ export const useSettingsStore = defineStore('settings', () => {
         loaded = true;
         const changesBefore = changesSinceLoad;
         const languageChangesBefore = languageChangesSinceLoad;
+        const calendarBefore = { ...calendarVersions };
         let stored = null;
         let storedLanguage = null;
         let reached = false;
@@ -106,6 +127,9 @@ export const useSettingsStore = defineStore('settings', () => {
             reached = true;
             stored = data?.theme ?? DEFAULT_THEME;
             storedLanguage = LANGUAGES.includes(data?.language) ? data.language : null;
+            const storedCalendar = { ...CALENDAR_DEFAULTS, ...calendarPart(data) };
+            const untouched = Object.keys(storedCalendar).filter((key) => versionOf(key) === (calendarBefore[key] ?? 0));
+            calendar.value = { ...calendar.value, ...Object.fromEntries(untouched.map((key) => [key, storedCalendar[key]])) };
         } catch (error) {
             console.error('Fehler beim Laden der Einstellungen:', error);
         }
@@ -157,7 +181,28 @@ export const useSettingsStore = defineStore('settings', () => {
             console.error('Fehler beim Speichern des Themes:', error);
             theme.value = previous;
             apply();
-            saveError.value = 'Das Theme konnte nicht gespeichert werden.';
+            saveError.value = 'settings.themeSaveError';
+        }
+    }
+
+    /**
+     * #147 FE16 (decision K15): shows a calendar setting at once and stores
+     * it on the server; if that fails, the previous value comes back.
+     */
+    async function setCalendar(changes) {
+        const keys = Object.keys(changes);
+        const previous = Object.fromEntries(keys.map((key) => [key, calendar.value[key]]));
+        const versions = Object.fromEntries(keys.map((key) => [key, (calendarVersions[key] = versionOf(key) + 1)]));
+        calendarSaveError.value = '';
+        calendar.value = { ...calendar.value, ...changes };
+        try {
+            await settingsApi.updateSettings(changes);
+        } catch (error) {
+            console.error('Fehler beim Speichern der Kalender-Einstellungen:', error);
+            // only what this save changed, and only if nothing changed it since
+            const back = keys.filter((key) => versionOf(key) === versions[key]);
+            calendar.value = { ...calendar.value, ...Object.fromEntries(back.map((key) => [key, previous[key]])) };
+            calendarSaveError.value = 'settings.calendar.saveError';
         }
     }
 
@@ -213,6 +258,8 @@ export const useSettingsStore = defineStore('settings', () => {
         changesSinceLoad++;
         theme.value = DEFAULT_THEME;
         saveError.value = '';
+        calendar.value = { ...CALENDAR_DEFAULTS };
+        calendarSaveError.value = '';
         apply();
     }
 
@@ -236,6 +283,9 @@ export const useSettingsStore = defineStore('settings', () => {
         ensureLoaded,
         setTheme,
         toggleDark,
+        calendar,
+        calendarSaveError,
+        setCalendar,
         reset,
         loadEmailPreferences,
         saveEmailPreferences,

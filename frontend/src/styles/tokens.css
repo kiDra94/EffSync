@@ -28,6 +28,8 @@
   --text-2: #454b55;
   --text-muted: #646a73;
   --text-on-primary: #ffffff;
+  /* #147 FE16: a QR code stays dark on white in both themes, or apps can't scan it */
+  --qr-bg: #ffffff;
 
   /* primary */
   --primary: #004aad;

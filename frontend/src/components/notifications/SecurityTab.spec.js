@@ -73,6 +73,18 @@ describe('SecurityTab two-factor authentication', () => {
     expect(authApi.disableTwoFactor).toHaveBeenCalledWith('654321')
     expect(button(wrapper, '2FA aktivieren')).toBeDefined()
   })
+  // #147 FE16: the setup can be left without enabling it
+  it('cancels a setup that was started', async () => {
+    const wrapper = mount(SecurityTab)
+    await flushPromises()
+    await button(wrapper, '2FA aktivieren').trigger('click')
+    await flushPromises()
+    await button(wrapper, 'Abbrechen').trigger('click')
+
+    expect(wrapper.find('img.qr-code').exists()).toBe(false)
+    expect(button(wrapper, '2FA aktivieren')).toBeDefined()
+    expect(authApi.enableTwoFactor).not.toHaveBeenCalled()
+  })
 })
 
 // T47 (M27): the password change with the current password

@@ -1,9 +1,11 @@
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useTaskStore } from '@/stores/entities/taskStore';
 import { useAuthStore } from '@/stores/authStore';
 import { useLessonSlotStore } from '@/stores/entities/lessonSlotStore';
+import { useSettingsStore } from '@/stores/settingsStore';
+import { isMine } from '@/utils/tasks';
 import { formatDateKey, getWeekDays, getWeekStart, setDateKeepingTime } from '@/composables/useCalendarUtils';
 import { useCalendarDragDrop } from '@/composables/useCalendarDragDrop';
 import { useMediaQuery, PHONE_QUERY } from '@/composables/useMediaQuery';
@@ -30,13 +32,18 @@ const { t, locale } = useI18n();
 const taskStore = useTaskStore();
 const authStore = useAuthStore();
 const lessonSlotStore = useLessonSlotStore();
+// #147 FE16 (decision K15): what the user chose in the settings
+const settingsStore = useSettingsStore();
 const phone = useMediaQuery(PHONE_QUERY);
 const now = useNow();
 
 const currentDate = ref(new Date());
 const selectedDate = ref(new Date());
 const view = ref('month');
-const showLessons = ref(true);
+// the setting is the start; the toolbar's toggle changes this visit only
+const showLessons = ref(settingsStore.calendar.calendar_show_lessons !== false);
+// the settings may arrive after the calendar opened (a reload)
+watch(() => settingsStore.calendar.calendar_show_lessons, (show) => { showLessons.value = show !== false; });
 const loading = ref(false);
 // { key } or { text } (messageText), and whether "load again" helps
 const error = ref(null);
@@ -48,6 +55,8 @@ const lessons = ref([]);
 // straight from the store, so a save or a move shows at once (review M28)
 const events = computed(() => taskStore.tasks
   .filter((task) => task.deadline && !Number.isNaN(new Date(task.deadline).getTime()))
+  .filter((task) => !settingsStore.calendar.calendar_hide_completed || task.status !== 'COMPLETED')
+  .filter((task) => !settingsStore.calendar.calendar_only_mine || isMine(task, authStore.userId))
   .map((task) => calendarEvent(task, now.value, authStore.userId))
   .sort((a, b) => a.at - b.at));
 // built once per change, not filtered per day cell (FE11 review)
@@ -183,7 +192,7 @@ async function handleSaveWithSubtasks({ taskData, subtasks }) {
     <div v-else-if="phone" class="cal__agendas">
       <CalendarAgenda v-for="day in days" :key="day.dateKey" v-bind="day" @open-task="openTask" />
     </div>
-    <CalendarWeekView v-else :days="days" :drag="drag" @open-task="openTask" />
+    <CalendarWeekView v-else :days="days" :drag="drag" :day-start="settingsStore.calendar.calendar_day_start" @open-task="openTask" />
 
     <div v-if="view !== 'year'" class="cal-legend">
       <PriorityFlag v-for="priority in [...PRIORITIES].reverse()" :key="priority.id" :priority="priority.id" />

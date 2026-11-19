@@ -28,6 +28,7 @@ import { AvatarService } from "../application/avatar.service";
 import { UpdateUserSettingsDto } from "./dto/update-user-settings.dto";
 import { CreateUserDto } from "./dto/create-user.dto";
 import { UpdateUserDto } from "./dto/update-user.dto";
+import { UpdateOwnProfileDto } from "./dto/update-own-profile.dto";
 import { JwtAuthGuard } from "./security/jwt-auth.guard";
 import { PermissionsGuard } from "./security/permissions.guard";
 import { RolesGuard } from "./security/roles.guard";
@@ -197,6 +198,24 @@ export class UsersController {
   @Permissions("manage_users")
   findOne(@Param("id") id: string) {
     return this.usersService.findOne(+id);
+  }
+
+  /**
+   * PATCH /users/me
+   * The signed-in user's own first and last name (#147 FE16, decisions K13,
+   * K17); e-mail, username and roles stay with the administration (Q17).
+   */
+  @ApiOperation({
+    summary: "Changes the current user's own first and last name",
+    description: "Requires the permission view_dashboard.",
+  })
+  @Patch("me")
+  @Permissions("view_dashboard")
+  updateOwn(
+    @Body() changes: UpdateOwnProfileDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.usersService.updateOwn(req.user.userId, changes);
   }
 
   /**

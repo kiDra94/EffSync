@@ -503,6 +503,11 @@ model user_settings {
   user_id  Int    @id
   theme    String @default("light") @db.VarChar(10)
   language String? @db.VarChar(5)
+  // #147 FE16 (decision K15): the calendar's settings
+  calendar_hide_completed Boolean @default(false)
+  calendar_only_mine      Boolean @default(false)
+  calendar_show_lessons   Boolean @default(true)
+  calendar_day_start      Int     @default(7) @db.SmallInt
   users   users  @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
 }
 

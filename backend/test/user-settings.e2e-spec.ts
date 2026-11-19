@@ -57,10 +57,19 @@ describe("User settings (e2e)", () => {
     await app.close();
   });
 
+  // #147 FE16 (decision K15): the calendar settings, with their defaults
+  const CALENDAR = {
+    calendar_hide_completed: false,
+    calendar_only_mine: false,
+    calendar_show_lessons: true,
+    calendar_day_start: 7,
+  };
+
   it("starts with the light theme and no language chosen", async () => {
     expect((await settings(firstSession).expect(200)).body).toEqual({
       theme: "light",
       language: null,
+      ...CALENDAR,
     });
   });
 
@@ -70,11 +79,13 @@ describe("User settings (e2e)", () => {
     ).toEqual({
       theme: "dark",
       language: null,
+      ...CALENDAR,
     });
 
     expect((await settings(secondSession).expect(200)).body).toEqual({
       theme: "dark",
       language: null,
+      ...CALENDAR,
     });
   });
 
@@ -91,13 +102,14 @@ describe("User settings (e2e)", () => {
     await save(firstSession, { theme: "dark" }).expect(200);
     expect(
       (await save(firstSession, { language: "en" }).expect(200)).body,
-    ).toEqual({ theme: "dark", language: "en" });
+    ).toEqual({ theme: "dark", language: "en", ...CALENDAR });
     expect(
       (await save(secondSession, { theme: "light" }).expect(200)).body,
-    ).toEqual({ theme: "light", language: "en" });
+    ).toEqual({ theme: "light", language: "en", ...CALENDAR });
     expect((await settings(firstSession).expect(200)).body).toEqual({
       theme: "light",
       language: "en",
+      ...CALENDAR,
     });
   });
 
@@ -107,5 +119,30 @@ describe("User settings (e2e)", () => {
     // null is no language either (and no theme): 400, not a database error
     await save(firstSession, { language: null }).expect(400);
     await save(firstSession, { theme: null }).expect(400);
+  });
+
+  it("stores the calendar settings and takes valid values only (K15)", async () => {
+    const saved = (
+      await save(firstSession, {
+        calendar_hide_completed: true,
+        calendar_only_mine: true,
+        calendar_show_lessons: false,
+        calendar_day_start: 8,
+      }).expect(200)
+    ).body as Record<string, unknown>;
+    expect(saved).toMatchObject({
+      calendar_hide_completed: true,
+      calendar_only_mine: true,
+      calendar_show_lessons: false,
+      calendar_day_start: 8,
+    });
+    expect((await settings(secondSession).expect(200)).body).toMatchObject({
+      calendar_day_start: 8,
+    });
+    await save(firstSession, { calendar_day_start: 13 }).expect(400);
+    await save(firstSession, { calendar_day_start: -1 }).expect(400);
+    await save(firstSession, { calendar_day_start: 7.5 }).expect(400);
+    await save(firstSession, { calendar_hide_completed: "ja" }).expect(400);
+    await save(firstSession, { calendar_only_mine: null }).expect(400);
   });
 });

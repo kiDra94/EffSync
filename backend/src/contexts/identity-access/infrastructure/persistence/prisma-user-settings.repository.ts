@@ -18,8 +18,17 @@ const isLanguage = (value: string | null): value is Language =>
 function toSettings(row: {
   theme: string;
   language: string | null;
+  calendar_hide_completed: boolean;
+  calendar_only_mine: boolean;
+  calendar_show_lessons: boolean;
+  calendar_day_start: number;
 }): Partial<UserSettings> {
-  const settings: Partial<UserSettings> = {};
+  const settings: Partial<UserSettings> = {
+    calendar_hide_completed: row.calendar_hide_completed,
+    calendar_only_mine: row.calendar_only_mine,
+    calendar_show_lessons: row.calendar_show_lessons,
+    calendar_day_start: row.calendar_day_start,
+  };
   if (isTheme(row.theme)) settings.theme = row.theme;
   if (isLanguage(row.language)) settings.language = row.language;
   return settings;

@@ -18,6 +18,9 @@ vi.mock('@/stores/entities/taskStore', async () => {
 })
 vi.mock('@/stores/authStore', () => ({ useAuthStore: () => reactive({ userId: 1 }) }))
 const lessonSlotStore = vi.hoisted(() => ({ fetchMine: vi.fn() }))
+// #147 FE16 (decision K15): the calendar's settings from the server
+const settings = vi.hoisted(() => ({ calendar: {} }))
+vi.mock('@/stores/settingsStore', () => ({ useSettingsStore: () => settings }))
 vi.mock('@/stores/entities/lessonSlotStore', () => ({ useLessonSlotStore: () => lessonSlotStore }))
 
 import CalendarView from './CalendarView.vue'
@@ -64,6 +67,7 @@ describe('CalendarView', () => {
     taskStore.getTasks.mockResolvedValue(undefined)
     taskStore.moveDeadline.mockResolvedValue(undefined)
     lessonSlotStore.fetchMine.mockResolvedValue(LESSONS)
+    settings.calendar = { calendar_hide_completed: false, calendar_only_mine: false, calendar_show_lessons: true, calendar_day_start: 7 }
   })
 
   afterEach(() => {
@@ -170,6 +174,44 @@ describe('CalendarView', () => {
     expect(wrapper.find('.cal-month__lesson').exists()).toBe(false)
     await show(wrapper, 'Woche')
     expect(wrapper.find('.cal-lesson').exists()).toBe(false)
+  })
+
+  // #147 FE16 (decision K15): the settings decide what the calendar shows
+  describe('with the calendar settings', () => {
+    it('hides completed tasks', async () => {
+      settings.calendar.calendar_hide_completed = true
+      const wrapper = await mountCalendar()
+      expect(chip(wrapper, 'Mathe-Abgabe')).toBeTruthy()
+      expect(chip(wrapper, 'Erledigt')).toBeUndefined()
+    })
+
+    it("shows only the user's own tasks", async () => {
+      taskStore.tasks.push(
+        { task_id: 4, title: 'Fremde Aufgabe', deadline: '2026-11-10T11:00:00', status: 'TODO', priority_id: 2, created_by: 9 },
+        { task_id: 5, title: 'Zugewiesen', deadline: '2026-11-10T12:00:00', status: 'TODO', priority_id: 2, created_by: 9, assigned_to: 1 },
+      )
+      settings.calendar.calendar_only_mine = true
+      const wrapper = await mountCalendar()
+      expect(chip(wrapper, 'Fremde Aufgabe')).toBeUndefined()
+      expect(chip(wrapper, 'Zugewiesen')).toBeTruthy()
+    })
+
+    it('starts with the lessons hidden, and the toggle still shows them', async () => {
+      settings.calendar.calendar_show_lessons = false
+      const wrapper = await mountCalendar()
+      const toggle = wrapper.find('[data-test="lessons-toggle"]')
+      expect(toggle.attributes('aria-pressed')).toBe('false')
+      expect(wrapper.find('.cal-month__lesson').exists()).toBe(false)
+      await toggle.trigger('click')
+      expect(wrapper.find('.cal-month__lesson').exists()).toBe(true)
+    })
+
+    it('opens the time grid at the chosen hour', async () => {
+      settings.calendar.calendar_day_start = 9
+      const wrapper = await mountCalendar()
+      await show(wrapper, 'Woche')
+      expect(wrapper.findComponent({ name: 'CalendarWeekView' }).props('dayStart')).toBe(9)
+    })
   })
 
   it('names the priorities in a legend', async () => {

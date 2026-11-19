@@ -8,7 +8,6 @@ export const TIME_SLOTS = Array.from(
 
 /** One half hour in the grid; the week view's hour rows are twice this (FE11 review). */
 export const SLOT_HEIGHT_PX = 30;
-const DEFAULT_SCROLL_TIME = '07:30';
 
 /**
  * HH:MM of a lesson slot's time, given as an ISO date-time or a time; the
@@ -40,11 +39,10 @@ export function lessonStyle(lesson) {
 }
 
 /**
- * Scrolls a timetable to the school morning (07:30); the day headers sit
- * above it since the manual check of M28.
+ * Scrolls a timetable to the user's start hour (#147 FE16, decision K15;
+ * 07:00 by default); the day headers sit above it since the manual check of M28.
  */
-export function scrollToDefaultTime(element) {
+export function scrollToDefaultTime(element, hour = 7) {
   if (!element) return;
-  const slotIndex = TIME_SLOTS.indexOf(DEFAULT_SCROLL_TIME);
-  element.scrollTop = Math.max(0, slotIndex * SLOT_HEIGHT_PX - 8);
+  element.scrollTop = Math.max(0, hour * 2 * SLOT_HEIGHT_PX - 8);
 }

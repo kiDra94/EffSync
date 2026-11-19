@@ -145,7 +145,7 @@ describe('settingsStore', () => {
 
     expect(store.theme).toBe('light')
     expect(document.body.classList.contains('dark-mode')).toBe(false)
-    expect(store.saveError).toBe('Das Theme konnte nicht gespeichert werden.')
+    expect(store.saveError).toBe('settings.themeSaveError')
   })
 
   it('loads once, however often the layout asks', async () => {
@@ -339,6 +339,66 @@ describe('settingsStore', () => {
       store.reset()
 
       expect(store.language).toBe('en')
+    })
+  })
+
+  // #147 FE16 (decision K15): the calendar's settings, on the server
+  describe('calendar settings', () => {
+    it('starts with the defaults and takes the stored ones', async () => {
+      const store = useSettingsStore()
+      expect(store.calendar).toEqual({
+        calendar_hide_completed: false,
+        calendar_only_mine: false,
+        calendar_show_lessons: true,
+        calendar_day_start: 7,
+      })
+      settingsApi.getSettings.mockResolvedValue({
+        data: { theme: 'light', calendar_hide_completed: true, calendar_day_start: 9 },
+      })
+      await store.load()
+      expect(store.calendar.calendar_hide_completed).toBe(true)
+      expect(store.calendar.calendar_day_start).toBe(9)
+      expect(store.calendar.calendar_show_lessons).toBe(true)
+    })
+
+    it('saves a change and goes back with a message when that fails', async () => {
+      const store = useSettingsStore()
+      await store.setCalendar({ calendar_only_mine: true })
+      expect(settingsApi.updateSettings).toHaveBeenCalledWith({ calendar_only_mine: true })
+      expect(store.calendar.calendar_only_mine).toBe(true)
+
+      settingsApi.updateSettings.mockRejectedValueOnce(new Error('offline'))
+      await store.setCalendar({ calendar_day_start: 10 })
+      expect(store.calendar.calendar_day_start).toBe(7)
+      expect(store.calendarSaveError).toBe('settings.calendar.saveError')
+    })
+
+    // FE16 review: a load still on its way doesn't undo a switch made meanwhile
+    it('keeps a change made while the settings were loading', async () => {
+      let answer
+      settingsApi.getSettings.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+      const store = useSettingsStore()
+      const loading = store.load()
+      await store.setCalendar({ calendar_only_mine: true })
+      answer({ data: { theme: 'light', calendar_only_mine: false, calendar_day_start: 9 } })
+      await loading
+
+      expect(store.calendar.calendar_only_mine).toBe(true)
+      expect(store.calendar.calendar_day_start).toBe(9)
+    })
+
+    // FE16 review: a failed save takes back only its own change
+    it('takes back only the change that failed', async () => {
+      let fail
+      settingsApi.updateSettings.mockReturnValueOnce(new Promise((_, reject) => { fail = reject }))
+      const store = useSettingsStore()
+      const first = store.setCalendar({ calendar_hide_completed: true })
+      await store.setCalendar({ calendar_only_mine: true })
+      fail(new Error('offline'))
+      await first
+
+      expect(store.calendar.calendar_hide_completed).toBe(false)
+      expect(store.calendar.calendar_only_mine).toBe(true)
     })
   })
 })

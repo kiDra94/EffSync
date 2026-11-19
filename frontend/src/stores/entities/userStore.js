@@ -9,4 +9,6 @@ export const useUserStore = defineStore('user', () => ({
     fetchAll: () => usersApi.getAll(),
     fetchForSelection: () => usersApi.getAllForSelection(),
     fetchMyPermissions: () => usersApi.getMyPermissions(),
+    // #147 FE16 (decision K14): another person's profile, for admins
+    fetchUser: (id) => usersApi.getUser(id),
 }));

@@ -2,7 +2,8 @@
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { Bell, MessagesSquare, GraduationCap, SquareCheckBig } from '@lucide/vue';
+import { Bell } from '@lucide/vue';
+import { notificationIcon, notificationText } from '@/utils/notifications';
 import { useAuthStore } from '@/stores/authStore';
 import { useNotificationStore } from '@/stores/notificationStore';
 import { usePopover } from '@/composables/usePopover';
@@ -23,12 +24,6 @@ const latest = computed(() => notificationStore.unreadNotifications.slice(0, 8))
 const allRoute = computed(() => ({ name: 'UserProfile', params: { id: authStore.userId || 1 }, query: { tab: 'notifications' } }));
 
 // the backend's texts stay German (decision L3); only the frame is translated
-function iconOf(type = '') {
-  if (type.includes('chat')) return MessagesSquare;
-  if (type.includes('grade')) return GraduationCap;
-  if (type.includes('task')) return SquareCheckBig;
-  return Bell;
-}
 
 const timeOf = (n) => (n.created_at
   ? new Date(n.created_at).toLocaleString(intlLocale(locale.value), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
@@ -60,9 +55,9 @@ async function openNotification(n) {
       <ul v-else class="notif__list">
         <li v-for="n in latest" :key="n.notification_id || n.id">
           <button type="button" class="notif__item" @click="openNotification(n)">
-            <component :is="iconOf(n.type)" class="notif__icon" aria-hidden="true" />
+            <component :is="notificationIcon(n.type)" class="notif__icon" aria-hidden="true" />
             <span class="notif__body">
-              <span class="notif__text">{{ n.text || n.message }}</span>
+              <span class="notif__text">{{ notificationText(n, t) }}</span>
               <span class="notif__time num">{{ timeOf(n) }}</span>
             </span>
           </button>

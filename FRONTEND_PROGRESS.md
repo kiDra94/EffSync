@@ -1104,3 +1104,98 @@ Tick the milestone checkbox in FRONTEND_GOALS.md only when its "Done when" condi
 **Failed / open:**
 - The system configuration loads roles and permissions itself, besides the page's list; the data is the same but the two requests are not shared.
 - The admin cards and the system configuration show the permissions' technical names (`manage_users`); their descriptions show on "Meine Rechte" only.
+
+## 2026-11-19 – FE16: Profile, settings and notifications
+
+**Done:**
+- **Backend (approved, decisions K13 and K15):**
+  - `PATCH /users/me` (`UpdateOwnProfileDto`, `UsersService.updateOwn`): the signed-in user changes their own first and last name with the registration's rules. Any other field and null are a 400; the ghost user is refused. The e-mail stays with the administration (K17, from the review). Before, "Profil bearbeiten" only wrote to localStorage.
+  - `user_settings` gets `calendar_hide_completed`, `calendar_only_mine`, `calendar_show_lessons` and `calendar_day_start` (0–12), migration `20261119100000_user_settings_calendar`. `GET/PATCH /users/me/settings` answer them with their defaults.
+  - The TOTP spec's QR test gets 15 s instead of 5 s; on a busy machine the QR code took about 4 s, and the test failed without any FE16 change.
+- **`UserProfileView.vue`** (650 → 159 lines):
+  - Header with the picture, and beside it name, username, role and the picture's buttons.
+  - Tabs **Profil**, **Sicherheit**, **Benachrichtigungen** (with the unread count) and **E-Mail** on `UiTabs`; the tab follows `?tab=`.
+  - Another person's profile (K14): admins see it read-only with a link to the administration; everyone else is sent to their own. Before, the page showed the signed-in user's data under the other id.
+  - The "Aktivität" tab is gone: it showed a made-up login history.
+- **`ProfileDetails.vue`** (new): the data as a list; "Bearbeiten" opens a form for the first and last name. Only changed fields are checked and sent (as the admin form, M35); the server's reason stays in the form.
+- **`AvatarEditor`**: "Bild ändern" and "Entfernen" as buttons, the rules under them, errors in both languages.
+- **`SecurityTab`**:
+  - The password with the eye button and the length hint.
+  - 2FA with a state chip, the setup in two steps with the QR code (on a white token, also in dark mode), the key for typing in, and "Abbrechen" (before, a started setup couldn't be left).
+- **`NotificationsList`**:
+  - Filters by the types the backend sends: Alle, Ungelesen, Aufgaben, Fristen, Dokumente, Chat. The old "Änderungen", "Kommentare" and "Fällig" never matched a type.
+  - A click marks a notification as read and opens its area; select several or all shown and delete them; an empty state; "Ältere laden".
+  - The new `utils/notifications.js` (group, icon, target, text, relative time) is shared with the bell.
+- **`EmailPreferences`** (K16): only the deadline and the mention mails, each saved when switched; comment mails and the digest are hidden (future work F13).
+- **Settings** (`SettingsView`):
+  - **Darstellung**: Hell, Dunkel and System, and the language.
+  - **Kalender** (K15): hide completed tasks, only my tasks, lessons when the calendar opens, and the hour the time grid opens at. All saved on the server and used by the calendar.
+  - A note points to the profile for password, 2FA and notifications; the duplicates of those tabs on the settings page are gone.
+- **`DeadlineToast`**:
+  - Tone and icon by kind, the text in the UI language (a locked task).
+  - It closes after its time but waits while the pointer or the focus is on it (WCAG 2.2.1).
+  - The toasts stack in one corner; before, each one was fixed to the same spot over the others.
+- **Stores:**
+  - `notificationStore` has `actionError` for a failed read or delete. A notice made in the browser (a locked task) is read and deleted locally only.
+  - The store no longer removes toasts itself.
+  - Seven unused members are gone.
+  - `settingsStore` has the calendar settings with `setCalendar`; the theme's error is a key.
+- **Shared UI:** `UiTabs` shows a count beside a tab; `UiToggle` takes a description (read with the switch) and `disabled`.
+- **`App.vue`:** the global `body { font-family: sans-serif }` is gone. It had the same weight as `base.css`'s rule and could replace Inter.
+
+**Verified:**
+- Tests first:
+  - New: `ProfileDetails.spec.js` (5), `EmailPreferences.spec.js` (4), `DeadlineToast.spec.js` (5), `CalendarSettings.spec.js` (3), `SettingsView.spec.js` (1), `utils/notifications.spec.js` (4), `timetable.spec.js` (2).
+  - Rewritten: `UserProfileView.spec.js` (7), `NotificationsList.spec.js` (12), `GeneralSettings.spec.js` (3).
+  - Extended:
+    - `settingsStore.spec.js` (+4: the calendar settings, a load during a switch, a failed save among others)
+    - `notificationStore.spec.js` (+3), `CalendarView.spec.js` (+4), `SecurityTab.spec.js` (+1, cancel)
+    - `authStore.spec.js`, `UiTabs.spec.js`, `UiToggle.spec.js`, `tasks.spec.js` (each +1)
+  - `AvatarEditor.spec.js`, `UserAvatar.spec.js` and `emailPreferences.spec.js` pass unchanged.
+  - Backend: `test/users-me.e2e-spec.ts` (new); `test/user-settings.e2e-spec.ts` (+ the calendar fields); `users.service.characterization.spec.ts` and `user-settings.service.spec.ts` (+1 each).
+- C1:
+  - Vitest: 159 files, 1049 tests (before 152 / 993); lint 0 errors, knip clean.
+  - Backend: 717 unit tests (before 715); lint, dependency-cruiser and build clean.
+- C2: `check:size` ok; `UserProfileView.vue` 159 lines (at most 450); the FE16 files went from about 3,500 to 1,150 lines.
+- C3: `check:colors` ok, baseline 434 → 73 (12 → 3 files); `--qr-bg` is the one new token.
+- C4–C6:
+  - Command: `npm run screenshots -- --routes 'student:/profile/7!profile,…|[role=tab][data-tab=security]!security,…|.security__block button!twofa,…!notifications,…!email,student:/profile/7|.profile-details .ui-btn!edit,admin:/profile/7!other,student:/profile/1!redirect,teacher:/settings!settings,student:/settings!settings'`, in German and English.
+  - 160 shots: 0 overflow, 0 axe violations, 0 focus stops without a style.
+  - Looking at them, the picture's buttons stood between the picture and the name, the theme switch ran over the whole width, and the start-hour hint wrapped in a narrow field; all three fixed and checked again (16 shots, all clean).
+- Design-system checklist:
+  - Page title with a short line; tabs; panels on the tokens; switches with a line that explains them.
+  - Chips for filters and states; an empty state; icon actions named after the entry; one column on phones.
+- C7:
+  - The tabs by keyboard (`UiTabs`); every switch and action is a button with a name; a switch is named by its label and described by its line.
+  - The toasts wait under the pointer and the focus, and are read from a live region that is always there.
+- C8:
+  - `notifications.cy.js` and `email-preferences.cy.js` are rewritten for the new tabs and the real types.
+  - The CI jobs succeed with `act`: `frontend-tests`, `frontend-e2e` (12 of 12), `backend-tests` (717) and `backend-e2e` (201).
+  - The first `frontend-e2e` runs failed on time, not on behaviour. On a cold Vite dev server and a busy machine, the first page of a spec, or a lazy page after a click, took 7 to 18 s, past Cypress's 4 s and 5 s.
+  - The FE15 state failed the same way, and the failing test changed from run to run.
+  - `cypress.config.js` now waits 15 s per command and 20 s per request; the assertions are the same.
+  - A leftover `act` container also served a second Vite on port 5173; it is removed.
+- C9: T31, T44, T45, T46, T47, T60 and T68 name the new tests in THESIS_ALIGNMENT.md; F13 is new.
+- C10: no emoji and no raw text left. The i18n baseline is empty (8 → 0 files); 985 keys.
+- Code review (high): 10 findings; 9 fixed, 1 noted:
+  - **The e-mail change.** `PATCH /users/me` let a user set any e-mail unconfirmed. Google sign-in links by e-mail and the reset mail goes to the stored address, so an address could be claimed for a future user, or a stolen session turned into a takeover. Decision K17: names only. This also settles two related findings: the case-insensitive uniqueness check, and `null` reaching the database (now `ValidateIf`).
+  - A settings load still on its way undid a calendar switch made meanwhile.
+  - A failed calendar save also undid later saves.
+  - The week grid ignored a start hour that arrived after it.
+  - Each toast was its own new live region, which screen readers often skip.
+  - The profile kept its own list of admin roles instead of `authStore.isAdmin`.
+  - An admin without `manage_users` got an error instead of the own profile.
+  - The calendar defaults were picked by a `calendar_` prefix.
+  - Noted, not fixed: the admin's read-only profile shows no role, because `GET /users/:id` sends none.
+
+**Learned:**
+- A timeout that fails a different test in each run is the environment, not the code. Checking the previous milestone's state the same way shows it quickly.
+- A self-service e-mail change is an account-recovery change: wherever the e-mail logs in (Google) or resets the password, it needs a confirmation, or it must stay with an admin.
+- Save-on-switch settings need a version per setting. A late load or a failed save must only write what nobody changed since.
+- A live region has to exist before its content arrives; one inserted together with its text is often not read out.
+
+**Failed / open:**
+- The admin's view of another profile shows no role (`GET /users/:id` sends none); the administration shows it.
+- The profile's "Aktivität" tab is gone. It showed a made-up login history; a real one would need the sessions with their devices.
+- Comment mails and the e-mail digest are stored but not sent (F13).
+- The Cypress specs run against the Vite dev server (Q15), whose cold start makes them slow; a build served by `vite preview` would start faster.

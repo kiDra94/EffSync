@@ -1,7 +1,8 @@
 import { ApiPropertyOptional } from "@nestjs/swagger";
-import { IsIn, ValidateIf } from "class-validator";
+import { IsBoolean, IsIn, IsInt, Max, Min, ValidateIf } from "class-validator";
 import {
   LANGUAGES,
+  LATEST_DAY_START,
   THEMES,
   type Language,
   type Theme,
@@ -22,4 +23,27 @@ export class UpdateUserSettingsDto {
   @ValidateIf(given)
   @IsIn(LANGUAGES)
   language?: Language;
+
+  // #147 FE16 (decision K15): the calendar's settings
+  @ApiPropertyOptional()
+  @ValidateIf(given)
+  @IsBoolean()
+  calendar_hide_completed?: boolean;
+
+  @ApiPropertyOptional()
+  @ValidateIf(given)
+  @IsBoolean()
+  calendar_only_mine?: boolean;
+
+  @ApiPropertyOptional()
+  @ValidateIf(given)
+  @IsBoolean()
+  calendar_show_lessons?: boolean;
+
+  @ApiPropertyOptional({ minimum: 0, maximum: LATEST_DAY_START })
+  @ValidateIf(given)
+  @IsInt()
+  @Min(0)
+  @Max(LATEST_DAY_START)
+  calendar_day_start?: number;
 }

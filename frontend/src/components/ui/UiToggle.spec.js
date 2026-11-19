@@ -15,4 +15,15 @@ describe('UiToggle', () => {
     await wrapper.find('button').trigger('click')
     expect(wrapper.emitted('update:modelValue')[0]).toEqual([true])
   })
+
+  // #147 FE16: a line that explains it, read with the switch; locked while saving
+  it('is described by its line and can be locked', async () => {
+    const wrapper = mount(UiToggle, { props: { modelValue: false, label: 'Fristen', description: 'Eine E-Mail vor der Frist', disabled: true } })
+    const button = wrapper.find('button')
+    const description = wrapper.find(`#${button.attributes('aria-describedby')}`)
+    expect(description.text()).toBe('Eine E-Mail vor der Frist')
+    expect(button.attributes('disabled')).toBeDefined()
+    // the name is the label alone, the line is the description
+    expect(wrapper.find(`#${button.attributes('aria-labelledby')}`).text()).toBe('Fristen')
+  })
 })

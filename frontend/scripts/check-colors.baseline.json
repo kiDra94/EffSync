@@ -1,14 +1,5 @@
 {
   "assets/css/normalize.css": 2,
-  "components/notifications/DeadlineToast.vue": 21,
-  "components/notifications/EmailPreferences.vue": 39,
-  "components/notifications/NotificationsList.vue": 63,
-  "components/notifications/SecurityTab.vue": 38,
-  "components/profile/AvatarEditor.vue": 6,
-  "components/settings/CalendarSettings.vue": 45,
-  "components/settings/GeneralSettings.vue": 25,
   "components/tasks/TaskMemberChips.vue": 12,
-  "style.css": 59,
-  "views/SettingsView.vue": 39,
-  "views/UserProfileView.vue": 85
+  "style.css": 59
 }

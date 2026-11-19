@@ -1,5 +1,6 @@
 import type { UserSettingsRepository } from "./ports/user-settings.repository";
 import { UserSettingsService } from "./user-settings.service";
+import { CALENDAR_DEFAULTS } from "../domain/user-settings";
 
 // T68, decision Q8f (M25): the theme per user, light until changed;
 // #147 FE4 (decision L2): the language per user, null until the user chooses
@@ -20,6 +21,7 @@ describe("UserSettingsService", () => {
 
   it("answers light and no language for a user who never chose", async () => {
     await expect(service.find(4)).resolves.toEqual({
+      ...CALENDAR_DEFAULTS,
       theme: "light",
       language: null,
     });
@@ -29,6 +31,7 @@ describe("UserSettingsService", () => {
     repository.find.mockResolvedValue({ theme: "dark", language: "en" });
 
     await expect(service.find(4)).resolves.toEqual({
+      ...CALENDAR_DEFAULTS,
       theme: "dark",
       language: "en",
     });
@@ -39,6 +42,7 @@ describe("UserSettingsService", () => {
     repository.save.mockResolvedValue({ theme: "system", language: "en" });
 
     await expect(service.update(4, { theme: "system" })).resolves.toEqual({
+      ...CALENDAR_DEFAULTS,
       theme: "system",
       language: "en",
     });
@@ -50,8 +54,25 @@ describe("UserSettingsService", () => {
     repository.save.mockResolvedValue({ language: "en" });
 
     await expect(service.update(4, { language: "en" })).resolves.toEqual({
+      ...CALENDAR_DEFAULTS,
       theme: "light",
       language: "en",
+    });
+  });
+
+  // #147 FE16 (decision K15): stored calendar settings win over the defaults
+  it("answers the stored calendar settings over the defaults", async () => {
+    repository.find.mockResolvedValue({
+      theme: "dark",
+      calendar_day_start: 9,
+      calendar_only_mine: true,
+    });
+    await expect(service.find(4)).resolves.toEqual({
+      ...CALENDAR_DEFAULTS,
+      theme: "dark",
+      language: null,
+      calendar_day_start: 9,
+      calendar_only_mine: true,
     });
   });
 });

@@ -9,10 +9,14 @@ let notificationSocket = null;
 
 // Stores toast notifications (for the DeadlineToast component)
 const activeToasts = ref([]);
+// ids for toasts and the notifications made here, unique even within one ms
+let localSeq = 0;
 
 export const useNotificationStore = defineStore('notification', () => {
     const notifications = ref([]);
     const isLoading = ref(false);
+    // #147 FE16: a message key when marking as read or deleting failed
+    const actionError = ref('');
     // M37: unread notifications on the pages that aren't loaded
     const unreadOnOlderPages = ref(0);
     const loadedPage = ref(0);
@@ -38,18 +42,6 @@ export const useNotificationStore = defineStore('notification', () => {
     });
 
     // Feature #27: Deadline & Overdue Notifications
-    const deadlineNotifications = computed(() => {
-        return notifications.value.filter(n => n.type === 'task_deadline');
-    });
-
-    const overdueNotifications = computed(() => {
-        return notifications.value.filter(n => n.type === 'task_overdue');
-    });
-
-    const taskLockedNotifications = computed(() => {
-        return notifications.value.filter(n => n.type === 'task_locked');
-    });
-
 
     async function fetchNotifications() {
         isLoading.value = true;
@@ -92,18 +84,23 @@ export const useNotificationStore = defineStore('notification', () => {
         }
     }
 
+    const find = (notificationId) => notifications.value.find(
+        n => n.notification_id === notificationId || n.id === notificationId
+    );
+
     async function markAsRead(notificationId) {
+        actionError.value = '';
         try {
-            await markNotificationAsRead(notificationId);
-            const notification = notifications.value.find(
-                n => n.notification_id === notificationId || n.id === notificationId
-            );
+            const notification = find(notificationId);
+            // one made here (task:locked) isn't on the server
+            if (!notification?.local) await markNotificationAsRead(notificationId);
             if (notification) {
                 notification.is_read = true;
                 notification.read = true;
             }
         } catch (error) {
             console.error('Fehler beim Markieren der Benachrichtigung als gelesen:', error);
+            actionError.value = 'notifications.readError';
         }
     }
 
@@ -126,23 +123,17 @@ export const useNotificationStore = defineStore('notification', () => {
         }
     }
 
-    // Remove single notification locally (mark as read)
-    async function removeNotification(notificationId) {
-        await markAsRead(notificationId);
-        notifications.value = notifications.value.filter(
-            n => (n.notification_id || n.id) !== notificationId
-        );
-    }
-
     // Permanently delete a notification via API
     async function deleteNotification(notificationId) {
+        actionError.value = '';
         try {
-            await apiDeleteNotification(notificationId);
+            if (!find(notificationId)?.local) await apiDeleteNotification(notificationId);
             notifications.value = notifications.value.filter(
                 n => (n.notification_id || n.id) !== notificationId
             );
         } catch (error) {
             console.error('Fehler beim Löschen der Benachrichtigung:', error);
+            actionError.value = 'notifications.deleteError';
         }
     }
 
@@ -151,32 +142,13 @@ export const useNotificationStore = defineStore('notification', () => {
         await Promise.all(ids.map(id => deleteNotification(id)));
     }
 
-    // Clear all notifications (mark all as read + remove from local list)
-    async function clearAll() {
-        await markAllAsRead();
-        notifications.value = [];
-    }
-
-    // Init from storage (kept for backwards compat, real data loads via fetchNotifications)
-    function initFromStorage() {
-        // No-op: data is fetched from API via fetchNotifications()
-    }
-
-    // Get notifications by type
-    function getByType(type) {
-        return notifications.value.filter(n => n.type === type);
-    }
-
     // Feature #27: toast notifications for deadlines/overdue
     function addToast(notification) {
-        const toastId = Date.now();
+        const toastId = ++localSeq;
         const toast = { ...notification, toastId };
         activeToasts.value.push(toast);
-        
-        // Auto-remove after 5 seconds
-        setTimeout(() => {
-            activeToasts.value = activeToasts.value.filter(t => t.toastId !== toastId);
-        }, 5000);
+        // #147 FE16: the toast closes itself after its time, paused while the
+        // pointer or the focus is on it (WCAG 2.2.1), so no timer here
     }
 
     function removeToast(toastId) {
@@ -210,11 +182,15 @@ export const useNotificationStore = defineStore('notification', () => {
 
         // Feature #27: Handle task locked events
         notificationSocket.off('task:locked').on('task:locked', (data) => {
+            // #147 FE16: shown in the UI language; the text is the German fallback
             const notification = {
                 type: 'task_locked',
-                text: `🔒 Aufgabe "${data.taskTitle}" wurde automatisch gesperrt!`,
+                text: `Aufgabe "${data.taskTitle}" wurde automatisch gesperrt.`,
+                textKey: 'toast.locked',
+                params: { title: data.taskTitle },
                 is_read: false,
-                notification_id: Date.now(),
+                notification_id: `local-${++localSeq}`,
+                local: true,
                 created_at: new Date().toISOString(),
             };
             
@@ -235,21 +211,15 @@ export const useNotificationStore = defineStore('notification', () => {
         sortedNotifications,
         unreadNotifications,
         unreadCount,
-        deadlineNotifications,        // Feature #27
-        overdueNotifications,         // Feature #27
-        taskLockedNotifications,      // Feature #27
         activeToasts,                 // Feature #27
+        actionError,                  // #147 FE16
         fetchNotifications,
         loadMore,                     // M37
         hasMore,                      // M37
         markAsRead,
         markAllAsRead,                // Feature #27
-        removeNotification,
-        clearAll,
         deleteNotification,
         deleteNotifications,
-        initFromStorage,
-        getByType,
         addToast,                     // Feature #27
         removeToast,                  // Feature #27
         initSocketListeners,

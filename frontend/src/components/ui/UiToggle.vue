@@ -1,10 +1,17 @@
 <script setup>
-// FE3: an on/off switch with its label
+import { useId } from 'vue';
+
+// FE3: an on/off switch with its label; #147 FE16: a line that describes it
+// (read with the switch) and a lock while a change is saved
 defineProps({
   modelValue: { type: Boolean, required: true },
   label: { type: String, required: true },
+  description: { type: String, default: '' },
+  disabled: { type: Boolean, default: false },
 });
 defineEmits(['update:modelValue']);
+const id = `toggle-${useId()}`;
+const descriptionId = `${id}-desc`;
 </script>
 
 <template>
@@ -15,9 +22,15 @@ defineEmits(['update:modelValue']);
       class="ui-toggle__track"
       :class="{ 'is-on': modelValue }"
       :aria-checked="modelValue ? 'true' : 'false'"
+      :aria-labelledby="`${id}-label`"
+      :aria-describedby="description ? descriptionId : undefined"
+      :disabled="disabled"
       @click="$emit('update:modelValue', !modelValue)"
     ></button>
-    <span>{{ label }}</span>
+    <span class="ui-toggle__text">
+      <span :id="`${id}-label`">{{ label }}</span>
+      <span v-if="description" :id="descriptionId" class="ui-toggle__desc">{{ description }}</span>
+    </span>
   </label>
 </template>
 
@@ -47,4 +60,7 @@ defineEmits(['update:modelValue']);
 }
 .ui-toggle__track.is-on { background: var(--primary); }
 .ui-toggle__track.is-on::after { transform: translateX(16px); }
+.ui-toggle__track:disabled { opacity: 0.6; cursor: default; }
+.ui-toggle__text { display: grid; gap: 2px; }
+.ui-toggle__desc { font-size: var(--fs-sm); color: var(--text-muted); }
 </style>

@@ -17,6 +17,7 @@ const authApi = vi.hoisted(() => ({
   register: vi.fn(),
   uploadAvatar: vi.fn(),
   deleteAvatar: vi.fn(),
+  updateOwnProfile: vi.fn(),
 }))
 const socket = vi.hoisted(() => ({ connect: vi.fn(), disconnect: vi.fn() }))
 const search = vi.hoisted(() => ({ ensureLoaded: vi.fn(), reset: vi.fn() }))
@@ -155,6 +156,18 @@ describe('authStore sessions', () => {
     await store.logout()
 
     expect(document.body.classList.contains('dark-mode')).toBe(false)
+  })
+
+  // #147 FE16 (decisions K13, K17): the own names, kept with the session's user
+  it('saves the own profile and keeps the answer as the user', async () => {
+    authApi.updateOwnProfile.mockResolvedValue({ data: { user_id: 3, firstname: 'Anna-Lena', lastname: 'Lehrerin', email: 'a@htl.at' } })
+    const store = await loadStore()
+    store.userDetails = { user_id: 3, firstname: 'Anna', lastname: 'Lehrerin', username: 'alehrerin', role: 'teacher' }
+
+    await store.updateOwnProfile({ firstname: 'Anna-Lena' })
+
+    expect(authApi.updateOwnProfile).toHaveBeenCalledWith({ firstname: 'Anna-Lena' })
+    expect(store.userDetails).toMatchObject({ firstname: 'Anna-Lena', username: 'alehrerin', role: 'teacher', email: 'a@htl.at' })
   })
 
   // T47 (M27): the change ends the other sessions, this one gets new tokens

@@ -78,7 +78,30 @@
     "unread": "Notifications, {n} unread",
     "markAll": "Mark all as read",
     "empty": "No new notifications",
-    "all": "Show all"
+    "all": "Show all",
+    "filterLabel": "Filter notifications",
+    "filter": {
+      "all": "All",
+      "unread": "Unread",
+      "tasks": "Tasks",
+      "deadlines": "Deadlines",
+      "documents": "Documents",
+      "chat": "Chat"
+    },
+    "markAllRead": "Mark all as read",
+    "clearSelection": "Clear selection",
+    "deleteSelected": "Delete {n}",
+    "selectAll": "Select all",
+    "select": "Select: {text}",
+    "deleteOne": "Delete: {text}",
+    "unreadMark": "unread",
+    "emptyTitle": "No notifications",
+    "emptyText": "Notices about your tasks, deadlines, documents and chats appear here.",
+    "emptyFilter": "Nothing in this group.",
+    "older": "Load older",
+    "loading": "Loading …",
+    "readError": "The notification could not be marked as read.",
+    "deleteError": "The notification could not be deleted."
   },
   "account": {
     "menu": "Account of {name}",
@@ -1030,5 +1053,115 @@
       "expired": "{n} expired",
       "future": "{n} upcoming"
     }
+  },
+  "profile": {
+    "sections": "Profile sections",
+    "tab": {
+      "profile": "Profile",
+      "security": "Security",
+      "notifications": "Notifications",
+      "email": "Email"
+    },
+    "unread": "{n} unread",
+    "loading": "Loading profile …",
+    "notFound": "This person was not found.",
+    "loadError": "The profile could not be loaded. Reload the page.",
+    "readOnly": "You are only viewing this person's profile. Change their account, roles and permissions in the administration.",
+    "manage": "Open administration",
+    "details": "Personal details",
+    "firstname": "First name",
+    "lastname": "Last name",
+    "email": "Email",
+    "username": "Username",
+    "role": "Role",
+    "edit": "Edit",
+    "save": "Save",
+    "cancel": "Cancel",
+    "adminHint": "The administration changes the username, email and role.",
+    "saved": "Profile saved.",
+    "saveError": "The profile could not be saved. Try again.",
+    "tooShort": "Please enter at least 3 characters."
+  },
+  "security": {
+    "passwordTitle": "Change password",
+    "current": "Current password",
+    "next": "New password",
+    "confirm": "Repeat new password",
+    "lengthHint": "7 to 32 characters. Your other devices are signed out afterwards.",
+    "changePassword": "Change password",
+    "changed": "Password changed.",
+    "mismatch": "The passwords do not match.",
+    "length": "The password must be 7 to 32 characters long.",
+    "error": "That did not work. Try again.",
+    "twoFactorTitle": "Two-factor authentication",
+    "on": "On",
+    "off": "Off",
+    "intro": "Protect your account with a second step: when you sign in, you also enter a code from an authenticator app.",
+    "enable": "Turn on 2FA",
+    "step1": "Scan the QR code with an authenticator app.",
+    "step2": "Enter the six-digit code the app shows.",
+    "qrAlt": "QR code for the authenticator app",
+    "manual": "Without a camera, enter this key:",
+    "confirmCode": "Confirmation code",
+    "confirmButton": "Confirm",
+    "cancel": "Cancel",
+    "active": "2FA is on: when you sign in, we ask for a code from your authenticator app.",
+    "disableCode": "Code to turn it off",
+    "disable": "Turn off 2FA"
+  },
+  "avatar": {
+    "change": "Change picture",
+    "remove": "Remove",
+    "hint": "PNG, JPEG, GIF, WebP or BMP, at most 1 MB.",
+    "wrongType": "Please choose an image (PNG, JPEG, GIF, WebP or BMP).",
+    "tooBig": "The image must be at most 1 MB.",
+    "saveError": "The profile picture could not be saved."
+  },
+  "toast": {
+    "locked": "The task “{title}” was locked automatically.",
+    "overdue": "Overdue",
+    "deadline": "Due soon",
+    "lockedTitle": "Locked",
+    "info": "Notice"
+  },
+  "email": {
+    "title": "Email notifications",
+    "intro": "Choose what we also email you about.",
+    "introTo": "Choose what we also email you about at {address}.",
+    "deadline": "Deadlines",
+    "deadlineHint": "When one of your tasks is due soon or overdue.",
+    "mention": "Mentions",
+    "mentionHint": "When someone mentions you in a comment.",
+    "loading": "Loading settings …",
+    "loadError": "The email settings could not be loaded.",
+    "saveError": "The change was not saved. Try again.",
+    "saved": "Saved."
+  },
+  "settings": {
+    "title": "Settings",
+    "sub": "How EffSync looks for you, on every device.",
+    "general": "Appearance",
+    "theme": {
+      "label": "Theme",
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System",
+      "hint": "System follows your device's setting."
+    },
+    "themeSaveError": "The theme could not be saved.",
+    "calendar": {
+      "title": "Calendar",
+      "hideCompleted": "Hide completed tasks",
+      "hideCompletedHint": "The calendar shows only what is still open.",
+      "onlyMine": "Only my tasks",
+      "onlyMineHint": "Tasks you created, that are assigned to you or that you work on.",
+      "showLessons": "Show lessons",
+      "showLessonsHint": "Your lessons appear when the calendar opens; the calendar bar shows or hides them at any time.",
+      "dayStart": "Day starts at",
+      "dayStartHint": "The week and day views open at this time.",
+      "saveError": "The change was not saved. Try again."
+    },
+    "profileNote": "Password, two-factor authentication, notifications and emails are in your profile.",
+    "toProfile": "Go to profile"
   }
 }
