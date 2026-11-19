@@ -96,6 +96,22 @@ export class PrismaDocumentRepository extends DocumentRepository {
     });
   }
 
+  // the user's rooms first, so the count runs on the room index instead of
+  // scanning all messages by file_path (FE12 review; no schema change)
+  async countSentToRoomsOf(documentId: number, userId: number) {
+    const rooms = await this.db.chat_room_users.findMany({
+      where: { user_id: userId, left_at: null },
+      select: { room_id: true },
+    });
+    if (!rooms.length) return 0;
+    return this.db.chat_messages.count({
+      where: {
+        room_id: { in: rooms.map((room) => room.room_id) },
+        file_path: `document:${documentId}`,
+      },
+    });
+  }
+
   findAll(scope: DocumentScope, userId: number) {
     const where =
       scope === "all"

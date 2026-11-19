@@ -1,220 +1,160 @@
 <script setup>
-import { ref, watch, nextTick, computed, onMounted } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { ArrowLeft, ClipboardCheck, MessagesSquare, Users } from '@lucide/vue';
 import { useAuthStore } from '@/stores/authStore';
 import { useChat } from '@/composables/useChat';
+import { useNow } from '@/composables/useNow';
+import UiAvatar from '@/components/ui/UiAvatar.vue';
+import UiButton from '@/components/ui/UiButton.vue';
+import UiDialog from '@/components/ui/UiDialog.vue';
+import UiMenu from '@/components/ui/UiMenu.vue';
 import ChatMessage from './ChatMessage.vue';
 import ChatInput from './ChatInput.vue';
+import { fullName, otherMember, roomKind, roomName, timeline } from '@/utils/chat';
 
+// #147 FE12 (frames 12-2, 11-2): the conversation: a header with the members
+// and "Zur Aufgabe" (TaskDetail) for a task chat, the timeline with day
+// separators, the typing hint and the composer. On phones a back button.
 const props = defineProps({
-    roomId: { type: [String, Number], required: true },
-    messages: { type: Array, default: () => [] },
-    isLoading: { type: Boolean, default: false },
-    typingUsers: { type: Array, default: () => [] },
+  room: { type: Object, required: true },
+  messages: { type: Array, default: () => [] },
+  isLoading: { type: Boolean, default: false },
+  typingUsers: { type: Array, default: () => [] },
+  phone: { type: Boolean, default: false },
+  // for tests; else the shared minute clock
+  now: { type: Date, default: null },
 });
-
+const emit = defineEmits(['back']);
+const { t, locale } = useI18n();
 const authStore = useAuthStore();
-const { editMessage, deleteMessage, sendTyping, isConnected } = useChat();
+const { editMessage, deleteMessage, sendTyping, deleteRoom } = useChat();
+const clock = useNow();
 
-const messagesContainer = ref(null);
+const roomId = computed(() => props.room.room_id ?? props.room.id);
+const userId = computed(() => Number(authStore.userId));
+const kind = computed(() => roomKind(props.room));
+const name = computed(() => roomName(props.room, userId.value, t));
+const other = computed(() => (kind.value === 'direct' ? otherMember(props.room, userId.value) : null));
+const members = computed(() => props.room.chat_room_users ?? []);
+const KIND_ICONS = { task: ClipboardCheck, class: Users, group: MessagesSquare };
 
-onMounted(async () => {
-    if (!authStore.userId) {
-        await authStore.loadUser();
-    }
+// "5 Mitglieder · Felix, Lukas, Julia, Peter und du"
+const subtitle = computed(() => {
+  if (kind.value === 'direct') return t('chat.direct');
+  const others = members.value.filter((m) => Number(m.user_id) !== userId.value).map((m) => m.users?.firstname).filter(Boolean);
+  const shown = others.slice(0, 4);
+  const names = others.length > 4 ? t('chat.namesMore', { names: shown.join(', '), n: others.length - 4 }) : t('chat.namesYou', { names: shown.join(', ') });
+  return `${t('chat.memberCount', { n: members.value.length }, members.value.length)} · ${shown.length ? names : t('chat.onlyYou')}`;
 });
 
-const currentUserId = computed(() => Number(authStore.userId));
-
-const othersTyping = computed(() =>
-    props.typingUsers.filter(u => u.userId !== currentUserId.value)
-);
-
-const typingLabel = computed(() => {
-    if (othersTyping.value.length === 0) return null;
-    const names = othersTyping.value.map(u => u.username).join(', ');
-    return `${names} tippt...`;
+const typing = computed(() => {
+  const names = props.typingUsers.filter((u) => Number(u.userId) !== userId.value).map((u) => u.username);
+  if (!names.length) return '';
+  return names.length === 1 ? t('chat.typingOne', { name: names[0] }) : t('chat.typingMany', { names: names.join(', ') });
 });
 
-const scrollToBottom = async () => {
-    await nextTick();
-    if (messagesContainer.value) {
-        messagesContainer.value.scrollTop = messagesContainer.value.scrollHeight;
-    }
-};
+const items = computed(() => timeline(props.messages, userId.value, props.now ?? clock.value, locale.value, t));
 
-watch(() => props.messages.length, scrollToBottom);
-watch(() => props.roomId, scrollToBottom);
+const scroller = ref(null);
+async function toBottom() {
+  await nextTick();
+  if (scroller.value) scroller.value.scrollTop = scroller.value.scrollHeight;
+}
+watch(() => [roomId.value, props.messages.length], toBottom, { immediate: true });
 
-const handleTyping = () => {
-    sendTyping(props.roomId);
-};
-
-const handleEdit = (messageId, newText) => {
-    editMessage(messageId, newText);
-};
-
-const handleDelete = (messageId) => {
-    deleteMessage(messageId);
-};
+const showMembers = ref(false);
+const confirmDelete = ref(false);
+const isOwner = computed(() => Number(props.room.created_by) === userId.value);
+const menuItems = computed(() => [
+  { id: 'members', label: t('chat.members') },
+  ...(isOwner.value ? [{ id: 'delete', label: t('chat.deleteRoom'), danger: true }] : []),
+]);
+function onMenu(id) {
+  if (id === 'members') showMembers.value = true;
+  if (id === 'delete') confirmDelete.value = true;
+}
+function removeRoom() {
+  deleteRoom(roomId.value);
+  confirmDelete.value = false;
+}
 </script>
 
 <template>
-    <div class="chat-window">
-        <div class="chat-window__header">
-            <span class="chat-window__status" :class="{ 'chat-window__status--online': isConnected }">
-                {{ isConnected ? '🟢 Verbunden' : '🔴 Getrennt' }}
-            </span>
-        </div>
+  <section class="chat-window" :aria-label="name">
+    <header class="chat-window__head">
+      <button v-if="phone" type="button" class="chat-window__back" data-test="back" :aria-label="t('chat.back')" :title="t('chat.back')" @click="emit('back')">
+        <ArrowLeft aria-hidden="true" />
+      </button>
+      <UiAvatar v-if="other" :name="fullName(other)" size="sm" />
+      <span v-else class="chat-window__icon" aria-hidden="true"><component :is="KIND_ICONS[kind]" /></span>
+      <div class="chat-window__title">
+        <h2>{{ name }}</h2>
+        <p class="chat-window__members">{{ subtitle }}</p>
+      </div>
+      <RouterLink v-if="room.task_id" :to="{ name: 'TaskDetail', params: { id: room.task_id } }" class="chat-window__task" :aria-label="t('chat.toTask')">
+        <ClipboardCheck aria-hidden="true" /><span>{{ t('chat.toTask') }}</span>
+      </RouterLink>
+      <UiMenu :label="t('chat.roomMenu', { name })" :items="menuItems" align="end" @select="onMenu" />
+    </header>
 
-        <div ref="messagesContainer" class="chat-window__messages">
-            <div v-if="isLoading" class="chat-window__state">
-                Nachrichten laden...
-            </div>
-
-            <div v-else-if="messages.length === 0" class="chat-window__state">
-                Noch keine Nachrichten. Schreib die erste!
-            </div>
-
-            <ChatMessage v-for="msg in messages" :key="msg.message_id ?? msg.id" :message="msg"
-                :is-own="Number(msg.user_id ?? msg.senderId) === Number(authStore.userId)" @edit="handleEdit"
-                @delete="handleDelete" />
-        </div>
-
-        <div v-if="typingLabel" class="chat-window__typing">
-            <span class="typing-dots">
-                <span></span><span></span><span></span>
-            </span>
-            {{ typingLabel }}
-        </div>
-
-        <ChatInput :is-connected="isConnected" :room-id="roomId" @typing="handleTyping" />
+    <div ref="scroller" class="chat-window__scroll" tabindex="0" role="log" :aria-label="t('chat.messages', { name })">
+      <p v-if="isLoading && !messages.length" class="chat-window__state" role="status">{{ t('chat.loadingMessages') }}</p>
+      <p v-else-if="!messages.length" class="chat-window__state">{{ t('chat.empty') }}</p>
+      <template v-for="item in items" :key="item.key">
+        <p v-if="item.type === 'day'" class="chat-window__day">{{ item.label }}</p>
+        <ChatMessage v-else :message="item.message" :own="item.own" :first="item.first" :last="item.last"
+          @edit="(id, text) => editMessage(id, text)" @delete="(id) => deleteMessage(id)" />
+      </template>
     </div>
+
+    <p class="chat-window__typing" aria-live="polite">{{ typing }}</p>
+    <ChatInput :room-id="roomId" :room-name="name" :short="phone" @typing="sendTyping(roomId)" />
+
+    <UiDialog :open="showMembers" :title="t('chat.members')" size="sm" @update:open="showMembers = $event">
+      <ul class="chat-window__member-list">
+        <li v-for="member in members" :key="member.user_id">
+          <UiAvatar :name="fullName(member.users)" size="sm" />
+          <span>{{ fullName(member.users) }}<template v-if="Number(member.user_id) === userId"> ({{ t('chat.you') }})</template></span>
+        </li>
+      </ul>
+    </UiDialog>
+    <UiDialog :open="confirmDelete" :title="t('chat.deleteRoomTitle')" size="sm" @update:open="confirmDelete = $event">
+      <p class="chat-window__confirm">{{ t('chat.deleteRoomText', { name }) }}</p>
+      <template #footer>
+        <UiButton @click="confirmDelete = false">{{ t('form.cancel') }}</UiButton>
+        <UiButton variant="danger" data-test="confirm-delete-room" @click="removeRoom">{{ t('chat.deleteRoom') }}</UiButton>
+      </template>
+    </UiDialog>
+  </section>
 </template>
 
 <style scoped>
-.chat-window {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    overflow: hidden;
-}
-
-.chat-window__header {
-    padding: 10px 20px;
-    border-bottom: 1px solid #e5e7eb;
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-}
-
-.chat-window__status {
-    font-size: 0.8rem;
-    color: #9ca3af;
-}
-
-.chat-window__status--online {
-    color: #16a34a;
-}
-
-.chat-window__messages {
-    flex: 1;
-    overflow-y: auto;
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.chat-window__state {
-    text-align: center;
-    color: #9ca3af;
-    font-size: 0.9rem;
-    margin: auto;
-}
-
-/* Typing indicator */
-.chat-window__typing {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 20px 8px;
-    font-size: 0.8rem;
-    color: #6b7280;
-    min-height: 28px;
-}
-
-.typing-dots {
-    display: flex;
-    gap: 3px;
-    align-items: center;
-}
-
-.typing-dots span {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background-color: #9ca3af;
-    animation: typing-bounce 1.2s infinite ease-in-out;
-}
-
-.typing-dots span:nth-child(1) {
-    animation-delay: 0s;
-}
-
-.typing-dots span:nth-child(2) {
-    animation-delay: 0.2s;
-}
-
-.typing-dots span:nth-child(3) {
-    animation-delay: 0.4s;
-}
-
-@keyframes typing-bounce {
-
-    0%,
-    80%,
-    100% {
-        transform: translateY(0);
-        opacity: 0.4;
-    }
-
-    40% {
-        transform: translateY(-5px);
-        opacity: 1;
-    }
-}
-
-:global(body.dark-mode) .chat-window__header {
-    border-bottom-color: #444;
-}
-
-:global(body.dark-mode) .chat-window__typing {
-    color: #9ca3af;
-}
-
-:global(body.dark-mode) .typing-dots span {
-    background-color: #6b7280;
-}
-</style>
-
-<style>
-body.dark-mode .chat-window,
-.app-container.dark-mode .chat-window,
-body.dark-mode .chat-window__messages,
-.app-container.dark-mode .chat-window__messages {
-    background: #1e2232 !important;
-}
-
-body.dark-mode .chat-window__header,
-.app-container.dark-mode .chat-window__header {
-    background: #25283a !important;
-    border-bottom: 1px solid #434963 !important;
-}
-
-body.dark-mode .chat-window__state,
-.app-container.dark-mode .chat-window__state,
-body.dark-mode .chat-window__typing,
-.app-container.dark-mode .chat-window__typing {
-    color: #aeb6c9 !important;
+.chat-window { display: flex; flex-direction: column; min-height: 0; height: 100%; }
+.chat-window__head { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--border); }
+.chat-window__back { display: grid; place-items: center; width: 40px; height: 40px; margin-left: calc(-1 * var(--sp-2)); border: 0; border-radius: var(--r-full); background: none; color: var(--text-2); cursor: pointer; }
+.chat-window__back:focus-visible { outline: 2px solid var(--focus-ring); }
+.chat-window__back svg { width: 20px; height: 20px; }
+.chat-window__icon { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: var(--r-control); background: var(--primary-subtle); color: var(--primary-text); }
+.chat-window__icon svg { width: 18px; height: 18px; }
+.chat-window__title { min-width: 0; flex: 1; }
+.chat-window__title h2 { margin: 0; overflow: hidden; font-size: var(--fs-lg); font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.chat-window__members { margin: 0; overflow: hidden; color: var(--text-muted); font-size: var(--fs-xs); text-overflow: ellipsis; white-space: nowrap; }
+.chat-window__task { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 var(--sp-3); flex: none; border-radius: var(--r-full); background: var(--bg-hover); color: var(--text); font-size: var(--fs-sm); font-weight: 600; text-decoration: none; }
+.chat-window__task:hover { background: var(--bg-pressed); }
+.chat-window__task:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.chat-window__task svg { width: 16px; height: 16px; }
+.chat-window__scroll { display: flex; flex-direction: column; gap: 4px; min-height: 0; flex: 1; overflow-y: auto; padding: var(--sp-4) var(--sp-5); }
+.chat-window__scroll:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.chat-window__state { margin: auto; color: var(--text-muted); font-size: var(--fs-sm); }
+.chat-window__day { margin: var(--sp-4) 0 0; color: var(--text-muted); font-size: var(--fs-xs); font-weight: 600; text-align: center; }
+.chat-window__typing { min-height: 1.4em; margin: 0; padding: 0 var(--sp-5); color: var(--text-muted); font-size: var(--fs-xs); }
+.chat-window__member-list { display: grid; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.chat-window__member-list li { display: flex; align-items: center; gap: var(--sp-3); }
+.chat-window__confirm { margin: 0; }
+@media (max-width: 600px) {
+  .chat-window__task span { display: none; }
+  .chat-window__task { width: 36px; padding: 0; justify-content: center; }
+  .chat-window__scroll { padding: var(--sp-3); }
 }
 </style>

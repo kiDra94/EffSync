@@ -1,6 +1,7 @@
 import type {
   ChatLink,
   ChatRoomRecord,
+  ChatRoomListEntry,
   ChatRoomWithMembers,
   MembershipRecord,
   NewChatRoom,
@@ -18,7 +19,8 @@ export abstract class ChatRoomRepository {
     creatorId: number,
   ): Promise<ChatRoomRecord>;
   /** The rooms the user is an active member of, with their active members. */
-  abstract findActiveOf(userId: number): Promise<ChatRoomWithMembers[]>;
+  /** The user's active rooms, each with its newest message (#147 FE12, K10). */
+  abstract findActiveOf(userId: number): Promise<ChatRoomListEntry[]>;
   /** The IDs of the user's active rooms (a socket's channels, M20). */
   abstract findActiveRoomIds(userId: number): Promise<number[]>;
   abstract findById(roomId: number): Promise<ChatRoomRecord | null>;

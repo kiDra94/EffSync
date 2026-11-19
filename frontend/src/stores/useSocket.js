@@ -55,6 +55,17 @@ export function useSocket() {
         socket.value?.emit(event, data);
     }
 
+    /**
+     * #147 FE12 review: an event with the server's acknowledgement; null when
+     * none comes within the time (the message may still have arrived).
+     */
+    function socket_emit_ack(event, data, timeout = 8000) {
+        return new Promise((resolve) => {
+            if (!socket.value) return resolve(null);
+            socket.value.timeout(timeout).emit(event, data, (error, ack) => resolve(error ? null : ack));
+        });
+    }
+
     return {
         socket,
         connect,
@@ -63,5 +74,6 @@ export function useSocket() {
         socket_on,
         socket_off,
         socket_emit,
+        socket_emit_ack,
     }
 }

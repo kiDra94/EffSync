@@ -46,7 +46,12 @@ export class PrismaChatMessageRepository extends ChatMessageRepository {
     });
   }
 
-  create(message: { room_id: number; user_id: number; message: string }) {
+  create(message: {
+    room_id: number;
+    user_id: number;
+    message: string;
+    file_path?: string | null;
+  }) {
     return this.db.chat_messages.create({ data: message });
   }
 

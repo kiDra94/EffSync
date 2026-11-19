@@ -4,7 +4,7 @@ import { sendMessageRest } from '@/api/chat';
 
 export const useChat = () => {
     const chatStore = useChatStore();
-    const { socket, isConnected, connect: socketConnect, disconnect: socketDisconnect, socket_on, socket_off, socket_emit } = useSocket();
+    const { socket, isConnected, connect: socketConnect, disconnect: socketDisconnect, socket_on, socket_off, socket_emit, socket_emit_ack } = useSocket();
 
     const connect = () => {
         const token = localStorage.getItem('authToken');
@@ -71,13 +71,16 @@ export const useChat = () => {
     const sendTyping = (roomId) => socket_emit('chat:typing', { roomId });
     const deleteRoom = (roomId) => socket_emit('delete:room', { roomId }); 
 
-    const sendMessage = async (roomId, message) => {
+    // #147 FE12 (decision K12): an attachment as file_path "document:<id>"
+    const sendMessage = async (roomId, message, filePath = null) => {
         if (socket.value?.connected) {
-            socket_emit('chat:send', { roomId, message });
-            return true;
+            // the server acknowledges (FE12 review): a refusal reaches the
+            // composer; without an answer in time the message counts as sent
+            const ack = await socket_emit_ack('chat:send', filePath ? { roomId, message, file_path: filePath } : { roomId, message });
+            return ack?.ok !== false;
         }
         try {
-            await sendMessageRest(roomId, message);
+            await sendMessageRest(roomId, message, filePath);
             await chatStore.selectRoom(roomId);
             return true;
         } catch (error) {

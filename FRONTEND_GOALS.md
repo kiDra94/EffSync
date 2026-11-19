@@ -713,7 +713,7 @@ Every screen milestone (FE5–FE16) ends with these checks, referenced as C1–C
       - on phones: dots and the agenda panel
   - Risk: medium. The week and day views have drag-and-drop edge cases (PROGRESS #144 notes on `dragTo`).
 
-- [ ] **FE12: Chat**
+- [x] **FE12: Chat**
   - Why: frames [12-2](https://www.figma.com/design/c9Q8eU1yUp5u0W804zeRvD?node-id=12-2) and [11-2](https://www.figma.com/design/c9Q8eU1yUp5u0W804zeRvD?node-id=11-2); FA-40, FA-41, UC-06; T29, T112–T114; usability finding on white space (`08_…:214`).
   - Steps:
     - `ChatView.vue`, `ChatRoomList`, `ChatRoomItem`, `ChatWindow`, `ChatMessage`, `ChatInput`, and the modals `CreateDirectModal` and `CreateGroupModal`.
@@ -881,3 +881,6 @@ Run with the `loop` skill, one milestone after the other:
 - **K7 The calendar's lessons** (2026-11-19, FE11): the user's own lessons from `GET /lesson-slots/mine` (K2), with subject, class and room names, instead of every lesson slot of the school labelled "Fach 3". Users without lessons see none.
 - **K8 Lessons in the month view** (2026-11-19, FE11): with "Stunden einblenden" on, only on today's cell, as in 10-2 (they repeat every week). The week and day views show them in the time grid; on phones the selected day's agenda lists them.
 - **K9 A click on a calendar chip** (2026-11-19, FE11): opens the task form dialog with comments and remarks (FE10's `thread`), so the user stays in the calendar.
+- **K10 Last message in the room list** (2026-11-19, FE12): approved backend change. `GET /chat-rooms` includes each room's newest message (text, author, time); the list sorts by it. No schema change.
+- **K11 Unread badges** (2026-11-19, FE12): counted in the browser session only. A message arriving by socket for a room that isn't open counts as unread until the room is opened. No "gelesen" receipts. Real read tracking is a future-work item.
+- **K12 Chat attachments** (2026-11-19, FE12): uploaded through the existing documents API (25 MB, the allowed formats). The message carries `document:<id>` in `file_path`. The card shows name and size and downloads through the documents API. **Corrected the same day:** students may only read their own and shared documents, and no route writes shares, so room members couldn't have opened the file. Approved backend change: the document access check also allows a document named in a message (`document:<id>`) of a room the user is an active member of. No schema change. Also approved: a message's `file_path` must be `document:<id>` of a document the sender may read (403 otherwise), so nobody opens a foreign document to a room; and the socket's `chat:send` takes the optional `file_path`, so attachments arrive live.

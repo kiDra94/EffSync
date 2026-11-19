@@ -761,3 +761,108 @@ Tick the milestone checkbox in FRONTEND_GOALS.md only when its "Done when" condi
 - Moving a task in the calendar needs a mouse. On touch and keyboard the deadline is changed in the form.
 - The seed's lessons name many classes per slot ("IT-Projekte 1AHITM, 2AHITM, …"); the week grid cuts them off with an ellipsis (the full name is in the title). This is the same long seed data noted in FE7.
 - `TaskView` still reports save, delete, move and rule errors with `alert()`. The calendar shows save errors in the form; the board follows in FE17.
+
+## 2026-11-19 – FE12: Chat
+
+**Done:**
+- **Decisions K10–K12** (asked and recorded):
+  - K10: the newest message per room, a backend change.
+  - K11: unread counted in the browser session.
+  - K12: attachments as documents, readable by the room's members. Corrected the same day: my first recommendation would have left students without access. Approved along with it: the sender must be able to read the document, and `chat:send` takes the `file_path`.
+- **Backend** (approved; no schema change):
+  - `GET /chat-rooms` names each room's newest message in `chat_messages[0]`, with its author (K10).
+  - A message's `file_path` must be `document:<id>` of a document the sender may read by their own rights (400 or 403 otherwise), checked after the membership. Before, `createMsg` dropped `file_path` entirely.
+  - The document access rules let an active room member read a document sent in that room. `GET /documents/:id` then answers only the card's data: name, size, type and date, with no grade, feedback or tasks.
+  - The room rule doesn't count for the sender check, so nobody passes a document on to another room.
+  - The query starts from the user's own rooms (room index instead of a scan by `file_path`).
+  - `chat:send` takes `file_path` and answers with an acknowledgement (`ok`, or the error).
+  - communication reaches documents-notes through the port `AttachmentAccess`; `DocumentsNotesModule` is global and exports `DocumentAccessService` (rule `context-via-application`, no cycle).
+- **`ChatView.vue`** (frames 12-2, 11-2):
+  - The 300 px room list next to the conversation; the open room is in the address (`/chat?room=<id>`).
+  - On phones one pane at a time, the conversation with "Zurück"; no "Neue Aufgabe" button over the composer (`meta.fab: false`).
+  - Rooms are no longer left over the socket: the server joins the socket to all of them on connect, and leaving one cut off its live messages.
+- **`ChatRoomList.vue`:**
+  - "Chat" with "Neu" (a group or a direct message) and the search.
+  - Groups (group, task and class chats) and direct chats as two lists, the newest message first.
+- **`ChatRoomItem.vue`:**
+  - An avatar for direct chats, the kind's icon for groups; the kind is also read out.
+  - The newest message as "Felix: …" or "Du: …", a file as "Datei plan.pdf".
+  - The time: 09:12 today, "gestern", the weekday within a week, else the date.
+  - The unread count of this session (K11), read out as "2 ungelesen".
+- **`ChatWindow.vue`:**
+  - Header: "5 Mitglieder · Felix, Lukas, Julia, Peter und du", "Zur Aufgabe" (`TaskDetail`) for a task chat, and a menu with Mitglieder and, for the creator, "Chat löschen" with a confirmation.
+  - Timeline: day separators (Heute, Gestern, "Montag, 16. November"); "Felix schreibt …".
+- **`ChatMessage.vue`:**
+  - Compact bubbles: others' on the left with avatar, name and time at the start of a run; own ones on the right in primary with the time at the end of a run.
+  - Edit and delete in place.
+  - **`ChatFileCard.vue`**: name, size ("412 KB") and download.
+- **`ChatInput.vue`:**
+  - Attach, the text (grows to 160 px) and send; Enter sends, Shift+Enter starts a new line.
+  - A file goes through the documents page's check (25 MB, formats) and is uploaded as a document, then sent as `document:<id>`.
+  - A refused message shows its error, and its upload is deleted again.
+- **Dialogs:**
+  - `CreateDirectModal` and `CreateGroupModal` are `UiDialog`s.
+  - Both use the shared **`ChatPeoplePicker.vue`**: searchable, without the user themselves, multiple choice for a group.
+- **Shared pieces:**
+  - `utils/chat.js`: `roomKind`, `roomName`, `lastMessageOf`, `sortRooms`, `messageTime`, `dayLabel`, `timeline`, `attachmentId`.
+  - `chatStore`: `unreadByRoom` and `closeRoom`; the newest message follows new and deleted messages.
+  - `useSocket.socket_emit_ack`; `documentStore.fetchDocument`.
+
+**Verified:**
+- Tests first:
+  - Backend: `test/chat-attachments.e2e-spec.ts` (new, 4 tests):
+    - the newest message per room
+    - room members reading, a non-member and the reduced view
+    - no passing on, a foreign document, a wrong path
+    - the socket with acknowledgement
+  - Backend unit: `chat-messages.service.spec.ts` checks the membership first, the 400, and the 403 asked with the role.
+  - Frontend, new: `utils/chat.spec.js` (11), `ChatWindow.spec.js` (5), `ChatMessage.spec.js` (3), `ChatInput.spec.js` (4), `ChatPeoplePicker.spec.js` (2), `ChatView.spec.js` (3), `chatStore.spec.js` (3).
+  - Frontend, rewritten: `ChatRoomItem.spec.js` (7).
+  - `api/chat.spec.js` passes unchanged.
+- Backend:
+  - 715 unit tests (before 712).
+  - lint, `tsc`, `depcruise` (no violation) and `depcruise:contexts` (no cycles) are clean; the build passes.
+- C1:
+  - Vitest: 143 files, 930 tests (before 136 / 896).
+  - lint 0 errors, knip clean.
+- C2: `check:size` ok.
+- C3: `check:colors` ok, baseline 1,407 → 1,281 (50 → 42 files).
+- C4–C6:
+  - Command: `npm run screenshots -- --routes 'teacher:/chat!list, teacher:/chat?room=7!task, teacher:/chat?room=4!group, teacher:/chat|.room-list__head .ui-menu__button|[role=menuitem]:has-text("Gruppe erstellen")!newgroup, student:/chat!list'`, in German and English.
+  - Room 7 is a task chat for "Informatik Projekt", created over the API with a message and a PDF on the test DB.
+  - 80 shots: 0 overflow, 0 axe violations, 0 focus stops without a style.
+- Checklist against 12-2 and 11-2:
+  - The 300 px list with search and "Neu"; rooms with the last message, time and unread badge.
+  - The conversation header with members and "Zur Aufgabe"; date separators.
+  - Compact bubbles, own ones on the right in primary; the file card; the composer with attach and send.
+  - On phones one pane at a time.
+- In the real app with two browsers (Playwright, test DB):
+  - Anna opened room 3, then switched to room 4.
+  - Peter wrote in room 3; Anna's list showed badge 1 and the new preview, and the badge cleared when she opened the room.
+  - A PDF sent through Anna's composer appeared at Peter's live as a card "plan.pdf 1 KB".
+- C8: the CI jobs `backend-tests` (715), `backend-e2e` (197, before 193), `frontend-tests` and `frontend-e2e` succeed with `act`.
+- C9:
+  - T29, T112 and T113 name the new tests.
+  - New future-work item F12 (read tracking across devices and "gelesen", from K11).
+- C10: no emoji and no raw text left in the chat. 8 files are off the i18n baseline (47 → 39); 522 keys.
+- Code review (high): 10 findings, all fixed:
+  - Leaving a room over the socket stopped its live messages, so its unread count and preview froze.
+  - A deleted newest message stayed in the preview.
+  - The room grant could be passed on from room to room.
+  - Room members saw grades and feedback through `GET /documents/:id`.
+  - A refused socket message went unnoticed and left its upload behind.
+  - A module-wide cache of document data outlived a logout.
+  - The room query scanned all messages by `file_path`.
+  - The attachment was checked before the membership.
+  - The role was looked up again for every attachment.
+  - Creating a group loaded the room list twice.
+
+**Learned:**
+- NestJS returns a `@SubscribeMessage` handler's value as the Socket.io acknowledgement; `emitWithAck` and `timeout()` read it on the client.
+- A grant that also counts for the check that creates it spreads by itself: the sender check needs the user's own rights only.
+- In jsdom a click on a submit button doesn't submit a form that isn't in the document; the test submits the form.
+
+**Failed / open:**
+- Unread counts live only in the browser session (K11); real read tracking and "gelesen" are F12.
+- The seed's chat messages all carry the same time (the seed run), so the screenshots show no day separator other than "Heute".
+- A group's new members are invited over the socket without waiting for an answer, so the header may list them only after the next list refresh.
