@@ -15,6 +15,7 @@ import TaskList from '@/components/tasks/TaskList.vue';
 import TaskToolbar from '@/components/tasks/TaskToolbar.vue';
 import UiSegmented from '@/components/ui/UiSegmented.vue';
 import UiButton from '@/components/ui/UiButton.vue';
+import UiDialog from '@/components/ui/UiDialog.vue';
 import TaskForm from '@/components/tasks/TaskForm.vue';
 import TaskDeleteDialog from '@/components/tasks/TaskDeleteDialog.vue';
 import RuleBuilder from '@/components/tasks/RuleBuilder.vue';
@@ -345,26 +346,20 @@ const saveRule = async ({ rule, autoComplete }) => {
 
     <TaskDeleteDialog v-if="activeModal === 'delete'" :task="selectedTask" @delete="deleteTask" @close="closeModal" />
 
-    <div v-if="activeModal === 'rule'" class="modal-overlay" @click.self="closeModal">
-      <div class="modal-content">
-        <RuleBuilder :task-id="selectedTask.task_id || selectedTask.id" :initial-rule="selectedTask.completion_rule"
-          :initial-auto-complete="selectedTask.auto_complete" :subtasks="subtasksForRuleBuilder" @save="saveRule"
-          @close="closeModal" />
-      </div>
-    </div>
+    <!-- #147 FE10: the rule builder is a UiDialog itself -->
+    <RuleBuilder v-if="activeModal === 'rule'" :task-id="selectedTask.task_id || selectedTask.id" :initial-rule="selectedTask.completion_rule"
+      :initial-auto-complete="selectedTask.auto_complete" :subtasks="subtasksForRuleBuilder" @save="saveRule" @close="closeModal" />
 
     <GradeModal v-if="activeModal === 'grade'" :task="selectedTask" @close="closeModal" />
 
-    <div v-if="showRulePrompt" class="modal-overlay" @click.self="handleRulePromptNo">
-      <div class="prompt-modal" role="dialog" aria-modal="true" aria-labelledby="rule-prompt-title">
-        <h3 id="rule-prompt-title">{{ t('tasks.rulePrompt.title') }}</h3>
-        <p>{{ t('tasks.rulePrompt.text') }}</p>
-        <div class="prompt-actions">
-          <UiButton @click="handleRulePromptNo">{{ t('tasks.rulePrompt.later') }}</UiButton>
-          <UiButton variant="primary" @click="handleRulePromptYes">{{ t('tasks.rulePrompt.yes') }}</UiButton>
-        </div>
-      </div>
-    </div>
+    <!-- after a project with subtasks: set a completion rule now? (T105) -->
+    <UiDialog :open="showRulePrompt" :title="t('tasks.rulePrompt.title')" size="sm" @update:open="handleRulePromptNo">
+      <p class="tasks__prompt">{{ t('tasks.rulePrompt.text') }}</p>
+      <template #footer>
+        <UiButton @click="handleRulePromptNo">{{ t('tasks.rulePrompt.later') }}</UiButton>
+        <UiButton variant="primary" @click="handleRulePromptYes">{{ t('tasks.rulePrompt.yes') }}</UiButton>
+      </template>
+    </UiDialog>
   </div>
 </template>
 
@@ -375,12 +370,7 @@ const saveRule = async ({ rule, autoComplete }) => {
 .tasks__title h1 { margin: 0; font-size: var(--fs-2xl); font-weight: 650; }
 .tasks__sub { margin: 2px 0 0; color: var(--text-muted); }
 .tasks__actions { display: flex; align-items: center; gap: var(--sp-3); }
-.modal-overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: var(--sp-4); background: var(--bg-overlay); }
-.modal-content { width: 100%; max-width: 760px; max-height: calc(100dvh - 2 * var(--sp-4)); overflow-y: auto; border-radius: var(--r-sheet); background: var(--bg-sheet); }
-.prompt-modal { width: 100%; max-width: 420px; padding: var(--sp-6); border-radius: var(--r-sheet); background: var(--bg-sheet); box-shadow: var(--shadow-3); }
-.prompt-modal h3 { margin: 0 0 var(--sp-2); font-size: var(--fs-xl); }
-.prompt-modal p { margin: 0 0 var(--sp-5); color: var(--text-2); }
-.prompt-actions { display: flex; justify-content: flex-end; gap: var(--sp-2); }
+.tasks__prompt { margin: 0; color: var(--text-2); }
 /* phones: the floating "+" of the shell creates tasks */
 @media (max-width: 900px) {
   .tasks__new { display: none; }

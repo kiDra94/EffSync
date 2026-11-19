@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FileText, Upload } from '@lucide/vue';
 import { useDocumentStore } from '@/stores/entities/documentStore';
-import { fileProblem, uploaderLabel, openBlob, fileNameFromResponse } from '@/components/documents/documentFiles';
+import { fileProblem, uploaderLabel, openBlob, fileNameFromResponse, documentList, submissionsOf } from '@/components/documents/documentFiles';
 import { serverMessage } from '@/utils/serverMessage';
 import { intlLocale } from '@/i18n';
 import DocumentGradeDialog from '@/components/documents/DocumentGradeDialog.vue';
@@ -27,7 +27,7 @@ const grading = ref(null);
 const saving = ref(false);
 
 const isStudent = computed(() => props.role === 'student');
-const submissions = computed(() => all.value.filter((doc) => (doc.linked_task_ids ?? []).includes(props.taskId)));
+const submissions = computed(() => submissionsOf(all.value, props.taskId));
 const dateOf = (doc) => (doc.created_at
   ? new Date(doc.created_at).toLocaleString(intlLocale(locale.value), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
   : '');
@@ -35,7 +35,7 @@ const dateOf = (doc) => (doc.created_at
 async function load() {
   try {
     const answer = await documentStore.fetchDocuments();
-    all.value = [answer?.data?.data, answer?.data, answer].find(Array.isArray) ?? [];
+    all.value = documentList(answer);
   } catch {
     message.value = { tone: 'alert', key: 'detail.submissionsError' };
   } finally {

@@ -1,5 +1,10 @@
 import { reactive, computed } from 'vue';
 
+/**
+ * The task form's checks. #147 FE10: the messages are message keys
+ * (validation.*), translated where they are shown; a deadline is a local
+ * date and time (decision K5).
+ */
 export function useTaskValidation(existingTasks = []) {
     const errors = reactive({
         title: '',
@@ -30,17 +35,17 @@ export function useTaskValidation(existingTasks = []) {
 
     const validateTitle = (title, currentTaskId = null) => {
         if (!title || typeof title !== 'string' || title.trim() === '') {
-            errors.title = 'Titel ist erforderlich';
+            errors.title = 'validation.titleRequired';
             return false;
         }
 
         if (title.trim().length < 3) {
-            errors.title = 'Titel muss mindestens 3 Zeichen haben';
+            errors.title = 'validation.titleShort';
             return false;
         }
 
         if (title.length > 100) {
-            errors.title = 'Titel darf maximal 100 Zeichen haben';
+            errors.title = 'validation.titleLong';
             return false;
         }
 
@@ -50,7 +55,7 @@ export function useTaskValidation(existingTasks = []) {
         );
 
         if (isDuplicate) {
-            errors.title = 'Eine Aufgabe mit diesem Titel existiert bereits';
+            errors.title = 'validation.titleTaken';
             return false;
         }
 
@@ -61,13 +66,13 @@ export function useTaskValidation(existingTasks = []) {
     const validateDescription = (description, priorityId) => {
         if (priorityId >= 3) {
             if (!description || description.trim().length < 10) {
-                errors.description = 'Wichtige Aufgaben benötigen eine Beschreibung (min. 10 Zeichen)';
+                errors.description = 'validation.descriptionNeeded';
                 return false;
             }
         }
 
         if (description && description.length > 500) {
-            errors.description = 'Beschreibung darf maximal 500 Zeichen haben';
+            errors.description = 'validation.descriptionLong';
             return false;
         }
 
@@ -77,7 +82,14 @@ export function useTaskValidation(existingTasks = []) {
 
     const validateDeadline = (deadline) => {
         if (!deadline) {
-            errors.deadline = 'Deadline ist erforderlich';
+            errors.deadline = 'validation.deadlineRequired';
+            warnings.deadline = '';
+            return false;
+        }
+
+        // #147 FE10: a date without a time (DeadlineField sends only the date)
+        if (/^\d{4}-\d{2}-\d{2}$/.test(deadline)) {
+            errors.deadline = 'validation.deadlineTime';
             warnings.deadline = '';
             return false;
         }
@@ -88,27 +100,19 @@ export function useTaskValidation(existingTasks = []) {
         maxDate.setFullYear(maxDate.getFullYear() + 5);
 
         if (selectedDate <= now) {
-            errors.deadline = 'Deadline muss in der Zukunft liegen';
+            errors.deadline = 'validation.deadlinePast';
             warnings.deadline = '';
             return false;
         }
 
         if (selectedDate > maxDate) {
-            errors.deadline = 'Deadline darf nicht mehr als 5 Jahre in der Zukunft liegen';
+            errors.deadline = 'validation.deadlineFar';
             warnings.deadline = '';
             return false;
         }
 
-        const hoursDiff = (selectedDate - now) / (1000 * 60 * 60);
-
-        if (hoursDiff < 24) {
-            warnings.deadline = '⚠️ Achtung: Deadline liegt in weniger als 24 Stunden!';
-        } else if (hoursDiff < 48) {
-            warnings.deadline = '⚠️ Hinweis: Deadline liegt in weniger als 48 Stunden';
-        } else {
-            warnings.deadline = '';
-        }
-
+        // #147 FE10: DeadlineField says how much time is left (P3); no warning here
+        warnings.deadline = '';
         errors.deadline = '';
         return true;
     };
@@ -119,23 +123,23 @@ export function useTaskValidation(existingTasks = []) {
 
         const progressNum = Number(progress);
         if (isNaN(progressNum) || progressNum < 0 || progressNum > 100) {
-            errors.progress = 'Fortschritt muss zwischen 0 und 100 liegen';
+            errors.progress = 'validation.progressRange';
             return false;
         }
 
         if (status === 'COMPLETED' && progressNum !== 100) {
-            errors.progress = 'Abgeschlossene Aufgaben müssen 100% Fortschritt haben';
+            errors.progress = 'validation.completedNeeds100';
             return false;
         }
 
         // T100 (M16): an open task at 100 % may stay open; the checkbox completes it
         warnings.status =
             progressNum === 100 && status !== 'COMPLETED'
-                ? 'Bei 100% Fortschritt kann die Aufgabe abgeschlossen werden'
+                ? 'validation.canComplete'
                 : '';
 
         if (status === 'TODO' && progressNum > 0) {
-            errors.progress = 'Status "Zu erledigen" sollte 0% Fortschritt haben';
+            errors.progress = 'validation.todoNeeds0';
             return false;
         }
 
@@ -145,7 +149,7 @@ export function useTaskValidation(existingTasks = []) {
     const validateProgress = (progress) => {
         const progressNum = Number(progress);
         if (isNaN(progressNum) || progressNum < 0 || progressNum > 100) {
-            errors.progress = 'Fortschritt muss zwischen 0 und 100 liegen';
+            errors.progress = 'validation.progressRange';
             return false;
         }
 

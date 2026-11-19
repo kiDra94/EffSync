@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import {
+  documentList,
+  submissionsOf,
   validateFile,
   isPreviewable,
   simpleType,
@@ -97,5 +99,15 @@ describe('documentFiles', () => {
     expect(fileProblem(file('riesig.pdf', 25 * 1024 * 1024 + 1))).toBe('upload.tooLarge')
     expect(fileProblem(file('virus.exe', 10))).toBe('upload.badType')
     expect(fileProblem(file('abgabe.pdf', 10))).toBe('')
+  })
+})
+
+// #147 FE10 review: one place for the answer's shape and the filter by task
+describe('documentList and submissionsOf', () => {
+  it('reads every answer shape and filters by the linked task', () => {
+    const docs = [{ document_id: 1, linked_task_ids: [7] }, { document_id: 2, linked_task_ids: [8] }, { document_id: 3 }]
+    for (const answer of [docs, { data: docs }, { data: { data: docs } }]) expect(documentList(answer)).toBe(docs)
+    expect(documentList(null)).toEqual([])
+    expect(submissionsOf(docs, 7).map((d) => d.document_id)).toEqual([1])
   })
 })

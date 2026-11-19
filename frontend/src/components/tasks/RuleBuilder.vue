@@ -1,281 +1,107 @@
-<template>
-    <div class="rule-builder">
-        <div class="builder-header">
-            <h3>Abschlussbedingung definieren</h3>
-            <p class="description">
-                Erstelle eine logische Bedingung, wann dieser Task automatisch als abgeschlossen gilt.
-            </p>
-        </div>
-        <div v-if="!localRule" class="empty-state">
-            <div class="empty-icon">🔗</div>
-            <p>Keine Regel definiert</p>
-            <button @click="initRule" class="btn-primary">
-                Regel hinzufügen
-            </button>
-        </div>
-        <div v-else class="rule-editor">
-            <RuleNode :node="localRule" :subtasks="subtasks" @update="localRule = $event" @remove="removeRule" />
-
-            <div class="auto-complete-section">
-                <label class="checkbox-label">
-                    <input type="checkbox" v-model="localAutoComplete" class="checkbox" />
-                    <span>Task automatisch abschließen, wenn Bedingung erfüllt ist</span>
-                </label>
-                <p class="help-text">
-                    Wenn aktiviert, wird der Task-Status automatisch auf "Fertig" gesetzt, sobald die Regel erfüllt ist.
-                </p>
-            </div>
-        </div>
-        <div class="builder-footer">
-            <button @click="$emit('close')" class="btn-secondary">
-                Abbrechen
-            </button>
-            <button @click="saveRule" :disabled="!isRuleValid" class="btn-primary"
-                :class="{ 'btn-disabled': !isRuleValid }">
-                Speichern
-            </button>
-        </div>
-        <div class="help-section">
-            <details>
-                <summary>💡 Wie funktionieren die Operatoren?</summary>
-                <ul>
-                    <li><strong>UND (AND):</strong> Alle Bedingungen müssen erfüllt sein</li>
-                    <li><strong>ODER (OR):</strong> Mindestens eine Bedingung muss erfüllt sein</li>
-                    <li><strong>ENTWEDER-ODER (XOR):</strong> Genau eine Bedingung muss erfüllt sein (nicht beide)</li>
-                    <li><strong>NICHT (NOT):</strong> Negiert die Bedingung</li>
-                </ul>
-                <p><strong>Beispiel:</strong> <code>(Linux UND Docker) ODER (Nginx UND SSL)</code> bedeutet: Der Task
-                    ist
-                    fertig, wenn entweder beide aus der ersten Gruppe ODER beide aus der zweiten Gruppe erledigt sind.
-                </p>
-            </details>
-        </div>
-    </div>
-</template>
 <script setup>
 import { ref, computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { GitFork } from '@lucide/vue';
+import UiDialog from '@/components/ui/UiDialog.vue';
+import UiButton from '@/components/ui/UiButton.vue';
 import RuleNode from './RuleNode.vue';
 
+// T105 (07_…:161-164): the completion rule over the subtasks, AND/OR/XOR/NOT
+// at any depth, sent as a JSON tree; with auto-complete the backend completes
+// the task once the rule holds. #147 FE10: a UiDialog in both languages
 const props = defineProps({
-    taskId: { type: [Number, String], required: true },
-    initialRule: { type: [Object, String], default: null },
-    initialAutoComplete: { type: Boolean, default: false },
-    subtasks: { type: Array, required: true }
+  taskId: { type: [Number, String], required: true },
+  initialRule: { type: [Object, String], default: null },
+  initialAutoComplete: { type: Boolean, default: false },
+  subtasks: { type: Array, required: true },
 });
-
 const emit = defineEmits(['save', 'close']);
+const { t } = useI18n();
 
-const localRule = ref(null);
+const parse = (value) => (typeof value === 'string' ? JSON.parse(value) : { ...value });
+const localRule = ref(props.initialRule ? parse(props.initialRule) : null);
 const localAutoComplete = ref(props.initialAutoComplete);
 
-if (props.initialRule) {
-    localRule.value = typeof props.initialRule === 'string'
-        ? JSON.parse(props.initialRule)
-        : { ...props.initialRule };
+function startRule() {
+  localRule.value = { type: 'operator', operator: 'AND', operands: [] };
 }
 
-const initRule = () => {
-    localRule.value = {
-        type: 'operator',
-        operator: 'AND',
-        operands: []
-    };
-};
+// a rule with conditions is removed only after an inline "sure?" (FE10 review)
+const confirmingRemove = ref(false);
+function removeRule() {
+  if (localRule.value?.operands?.length && !confirmingRemove.value) {
+    confirmingRemove.value = true;
+    return;
+  }
+  confirmingRemove.value = false;
+  localRule.value = null;
+  localAutoComplete.value = false;
+}
 
-const removeRule = () => {
-    if (confirm('Möchtest du die gesamte Regel löschen?')) {
-        localRule.value = null;
-        localAutoComplete.value = false;
-    }
-};
+// every group has operands, every task slot a task
+const valid = (node) => (node.type === 'leaf'
+  ? node.task_id != null
+  : node.type === 'operator' && node.operands?.length > 0 && node.operands.every(valid));
+const isRuleValid = computed(() => Boolean(localRule.value) && valid(localRule.value));
 
-const isRuleValid = computed(() => {
-    if (!localRule.value) return false;
-
-    const validateNode = (node) => {
-        if (node.type === 'leaf') {
-            return node.task_id != null;
-        }
-        if (node.type === 'operator') {
-            if (!node.operands || node.operands.length === 0) return false;
-            return node.operands.every(op => validateNode(op));
-        }
-        return false;
-    };
-
-    return validateNode(localRule.value);
-});
-
-const saveRule = () => {
-    if (!isRuleValid.value) {
-        alert('Bitte fülle alle Task-Felder aus!');
-        return;
-    }
-
-    emit('save', {
-        rule: localRule.value,
-        autoComplete: localAutoComplete.value
-    });
-};
+function saveRule() {
+  if (isRuleValid.value) emit('save', { rule: localRule.value, autoComplete: localAutoComplete.value });
+}
 </script>
+
+<template>
+  <UiDialog :open="true" :title="t('ruleBuilder.title')" size="lg" @update:open="emit('close')">
+    <div class="rule-builder">
+      <p class="rule-builder__lead">{{ t('ruleBuilder.lead') }}</p>
+      <div v-if="!localRule" class="rule-builder__empty">
+        <GitFork aria-hidden="true" />
+        <p>{{ t('ruleBuilder.none') }}</p>
+        <UiButton variant="primary" data-test="start-rule" @click="startRule">{{ t('ruleBuilder.start') }}</UiButton>
+      </div>
+      <template v-else>
+        <div v-if="confirmingRemove" class="rule-builder__confirm" role="alert">
+          <p>{{ t('ruleBuilder.confirmRemove') }}</p>
+          <UiButton size="sm" data-test="keep-rule" @click="confirmingRemove = false">{{ t('ruleBuilder.keep') }}</UiButton>
+          <UiButton size="sm" variant="danger" data-test="confirm-remove-rule" @click="removeRule">{{ t('ruleBuilder.removeRule') }}</UiButton>
+        </div>
+        <RuleNode :node="localRule" :subtasks="subtasks" root @update="localRule = $event" @remove="removeRule" />
+        <label class="rule-builder__auto">
+          <input v-model="localAutoComplete" type="checkbox" />
+          <span>{{ t('ruleBuilder.auto') }}<small>{{ t('ruleBuilder.autoHint') }}</small></span>
+        </label>
+      </template>
+      <details class="rule-builder__help">
+        <summary>{{ t('ruleBuilder.helpTitle') }}</summary>
+        <ul>
+          <li>{{ t('ruleBuilder.help.AND') }}</li>
+          <li>{{ t('ruleBuilder.help.OR') }}</li>
+          <li>{{ t('ruleBuilder.help.XOR') }}</li>
+          <li>{{ t('ruleBuilder.help.NOT') }}</li>
+        </ul>
+        <p>{{ t('ruleBuilder.example') }}</p>
+      </details>
+    </div>
+    <template #footer>
+      <UiButton data-test="cancel" @click="emit('close')">{{ t('form.cancel') }}</UiButton>
+      <UiButton variant="primary" data-test="save-rule" :disabled="!isRuleValid" @click="saveRule">{{ t('form.save') }}</UiButton>
+    </template>
+  </UiDialog>
+</template>
+
 <style scoped>
-.rule-builder {
-    background: white;
-    border-radius: 12px;
-    padding: 1.5rem;
-    max-width: 800px;
-    margin: 0 auto;
-}
-
-.builder-header {
-    margin-bottom: 1.5rem;
-    padding-bottom: 1rem;
-    border-bottom: 2px solid #e5e7eb;
-}
-
-.builder-header h3 {
-    margin: 0 0 0.5rem 0;
-    color: #1f2937;
-    font-size: 1.5rem;
-}
-
-.description {
-    margin: 0;
-    color: #6b7280;
-    font-size: 0.9rem;
-}
-
-.empty-state {
-    text-align: center;
-    padding: 3rem 2rem;
-    background: #f9fafb;
-    border-radius: 8px;
-    border: 2px dashed #d1d5db;
-}
-
-.empty-icon {
-    font-size: 3rem;
-    margin-bottom: 1rem;
-}
-
-.empty-state p {
-    color: #6b7280;
-    margin-bottom: 1.5rem;
-}
-
-.rule-editor {
-    margin-bottom: 1.5rem;
-}
-
-.auto-complete-section {
-    margin-top: 1.5rem;
-    padding: 1rem;
-    background: #eff6ff;
-    border-left: 4px solid #3b82f6;
-    border-radius: 6px;
-}
-
-.checkbox-label {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    font-weight: 500;
-    color: #1e40af;
-    cursor: pointer;
-}
-
-.checkbox {
-    width: 20px;
-    height: 20px;
-    cursor: pointer;
-    accent-color: #3b82f6;
-}
-
-.help-text {
-    margin: 0.5rem 0 0 0;
-    font-size: 0.85rem;
-    color: #1e40af;
-}
-
-.builder-footer {
-    display: flex;
-    gap: 1rem;
-    justify-content: flex-end;
-    padding-top: 1.5rem;
-    border-top: 2px solid #e5e7eb;
-}
-
-.btn-primary,
-.btn-secondary {
-    padding: 0.75rem 1.5rem;
-    border: none;
-    border-radius: 8px;
-    font-size: 1rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s;
-}
-
-.btn-primary {
-    background: #4f46e5;
-    color: white;
-}
-
-.btn-primary:hover:not(.btn-disabled) {
-    background: #4338ca;
-    transform: translateY(-2px);
-    box-shadow: 0 4px 8px rgba(79, 70, 229, 0.3);
-}
-
-.btn-primary.btn-disabled {
-    background: #d1d5db;
-    cursor: not-allowed;
-}
-
-.btn-secondary {
-    background: #f3f4f6;
-    color: #374151;
-}
-
-.btn-secondary:hover {
-    background: #e5e7eb;
-}
-
-.help-section {
-    margin-top: 1.5rem;
-    padding: 1rem;
-    background: #fef3c7;
-    border-radius: 8px;
-}
-
-.help-section summary {
-    cursor: pointer;
-    font-weight: 600;
-    color: #92400e;
-    user-select: none;
-}
-
-.help-section ul {
-    margin: 0.5rem 0 0 0;
-    padding-left: 1.5rem;
-    color: #78350f;
-}
-
-.help-section li {
-    margin: 0.5rem 0;
-}
-
-.help-section p {
-    margin: 1rem 0 0 0;
-    color: #78350f;
-    font-size: 0.9rem;
-}
-
-.help-section code {
-    background: #fef9c3;
-    padding: 0.2rem 0.4rem;
-    border-radius: 3px;
-    font-size: 0.85rem;
-    font-family: 'Courier New', monospace;
-}
+.rule-builder { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); }
+.rule-builder__lead { margin: 0; color: var(--text-2); }
+.rule-builder__confirm { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); padding: var(--sp-3); border-radius: var(--r-control); background: var(--st-overdue-bg); }
+.rule-builder__confirm p { flex: 1 1 160px; margin: 0; color: var(--st-overdue); font-size: var(--fs-sm); font-weight: 600; }
+.rule-builder__empty { display: grid; justify-items: center; gap: var(--sp-2); padding: var(--sp-6); border: 1px dashed var(--border-strong); border-radius: var(--r-card); color: var(--text-muted); }
+.rule-builder__empty p { margin: 0; }
+.rule-builder__empty svg { width: 28px; height: 28px; }
+.rule-builder__auto { display: flex; gap: var(--sp-3); align-items: flex-start; padding: var(--sp-3); border-radius: var(--r-control); background: var(--bg-subtle); cursor: pointer; }
+.rule-builder__auto input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--primary); }
+.rule-builder__auto span { display: grid; gap: 2px; font-weight: 600; }
+.rule-builder__auto small { color: var(--text-muted); font-size: var(--fs-xs); font-weight: 400; }
+.rule-builder__help { color: var(--text-2); font-size: var(--fs-sm); }
+.rule-builder__help summary { color: var(--primary-text); font-weight: 600; cursor: pointer; }
+.rule-builder__help ul { margin: var(--sp-2) 0; padding-left: var(--sp-5); }
+.rule-builder__help p { margin: 0; }
 </style>

@@ -220,7 +220,7 @@ const handleSaveWithSubtasks = async ({ taskData, subtasks }) => {
   <!-- outside .calendar-page, so the calendar's styles don't reach into the form -->
   <TaskForm
     v-if="isModalOpen && selectedTask"
-    class="calendar-task-modal"
+    thread
     :task="selectedTask"
     @save="handleSave"
     @save-with-subtasks="handleSaveWithSubtasks"

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount } from '@vue/test-utils';
+import { mount, config } from '@vue/test-utils';
 import TaskForm from './TaskForm.vue';
 import TaskMembersList from './TaskMembersList.vue';
 import TaskComments from './TaskComments.vue';
@@ -36,6 +36,9 @@ vi.mock('@/stores/entities/taskCommentStore', () => ({
   }),
 }));
 
+// #147 FE10: the form is a UiDialog; its teleport renders in place here
+config.global.stubs = { ...config.global.stubs, teleport: true };
+
 describe('TaskForm.vue with TaskMembersList Integration', () => {
   const mockExistingTask = {
     task_id: 1,
@@ -62,8 +65,8 @@ describe('TaskForm.vue with TaskMembersList Integration', () => {
       }
     });
 
-    expect(wrapper.find('.modal-overlay').exists()).toBe(true);
-    expect(wrapper.find('.modal-content').exists()).toBe(true);
+    expect(wrapper.find('.ui-dialog-backdrop').exists()).toBe(true);
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(true);
   });
 
   // #147 FE8: the column's "+" opens a new task in that column
@@ -84,7 +87,7 @@ describe('TaskForm.vue with TaskMembersList Integration', () => {
       }
     });
 
-    expect(wrapper.find('.modal-header h2').text()).toContain('Neue Aufgabe');
+    expect(wrapper.find('h2').text()).toContain('Neue Aufgabe');
   });
 
   it('shows correct title for existing task', () => {
@@ -94,7 +97,7 @@ describe('TaskForm.vue with TaskMembersList Integration', () => {
       }
     });
 
-    expect(wrapper.find('.modal-header h2').text()).toContain('Aufgabe bearbeiten');
+    expect(wrapper.find('h2').text()).toContain('Aufgabe bearbeiten');
   });
 
   it('does not show TaskMembersList for new task', () => {
@@ -142,11 +145,59 @@ describe('TaskForm.vue with TaskMembersList Integration', () => {
   });
 
   // T09, T74, decision Q16 (M27): comments and grading remarks in the task detail view
-  it('shows the comments and the grading remarks for an existing task', () => {
+  // #147 FE9/FE10: the comments and the remarks live in the detail panel now
+  it('leaves the comments and the grading remarks to the detail panel', () => {
     const wrapper = mount(TaskForm, { props: { task: mockExistingTask } });
 
+    expect(wrapper.findComponent(TaskComments).exists()).toBe(false);
+    expect(wrapper.findComponent(TaskGradeRemarks).exists()).toBe(false);
+  });
+
+  // FE10 review: the calendar has no detail panel, so its form keeps the thread
+  it('shows the comments and the grading remarks when asked to (calendar)', () => {
+    const wrapper = mount(TaskForm, { props: { task: mockExistingTask, thread: true } });
+
     expect(wrapper.findComponent(TaskComments).props('taskId')).toBe(1);
-    expect(wrapper.findComponent(TaskGradeRemarks).props()).toEqual({ taskId: 1, canWrite: false });
+    expect(wrapper.findComponent(TaskGradeRemarks).props('taskId')).toBe(1);
+  });
+
+  // FE10 review: a full deadline is checked at once, not only on submit
+  it('flags a deadline in the past as soon as date and time are set', async () => {
+    const wrapper = mount(TaskForm, { props: { task: null } });
+    await wrapper.find('#deadline').setValue('2020-01-15');
+    expect(wrapper.text()).not.toContain('Bitte auch eine Uhrzeit angeben.');
+    await wrapper.find('input[type="time"]').setValue('10:00');
+    expect(wrapper.text()).toContain('Die Deadline muss in der Zukunft liegen.');
+  });
+
+  // #147 FE10, P3 (08_…:282, F10): the form says how much time is left
+  it('says in the form how much time is left until the deadline (P3)', async () => {
+    const wrapper = mount(TaskForm, { props: { task: null } });
+    const inTwoDays = new Date(Date.now() + (2 * 24 + 4) * 3600 * 1000 + 90 * 1000);
+    const two = (n) => String(n).padStart(2, '0');
+    await wrapper.find('#deadline').setValue(`${inTwoDays.getFullYear()}-${two(inTwoDays.getMonth() + 1)}-${two(inTwoDays.getDate())}`);
+    await wrapper.find('input[type="time"]').setValue(`${two(inTwoDays.getHours())}:${two(inTwoDays.getMinutes())}`);
+    expect(wrapper.find('.deadline-field__hint').text()).toBe('noch 2 Tage, 4 Std.');
+  });
+
+  it('asks for the time when only a date is given', async () => {
+    const wrapper = mount(TaskForm, { props: { task: null } });
+    await wrapper.find('#title').setValue('Mit Datum');
+    await wrapper.find('#deadline').setValue('2030-01-15');
+    await wrapper.find('form').trigger('submit');
+    expect(wrapper.text()).toContain('Bitte auch eine Uhrzeit angeben.');
+    expect(wrapper.emitted('save')).toBeUndefined();
+  });
+
+  // decision K5: the deadline in local time, saved as the same instant
+  it('shows a saved deadline in local time and saves it as the same instant', async () => {
+    const deadline = new Date(2030, 0, 15, 23, 59).toISOString();
+    const wrapper = mount(TaskForm, { props: { task: { ...mockExistingTask, deadline } } });
+    expect(wrapper.find('#deadline').element.value).toBe('2030-01-15');
+    expect(wrapper.find('input[type="time"]').element.value).toBe('23:59');
+    await wrapper.find('form').trigger('submit');
+    const saved = (wrapper.emitted('save') ?? wrapper.emitted('save-with-subtasks'))[0][0];
+    expect((saved.taskData ?? saved).deadline).toBe(deadline);
   });
 
   it('has no comments or remarks for a new task', () => {
@@ -190,7 +241,7 @@ describe('TaskForm.vue with TaskMembersList Integration', () => {
       }
     });
 
-    const closeBtn = wrapper.find('.close-btn');
+    const closeBtn = wrapper.find('.ui-dialog__head button');
     await closeBtn.trigger('click');
 
     expect(wrapper.emitted('close')).toBeTruthy();
@@ -356,25 +407,10 @@ describe('TaskForm.vue with TaskMembersList Integration', () => {
       }
     });
 
-    const cancelBtn = wrapper.find('.btn-secondary');
+    const cancelBtn = wrapper.find('[data-test="cancel"]');
     await cancelBtn.trigger('click');
 
     expect(wrapper.emitted('close')).toBeTruthy();
-  });
-
-  it('handles format conversion for deadline', () => {
-    const wrapper = mount(TaskForm, {
-      props: {
-        task: null
-      }
-    });
-
-    const isoString = '2025-12-31T23:59:59Z';
-    const formatted = wrapper.vm.formatForInput ? 
-      wrapper.vm.formatForInput(isoString) : 
-      isoString.slice(0, 16);
-
-    expect(formatted).toBe('2025-12-31T23:59');
   });
 
   it('shows error summary when form has errors', async () => {
@@ -432,7 +468,7 @@ describe('TaskForm.vue with TaskMembersList Integration', () => {
       }
     });
 
-    expect(newTaskWrapper.find('.btn-primary').text()).toContain('Erstellen');
+    expect(newTaskWrapper.find('[data-test="submit"]').text()).toContain('Erstellen');
 
     const existingTaskWrapper = mount(TaskForm, {
       props: {
@@ -440,7 +476,7 @@ describe('TaskForm.vue with TaskMembersList Integration', () => {
       }
     });
 
-    expect(existingTaskWrapper.find('.btn-primary').text()).toContain('Speichern');
+    expect(existingTaskWrapper.find('[data-test="submit"]').text()).toContain('Speichern');
   });
 });
 

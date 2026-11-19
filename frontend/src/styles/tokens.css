@@ -118,8 +118,8 @@
   --text-on-primary: #ffffff;
 
   --primary: #2b6fd8;
-  --primary-hover: #3a7ce3;
-  --primary-pressed: #2462c2;
+  --primary-hover: #2463c9; /* FE10: darker on hover, white on it 5.7:1 (was 4.1:1) */
+  --primary-pressed: #1f5bbf;
   --primary-subtle: #1c2a42;
   --primary-text: #7aa9f2;
   --focus-ring: #7aa9f2;

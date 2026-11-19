@@ -1,160 +1,113 @@
 <template>
-  <div class="modal-overlay task-form-overlay" @click.self="close">
-    <div class="modal-content task-form-modal">
-      <div class="modal-header">
-        <h2>{{ task?.task_id ? 'Aufgabe bearbeiten' : 'Neue Aufgabe' }}</h2>
-        <button @click="close" class="close-btn" aria-label="Schließen">×</button>
-      </div>
+  <!-- #147 FE10: create and edit as a UiDialog; edit opens from the panel's "Bearbeiten" -->
+  <UiDialog :open="true" :title="task?.task_id ? t('form.editTitle') : t('form.newTitle')" size="lg" :close-on-backdrop="false" keep-on-field-escape @update:open="close">
+    <!-- Feature #27: why the task is locked, and the creator's unlock -->
+    <TaskLockNotice v-if="isTaskLocked" :task="task" :can-unlock="canUnlockTask" @unlocked="close" />
 
-      <!-- Feature #27: why the task is locked, and the creator's unlock -->
-      <TaskLockNotice v-if="isTaskLocked" :task="task" :can-unlock="canUnlockTask" @unlocked="close" />
-
-      <form @submit.prevent="submitTask" class="task-form" novalidate :class="{ 'is-locked': isTaskLocked }">
-
+    <form id="task-form" class="task-form" novalidate :class="{ 'is-locked': isTaskLocked }" @submit.prevent="submitTask">
+      <section class="task-form__section">
         <TaskTemplateSelector v-if="!task?.task_id" @templateSelected="applyTemplate" />
-
-        <div class="form-group" :class="{ 'has-error': errors.title }">
-          <label for="title">Titel *</label>
-          <input v-model="formData.title" id="title" type="text" placeholder="z.B. API-Struktur implementieren"
-            @blur="validateTitle(formData.title, props.task?.task_id)" @input="errors.title = ''" :disabled="isTaskLocked" />
-          <span v-if="errors.title" class="error-message">{{ errors.title }}</span>
+        <UiField v-slot="field" id="title" :label="t('form.title')" :error="errors.title ? t(errors.title) : ''">
+          <UiInput :id="field.id" v-model="formData.title" :invalid="field.invalid" :described-by="field.describedBy" :disabled="isTaskLocked"
+            :placeholder="t('form.titlePlaceholder')" @blur="validateTitle(formData.title, props.task?.task_id)" @input="errors.title = ''" />
+        </UiField>
+        <UiField v-slot="field" id="description" :label="formData.priority_id >= 3 ? t('form.descriptionRequired') : t('form.description')"
+          :help="formData.priority_id >= 3 ? t('form.descriptionHint') : ''" :error="errors.description ? t(errors.description) : ''">
+          <UiTextarea :id="field.id" v-model="formData.description" :rows="3" :invalid="field.invalid" :described-by="field.describedBy" :disabled="isTaskLocked"
+            @blur="validateDescription(formData.description, formData.priority_id)" @input="errors.description = ''" />
+        </UiField>
+        <div class="task-form__pair">
+          <UiField v-slot="field" id="priority_id" :label="t('toolbar.priority')">
+            <select :id="field.id" v-model.number="formData.priority_id" class="ui-control" :disabled="isTaskLocked"
+              @change="validateDescription(formData.description, formData.priority_id)">
+              <option v-for="priority in PRIORITIES" :key="priority.id" :value="priority.id">{{ priority.label }}</option>
+            </select>
+          </UiField>
+          <UiField v-slot="field" id="status" :label="t('detail.status')" :error="errors.status ? t(errors.status) : ''"
+            :help="!errors.status && warnings.status ? t(warnings.status) : ''">
+            <select :id="field.id" v-model="formData.status" class="ui-control" :aria-invalid="field.invalid ? 'true' : undefined"
+              :aria-describedby="field.describedBy" :disabled="isTaskLocked" @change="validateStatusProgress(formData.status, formData.progress)">
+              <option v-for="status in STATUSES" :key="status.id" :value="status.id">{{ t(status.labelKey) }}</option>
+            </select>
+          </UiField>
         </div>
-
-        <div class="form-group" :class="{ 'has-error': errors.description }">
-          <label for="description">
-            Beschreibung
-            <span v-if="formData.priority_id >= 3" class="required-star">*</span>
-          </label>
-          <textarea v-model="formData.description" id="description" rows="3"
-            placeholder="Detaillierte Beschreibung der Aufgabe" @blur="validateDescription(formData.description, formData.priority_id)"
-            @input="errors.description = ''" :disabled="isTaskLocked"></textarea>
-          <span v-if="errors.description" class="error-message">{{ errors.description }}</span>
-          <span v-if="formData.priority_id >= 3" class="info-message">
-            ℹ️ Wichtige Aufgaben benötigen eine Beschreibung
-          </span>
-        </div>
-
-        <div class="form-group">
-          <label for="priority_id">Priorität *</label>
-          <select v-model.number="formData.priority_id" id="priority_id" @change="validateDescription" :disabled="isTaskLocked">
-            <option v-for="priority in PRIORITIES" :key="priority.id" :value="priority.id">{{ priority.label }}</option>
-          </select>
-        </div>
-
-        <div class="form-group" :class="{ 'has-error': errors.deadline }">
-          <label for="deadline">Deadline *</label>
-          <input type="datetime-local" v-model="formData.deadline" id="deadline" @blur="validateDeadline(formData.deadline)"
-            @change="validateDeadline(formData.deadline)" :disabled="isTaskLocked" />
-          <span v-if="errors.deadline" class="error-message">{{ errors.deadline }}</span>
-          <span v-if="warnings.deadline" class="warning-message">{{ warnings.deadline }}</span>
-        </div>
-
         <!-- T59 (M18, decision Q8e): tags, comma-separated -->
-        <div class="form-group">
-          <label for="tags">Tags</label>
-          <input v-model="formData.tags" id="tags" type="text" placeholder="z.B. Mathe, Projekt" :disabled="isTaskLocked" />
-        </div>
+        <UiField v-slot="field" id="tags" :label="t('toolbar.tags')" :help="t('form.tagsHint')">
+          <UiInput :id="field.id" v-model="formData.tags" :described-by="field.describedBy" :disabled="isTaskLocked" :placeholder="t('form.tagsPlaceholder')" />
+        </UiField>
+      </section>
 
-        <div class="form-group" :class="{ 'has-error': errors.status }">
-          <label for="status">Status *</label>
-          <select v-model="formData.status" id="status" @change="validateStatusProgress(formData.status, formData.progress)" :disabled="isTaskLocked">
-            <option value="TODO">Zu erledigen</option>
-            <option value="IN_PROGRESS">In Bearbeitung</option>
-            <option value="IN_REVIEW">In Review</option>
-            <option value="ON_HOLD">Pausiert</option>
-            <option value="COMPLETED">Abgeschlossen</option>
-          </select>
-          <span v-if="errors.status" class="error-message">{{ errors.status }}</span>
-          <span v-else-if="warnings.status" class="warning-message">{{ warnings.status }}</span>
-        </div>
-
-        <div v-if="task?.task_id" class="form-group" :class="{ 'has-error': errors.progress }">
-          <label for="progress">Fortschritt (%)</label>
-          <div class="progress-input-group">
-            <input type="range" v-model.number="formData.progress" id="progress" min="0" max="100"
-              class="progress-slider" @input="validateStatusProgress(formData.status, formData.progress)" :disabled="isTaskLocked" />
-            <input type="number" v-model.number="formData.progress" min="0" max="100" class="progress-number"
-              @blur="validateStatusProgress(formData.status, formData.progress)" @input="validateStatusProgress(formData.status, formData.progress)" :disabled="isTaskLocked" />
-            <span class="progress-label">%</span>
+      <section class="task-form__section">
+        <UiField v-slot="field" id="deadline" :label="t('form.deadline')" :error="errors.deadline ? t(errors.deadline) : ''">
+          <DeadlineField :id="field.id" v-model="formData.deadline" :invalid="field.invalid" :described-by="field.describedBy" :disabled="isTaskLocked"
+            @update:model-value="onDeadline" />
+        </UiField>
+        <UiField v-if="task?.task_id" v-slot="field" id="progress" :label="t('detail.progress')" :error="errors.progress ? t(errors.progress) : ''">
+          <div class="task-form__progress">
+            <input :id="field.id" v-model.number="formData.progress" type="range" min="0" max="100" :disabled="isTaskLocked"
+              :aria-describedby="field.describedBy" @input="validateStatusProgress(formData.status, formData.progress)" />
+            <span class="num">{{ formData.progress }} %</span>
           </div>
-          <span v-if="errors.progress" class="error-message">{{ errors.progress }}</span>
-        </div>
+        </UiField>
+      </section>
 
-        <SubtaskBuilder v-if="canAddSubtasks" v-model="subtasks" />
+      <section v-if="canAddSubtasks" class="task-form__section">
+        <SubtaskBuilder v-model="subtasks" />
+      </section>
 
-        <div v-if="!task?.task_id" class="form-group">
-          <label for="creation-members">Zusätzliche Mitglieder (optional)</label>
-          <select
-            id="creation-members"
-            v-model="creationMembers"
-            class="member-multiselect"
-            multiple
-            :disabled="isTaskLocked || isLoadingUsers"
-          >
-            <option
-              v-for="user in selectableUsers"
-              :key="user.user_id"
-              :value="user.user_id"
-            >
-              {{ user.firstname }} {{ user.lastname }} ({{ user.email }})
-            </option>
+      <section class="task-form__section">
+        <UiField v-if="!task?.task_id" v-slot="field" id="creation-members" :label="t('form.members')" :help="t('form.membersHint')">
+          <select :id="field.id" v-model="creationMembers" class="ui-control task-form__members" multiple size="4"
+            :aria-describedby="field.describedBy" :disabled="isTaskLocked || isLoadingUsers">
+            <option v-for="user in selectableUsers" :key="user.user_id" :value="user.user_id">{{ user.firstname }} {{ user.lastname }} ({{ user.email }})</option>
           </select>
-          <span class="info-message">
-            Ausgewählte Benutzer werden direkt nach dem Erstellen als Mitglieder hinzugefügt.
-          </span>
+        </UiField>
+        <TaskMemberChips v-if="!task?.task_id && selectedMembersForDisplay.length > 0" :members="selectedMembersForDisplay" @remove="removeMember" />
+        <TaskMembersList v-if="task?.task_id" :taskId="task.task_id" :creatorId="task.created_by" :assignedToId="task.assigned_to"
+          @members-updated="handleMembersUpdated" />
+      </section>
 
-          <TaskMemberChips v-if="selectedMembersForDisplay.length > 0" :members="selectedMembersForDisplay"
-            @remove="removeMember" />
-        </div>
+      <!-- the calendar has no detail panel, so its form keeps the thread (FE10 review) -->
+      <section v-if="thread && task?.task_id" class="task-form__section">
+        <TaskGradeRemarks :task-id="task.task_id" :can-write="isTeacher" />
+        <TaskComments :task-id="task.task_id" />
+      </section>
 
-        <!-- Task members section (only if the task already exists) -->
-        <TaskMembersList
-          v-if="task?.task_id"
-          :taskId="task.task_id"
-          :creatorId="task.created_by"
-          :assignedToId="task.assigned_to"
-          @members-updated="handleMembersUpdated"
-        />
+      <p v-if="showSummary && hasErrors" class="error-summary" role="alert">{{ t('form.fixErrors') }}</p>
+    </form>
 
-        <div v-if="showSummary && hasErrors" class="error-summary">
-          ⚠️ Bitte korrigiere die markierten Fehler
-        </div>
-
-        <div class="form-actions">
-          <button type="submit" class="btn-primary" :disabled="isTaskLocked">
-            {{ task?.task_id ? 'Speichern' : 'Erstellen' }}
-          </button>
-          <button type="button" @click="close" class="btn-secondary">
-            Abbrechen
-          </button>
-          <!-- T110 (M18): save the task as a template (name and description, decision H2) -->
-          <button type="button" class="btn-secondary" data-test="save-as-template"
-            :disabled="!formData.title" @click="saveAsTemplate">
-            Als Vorlage speichern
-          </button>
-          <span v-if="templateMessage" class="info-message">{{ templateMessage }}</span>
-        </div>
-      </form>
-
-      <!-- T09, T74, decision Q16 (M27): outside the form, they send on their own -->
-      <div v-if="task?.task_id" class="task-discussion">
-        <TaskGradeRemarks :taskId="task.task_id" :canWrite="isTeacher" />
-        <TaskComments :taskId="task.task_id" />
-      </div>
-    </div>
-  </div>
+    <template #footer>
+      <p v-if="templateMessage" class="task-form__note" role="status">{{ t(templateMessage) }}</p>
+      <!-- T110 (M18): save the task as a template (name and description, decision H2) -->
+      <UiButton data-test="save-as-template" variant="ghost" :disabled="!formData.title" @click="saveAsTemplate">{{ t('detail.saveTemplate') }}</UiButton>
+      <UiButton data-test="cancel" @click="close">{{ t('form.cancel') }}</UiButton>
+      <UiButton type="submit" form="task-form" variant="primary" data-test="submit" :disabled="isTaskLocked">
+        {{ task?.task_id ? t('form.save') : t('form.create') }}
+      </UiButton>
+    </template>
+  </UiDialog>
 </template>
 
 <script setup>
 import { reactive, ref, computed, onMounted } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { STATUSES } from '@/config/taskStatus';
+import UiDialog from '@/components/ui/UiDialog.vue';
+import UiField from '@/components/ui/UiField.vue';
+import UiInput from '@/components/ui/UiInput.vue';
+import UiTextarea from '@/components/ui/UiTextarea.vue';
+import UiButton from '@/components/ui/UiButton.vue';
+import DeadlineField from '@/components/tasks/DeadlineField.vue';
+import TaskComments from '@/components/tasks/TaskComments.vue';
+import TaskGradeRemarks from '@/components/tasks/TaskGradeRemarks.vue';
+import { formatDateKey } from '@/composables/useCalendarUtils';
+import '@/components/ui/ui-control.css';
 import { useTaskValidation } from '@/composables/useTaskValidation';
 import TaskTemplateSelector from '@/components/tasks/TaskTemplateSelector.vue';
 import { useTemplateStore } from '@/stores/entities/templateStore';
 import { PRIORITIES } from '@/config/priorities';
 import SubtaskBuilder from '@/components/tasks/SubtaskBuilder.vue';
 import TaskMembersList from '@/components/tasks/TaskMembersList.vue';
-import TaskComments from '@/components/tasks/TaskComments.vue';
-import TaskGradeRemarks from '@/components/tasks/TaskGradeRemarks.vue';
 import TaskLockNotice from '@/components/tasks/TaskLockNotice.vue';
 import TaskMemberChips from '@/components/tasks/TaskMemberChips.vue';
 import { useTaskStore } from '@/stores/entities/taskStore';
@@ -163,11 +116,11 @@ import { useUserStore } from '@/stores/entities/userStore';
 
 // M25 (decision Q19): data through stores, not the api/ layer
 const userStore = useUserStore();
+const { t } = useI18n();
 const props = defineProps({
-  task: {
-    type: Object,
-    default: null
-  }
+  task: { type: Object, default: null },
+  // the calendar has no detail panel: its form shows the remarks and comments
+  thread: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(['save', 'save-with-subtasks', 'close']);
@@ -224,20 +177,15 @@ const isInvolvedInRoot = computed(() => {
 const canAddSubtasks = computed(() => (props.task?.task_id ? isInvolvedInRoot.value : true));
 const canUnlockTask = computed(() => isTaskLocked.value && isTaskCreator.value);
 
+// #147 FE10 (decision K5): the deadline in the browser's local time, as the
+// board and the panel show it ("YYYY-MM-DDTHH:mm" without a zone is local)
 function formatForInput(isoString) {
   if (!isoString) return '';
-  // Convert an ISO string to the datetime-local format (YYYY-MM-DDTHH:mm)
-  // without a local time zone shift
-  const date = new Date(isoString);
-  return date.toISOString().slice(0, 16);
+  const d = new Date(isoString);
+  return `${formatDateKey(d)}T${d.toTimeString().slice(0, 5)}`;
 }
-
-function formatForSubmit(datetimeLocal) {
-  if (!datetimeLocal) return null;
-  // Convert the datetime-local format to an ISO string with time zone
-  // the datetime-local format is YYYY-MM-DDTHH:mm and is read as UTC
-  const date = new Date(`${datetimeLocal}:00.000Z`);
-  return date.toISOString();
+function formatForSubmit(localValue) {
+  return localValue ? new Date(localValue).toISOString() : null;
 }
 
 const formData = reactive({
@@ -269,6 +217,11 @@ const subtasks = ref(
   })) : []
 );
 
+// a full date and time is checked at once; a date alone only once an error
+// shows (the time usually follows), else on submit (FE10 review)
+function onDeadline(value) {
+  if (value.includes('T') || errors.deadline) validateDeadline(value);
+}
 const showSummary = ref(false);
 const creationMembers = ref([]);
 const selectableUsers = ref([]);
@@ -310,22 +263,17 @@ const saveAsTemplate = async () => {
   try {
     // the store only when it's needed, so the form works without templates
     await useTemplateStore().addTemplate({ name: formData.title, description: formData.description || '' });
-    templateMessage.value = 'Als Vorlage gespeichert';
+    templateMessage.value = 'detail.templateSaved';
   } catch {
-    templateMessage.value = 'Vorlage konnte nicht gespeichert werden';
+    templateMessage.value = 'detail.templateError';
   }
 };
 
 const submitTask = () => {
   showSummary.value = true;
-
-  console.log('📝 submitTask: Validierung wird gestartet...');
   if (!validateAll(formData, props.task?.task_id)) { 
-    console.error('❌ Validierung fehlgeschlagen:', errors);
     return; 
   }
-
-  console.log('✓ Validierung erfolgreich');
   const taskData = {
     title: formData.title,
     description: formData.description || '',
@@ -342,14 +290,9 @@ const submitTask = () => {
     taskData.member_user_ids = creationMembers.value.map((id) => Number(id));
   }
 
-  console.log('📤 Task-Daten zum Speichern (final):', taskData);
-  console.log('📤 Subtasks:', subtasks.value);
-
   if (subtasks.value.length > 0) {
-    console.log('💾 Speichere Task MIT Subtasks...');
     emit('save-with-subtasks', { taskData, subtasks: subtasks.value });
   } else {
-    console.log('💾 Speichere Task ohne Subtasks...');
     emit('save', taskData);
   }
 
@@ -381,328 +324,15 @@ const removeMember = (userId) => {
 </script>
 
 <style scoped>
-.modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  animation: fadeIn 0.2s;
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-.modal-content {
-  background: white;
-  border-radius: 16px;
-  width: 90%;
-  max-width: 500px;
-  max-height: 90vh;
-  overflow-y: auto;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-  animation: slideUp 0.3s;
-}
-
-@keyframes slideUp {
-  from {
-    transform: translateY(20px);
-    opacity: 0;
-  }
-
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-
-.modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 24px;
-  border-bottom: 1px solid #e5e7eb;
-}
-
-.modal-header h2 {
-  margin: 0;
-  color: #1f2937;
-  font-size: 1.5rem;
-}
-
-.close-btn {
-  background: none;
-  border: none;
-  font-size: 2rem;
-  color: #6b7280;
-  cursor: pointer;
-  padding: 0;
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 4px;
-  transition: all 0.2s;
-}
-
-.close-btn:hover {
-  background-color: #f3f4f6;
-  color: #1f2937;
-}
-
-.task-form {
-  padding: 24px;
-}
-
-.task-discussion {
-  padding: 0 24px 24px;
-}
-
-.form-group {
-  margin-bottom: 20px;
-}
-
-.form-group label {
-  display: block;
-  margin-bottom: 8px;
-  color: #374151;
-  font-weight: 600;
-  font-size: 0.9rem;
-}
-
-.form-group input,
-.form-group select,
-.form-group textarea {
-  width: 100%;
-  padding: 10px 12px;
-  border: 2px solid #e5e7eb;
-  border-radius: 8px;
-  font-size: 1rem;
-  transition: border-color 0.2s;
-  font-family: inherit;
-}
-
-.member-multiselect {
-  min-height: 130px;
-}
-
-.form-group textarea {
-  resize: vertical;
-  min-height: 80px;
-}
-
-.form-group input:focus,
-.form-group select:focus,
-.form-group textarea:focus {
-  outline: none;
-  border-color: #4f46e5;
-}
-
-.form-group input::placeholder,
-.form-group textarea::placeholder {
-  color: #9ca3af;
-}
-
-.progress-input-group {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
-
-.progress-slider {
-  flex: 1;
-  height: 6px;
-  padding: 0;
-}
-
-.progress-number {
-  width: 70px;
-  padding: 8px;
-}
-
-.progress-label {
-  color: #6b7280;
-  font-weight: 600;
-}
-
-.form-actions {
-  display: flex;
-  gap: 12px;
-  margin-top: 24px;
-}
-
-.btn-primary,
-.btn-secondary {
-  flex: 1;
-  padding: 12px 24px;
-  border: none;
-  border-radius: 8px;
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.btn-primary {
-  background-color: #4f46e5;
-  color: white;
-}
-
-.btn-primary:hover {
-  background-color: #4338ca;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.4);
-}
-
-.btn-secondary {
-  background-color: #f3f4f6;
-  color: #374151;
-}
-
-.btn-secondary:hover {
-  background-color: #e5e7eb;
-}
-
-.btn-primary:active,
-.btn-secondary:active {
-  transform: translateY(0);
-}
-
-.has-error input,
-.has-error select,
-.has-error textarea {
-  border-color: #ef4444;
-}
-
-.error-message {
-  display: block;
-  margin-top: 4px;
-  color: #ef4444;
-  font-size: 0.875rem;
-}
-
-.warning-message {
-  display: block;
-  margin-top: 4px;
-  color: #f59e0b;
-  font-size: 0.875rem;
-}
-
-.info-message {
-  display: block;
-  margin-top: 4px;
-  color: #3b82f6;
-  font-size: 0.875rem;
-}
-
-.required-star {
-  color: #ef4444;
-}
-
-.error-summary {
-  background-color: #fee2e2;
-  color: #991b1b;
-  padding: 12px;
-  border-radius: 8px;
-  margin-bottom: 16px;
-  font-weight: 600;
-}
-
-.task-form.is-locked {
-  opacity: 0.85;
-  background-color: #fafaf9;
-}
-
-.task-form.is-locked input:disabled,
-.task-form.is-locked textarea:disabled,
-.task-form.is-locked select:disabled {
-  background-color: #f5f5f4;
-  color: #78716c;
-  cursor: not-allowed;
-  border-color: #e7e5e4;
-}
-
-.task-form.is-locked button[type="submit"]:disabled {
-  background-color: #d1d5db;
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.task-form.is-locked button[type="submit"]:disabled:hover {
-  background-color: #d1d5db;
-}
-</style>
-
-<style>
-body.dark-mode .task-form-overlay .task-form-modal,
-.app-container.dark-mode .task-form-overlay .task-form-modal {
-  background: #1f2333 !important;
-  border: 1px solid #434963 !important;
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55) !important;
-  color: #edf0fa !important;
-}
-
-body.dark-mode .task-form-overlay .modal-header,
-.app-container.dark-mode .task-form-overlay .modal-header,
-body.dark-mode .task-form-overlay .task-form,
-.app-container.dark-mode .task-form-overlay .task-form {
-  background: #1f2333 !important;
-}
-
-body.dark-mode .task-form-overlay .modal-header,
-.app-container.dark-mode .task-form-overlay .modal-header {
-  border-bottom: 1px solid #434963 !important;
-}
-
-body.dark-mode .task-form-overlay .modal-header h2,
-.app-container.dark-mode .task-form-overlay .modal-header h2,
-body.dark-mode .task-form-overlay .form-group label,
-.app-container.dark-mode .task-form-overlay .form-group label,
-body.dark-mode .task-form-overlay .progress-label,
-.app-container.dark-mode .task-form-overlay .progress-label {
-  color: #edf0fa !important;
-}
-
-body.dark-mode .task-form-overlay .close-btn,
-.app-container.dark-mode .task-form-overlay .close-btn {
-  background: #3c415b !important;
-  color: #ffffff !important;
-}
-
-body.dark-mode .task-form-overlay .close-btn:hover,
-.app-container.dark-mode .task-form-overlay .close-btn:hover {
-  background: #4a5070 !important;
-}
-
-body.dark-mode .task-form-overlay .form-group input,
-body.dark-mode .task-form-overlay .form-group select,
-body.dark-mode .task-form-overlay .form-group textarea,
-.app-container.dark-mode .task-form-overlay .form-group input,
-.app-container.dark-mode .task-form-overlay .form-group select,
-.app-container.dark-mode .task-form-overlay .form-group textarea {
-  background: #31364d !important;
-  border: 1px solid #59607d !important;
-  color: #f5f7ff !important;
-}
-
-body.dark-mode .task-form-overlay .subtask-builder,
-body.dark-mode .task-form-overlay .task-members-section,
-.app-container.dark-mode .task-form-overlay .subtask-builder,
-.app-container.dark-mode .task-form-overlay .task-members-section {
-  background: #262b3f !important;
-  border: 1px solid #59607d !important;
-}
+.task-form { display: grid; gap: var(--sp-5); }
+.task-form.is-locked { opacity: 0.75; }
+.task-form__section { display: grid; gap: var(--sp-4); padding-bottom: var(--sp-5); border-bottom: 1px solid var(--border); }
+.task-form__section:last-of-type { padding-bottom: 0; border-bottom: 0; }
+.task-form__pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+.task-form__progress { display: flex; align-items: center; gap: var(--sp-3); }
+.task-form__progress input { flex: 1; accent-color: var(--primary); }
+.task-form__members { height: auto; padding: var(--sp-1); }
+.error-summary { margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-control); background: var(--st-overdue-bg); color: var(--st-overdue); font-size: var(--fs-sm); }
+.task-form__note { margin: 0 auto 0 0; color: var(--st-done); font-size: var(--fs-sm); }
+@media (max-width: 600px) { .task-form__pair { grid-template-columns: 1fr; } }
 </style>

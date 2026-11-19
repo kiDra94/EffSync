@@ -120,3 +120,11 @@ export function saveBlob(blob, fileName) {
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1_000);
 }
+
+/**
+ * #147 FE10 review: the document list out of the store's answer (a plain
+ * list, `{ data }` or `{ data: { data } }`), and a task's submissions in it
+ * by `linked_task_ids`; shared by the detail panel and the grading dialog.
+ */
+export const documentList = (answer) => [answer?.data?.data, answer?.data, answer].find(Array.isArray) ?? [];
+export const submissionsOf = (documents, taskId) => documents.filter((doc) => (doc.linked_task_ids ?? []).includes(taskId));

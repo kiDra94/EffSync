@@ -311,7 +311,10 @@
     "left": "Noch {time}",
     "overdue": "Überfällig seit {time}",
     "date": "Abgabe {date}",
-    "done": "Erledigt"
+    "done": "Erledigt",
+    "time": "Uhrzeit",
+    "hintLeft": "noch {time}",
+    "hintPast": "liegt {time} in der Vergangenheit"
   },
   "rule": {
     "AND": "UND",
@@ -409,5 +412,123 @@
     "label": "Anmerkung zur Bewertung",
     "placeholder": "Anmerkung zur Bewertung …",
     "add": "Hinzufügen"
+  },
+  "validation": {
+    "titleRequired": "Bitte gib einen Titel ein.",
+    "titleShort": "Der Titel braucht mindestens 3 Zeichen.",
+    "titleLong": "Der Titel darf höchstens 100 Zeichen haben.",
+    "titleTaken": "Es gibt schon eine Aufgabe mit diesem Titel.",
+    "descriptionNeeded": "Wichtige Aufgaben brauchen eine Beschreibung (mindestens 10 Zeichen).",
+    "descriptionLong": "Die Beschreibung darf höchstens 500 Zeichen haben.",
+    "deadlineRequired": "Bitte gib eine Deadline an.",
+    "deadlineTime": "Bitte auch eine Uhrzeit angeben.",
+    "deadlinePast": "Die Deadline muss in der Zukunft liegen.",
+    "deadlineFar": "Die Deadline darf höchstens 5 Jahre in der Zukunft liegen.",
+    "progressRange": "Der Fortschritt muss zwischen 0 und 100 liegen.",
+    "completedNeeds100": "Erledigte Aufgaben brauchen 100 % Fortschritt.",
+    "canComplete": "Bei 100 % Fortschritt kann die Aufgabe erledigt werden.",
+    "todoNeeds0": "Eine offene Aufgabe sollte 0 % Fortschritt haben."
+  },
+  "form": {
+    "newTitle": "Neue Aufgabe",
+    "editTitle": "Aufgabe bearbeiten",
+    "title": "Titel",
+    "titlePlaceholder": "z. B. Referat über Netzwerktopologien",
+    "description": "Beschreibung",
+    "descriptionRequired": "Beschreibung (nötig ab Priorität Hoch)",
+    "descriptionHint": "Wichtige Aufgaben brauchen eine Beschreibung.",
+    "tagsHint": "Mehrere mit Komma trennen",
+    "tagsPlaceholder": "z. B. Mathe, Projekt",
+    "deadline": "Deadline",
+    "members": "Weitere Mitglieder (optional)",
+    "membersHint": "Sie werden gleich nach dem Erstellen hinzugefügt.",
+    "fixErrors": "Bitte korrigiere die markierten Felder.",
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "create": "Erstellen"
+  },
+  "deleteTask": {
+    "title": "Aufgabe löschen?",
+    "question": "Möchtest du diese Aufgabe wirklich löschen?",
+    "warning": "Das lässt sich nicht rückgängig machen.",
+    "confirm": "Gib zur Bestätigung den Titel „{title}“ ein"
+  },
+  "ruleBuilder": {
+    "title": "Abschlussregel",
+    "lead": "Lege fest, wann das Projekt als erledigt gilt.",
+    "none": "Noch keine Regel.",
+    "start": "Regel anlegen",
+    "auto": "Automatisch erledigen, sobald die Regel erfüllt ist",
+    "autoHint": "Der Status wechselt dann von selbst auf „Erledigt“.",
+    "helpTitle": "Wie funktionieren die Verknüpfungen?",
+    "help": {
+      "AND": "UND: alle Teilaufgaben müssen erledigt sein",
+      "OR": "ODER: mindestens eine muss erledigt sein",
+      "XOR": "ENTWEDER-ODER: genau eine muss erledigt sein",
+      "NOT": "NICHT: die Teilaufgabe darf nicht erledigt sein"
+    },
+    "example": "Beispiel: (Linux UND Docker) ODER (Nginx UND SSL) ist erfüllt, wenn beide aus einer der Gruppen erledigt sind.",
+    "operator": "Verknüpfung",
+    "subtask": "Teilaufgabe",
+    "pickTask": "Teilaufgabe wählen",
+    "addTask": "Teilaufgabe",
+    "addGroup": "Gruppe",
+    "removeRule": "Regel entfernen",
+    "removeGroup": "Gruppe entfernen",
+    "removeTask": "Teilaufgabe entfernen",
+    "emptyGroup": "Füge eine Teilaufgabe oder eine Gruppe hinzu.",
+    "op": {
+      "AND": "UND: alle müssen erledigt sein",
+      "OR": "ODER: mindestens eine",
+      "XOR": "ENTWEDER-ODER: genau eine",
+      "NOT": "NICHT: darf nicht erledigt sein"
+    },
+    "confirmRemove": "Die ganze Regel entfernen?",
+    "keep": "Behalten"
+  },
+  "gradeModal": {
+    "title": "„{title}“ bewerten",
+    "loading": "Abgaben werden geladen …",
+    "none": "Noch keine Abgabe zu dieser Aufgabe.",
+    "document": "Abgabe",
+    "grade": "Note oder Punkte (optional)",
+    "gradeHint": "z. B. 2, 85 oder Sehr gut",
+    "feedback": "Feedback",
+    "count": "{n} / {max} Zeichen",
+    "lockNote": "Nach der Bewertung ist die Aufgabe für die Schülerin oder den Schüler gesperrt, bis du eine neue Deadline setzt.",
+    "save": "Bewerten und sperren",
+    "saved": "Bewertet. Die Aufgabe ist für die Abgabe gesperrt.",
+    "loadError": "Die Abgaben konnten nicht geladen werden."
+  },
+  "lock": {
+    "title": "Gesperrt:",
+    "overdue": "Überfällig, automatisch gesperrt",
+    "manual": "Manuell gesperrt",
+    "system": "Vom System gesperrt",
+    "graded": "Deine Abgabe wurde bewertet. Bearbeiten geht erst wieder mit einer neuen Deadline.",
+    "gradedWith": "Deine Abgabe wurde bewertet ({grade}). Bearbeiten geht erst wieder mit einer neuen Deadline.",
+    "unlock": "Entsperren",
+    "newDeadline": "Neue Deadline",
+    "newDeadlineHint": "Mit der neuen Deadline ist die Aufgabe wieder offen.",
+    "unlockSave": "Entsperren und speichern",
+    "unlockError": "Die Aufgabe konnte nicht entsperrt werden."
+  },
+  "removeMember": {
+    "title": "Mitglied entfernen?",
+    "question": "{name} wird aus dieser Aufgabe entfernt.",
+    "confirm": "Entfernen"
+  },
+  "template": {
+    "label": "Vorlage (optional)",
+    "none": "Keine Vorlage"
+  },
+  "subtaskBuilder": {
+    "title": "Teilaufgaben",
+    "add": "Teilaufgabe",
+    "none": "Noch keine Teilaufgaben.",
+    "placeholder": "Titel der Teilaufgabe",
+    "titleN": "Titel der Teilaufgabe {n}",
+    "priorityN": "Priorität der Teilaufgabe {n}",
+    "removeN": "Teilaufgabe {n} entfernen"
   }
 }

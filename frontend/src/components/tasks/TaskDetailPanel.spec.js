@@ -171,9 +171,11 @@ describe('TaskDetailPanel', () => {
     const wrapper = await mountAt(1)
     const body = wrapper.find('.detail__body').element
     const field = document.createElement('textarea')
+    body.append(field)
+    // FE10: inner dialogs (grading, removing a member) are teleported UiDialogs
     const inner = document.createElement('div')
-    inner.className = 'modal-overlay'
-    body.append(field, inner)
+    inner.setAttribute('role', 'dialog')
+    document.body.append(inner)
     field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     inner.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     await flushPromises()

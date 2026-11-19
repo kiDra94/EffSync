@@ -6,6 +6,10 @@
 //   npm run screenshots -- --routes /login,/dashboard,student:/tasks --out screenshots/FE5
 //
 // A route is "path" or "role:path"; roles are the seed users below.
+// FE10: "role:path|selector|selector:=text" clicks the selectors in turn after
+// the load (a dialog, a menu), "selector:=text" fills a field; a closing
+// "!label" names the shot (file "<role>-<path>-<label>-…"), else
+// "-step<n>-<hash of the steps>". Selectors can't contain "," "|" or "!".
 import { parseArgs } from 'node:util';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -38,14 +42,30 @@ const themes = opts.themes.split(',');
 const axeWidths = opts['axe-widths'].split(',').map(Number);
 const engine = opts.browser === 'firefox' ? firefox : chromium;
 
-function parseRoute(spec) {
+function parseRoute(raw) {
+  const [full, label] = raw.split('!');
+  const [spec, ...steps] = full.split('|');
   const [role, path] = spec.includes(':/') ? spec.split(/:(?=\/)/) : [opts.role, spec];
   // FE6: "public:/path" opens any path without a login (e.g. a 404 route)
   const isPublic = role === 'public' || PUBLIC.includes(new URL(path, 'http://x').pathname);
   if (!isPublic && !USERS[role]) throw new Error(`unknown role "${role}" in ${spec}`);
-  return { role: isPublic ? 'public' : role, path };
+  return { role: isPublic ? 'public' : role, path, steps, label };
 }
 
+// FE10: the clicks and entries after the load; each waits for its element
+async function runSteps(page, steps) {
+  for (const step of steps) {
+    const [selector, ...text] = step.split(':=');
+    const target = page.locator(selector).first();
+    await target.waitFor({ state: 'visible', timeout: 10000 });
+    if (text.length) await target.fill(text.join(':='));
+    else await target.click();
+    await page.waitForTimeout(300);
+  }
+}
+
+// a short, stable name for unlabelled steps, so two such shots don't collide
+const hash = (text) => [...text].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
 const slug = (role, path) => `${role}${path.replace(/[^a-zA-Z0-9]+/g, '-').replace(/-$/, '') || '-root'}`;
 
 /** Logs in through the form, as a user would, and returns the storage state. */
@@ -86,11 +106,27 @@ async function login(browser, role, attempt = 1) {
 
 const token = (state) => state.origins.flatMap((o) => o.localStorage).find((e) => e.name === 'authToken')?.value;
 
-/** Theme and language the real way: the user's settings on the server (T68, L2). */
-async function setTheme(state, theme) {
+/**
+ * Theme and language the real way: the user's settings on the server (T68, L2).
+ * FE10: each role's settings before the run are kept and put back at the end,
+ * so a run in English or dark leaves the seed users as they were (Cypress
+ * expects them in German).
+ */
+const originalSettings = new Map();
+async function setTheme(state, theme, role) {
   const api = await request.newContext({ extraHTTPHeaders: { Authorization: `Bearer ${token(state)}` } });
   try {
-    const res = await api.patch(`${opts.api}/users/me/settings`, { data: { theme, language: opts.lang } });
+    if (role && !originalSettings.has(role)) {
+      const before = await api.get(`${opts.api}/users/me/settings`);
+      if (before.ok()) {
+        // without a choice the language reads null, which the API can't set
+        // back: then German, the app's default (L1)
+        const { theme: t0, language } = await before.json();
+        originalSettings.set(role, { theme: t0 ?? 'light', language: language ?? 'de' });
+      }
+    }
+    const data = theme ? { theme, language: opts.lang } : originalSettings.get(role);
+    const res = await api.patch(`${opts.api}/users/me/settings`, { data });
     if (!res.ok()) throw new Error(`PATCH /users/me/settings failed: ${res.status()}`);
   } finally {
     await api.dispose();
@@ -137,6 +173,9 @@ function overflow(page) {
 
 /** C7: the order of the first focus stops and whether each shows a focus style. */
 async function focusWalk(page, steps = 40) {
+  // FE10: without transitions, so a style measured in the Tab's own frame is
+  // its end state (a fading border read as unchanged)
+  await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
   const stops = [];
   for (let i = 0; i < steps; i += 1) {
     await page.keyboard.press('Tab');
@@ -173,42 +212,51 @@ const browser = await engine.launch(process.env.SCREENSHOT_CHROMIUM && opts.brow
 mkdirSync(opts.out, { recursive: true });
 const states = {};
 const results = [];
-for (const spec of opts.routes.split(',')) {
-  const { role, path } = parseRoute(spec);
-  // access tokens last 15 minutes and the reused state has no refresh token,
-  // so a role's login is renewed when it is 8 minutes old (checked before every
-  // page); logging in more often would hit the throttle of 3 a minute
-  const session = async () => {
-    if (!(states[role] && Date.now() - states[role].at < 8 * 60 * 1000)) {
-      states[role] = { state: await login(browser, role), at: Date.now() };
-    }
-    return states[role].state;
-  };
-  for (const theme of themes) {
-    if (role !== 'public') await setTheme(await session(), theme);
-    for (const width of widths) {
-      const context = await browser.newContext({ viewport: { width, height: width < 600 ? 812 : 900 }, storageState: role === 'public' ? undefined : await session() });
-      // before login the language is this browser's last choice (FE4)
-      if (role === 'public') await context.addInitScript((lang) => localStorage.setItem('language', lang), opts.lang);
-      const page = await context.newPage();
-      // the live socket keeps the network busy, so wait for the load and a
-      // short quiet phase instead of networkidle
-      await page.goto(`${opts.base}${path}`, { waitUntil: 'load' });
-      await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
-      if (role === 'public') await applyPublicTheme(page, theme);
-      await page.evaluate(() => document.fonts.ready);
-      await page.waitForTimeout(400);
-      const file = `${slug(role, path)}${opts.lang === 'de' ? '' : `-${opts.lang}`}-${theme}-${width}.png`;
-      await page.screenshot({ path: join(opts.out, file), fullPage: opts.full });
-      const result = { route: path, role, theme, width, file, overflow: await overflow(page), axe: null, focus: null };
-      if (axeWidths.includes(width)) {
-        const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
-        result.axe = axe.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length, targets: v.nodes.slice(0, 3).map((n) => n.target.join(' ')) }));
+// the users' settings go back even when a step or a check fails (FE10 review)
+try {
+  for (const spec of opts.routes.split(',')) {
+    const { role, path, steps, label } = parseRoute(spec);
+    // access tokens last 15 minutes and the reused state has no refresh token,
+    // so a role's login is renewed when it is 8 minutes old (checked before every
+    // page); logging in more often would hit the throttle of 3 a minute
+    const session = async () => {
+      if (!(states[role] && Date.now() - states[role].at < 8 * 60 * 1000)) {
+        states[role] = { state: await login(browser, role), at: Date.now() };
       }
-      if (width === Math.max(...widths) && theme === themes[0]) result.focus = await focusWalk(page);
-      results.push(result);
-      await context.close();
+      return states[role].state;
+    };
+    for (const theme of themes) {
+      if (role !== 'public') await setTheme(await session(), theme, role);
+      for (const width of widths) {
+        const context = await browser.newContext({ viewport: { width, height: width < 600 ? 812 : 900 }, storageState: role === 'public' ? undefined : await session() });
+        // before login the language is this browser's last choice (FE4)
+        if (role === 'public') await context.addInitScript((lang) => localStorage.setItem('language', lang), opts.lang);
+        const page = await context.newPage();
+        // the live socket keeps the network busy, so wait for the load and a
+        // short quiet phase instead of networkidle
+        await page.goto(`${opts.base}${path}`, { waitUntil: 'load' });
+        await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
+        if (role === 'public') await applyPublicTheme(page, theme);
+        await runSteps(page, steps);
+        await page.evaluate(() => document.fonts.ready);
+        await page.waitForTimeout(400);
+        const file = `${slug(role, path)}${label ? `-${label}` : steps.length ? `-step${steps.length}-${hash(steps.join('|'))}` : ''}${opts.lang === 'de' ? '' : `-${opts.lang}`}-${theme}-${width}.png`;
+        await page.screenshot({ path: join(opts.out, file), fullPage: opts.full });
+        const result = { route: path, role, theme, width, file, overflow: await overflow(page), axe: null, focus: null };
+        if (axeWidths.includes(width)) {
+          const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+          result.axe = axe.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length, targets: v.nodes.slice(0, 3).map((n) => n.target.join(' ')) }));
+        }
+        if (width === Math.max(...widths) && theme === themes[0]) result.focus = await focusWalk(page);
+        results.push(result);
+        await context.close();
+      }
     }
+  }
+} finally {
+  for (const role of originalSettings.keys()) {
+    if (Date.now() - states[role].at > 8 * 60 * 1000) states[role] = { state: await login(browser, role), at: Date.now() };
+    await setTheme(states[role].state, null, role);
   }
 }
 await browser.close();

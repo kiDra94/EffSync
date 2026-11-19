@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { mount, flushPromises } from '@vue/test-utils'
+import { mount, flushPromises, config } from '@vue/test-utils'
 import TaskForm from './TaskForm.vue'
 
 const addTemplate = vi.hoisted(() => vi.fn())
@@ -25,12 +25,18 @@ vi.mock('@/components/tasks/SubtaskBuilder.vue', () => ({
 
 // T110 (M18, decision H2): a template is a name and a description;
 // T59 (decision Q8e): tags are set in the form
+// #147 FE10: the form is a UiDialog; its teleport renders in place here
+config.global.stubs = { ...config.global.stubs, teleport: true };
+
 describe('TaskForm templates and tags', () => {
   beforeEach(() => addTemplate.mockReset().mockResolvedValue(undefined))
 
   const fillAndSubmit = async (wrapper) => {
     const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000)
-    await wrapper.find('#deadline').setValue(tomorrow.toISOString().slice(0, 16))
+    // #147 FE10: date and time are two fields now (DeadlineField, local time)
+    const two = (n) => String(n).padStart(2, '0')
+    await wrapper.find('#deadline').setValue(`${tomorrow.getFullYear()}-${two(tomorrow.getMonth() + 1)}-${two(tomorrow.getDate())}`)
+    await wrapper.find('input[type="time"]').setValue('10:00')
     await wrapper.find('form').trigger('submit')
     await flushPromises()
     return wrapper.emitted('save')?.[0]?.[0]

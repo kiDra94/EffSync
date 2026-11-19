@@ -84,6 +84,20 @@ describe('UiDialog', () => {
     expect(wrapper.emitted('update:open')[1]).toEqual([false])
   })
 
+  // FE10 review: a form dialog must not close over half-written text
+  it('keeps a form dialog open on Escape from a field', async () => {
+    const wrapper = mount(UiDialog, {
+      props: { open: true, title: 'Neue Aufgabe', keepOnFieldEscape: true },
+      slots: { default: '<textarea id="text"></textarea><button id="ok">OK</button>' },
+      attachTo: document.body,
+    })
+    await nextTick()
+    document.getElementById('text').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    expect(wrapper.emitted('update:open')).toBeUndefined()
+    document.getElementById('ok').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    expect(wrapper.emitted('update:open')[0]).toEqual([false])
+  })
+
   it('gives the focus back when it closes', async () => {
     const wrapper = mountIt()
     await nextTick()

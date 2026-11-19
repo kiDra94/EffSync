@@ -311,7 +311,10 @@
     "left": "{time} left",
     "overdue": "Overdue by {time}",
     "date": "Due {date}",
-    "done": "Done"
+    "done": "Done",
+    "time": "Time",
+    "hintLeft": "{time} left",
+    "hintPast": "{time} in the past"
   },
   "rule": {
     "AND": "AND",
@@ -409,5 +412,123 @@
     "label": "Grading remark",
     "placeholder": "Remark on the grade …",
     "add": "Add"
+  },
+  "validation": {
+    "titleRequired": "Please enter a title.",
+    "titleShort": "The title needs at least 3 characters.",
+    "titleLong": "The title may have at most 100 characters.",
+    "titleTaken": "There already is a task with this title.",
+    "descriptionNeeded": "Important tasks need a description (at least 10 characters).",
+    "descriptionLong": "The description may have at most 500 characters.",
+    "deadlineRequired": "Please set a deadline.",
+    "deadlineTime": "Please add a time as well.",
+    "deadlinePast": "The deadline must be in the future.",
+    "deadlineFar": "The deadline may be at most 5 years ahead.",
+    "progressRange": "Progress must be between 0 and 100.",
+    "completedNeeds100": "Done tasks need 100 % progress.",
+    "canComplete": "At 100 % progress the task can be done.",
+    "todoNeeds0": "An open task should have 0 % progress."
+  },
+  "form": {
+    "newTitle": "New task",
+    "editTitle": "Edit task",
+    "title": "Title",
+    "titlePlaceholder": "e.g. talk on network topologies",
+    "description": "Description",
+    "descriptionRequired": "Description (needed from priority High)",
+    "descriptionHint": "Important tasks need a description.",
+    "tagsHint": "Separate several with commas",
+    "tagsPlaceholder": "e.g. Maths, project",
+    "deadline": "Deadline",
+    "members": "More members (optional)",
+    "membersHint": "They are added right after creating the task.",
+    "fixErrors": "Please fix the marked fields.",
+    "cancel": "Cancel",
+    "save": "Save",
+    "create": "Create"
+  },
+  "deleteTask": {
+    "title": "Delete task?",
+    "question": "Do you really want to delete this task?",
+    "warning": "This can't be undone.",
+    "confirm": "Type the title \"{title}\" to confirm"
+  },
+  "ruleBuilder": {
+    "title": "Completion rule",
+    "lead": "Define when the project counts as done.",
+    "none": "No rule yet.",
+    "start": "Create rule",
+    "auto": "Complete automatically once the rule holds",
+    "autoHint": "The status then changes to \"Done\" by itself.",
+    "helpTitle": "How do the operators work?",
+    "help": {
+      "AND": "AND: all subtasks must be done",
+      "OR": "OR: at least one must be done",
+      "XOR": "EITHER-OR: exactly one must be done",
+      "NOT": "NOT: the subtask must not be done"
+    },
+    "example": "Example: (Linux AND Docker) OR (Nginx AND SSL) holds when both of either group are done.",
+    "operator": "Operator",
+    "subtask": "Subtask",
+    "pickTask": "Choose a subtask",
+    "addTask": "Subtask",
+    "addGroup": "Group",
+    "removeRule": "Remove rule",
+    "removeGroup": "Remove group",
+    "removeTask": "Remove subtask",
+    "emptyGroup": "Add a subtask or a group.",
+    "op": {
+      "AND": "AND: all must be done",
+      "OR": "OR: at least one",
+      "XOR": "EITHER-OR: exactly one",
+      "NOT": "NOT: must not be done"
+    },
+    "confirmRemove": "Remove the whole rule?",
+    "keep": "Keep"
+  },
+  "gradeModal": {
+    "title": "Grade \"{title}\"",
+    "loading": "Loading submissions …",
+    "none": "No submission for this task yet.",
+    "document": "Submission",
+    "grade": "Grade or points (optional)",
+    "gradeHint": "e.g. 2, 85 or Very good",
+    "feedback": "Feedback",
+    "count": "{n} / {max} characters",
+    "lockNote": "After grading, the task is locked for the student until you set a new deadline.",
+    "save": "Grade and lock",
+    "saved": "Graded. The task is locked for the submission.",
+    "loadError": "The submissions could not be loaded."
+  },
+  "lock": {
+    "title": "Locked:",
+    "overdue": "Overdue, locked automatically",
+    "manual": "Locked manually",
+    "system": "Locked by the system",
+    "graded": "Your submission was graded. You can edit again once there is a new deadline.",
+    "gradedWith": "Your submission was graded ({grade}). You can edit again once there is a new deadline.",
+    "unlock": "Unlock",
+    "newDeadline": "New deadline",
+    "newDeadlineHint": "With the new deadline the task is open again.",
+    "unlockSave": "Unlock and save",
+    "unlockError": "The task could not be unlocked."
+  },
+  "removeMember": {
+    "title": "Remove member?",
+    "question": "{name} will be removed from this task.",
+    "confirm": "Remove"
+  },
+  "template": {
+    "label": "Template (optional)",
+    "none": "No template"
+  },
+  "subtaskBuilder": {
+    "title": "Subtasks",
+    "add": "Subtask",
+    "none": "No subtasks yet.",
+    "placeholder": "Subtask title",
+    "titleN": "Title of subtask {n}",
+    "priorityN": "Priority of subtask {n}",
+    "removeN": "Remove subtask {n}"
   }
 }

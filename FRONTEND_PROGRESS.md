@@ -576,3 +576,90 @@ Tick the milestone checkbox in FRONTEND_GOALS.md only when its "Done when" condi
 - The submissions load all documents the user may see and filter by task in the browser. The API has no task filter; adding one is a backend change that hasn't been approved.
 - `DocumentGradeDialog` and `TaskMemberRemoveDialog` keep their old look until FE13 (documents) and FE17.
 - F10 (P3 in the task form) follows in FE10, as planned; the deadline box is the panel's part of P3.
+
+## 2026-11-19 – FE10: Task form, templates, rules and dialogs, with P3 (form hint)
+
+**Done:**
+- **`TaskForm.vue`** (707 → 338 lines) is a `UiDialog` ("Neue Aufgabe" / "Aufgabe bearbeiten"), in both languages:
+  - Sections: template, title, description (required from priority Hoch), priority and status, tags; deadline and progress; subtasks; members.
+  - Edit opens from the panel's "Bearbeiten". A click beside it doesn't close it, and neither does Escape from a field.
+  - The validation messages are keys (`validation.*`), translated where they are shown.
+  - The comments and grading remarks moved to the detail panel in FE9. Only the calendar, which has no panel yet, still shows them in the form (prop `thread`, until FE11).
+- **`DeadlineField.vue`** (new, P3, F10):
+  - A date and a required time, with the live hint "noch 2 Tage, 4 Std.", which turns red once the deadline is past ("liegt 1 Tag in der Vergangenheit").
+  - A date without a time shows "Bitte auch eine Uhrzeit angeben."
+  - A full deadline is checked as soon as it is entered.
+- **Decision K5:** the form and the unlock read and write the deadline in local time, as board, panel and calendar show it. Before, the form read the input as UTC.
+- **Restyled with `UiDialog`, the tokens and message keys:**
+  - `TaskDeleteDialog`: "Löschen" stays disabled until the exact title is typed, case-sensitive (T109).
+  - `RuleBuilder` and `RuleNode` (T105):
+    - The operators are written out ("UND: alle müssen erledigt sein").
+    - The rule tree is one-way: each change builds a new tree. The old local copies lost a sibling's change.
+    - Removing a rule with conditions asks inline first.
+  - `GradeModal` (606 → 101 lines): the task's submissions by `linked_task_ids`. The old filter used `task_documents`, which the API never sends, so the list was always empty.
+  - `TaskMemberRemoveDialog`, `TaskTemplateSelector`, `SubtaskBuilder` (one-way, labelled inputs).
+  - `TaskLockNotice`: a new deadline with `DeadlineField`; messages inline instead of `alert()`.
+  - The "set a completion rule now?" prompt in `TaskView`.
+- **`UiDialog`:**
+  - The footer wraps; at 320 px three buttons pushed the dialog past the edge.
+  - New prop `keepOnFieldEscape`: Escape from a field leaves the dialog open, as in the panel (FE9).
+- **Dark mode:** `--primary-hover` changed from #3a7ce3 to #2463c9 and `--primary-pressed` from #2462c2 to #1f5bbf. White text on the old hover color had a contrast of 4.06:1 (axe), below 4.5:1.
+- **`documentFiles.js`:** new helpers `documentList` and `submissionsOf`, shared by the panel's submissions and `GradeModal`.
+- **Screenshot script:**
+  - `role:path|selector|selector:=text!label` clicks and fills after the load, so it can open dialogs.
+  - Unlabelled shots are named by step count and a hash of the steps.
+  - The seed users' theme and language are put back after a run, also when a step fails. A run in English had left the teacher and the student in English and dark, which broke Cypress locally.
+
+**Verified:**
+- Tests first:
+  - New:
+    - `DeadlineField.spec.js` (+2 days 4 h, +0 days, the past, a time typed before the date)
+    - `TaskDeleteDialog.spec.js` (T109)
+    - `RuleBuilder.spec.js`
+    - `GradeModal.spec.js`
+    - `SubtaskBuilder.spec.js`
+  - Rewritten: `useTaskValidation.spec.js`, `TaskLockNotice.spec.js`, `TaskMemberRemoveDialog.spec.js`.
+  - Updated and passing: `TaskForm.spec.js` (P3 hint, missing time, local time, the deadline checked at once, the calendar's thread) and `TaskForm.templates.spec.js` (a template prefills, T110).
+  - `TaskDetailPanel.spec.js`: the inner dialog in the Escape test is now teleported, as in the app.
+  - Also passing: `taskStore.rules.spec.js`, `TaskTemplateSelector.spec.js`, `UiDialog.spec.js` (+ Escape from a field) and `documentFiles.spec.js` (+ the helpers).
+- C1:
+  - Vitest: 135 files, 878 tests (before 130 / 851).
+  - lint 0 errors, build passes.
+- C2: `check:size` ok; `GradeModal.vue` 101 lines (at most 400).
+- C3: `check:colors` ok, baseline 1,848 → 1,558 (62 → 53 files).
+- C4–C6:
+  - Command: `npm run screenshots -- --routes "teacher:/tasks?new=1|#title!new, …|[data-test=submit]!errors, teacher:/tasks/3|…!rule-tree, …!rule-confirm, …!edit, …!delete"`, at 320, 375, 768 and 1440 px, light and dark, `--lang de` and `en`. Project 3 "Informatik Projekt" has one subtask.
+  - 96 shots: 0 overflow, 0 axe violations, 0 focus stops without a style.
+- Design-system checklist (dialogs have no approved frame):
+  - Header with title and close; sections divided by lines; labels above fields, help and errors below.
+  - Footer actions on the right, primary last; on phones a bottom sheet.
+- C7:
+  - Focus trap, Escape and return are tested in `UiDialog.spec.js`.
+  - The Tab walk measures without transitions now: a border fading in was read as no change.
+- C8: Cypress `create-task.cy.js` uses the date and time inputs and checks the hint; it passes locally. The CI jobs `frontend-tests` and `frontend-e2e` succeed with `act` (no backend change in FE10). `frontend-tests` first failed on the panel's Escape test, which still built an inner dialog with the removed `.modal-overlay` class; after the fix it passes, locally also with `TZ=UTC` as in CI.
+- C9:
+  - F10 is marked done in THESIS_ALIGNMENT.md.
+  - T72, T105, T109 and T110 name the new tests.
+- C10: no emoji and no raw text in the touched files. 9 files are off the i18n baseline (61 → 52); 428 keys.
+- Code review (high): 10 findings, all fixed, with tests where behaviour changed:
+  - A time typed before the date was dropped.
+  - The calendar lost the comments and remarks.
+  - Escape from a field threw away a half-written form.
+  - `GradeModal` could grade twice and close a later dialog.
+  - The screenshot settings were restored only after a clean run.
+  - A wrong deadline showed only on submit.
+  - One click removed a whole rule.
+  - Unlabelled shot names could collide.
+  - The document filter was copied in two places, and the date formatting duplicated `formatDateKey`.
+  - The panel's Escape guard named `.modal-overlay`, which no longer exists.
+
+**Learned:**
+- `getComputedStyle` right after a focus change returns a transition's start value. Measuring focus styles needs transitions off.
+- A `<select>` is as wide as its longest option until it may shrink (`min-width: 0`). Nested grids need `minmax(0, 1fr)` columns for that too.
+- Cypress's default Electron paints no text here (see FE2); a failure screenshot from it shows forms without labels. Use `--browser chromium` locally.
+
+**Failed / open:**
+- On phones at 320 px the panel's tab labels break inside a word ("Teilaufgabe n 1"). This is FE9's four-column tab grid; it passes C5.
+- `calendar.css` still has rules for `.calendar-task-modal.modal-overlay`, which match nothing now. FE11 replaces that file.
+- A deadline saved with the old form (read as UTC) shows 1 to 2 hours later in Austria (K5).
+- Firefox at 1280 px (not a checked width) counts the board's clipped columns behind a dialog as overflow; the page itself doesn't scroll.

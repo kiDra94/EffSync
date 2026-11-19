@@ -172,9 +172,10 @@ function jump(key) {
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 function onKeydown(event) {
   if (event.key === 'Escape') {
-    // a field or an inner dialog (grading, removing a member) handles its own
-    // Escape; the panel must not close over a half-written text (FE9 review)
-    if (event.target.closest?.('textarea, input, select, .modal-overlay')) return;
+    // a field handles its own Escape; the panel must not close over a
+    // half-written text (FE9 review). Inner dialogs (grading, removing a
+    // member) are teleported UiDialogs since FE10: their Escape never gets here
+    if (event.target.closest?.('textarea, input, select')) return;
     event.stopPropagation();
     close();
     return;

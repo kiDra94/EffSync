@@ -21,17 +21,22 @@ describe('Aufgabe erstellen (UC-10)', () => {
     cy.get('textarea[id="description"]').type('Cypress test task');
     cy.get('select[id="priority_id"]').select('2');
 
+    // #147 FE10 (decision K5): date and time are two fields, in local time
     const future = new Date();
     future.setDate(future.getDate() + 7);
-    cy.get('input[id="deadline"]').type(future.toISOString().slice(0, 16));
+    const two = (n) => String(n).padStart(2, '0');
+    cy.get('input[id="deadline"]').type(`${future.getFullYear()}-${two(future.getMonth() + 1)}-${two(future.getDate())}`);
+    cy.get('.deadline-field input[type="time"]').type('10:00');
+    // P3: the hint says how much time is left (in the user's language)
+    cy.get('.deadline-field__hint').should('not.have.class', 'is-past').invoke('text').should('match', /\d/);
 
-    cy.contains('button', 'Erstellen').click();
+    cy.get('[data-test="submit"]').click();
 
     cy.wait('@postTask').then(({ response }) => {
       expect(response.statusCode).to.eq(201);
       newTaskId = response.body.task_id ?? response.body.id;
     });
-    cy.get('.modal-overlay').should('not.exist');
+    cy.get('[role="dialog"]').should('not.exist');
     // the new task is a card in the board's first column, Offen
     cy.contains('[data-status="TODO"] .tcard', 'E2E Proof Task').scrollIntoView().should('be.visible');
   });

@@ -676,7 +676,7 @@ Every screen milestone (FE5–FE16) ends with these checks, referenced as C1–C
       - on phones: full screen with the 4-column tabs and nothing past the edge
   - Risk: high. The largest screen; it reuses many existing components and changes how tasks open.
 
-- [ ] **FE10: Task form, templates, rules and dialogs, with P3 (form hint)**
+- [x] **FE10: Task form, templates, rules and dialogs, with P3 (form hint)**
   - Why: UC-10 (`05_…:646-655`, T72), T100, T105, T109, T110; **P3** (`08_…:282`, F10).
   - Steps:
     1. `TaskForm.vue` (707 lines) becomes a `UiDialog` for create and edit, with sections for basics, deadline, members, template and subtasks. Edit opens from the panel's "Bearbeiten".
@@ -876,3 +876,4 @@ Run with the `loop` skill, one milestone after the other:
 - **K2 The user's own lessons** (2026-11-18, FE7; a second approved exception to ground rule 5, next to L2): `GET /lesson-slots` returns every slot of the school, so the dashboard's "Heute" panel couldn't show only my lessons. New route `GET /lesson-slots/mine` (permission `view_schedules`, like `GET /lesson-slots`): a teacher gets the slots with `teacher_id` = their user, a student the slots of their class's schedule (`students.class_id` → `classes.schedule_id`), everyone else an empty list. Each slot carries the subject, room and class names. No schema change; covered by unit and E2E tests. The existing routes don't change.
 - **K3 Comment and file counts on the cards** (2026-11-18, FE8; a third approved exception to ground rule 5, next to L2 and K2): `GET /tasks` (and the other task reads with relations) also return `_count` of the task's comments and attached documents (`comments`, `task_documents`), so the board shows them without one request per card. No schema change; the existing fields stay; covered by unit and E2E tests.
 - **K4 Private tasks** (2026-11-18, FE8): there is no private flag. A task counts as private when I created it, nobody else is assigned and it has no other members (a personal to-do, PRODUCT.md). The card shows "Privat" with a lock; computed in the frontend, no backend change.
+- **K5 Deadlines in local time** (2026-11-19, FE10): the task form and the unlock dialog read and write the date and time in the browser's local time zone, as the board, panel, dashboard and calendar already show it. What you enter is what the card shows. Saved deadlines keep their instant; a deadline saved with the old form (read as UTC) shows 1 to 2 hours later in Austria.
