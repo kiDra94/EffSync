@@ -663,3 +663,101 @@ Tick the milestone checkbox in FRONTEND_GOALS.md only when its "Done when" condi
 - `calendar.css` still has rules for `.calendar-task-modal.modal-overlay`, which match nothing now. FE11 replaces that file.
 - A deadline saved with the old form (read as UTC) shows 1 to 2 hours later in Austria (K5).
 - Firefox at 1280 px (not a checked width) counts the board's clipped columns behind a dialog as overflow; the page itself doesn't scroll.
+
+## 2026-11-19 – FE11: Calendar
+
+**Done:**
+- **Decisions K6–K9** (asked and recorded):
+  - K6: completed tasks show.
+  - K7: the own lessons from `/lesson-slots/mine`.
+  - K8: in the month, lessons only on today.
+  - K9: a chip opens the form dialog.
+- **`CalendarToolbar.vue`** (frame 10-2):
+  - Heute, back and forward, the title as `h1`.
+  - "Stunden einblenden" (`aria-pressed`), and Tag, Woche, Monat, Jahr as `UiSegmented`.
+  - In the day view, a task dropped on an arrow moves a day (M28).
+- **`CalendarMonthView.vue`:**
+  - Six weeks from the Monday before the first, with the days around the month in grey.
+  - Tinted weekends and today as a filled circle.
+  - At most three chips per day, then "+n weitere", which opens the day.
+  - Today's lessons as plain rows ("08:55 POS 4AHIF", K8).
+  - On phones each day is a button with up to three coloured dots.
+- **`CalendarChip.vue`:**
+  - Completed: green with a check. Overdue: red with a warning. In review: purple with an eye. Otherwise the priority's flag on an 8 % tint.
+  - Completed and locked tasks can't be dragged; a graded submission only by its creator.
+  - A `div role="button"` with Enter and Space, so Firefox starts the drag.
+- **`CalendarAgenda.vue`:** one day as a list of lessons and tasks. On phones it shows under the month for the selected day, and serves as the week (seven days) and the day view.
+- **`CalendarWeekView.vue`** now draws the week and the day: the day heads with today, the tasks row as drop targets, and the time grid with hour lines and the lessons as plain rows. `CalendarDayView.vue` is gone.
+- **`CalendarYearView.vue`:** twelve months with a dot on days with tasks and the month's count; today filled.
+- **Legend row:** Dringend, Hoch, Mittel, Niedrig, and on desktop the hint "Aufgaben per Ziehen auf einen anderen Tag verschieben".
+- **`utils/calendar.js`:** `calendarEvent`, `monthCells`, `myLessons`, `lessonsOn`, `weekdayNames`, `calendarTitle`.
+  - Titles and weekdays come from Intl in the UI language: "16.–22. November 2026", "Jänner" in de-AT.
+  - `todaysLessons` (dashboard) now builds on `myLessons`.
+- **`timetable.js`:**
+  - Lessons are placed by their minutes; a start such as 08:55 used to land above the grid.
+  - The grid's hour height comes from `SLOT_HEIGHT_PX`.
+  - The priority colours and `tasksOnDay` are gone.
+- **Removed:** `calendar.css` (962 lines), the German `WEEKDAY_NAMES`, and `lessonSlotStore.fetchAll`. `fetchAllLessonSlots` stays for the schedules area (M36).
+- **Errors are messages in both languages:**
+  - Loading the tasks and the lessons fail separately: without lessons the tasks still show.
+  - Move errors appear in the banner.
+  - Save errors show inside the open form (`TaskForm` prop `serverError`).
+
+**Verified:**
+- Tests first:
+  - `utils/calendar.spec.js` (new, 8 tests).
+  - `CalendarView.spec.js`, rewritten (23 tests). It keeps every case from M28: views, local date, drag in month, week and day, the save without a reload, the locked submission. New cases:
+    - The toolbar views (T12).
+    - Completed chips (K6).
+    - The lessons on today and the toggle (K8).
+    - The legend and the load error.
+    - Phones: dots, today's and a tapped day's agenda, the week and day as agendas, the agenda of a month opened from the year.
+    - After the review: lessons failing alone, the creator moving a submission, and the save error in the form.
+  - `useCalendarDragDrop.spec.js` and `useCalendarUtils.test.js` pass; the latter no longer checks the removed `dayName`.
+  - Updated: `TaskForm.spec.js` (`serverError`), `domainStores.spec.js`, `lessonSlotStore.spec.js`.
+  - `utils/lessons.spec.js` passes unchanged.
+- C1:
+  - Vitest: 136 files, 896 tests (before 135 / 878).
+  - lint 0 errors, knip clean.
+- C2: `check:size` ok; the largest calendar file is `CalendarView.vue` with 205 lines.
+- C3: `check:colors` ok, baseline 1,558 → 1,407 (53 → 50 files). `calendar.css`, `timetable.js` and `CalendarView.vue` are off it.
+- C4–C6:
+  - Command: `npm run screenshots -- --routes 'teacher:/calendar!month, …|[role=radio]:has-text("Woche")!week, …"Tag"…!day, …"Jahr"…!year, student:/calendar!month'`, in German and English.
+  - 80 shots: 0 overflow, 0 axe violations, 0 focus stops without a style.
+  - The first run found three issues, all fixed:
+    - chip text at 4.46:1 on the 12 % tint
+    - the time grid, a scroll region, couldn't take the focus
+    - the year view's month buttons had a label that didn't start with their visible name
+- Checklist against 10-2 and 13-2:
+  - The toolbar as listed, and the month grid with tinted weekends and today as a filled circle.
+  - Chips by priority or state with icons; lessons as plain rows; the legend row.
+  - On phones: dots and the agenda panel.
+- C7:
+  - Chips are reachable by Tab and open with Enter and Space; the views are a radio group with arrow keys (FE3).
+  - The time grid takes the focus and scrolls with the arrows.
+  - Moving a task by keyboard is not offered; the form's deadline does the same.
+- Drag-and-drop in the real app (Playwright on the test DB): a chip dragged to the next day and back, in **Chromium and Firefox**: PATCH 200 both ways, and the chip shows on the new day.
+- C8: no Cypress spec covers the calendar. `frontend-tests` and `frontend-e2e` succeed with `act` (no backend change).
+- C9: T12 and T60 name the new tests in THESIS_ALIGNMENT.md.
+- C10: no emoji and no raw text left in the calendar. 5 files are off the i18n baseline (52 → 47); 458 keys.
+- Code review (high): 10 findings, all fixed:
+  - The lessons failing blocked the whole calendar.
+  - Locked tasks looked draggable.
+  - The creator check compared a number with a text.
+  - A draggable `<button>` doesn't start a drag in Firefox.
+  - The year's month and "+n weitere" left the phone agenda on another day.
+  - Save errors showed behind the dialog.
+  - Every cell filtered all tasks, now a map by day.
+  - `myLessons` copied `todaysLessons`.
+  - The grid height was set in two places.
+  - Dead code: `fetchAll`, `WEEKDAY_NAMES`, `dayName`.
+
+**Learned:**
+- `Intl.DateTimeFormat#formatRange` writes a week as "16.–22. November 2026" and drops the repeated month and year by itself. de-AT says "Jänner".
+- axe's `label-content-name-mismatch`: a control's `aria-label` must contain its visible text. A visually hidden addition after the visible name gives both the full name and the match.
+- `color-mix()` tints keep the colour tokens as the only source; the tint level decides the contrast.
+
+**Failed / open:**
+- Moving a task in the calendar needs a mouse. On touch and keyboard the deadline is changed in the form.
+- The seed's lessons name many classes per slot ("IT-Projekte 1AHITM, 2AHITM, …"); the week grid cuts them off with an ellipsis (the full name is in the title). This is the same long seed data noted in FE7.
+- `TaskView` still reports save, delete, move and rule errors with `alert()`. The calendar shows save errors in the form; the board follows in FE17.

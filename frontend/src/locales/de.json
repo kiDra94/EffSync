@@ -530,5 +530,41 @@
     "titleN": "Titel der Teilaufgabe {n}",
     "priorityN": "Priorität der Teilaufgabe {n}",
     "removeN": "Teilaufgabe {n} entfernen"
+  },
+  "calendar": {
+    "today": "Heute",
+    "prev": "Zurück",
+    "next": "Weiter",
+    "showLessons": "Stunden einblenden",
+    "viewLabel": "Ansicht",
+    "view": {
+      "day": "Tag",
+      "week": "Woche",
+      "month": "Monat",
+      "year": "Jahr"
+    },
+    "state": {
+      "done": "erledigt",
+      "overdue": "überfällig",
+      "review": "in Prüfung"
+    },
+    "dayLabel": "{date}, keine Aufgaben | {date}, 1 Aufgabe | {date}, {n} Aufgaben",
+    "more": "+{n} weitere",
+    "lesson": "Unterricht",
+    "tasks": "Aufgaben",
+    "nothing": "Nichts an diesem Tag.",
+    "loading": "Kalender wird geladen …",
+    "loadError": "Der Kalender konnte nicht geladen werden.",
+    "retry": "Erneut laden",
+    "moveLocked": "Deine Abgabe wurde bewertet: Du kannst die Aufgabe nicht verschieben, bis eine neue Deadline gesetzt ist.",
+    "moveForbidden": "Du darfst diese Aufgabe nicht verschieben.",
+    "moveNotFound": "Die Aufgabe gibt es nicht mehr.",
+    "moveFailed": "Die Aufgabe konnte nicht verschoben werden. Bitte versuch es noch einmal.",
+    "moveFailedBecause": "Die Aufgabe konnte nicht verschoben werden: {reason}",
+    "saveError": "Die Aufgabe konnte nicht gespeichert werden.",
+    "dragHint": "Aufgaben per Ziehen auf einen anderen Tag verschieben",
+    "monthTasks": ", keine Aufgaben | , 1 Aufgabe | , {n} Aufgaben",
+    "timeGrid": "Stundenraster",
+    "lessonsError": "Die Stunden konnten nicht geladen werden."
   }
 }

@@ -153,6 +153,12 @@ describe('TaskForm.vue with TaskMembersList Integration', () => {
     expect(wrapper.findComponent(TaskGradeRemarks).exists()).toBe(false);
   });
 
+  // FE11 review: a save error from the page shows inside the dialog
+  it('shows a save error passed in by the page', () => {
+    const wrapper = mount(TaskForm, { props: { task: mockExistingTask, serverError: 'Titel zu kurz' } });
+    expect(wrapper.find('[data-test="server-error"]').text()).toBe('Titel zu kurz');
+  });
+
   // FE10 review: the calendar has no detail panel, so its form keeps the thread
   it('shows the comments and the grading remarks when asked to (calendar)', () => {
     const wrapper = mount(TaskForm, { props: { task: mockExistingTask, thread: true } });

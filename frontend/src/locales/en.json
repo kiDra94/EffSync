@@ -530,5 +530,41 @@
     "titleN": "Title of subtask {n}",
     "priorityN": "Priority of subtask {n}",
     "removeN": "Remove subtask {n}"
+  },
+  "calendar": {
+    "today": "Today",
+    "prev": "Previous",
+    "next": "Next",
+    "showLessons": "Show lessons",
+    "viewLabel": "View",
+    "view": {
+      "day": "Day",
+      "week": "Week",
+      "month": "Month",
+      "year": "Year"
+    },
+    "state": {
+      "done": "done",
+      "overdue": "overdue",
+      "review": "in review"
+    },
+    "dayLabel": "{date}, no tasks | {date}, 1 task | {date}, {n} tasks",
+    "more": "+{n} more",
+    "lesson": "Lesson",
+    "tasks": "Tasks",
+    "nothing": "Nothing on this day.",
+    "loading": "Loading the calendar …",
+    "loadError": "The calendar could not be loaded.",
+    "retry": "Load again",
+    "moveLocked": "Your submission was graded: you cannot move the task until a new deadline is set.",
+    "moveForbidden": "You may not move this task.",
+    "moveNotFound": "The task no longer exists.",
+    "moveFailed": "The task could not be moved. Please try again.",
+    "moveFailedBecause": "The task could not be moved: {reason}",
+    "saveError": "The task could not be saved.",
+    "dragHint": "Drag tasks to another day to move them",
+    "monthTasks": ", no tasks | , 1 task | , {n} tasks",
+    "timeGrid": "Time grid",
+    "lessonsError": "The lessons could not be loaded."
   }
 }

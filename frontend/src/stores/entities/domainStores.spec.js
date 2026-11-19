@@ -5,7 +5,7 @@ const documents = vi.hoisted(() => ({
   fetchDocuments: vi.fn(), uploadDocument: vi.fn(), renameDocument: vi.fn(), gradeDocument: vi.fn(),
   fetchMyGrades: vi.fn(), deleteDocument: vi.fn(), fetchDocumentBinary: vi.fn(),
 }))
-const lessonSlots = vi.hoisted(() => ({ fetchAllLessonSlots: vi.fn() }))
+const lessonSlots = vi.hoisted(() => ({ fetchMyLessonSlots: vi.fn() }))
 const usersApi = vi.hoisted(() => ({ getAll: vi.fn(), getAllForSelection: vi.fn(), getMyPermissions: vi.fn() }))
 const taskMembersApi = vi.hoisted(() => ({
   getTaskMembers: vi.fn(), addTaskMember: vi.fn(), removeTaskMember: vi.fn(), checkPermission: vi.fn(),
@@ -38,7 +38,7 @@ describe.each([
     ['deleteDocument', 'deleteDocument', [7]],
     ['fetchDocumentBinary', 'fetchDocumentBinary', [7]],
   ]],
-  ['lessonSlotStore', useLessonSlotStore, lessonSlots, [['fetchAll', 'fetchAllLessonSlots', []]]],
+  ['lessonSlotStore', useLessonSlotStore, lessonSlots, [['fetchMine', 'fetchMyLessonSlots', []]]],
   ['userStore', useUserStore, usersApi, [
     ['fetchAll', 'getAll', []],
     ['fetchForSelection', 'getAllForSelection', []],

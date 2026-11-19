@@ -74,6 +74,7 @@
       </section>
 
       <p v-if="showSummary && hasErrors" class="error-summary" role="alert">{{ t('form.fixErrors') }}</p>
+      <p v-if="serverError" class="error-summary" role="alert" data-test="server-error">{{ serverError }}</p>
     </form>
 
     <template #footer>
@@ -121,6 +122,8 @@ const props = defineProps({
   task: { type: Object, default: null },
   // the calendar has no detail panel: its form shows the remarks and comments
   thread: { type: Boolean, default: false },
+  // a save error from the page, shown in the dialog (FE11 review)
+  serverError: { type: String, default: '' },
 });
 
 const emit = defineEmits(['save', 'save-with-subtasks', 'close']);

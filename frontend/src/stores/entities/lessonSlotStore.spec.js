@@ -1,6 +1,6 @@
 import { setActivePinia, createPinia } from 'pinia'
 
-const api = vi.hoisted(() => ({ fetchAllLessonSlots: vi.fn(), fetchMyLessonSlots: vi.fn() }))
+const api = vi.hoisted(() => ({ fetchMyLessonSlots: vi.fn() }))
 vi.mock('@/api/lessonSlots', () => api)
 
 import { useLessonSlotStore } from './lessonSlotStore'

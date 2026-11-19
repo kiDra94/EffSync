@@ -691,7 +691,7 @@ Every screen milestone (FE5–FE16) ends with these checks, referenced as C1–C
     - C1–C10 pass for the create dialog, edit dialog, delete dialog and rule builder, opened by the screenshot script (design-system checklist; dialogs have no approved frame).
   - Risk: medium.
 
-- [ ] **FE11: Calendar**
+- [x] **FE11: Calendar**
   - Why: frames [10-2](https://www.figma.com/design/c9Q8eU1yUp5u0W804zeRvD?node-id=10-2) and [13-2](https://www.figma.com/design/c9Q8eU1yUp5u0W804zeRvD?node-id=13-2); FA-50, FA-51, UC-05; T12, T60.
   - Steps:
     - `CalendarView.vue`, `CalendarDayView`, `CalendarWeekView`, `CalendarMonthView`, `CalendarYearView`, `CalendarTaskList`, `CalendarLessonsLayer`.
@@ -877,3 +877,7 @@ Run with the `loop` skill, one milestone after the other:
 - **K3 Comment and file counts on the cards** (2026-11-18, FE8; a third approved exception to ground rule 5, next to L2 and K2): `GET /tasks` (and the other task reads with relations) also return `_count` of the task's comments and attached documents (`comments`, `task_documents`), so the board shows them without one request per card. No schema change; the existing fields stay; covered by unit and E2E tests.
 - **K4 Private tasks** (2026-11-18, FE8): there is no private flag. A task counts as private when I created it, nobody else is assigned and it has no other members (a personal to-do, PRODUCT.md). The card shows "Privat" with a lock; computed in the frontend, no backend change.
 - **K5 Deadlines in local time** (2026-11-19, FE10): the task form and the unlock dialog read and write the date and time in the browser's local time zone, as the board, panel, dashboard and calendar already show it. What you enter is what the card shows. Saved deadlines keep their instant; a deadline saved with the old form (read as UTC) shows 1 to 2 hours later in Austria.
+- **K6 Completed tasks in the calendar** (2026-11-19, FE11): shown, as in frame 10-2, as green chips with a check mark; they can't be dragged. FA-50 asks for tasks by due date, not only open ones. Before, the calendar hid them.
+- **K7 The calendar's lessons** (2026-11-19, FE11): the user's own lessons from `GET /lesson-slots/mine` (K2), with subject, class and room names, instead of every lesson slot of the school labelled "Fach 3". Users without lessons see none.
+- **K8 Lessons in the month view** (2026-11-19, FE11): with "Stunden einblenden" on, only on today's cell, as in 10-2 (they repeat every week). The week and day views show them in the time grid; on phones the selected day's agenda lists them.
+- **K9 A click on a calendar chip** (2026-11-19, FE11): opens the task form dialog with comments and remarks (FE10's `thread`), so the user stays in the calendar.
