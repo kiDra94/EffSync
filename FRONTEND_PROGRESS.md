@@ -953,3 +953,77 @@ Tick the milestone checkbox in FRONTEND_GOALS.md only when its "Done when" condi
 **Failed / open:**
 - Documents are always sorted by upload date; there is no sorting or filtering by task or grade yet.
 - `TaskView` still reports errors with `alert()` (noted in FE11; FE17).
+
+## 2026-11-19 – FE14: School organisation
+
+**Done:**
+- **Shared pieces** (new):
+  - **`UiNameConfirmDialog.vue`**: deleting needs the exact name, case included, as T109 for tasks; the word "löschen" for an entry without a name. It stays open with the request's error, and Enter does nothing while the request runs. Classes, timetables, departments and templates use it; `ClassDeleteDialog`, `ScheduleDeleteDialog`, `DepartmentDeleteDialog` and `TemplateDeleteDialog` are gone.
+  - **`useCrudDialogs`**: the form and the delete question stay open until their request is done and show its error; a load error offers a retry.
+  - **`RowActions.vue`**: "Bearbeiten" and "Löschen", named after the entry.
+- **`SchoolCatalog.vue`** now serves subjects, rooms and, new, departments:
+  - Header with a short line, search, and a table that becomes cards on phones.
+  - The form as a `UiDialog`, with required fields checked and Escape from a field keeping the form.
+  - Extra read-only columns (a department's classes) and `confirmName`.
+  - `DepartmentForm.vue` is gone.
+- **Classes:**
+  - `ClassListView.vue`: cards with department, form teacher and the counts. Admins create, edit and delete; teachers open a class.
+  - `ClassForm.vue`: a `UiDialog` with name, department, form teacher and timetable.
+  - `ClassDetail.vue`:
+    - Back to the list; name with department and form teacher; "Klassenchat" for members.
+    - Tabs Übersicht, Schüler (n), Lehrkräfte (n), Stundenplan: a tablist with the arrow keys, Home and End, wrapping on phones.
+    - Members with avatars. The member editor is searchable and marks "wechselt die Klasse"; the class's teachers and admins may edit, everyone else reads.
+    - "Klasse nicht gefunden" instead of loading forever.
+- **Timetables** (`SchedulesView.vue` 640 → 204 lines):
+  - Cards with the validity, "Aktuell" (by the local date) and the classes.
+  - The detail with the new **`ScheduleWeekGrid.vue`**: the lessons Monday to Friday, the weekend only when it has lessons, with time, subject (short name) and room.
+  - Before, the detail showed only "Die Stundenplan-Inhalte … nach Implementierung der erweiterten Features"; the lessons came with the API all along.
+  - `ScheduleForm.vue`: a `UiDialog`; the end can't lie before the start.
+  - Read-only for students and teachers; `?today=true` opens the current timetable.
+- **`schoolStores`:**
+  - Errors are `{ text }` (the backend's) or `{ key }` (`school.error.*`), so they follow the language.
+  - A failed reload after a successful write keeps its error but doesn't fail the write, so nothing is saved twice.
+
+**Verified:**
+- Tests first:
+  - New: `ClassDetail.spec.js` (6), `ClassListView.spec.js` (4), `SchedulesView.spec.js` (7), `UiNameConfirmDialog.spec.js` (3). They cover:
+    - a teacher of the class adds and removes students; read-only for another class's teacher; an admin edits any class
+    - the tabs by keyboard; a class that doesn't exist
+    - the week grid with weekend lessons; deleting after the name; a delete still running when the question closes
+  - Rewritten: `SchoolCatalog.spec.js` (9).
+  - Extended: `schoolStores.spec.js` (error keys, the reload after a write), `TemplateView.spec.js` (shared dialog).
+- C1:
+  - Vitest: 150 files, 983 tests (before 146 / 956).
+  - lint 0 errors, knip clean.
+- C2: `check:size` ok; `SchedulesView.vue` 204 lines (at most 450).
+- C3: `check:colors` ok, baseline 942 → 648 (30 → 19 files).
+- C4–C6:
+  - Command: `npm run screenshots -- --routes 'admin:/classes!list, teacher:/classes/1!overview, …|[role=tab]:has-text("Schüler")!students, admin:/schedules!list, …|.schedule-card__open:has-text("2024SS")!grid, student:/schedules!list, admin:/departments!list, …|button[title="Löschen"] >> nth=0!delete, admin:/subjects!list, admin:/rooms!list, teacher:/templates|…!delete'`, in German and English.
+  - 176 shots: 0 overflow, 0 axe violations, 0 focus stops without a style.
+  - The first run found the class tabs cut off on phones (they scrolled sideways); they wrap now.
+- Design-system checklist:
+  - Page title with a short line; the primary action top right; cards and tables on the tokens.
+  - Icon actions named after the entry; dialogs for forms and questions; empty states that say how to start; one column on phones.
+- C7: tabs, cards and row actions by keyboard; dialogs trap and return the focus (FE3).
+- C8: no Cypress spec covers these pages. `frontend-tests` and `frontend-e2e` succeed with `act` (no backend change).
+- C9: T26 names the new tests in THESIS_ALIGNMENT.md.
+- C10: no emoji and no raw text left on these pages. 11 files are off the i18n baseline (27 → 16); 767 keys.
+- Code review (high): 10 findings, all fixed:
+  - A timetable deleted while its question was closed read a cleared value and reported an error.
+  - Sunday lessons were dropped from the grid.
+  - "Aktuell" used the UTC date.
+  - A missing class showed "loading" forever.
+  - Three form dialogs closed on Escape from a field.
+  - Enter in the name question sent a second delete while the first ran.
+  - A failed reload after a successful write offered a second save.
+  - The tabs couldn't be reached by keyboard beyond the first.
+  - The name question was copied in the template dialog.
+  - The row actions, the CRUD state and the lookups in the grid were copied three times.
+
+**Learned:**
+- A roving tabindex (only the selected tab focusable) needs the arrow keys; without them a keyboard user only reaches the first tab.
+- An async handler that reads the dialog's state after an `await` must take what it needs before it: the dialog may close meanwhile.
+
+**Failed / open:**
+- Lessons can't be entered in the app (only through the API); the empty timetable says so. The lesson editor is not part of this redesign.
+- The week grid shows no teachers: lesson slots point to `teachers`, which the frontend has no list of.

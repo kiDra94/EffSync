@@ -752,7 +752,7 @@ Every screen milestone (FE5–FE16) ends with these checks, referenced as C1–C
     - C1–C10 pass for `/documents`, `/grades` (student), `/notes` and `/templates` (design-system checklist).
   - Risk: medium. `DocumentView` holds upload and grading logic that must not change.
 
-- [ ] **FE14: School organisation**
+- [x] **FE14: School organisation**
   - Why: UC-20; T26 (`05_…:60`).
   - Steps:
     - `ClassListView`, `ClassDetail`, `ClassForm`, `ClassDeleteDialog`.

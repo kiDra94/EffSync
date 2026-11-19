@@ -8,7 +8,7 @@ import UiButton from '@/components/ui/UiButton.vue';
 import UiEmptyState from '@/components/ui/UiEmptyState.vue';
 import TemplateList from '@/components/templates/TemplateList.vue';
 import TemplateForm from '@/components/templates/TemplateForm.vue';
-import TemplateDeleteDialog from '@/components/templates/TemplateDeleteDialog.vue';
+import UiNameConfirmDialog from '@/components/ui/UiNameConfirmDialog.vue';
 
 // The task templates (T110, M18, decision H2): name and description; the task
 // form prefills from them. #147 FE13: cards, the form and the delete question
@@ -91,7 +91,9 @@ async function remove() {
     <TemplateList v-else :templates="templateStore.templates" @edit="open" @delete="askDelete" />
 
     <TemplateForm v-if="editing" :template="editing.template_id ? editing : null" :saving="saving" :server-error="formError" @save="save" @close="editing = null" />
-    <TemplateDeleteDialog v-if="deleting" :template="deleting" :busy="removing" :error="deleteError" @delete="remove" @close="deleting = null" />
+    <!-- deleting needs the exact name, as a task (T109) -->
+    <UiNameConfirmDialog v-if="deleting" :title="t('templates.deleteTitle')" :text="t('templates.deleteText')" :name="deleting.name ?? ''"
+      :busy="removing" :error="deleteError" @confirm="remove" @close="deleting = null" />
   </div>
 </template>
 
