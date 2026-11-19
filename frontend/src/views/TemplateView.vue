@@ -1,127 +1,105 @@
 <script setup>
-import { ref, onMounted } from 'vue';
+import { onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { Copy, Plus } from '@lucide/vue';
 import { useTemplateStore } from '@/stores/entities/templateStore';
+import { serverMessage } from '@/utils/serverMessage';
+import UiButton from '@/components/ui/UiButton.vue';
+import UiEmptyState from '@/components/ui/UiEmptyState.vue';
 import TemplateList from '@/components/templates/TemplateList.vue';
 import TemplateForm from '@/components/templates/TemplateForm.vue';
 import TemplateDeleteDialog from '@/components/templates/TemplateDeleteDialog.vue';
 
+// The task templates (T110, M18, decision H2): name and description; the task
+// form prefills from them. #147 FE13: cards, the form and the delete question
+// as dialogs, an empty state; errors inline instead of alert()
+const { t } = useI18n();
 const templateStore = useTemplateStore();
+const editing = ref(null);
+const deleting = ref(null);
+const saving = ref(false);
+const loading = ref(true);
+const loadFailed = ref(false);
+// errors of the open dialog, shown in it (FE13 review)
+const formError = ref('');
+const deleteError = ref('');
+const removing = ref(false);
 
-const activeModal = ref(null);
-const selectedTemplate = ref(null);
-
-onMounted(async () => {
+async function load() {
+  loading.value = true;
+  loadFailed.value = false;
+  try {
     await templateStore.getTemplates();
-});
+  } catch {
+    loadFailed.value = true;
+  } finally {
+    loading.value = false;
+  }
+}
+onMounted(load);
+const open = (template) => { formError.value = ''; editing.value = template; };
+const askDelete = (template) => { deleteError.value = ''; deleting.value = template; };
 
-const openTemplateForm = (template = null) => {
-    selectedTemplate.value = template;
-    activeModal.value = 'form';
-};
+// `editing`: {} for a new template, the template itself for an existing one
+async function save(template) {
+  saving.value = true;
+  formError.value = '';
+  try {
+    if (template.template_id) await templateStore.editTemplate(template.template_id, template);
+    else await templateStore.addTemplate(template);
+    editing.value = null;
+  } catch (error) {
+    formError.value = serverMessage(error) ?? t('templates.saveError');
+  } finally {
+    saving.value = false;
+  }
+}
 
-const openDeleteDialog = (template) => {
-    selectedTemplate.value = template;
-    activeModal.value = 'delete';
-};
-
-const closeModal = () => {
-    activeModal.value = null;
-    selectedTemplate.value = null;
-};
-
-const saveTemplate = async (template) => {
-    try {
-        if (template.template_id) {
-            await templateStore.editTemplate(template.template_id, template);
-        } else {
-            await templateStore.addTemplate(template);
-        }
-        closeModal();
-    } catch (error) {
-        console.log(error);
-        alert('Fehler beim Speichern des Templates.');
-    }
-};
-
-const deleteTemplate = async () => {
-    if (selectedTemplate.value) {
-        try {
-            await templateStore.removeTemplate(selectedTemplate.value.template_id);
-            closeModal();
-        } catch (error) {
-            console.log(error);
-            alert('Fehler beim Löschen des Templates.');
-        }
-    }
-};
+// the question stays open until the request is done (FE13 review)
+async function remove() {
+  removing.value = true;
+  deleteError.value = '';
+  try {
+    await templateStore.removeTemplate(deleting.value.template_id);
+    deleting.value = null;
+  } catch (error) {
+    deleteError.value = serverMessage(error) ?? t('templates.deleteError');
+  } finally {
+    removing.value = false;
+  }
+}
 </script>
 
 <template>
-    <div class="template-view">
-        <div class="template-header">
-            <h1>Meine Templates</h1>
-            <button @click="openTemplateForm()" class="btn-primary">
-                + Neues Template
-            </button>
-        </div>
+  <div class="templates ds">
+    <header class="templates__head">
+      <div>
+        <h1>{{ t('templates.page') }}</h1>
+        <p class="templates__sub">{{ t('templates.sub') }}</p>
+      </div>
+      <UiButton variant="primary" data-test="new-template" @click="open({})"><template #icon><Plus aria-hidden="true" /></template>{{ t('templates.new') }}</UiButton>
+    </header>
 
-        <TemplateList :templates="templateStore.templates" @edit="openTemplateForm" @delete="openDeleteDialog" />
-
-        <TemplateForm v-if="activeModal === 'form'" :template="selectedTemplate" @save="saveTemplate"
-            @close="closeModal" />
-
-        <TemplateDeleteDialog v-if="activeModal === 'delete'" :template="selectedTemplate" @delete="deleteTemplate"
-            @close="closeModal" />
+    <p v-if="loading" class="templates__state" role="status">{{ t('templates.loading') }}</p>
+    <div v-else-if="loadFailed" class="templates__message" role="alert">
+      <span>{{ t('templates.loadError') }}</span>
+      <UiButton size="sm" data-test="retry" @click="load">{{ t('common.retry') }}</UiButton>
     </div>
+    <UiEmptyState v-else-if="!templateStore.templates?.length" :icon="Copy" :title="t('templates.emptyTitle')" :text="t('templates.emptyText')">
+      <UiButton variant="primary" @click="open({})">{{ t('templates.first') }}</UiButton>
+    </UiEmptyState>
+    <TemplateList v-else :templates="templateStore.templates" @edit="open" @delete="askDelete" />
+
+    <TemplateForm v-if="editing" :template="editing.template_id ? editing : null" :saving="saving" :server-error="formError" @save="save" @close="editing = null" />
+    <TemplateDeleteDialog v-if="deleting" :template="deleting" :busy="removing" :error="deleteError" @delete="remove" @close="deleting = null" />
+  </div>
 </template>
 
 <style scoped>
-.template-view {
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 20px;
-}
-
-.template-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 24px;
-    padding-bottom: 16px;
-    border-bottom: 2px solid #e5e7eb;
-}
-
-.template-header h1 {
-    margin: 0;
-    color: #1f2937;
-    font-size: 2rem;
-}
-
-.btn-primary {
-    background-color: #4f46e5;
-    color: white;
-    border: none;
-    padding: 12px 24px;
-    border-radius: 8px;
-    font-size: 1rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s;
-    box-shadow: 0 2px 4px rgba(79, 70, 229, 0.2);
-}
-
-.btn-primary:hover {
-    background-color: #4338ca;
-    transform: translateY(-2px);
-    box-shadow: 0 4px 8px rgba(79, 70, 229, 0.3);
-}
-
-.btn-primary:active {
-    transform: translateY(0);
-}
-
-.btn-primary:focus {
-    outline: 2px solid #4f46e5;
-    outline-offset: 2px;
-}
+.templates { display: grid; gap: var(--sp-4); min-width: 0; color: var(--text); }
+.templates__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.templates__head h1 { margin: 0; font-size: var(--fs-2xl); font-weight: 650; }
+.templates__sub { margin: 2px 0 0; color: var(--text-muted); }
+.templates__message { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-control); background: var(--st-overdue-bg); color: var(--st-overdue); font-weight: 600; }
+.templates__state { margin: 0; color: var(--text-muted); }
 </style>

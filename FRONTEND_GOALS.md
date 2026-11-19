@@ -736,7 +736,7 @@ Every screen milestone (FE5–FE16) ends with these checks, referenced as C1–C
       - on phones: one pane at a time
   - Risk: low.
 
-- [ ] **FE13: Documents, grades, notes and templates**
+- [x] **FE13: Documents, grades, notes and templates**
   - Why: UC-13, UC-23; T08, T73, T74, T110, T111; design-system frame 2-2.
   - Steps:
     - Split `DocumentView.vue` (796 lines) into an upload area, a list and the grade components (`DocumentGradeRow`, `DocumentGradeDialog` restyled).

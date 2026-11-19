@@ -1,7 +1,7 @@
 // The documents page's file rules and labels (Definition of done: out of
 // DocumentView.vue). The backend checks the upload again (M19).
 
-import { i18n } from '@/i18n';
+import { i18n, intlLocale } from '@/i18n';
 
 const MAX_FILE_SIZE = 25 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = [
@@ -24,26 +24,22 @@ export function fileProblem(file) {
   return '';
 }
 
-/** Why a file can't be uploaded, or '' when it can (the documents page, until FE13). */
-export function validateFile(file) {
-  const problem = fileProblem(file);
-  return problem ? i18n.global.t(problem) : '';
-}
 
 /** Whether the browser can show the file itself. */
 export const isPreviewable = (mimeType) =>
   PREVIEWABLE_MIME_PREFIXES.some((prefix) => mimeType.startsWith(prefix))
   || PREVIEWABLE_MIME_SUBSTRINGS.some((part) => mimeType.includes(part));
 
+/** #147 FE13: the kind of file as a message key (documents.kind.*). */
 export function simpleType(mime = '') {
-  const normalizedMime = String(mime || '').toLowerCase();
-  if (normalizedMime.includes('pdf')) return 'PDF';
-  if (normalizedMime.includes('word') || normalizedMime.includes('officedocument.wordprocessingml') || normalizedMime.includes('opendocument.text') || normalizedMime.includes('rtf')) return 'Dokument';
-  if (normalizedMime.includes('excel') || normalizedMime.includes('spreadsheetml') || normalizedMime.includes('csv') || normalizedMime.includes('opendocument.spreadsheet')) return 'Tabelle';
-  if (normalizedMime.includes('powerpoint') || normalizedMime.includes('presentationml') || normalizedMime.includes('opendocument.presentation')) return 'Präsentation';
-  if (normalizedMime.includes('text')) return 'Text';
-  if (mime.startsWith('image/')) return 'Bild';
-  return 'Datei';
+  const m = String(mime || '').toLowerCase();
+  if (m.includes('pdf')) return 'documents.kind.pdf';
+  if (m.includes('word') || m.includes('opendocument.text') || m.includes('rtf')) return 'documents.kind.text';
+  if (m.includes('excel') || m.includes('spreadsheetml') || m.includes('csv') || m.includes('opendocument.spreadsheet')) return 'documents.kind.sheet';
+  if (m.includes('powerpoint') || m.includes('presentationml') || m.includes('opendocument.presentation')) return 'documents.kind.slides';
+  if (m.startsWith('image/')) return 'documents.kind.image';
+  if (m.includes('text')) return 'documents.kind.plain';
+  return 'documents.kind.file';
 }
 
 export function formatBytes(bytes) {
@@ -54,33 +50,40 @@ export function formatBytes(bytes) {
   return `${(size / 1024 ** index).toFixed(index === 0 ? 0 : 2)} ${units[index]}`;
 }
 
-export function formatDate(date) {
-  if (!date) return 'Unbekanntes Datum';
-  return new Intl.DateTimeFormat('de-AT', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
+/** #147 FE13: date and time in the UI language; '' without a date. */
+export function formatDate(date, language = i18n.global.locale.value) {
+  if (!date) return '';
+  return new Intl.DateTimeFormat(intlLocale(language), {
+    day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
   }).format(new Date(date));
 }
 
-export const uploaderLabel = (document) =>
-  document.uploader?.full_name || document.uploader?.username || 'Unbekannt';
-
-export function uploaderRole(document) {
-  const role = String(document.uploader?.role || '').toLowerCase();
-  if (role === 'student') return 'Schüler';
-  if (role === 'teacher') return 'Lehrer';
-  if (role === 'admin') return 'Admin';
-  if (role === 'superuser') return 'Superuser';
-  return 'Benutzer';
+/** #147 FE13: a day ("18.11.2026", "18 Nov 2026") in the UI language; '' without a date. */
+export function formatDay(date, language = i18n.global.locale.value) {
+  return date ? new Intl.DateTimeFormat(intlLocale(language), { dateStyle: 'medium' }).format(new Date(date)) : '';
 }
 
+/** First and last name of a user record; '' without one. */
+export const personName = (user) => [user?.firstname, user?.lastname].filter(Boolean).join(' ');
+
+export const uploaderLabel = (document) =>
+  document.uploader?.full_name || document.uploader?.username || '';
+
+// written out, so check:i18n sees every key in use
+const ROLE_KEYS = { student: 'role.student', teacher: 'role.teacher', admin: 'role.admin', superuser: 'role.superuser' };
+
+/** The uploader's role as a message key. */
+export function uploaderRole(document) {
+  return ROLE_KEYS[String(document.uploader?.role || '').toLowerCase()] ?? 'documents.someone';
+}
+
+/** The grade's state for a chip: a message key, its values and the chip's tone. */
 export function gradeSummary(document) {
-  if (document.grade) return `Note: ${document.grade}`;
-  if (document.feedback) return 'Feedback vorhanden';
-  return document.is_gradeable ? 'Noch offen' : 'Keine Bewertung';
+  if (document.grade) return { key: 'documents.grade.value', params: { grade: document.grade }, tone: 'done' };
+  if (document.feedback) return { key: 'documents.grade.feedback', params: {}, tone: 'done' };
+  return document.is_gradeable
+    ? { key: 'documents.grade.open', params: {}, tone: 'soon' }
+    : { key: 'documents.grade.none', params: {}, tone: 'todo' };
 }
 
 /** The file name the server sends (RFC 5987 first), else the fallback. */

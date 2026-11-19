@@ -1,491 +1,106 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { Award, ClipboardCheck, FileText } from '@lucide/vue';
 import { useDocumentStore } from '@/stores/entities/documentStore';
+import UiButton from '@/components/ui/UiButton.vue';
+import UiDialog from '@/components/ui/UiDialog.vue';
+import UiEmptyState from '@/components/ui/UiEmptyState.vue';
+import { formatBytes, formatDate, formatDay, personName } from '@/components/documents/documentFiles';
 
-// M25 (decision Q19): data through stores, not the api/ layer
+// UC-13 "Note einsehen" (M27): the student's graded documents with grade,
+// task, teacher and feedback. #147 FE13: cards in both languages, the whole
+// feedback in a dialog. M25 (Q19): data through the store.
+const { t, locale } = useI18n();
 const documentStore = useDocumentStore();
 const grades = ref([]);
-const isLoading = ref(true);
-const errorMessage = ref('');
-const selectedGrade = ref(null);
-const showDetailModal = ref(false);
+const loading = ref(true);
+const failed = ref(false);
+const selected = ref(null);
 
-const gradesWithFormatting = computed(() => {
-  return grades.value.map(grade => ({
-    ...grade,
-    gradedAtFormatted: new Date(grade.graded_at).toLocaleDateString('de-DE'),
-    gradeDisplay: grade.grade || '—',
-    hasTask: !!grade.task_title,
-  }));
-});
+const teacher = (grade) => personName(grade.graded_by);
+const day = (date) => formatDay(date, locale.value);
 
-const loadGrades = async () => {
+async function load() {
+  loading.value = true;
+  failed.value = false;
   try {
-    isLoading.value = true;
-    errorMessage.value = '';
-    const data = await documentStore.fetchMyGrades();
-    grades.value = data;
-  } catch (error) {
-    console.error('Fehler beim Laden der Bewertungen:', error);
-    errorMessage.value = 'Fehler beim Laden der Bewertungen. Bitte versuche es später erneut.';
+    grades.value = await documentStore.fetchMyGrades();
+  } catch {
+    failed.value = true;
   } finally {
-    isLoading.value = false;
+    loading.value = false;
   }
-};
-
-const openDetail = (grade) => {
-  selectedGrade.value = grade;
-  showDetailModal.value = true;
-};
-
-const closeDetailModal = () => {
-  showDetailModal.value = false;
-  selectedGrade.value = null;
-};
-
-onMounted(() => {
-  loadGrades();
-});
+}
+onMounted(load);
 </script>
 
 <template>
-  <div class="grades-view">
-    <div class="grades-header">
-      <h1>📝 Meine Bewertungen & Noten</h1>
-      <p class="subtitle">Alle deine bewerteten Aufgaben und Dokumente</p>
+  <div class="grades ds">
+    <header class="grades__head">
+      <h1>{{ t('grades.title') }}</h1>
+      <p class="grades__sub">{{ t('grades.sub') }}</p>
+    </header>
+
+    <p v-if="loading" class="grades__state" role="status">{{ t('grades.loading') }}</p>
+    <div v-else-if="failed" class="grades__error" role="alert">
+      <span>{{ t('grades.loadError') }}</span>
+      <UiButton size="sm" data-test="retry" @click="load">{{ t('common.retry') }}</UiButton>
     </div>
+    <UiEmptyState v-else-if="!grades.length" :icon="Award" :title="t('grades.emptyTitle')" :text="t('grades.emptyText')" />
+    <ul v-else class="grades__list">
+      <li v-for="grade in grades" :key="grade.document_id">
+        <!-- named by its visible content (axe label-content-name-mismatch) -->
+        <button type="button" class="grade-card" @click="selected = grade">
+          <span class="grade-card__top">
+            <span class="grade-card__title">
+              <span class="grade-card__name">{{ grade.name }}</span>
+              <span v-if="grade.task_title" class="grade-card__task"><ClipboardCheck aria-hidden="true" />{{ grade.task_title }}</span>
+            </span>
+            <span class="grade-card__value num">{{ grade.grade || '–' }}</span>
+          </span>
+          <span class="grade-card__meta">{{ [day(grade.graded_at), teacher(grade)].filter(Boolean).join(' · ') }}</span>
+          <span v-if="grade.feedback" class="grade-card__feedback">{{ grade.feedback }}</span>
+        </button>
+      </li>
+    </ul>
 
-    <!-- Loading State -->
-    <div v-if="isLoading" class="loading-state">
-      <div class="spinner"></div>
-      <p>Bewertungen werden geladen...</p>
-    </div>
-
-    <!-- Error State -->
-    <div v-else-if="errorMessage" class="error-message">
-      ⚠️ {{ errorMessage }}
-      <button @click="loadGrades" class="btn-retry">Erneut versuchen</button>
-    </div>
-
-    <!-- No Grades -->
-    <div v-else-if="grades.length === 0" class="empty-state">
-      <div class="empty-icon">📊</div>
-      <h2>Noch keine Bewertungen</h2>
-      <p>Du hast noch keine bewerteten Aufgaben. Warte auf Feedback von deinen Lehrern!</p>
-    </div>
-
-    <!-- Grades List -->
-    <div v-else class="grades-container">
-      <div 
-        v-for="grade in gradesWithFormatting" 
-        :key="grade.document_id"
-        class="grade-card"
-        @click="openDetail(grade)"
-      >
-        <div class="grade-header">
-          <div class="grade-title">
-            <h3>{{ grade.name }}</h3>
-            <p v-if="grade.task_title" class="task-link">
-              📌 {{ grade.task_title }}
-            </p>
-          </div>
-          <div class="grade-badge">
-            <span class="grade-value">{{ grade.gradeDisplay }}</span>
-          </div>
-        </div>
-
-        <div class="grade-meta">
-          <span class="date">📅 {{ grade.gradedAtFormatted }}</span>
-          <span class="teacher">👨‍🏫 {{ grade.graded_by?.firstname }} {{ grade.graded_by?.lastname }}</span>
-        </div>
-
-        <div v-if="grade.feedback" class="feedback-preview">
-          <p class="feedback-label">Feedback:</p>
-          <p class="feedback-text">
-            {{ grade.feedback.substring(0, 100) }}
-            <span v-if="grade.feedback.length > 100" class="more">...</span>
-          </p>
-        </div>
-
-        <div class="card-footer">
-          <span class="file-info">📄 {{ grade.mime_type }}</span>
-          <span class="action">→ Details anzeigen</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Detail Modal -->
-    <div v-if="showDetailModal" class="modal-overlay" @click.self="closeDetailModal">
-      <div class="modal-content detail-modal">
-        <div class="modal-header">
-          <h2>Bewertungsdetails</h2>
-          <button @click="closeDetailModal" class="close-btn">×</button>
-        </div>
-
-        <div class="modal-body">
-          <div class="detail-section">
-            <h3>Dokument</h3>
-            <p>{{ selectedGrade.name }}</p>
-            <small>{{ selectedGrade.mime_type }} • {{ selectedGrade.file_size }} bytes</small>
-          </div>
-
-          <div v-if="selectedGrade.task_title" class="detail-section">
-            <h3>📌 Aufgabe</h3>
-            <p>{{ selectedGrade.task_title }}</p>
-          </div>
-
-          <div class="detail-section">
-            <h3>Note / Punkte</h3>
-            <div class="grade-display">
-              <span class="big-grade">{{ selectedGrade.gradeDisplay }}</span>
-            </div>
-          </div>
-
-          <div class="detail-section">
-            <h3>Bewertet von</h3>
-            <p>{{ selectedGrade.graded_by?.firstname }} {{ selectedGrade.graded_by?.lastname }}</p>
-            <small>{{ new Date(selectedGrade.graded_at).toLocaleString('de-DE') }}</small>
-          </div>
-
-          <div v-if="selectedGrade.feedback" class="detail-section feedback-section">
-            <h3>📝 Feedback</h3>
-            <div class="feedback-box">
-              {{ selectedGrade.feedback }}
-            </div>
-          </div>
-        </div>
-
-        <div class="modal-footer">
-          <button @click="closeDetailModal" class="btn-primary">Schließen</button>
-        </div>
-      </div>
-    </div>
+    <UiDialog :open="Boolean(selected)" :title="t('grades.detail')" @update:open="selected = null">
+      <dl v-if="selected" class="grade-detail">
+        <div><dt>{{ t('grades.document') }}</dt><dd><FileText aria-hidden="true" />{{ selected.name }} <small class="num">{{ formatBytes(selected.file_size) }}</small></dd></div>
+        <div v-if="selected.task_title"><dt>{{ t('grades.task') }}</dt><dd>{{ selected.task_title }}</dd></div>
+        <div><dt>{{ t('grades.grade') }}</dt><dd class="grade-detail__value num">{{ selected.grade || '–' }}</dd></div>
+        <div><dt>{{ t('grades.by') }}</dt><dd>{{ teacher(selected) || t('documents.unknown') }} <small class="num">{{ formatDate(selected.graded_at, locale) }}</small></dd></div>
+        <div v-if="selected.feedback"><dt>{{ t('documents.feedbackLabel') }}</dt><dd class="grade-detail__feedback">{{ selected.feedback }}</dd></div>
+      </dl>
+    </UiDialog>
   </div>
 </template>
 
 <style scoped>
-.grades-view {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 2rem;
-}
-
-.grades-header {
-  margin-bottom: 2rem;
-}
-
-.grades-header h1 {
-  font-size: 2rem;
-  margin-bottom: 0.5rem;
-  color: #1f2937;
-}
-
-.subtitle {
-  color: #6b7280;
-  font-size: 1rem;
-}
-
-/* Loading State */
-.loading-state {
-  text-align: center;
-  padding: 3rem;
-}
-
-.spinner {
-  display: inline-block;
-  width: 40px;
-  height: 40px;
-  border: 4px solid #e5e7eb;
-  border-top: 4px solid #3b82f6;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-.loading-state p {
-  margin-top: 1rem;
-  color: #6b7280;
-}
-
-/* Error State */
-.error-message {
-  background-color: #fef2f2;
-  border: 1px solid #fca5a5;
-  border-radius: 0.5rem;
-  padding: 1rem;
-  color: #991b1b;
-  margin-bottom: 1rem;
-}
-
-.btn-retry {
-  background-color: #dc2626;
-  color: white;
-  border: none;
-  padding: 0.5rem 1rem;
-  border-radius: 0.25rem;
-  cursor: pointer;
-  margin-top: 0.5rem;
-}
-
-.btn-retry:hover {
-  background-color: #b91c1c;
-}
-
-/* Empty State */
-.empty-state {
-  text-align: center;
-  padding: 3rem;
-  background: #f9fafb;
-  border-radius: 0.5rem;
-}
-
-.empty-icon {
-  font-size: 3rem;
-  margin-bottom: 1rem;
-}
-
-.empty-state h2 {
-  color: #374151;
-  margin-bottom: 0.5rem;
-}
-
-.empty-state p {
-  color: #9ca3af;
-}
-
-/* Grades Container */
-.grades-container {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
-  gap: 1.5rem;
-}
-
-.grade-card {
-  background: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 0.75rem;
-  padding: 1.5rem;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-}
-
-.grade-card:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  transform: translateY(-2px);
-  border-color: #3b82f6;
-}
-
-.grade-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: start;
-  margin-bottom: 1rem;
-}
-
-.grade-title h3 {
-  margin: 0 0 0.5rem 0;
-  color: #1f2937;
-  font-size: 1.1rem;
-}
-
-.task-link {
-  color: #3b82f6;
-  font-size: 0.875rem;
-  margin: 0;
-}
-
-.grade-badge {
-  background: #dbeafe;
-  border-radius: 0.5rem;
-  padding: 0.5rem 1rem;
-}
-
-.grade-value {
-  font-size: 1.5rem;
-  font-weight: bold;
-  color: #1e40af;
-}
-
-.grade-meta {
-  display: flex;
-  gap: 1rem;
-  margin-bottom: 1rem;
-  font-size: 0.875rem;
-  color: #6b7280;
-}
-
-.feedback-preview {
-  background: #f3f4f6;
-  padding: 1rem;
-  border-radius: 0.375rem;
-  margin-bottom: 1rem;
-}
-
-.feedback-label {
-  font-weight: 600;
-  color: #374151;
-  margin-bottom: 0.5rem;
-}
-
-.feedback-text {
-  font-size: 0.9rem;
-  color: #4b5563;
-  margin: 0;
-}
-
-.more {
-  color: #9ca3af;
-}
-
-.card-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 0.875rem;
-  color: #9ca3af;
-  border-top: 1px solid #e5e7eb;
-  padding-top: 1rem;
-}
-
-.action {
-  color: #3b82f6;
-  font-weight: 600;
-}
-
-/* Modal Overlay */
-.modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
-
-.modal-content {
-  background: white;
-  border-radius: 0.75rem;
-  max-width: 600px;
-  width: 90%;
-  max-height: 80vh;
-  overflow-y: auto;
-  box-shadow: 0 20px 25px rgba(0, 0, 0, 0.15);
-}
-
-.modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 1.5rem;
-  border-bottom: 1px solid #e5e7eb;
-}
-
-.modal-header h2 {
-  margin: 0;
-  color: #1f2937;
-}
-
-.close-btn {
-  background: none;
-  border: none;
-  font-size: 1.5rem;
-  cursor: pointer;
-  color: #6b7280;
-}
-
-.modal-body {
-  padding: 1.5rem;
-}
-
-.detail-section {
-  margin-bottom: 1.5rem;
-}
-
-.detail-section h3 {
-  color: #374151;
-  font-size: 0.95rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin-bottom: 0.5rem;
-}
-
-.detail-section p {
-  color: #1f2937;
-  margin: 0.25rem 0;
-}
-
-.detail-section small {
-  color: #9ca3af;
-  display: block;
-}
-
-.grade-display {
-  background: #dbeafe;
-  padding: 1rem;
-  border-radius: 0.5rem;
-  text-align: center;
-}
-
-.big-grade {
-  font-size: 2rem;
-  font-weight: bold;
-  color: #1e40af;
-}
-
-.feedback-section {
-  border-left: 4px solid #3b82f6;
-  padding-left: 1rem;
-  margin-left: -0.5rem;
-}
-
-.feedback-box {
-  background: #f0f9ff;
-  padding: 1rem;
-  border-radius: 0.375rem;
-  line-height: 1.6;
-  color: #1f2937;
-  white-space: pre-wrap;
-  word-wrap: break-word;
-}
-
-.modal-footer {
-  padding: 1.5rem;
-  border-top: 1px solid #e5e7eb;
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.5rem;
-}
-
-.btn-primary {
-  background-color: #3b82f6;
-  color: white;
-  border: none;
-  padding: 0.5rem 1rem;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  font-weight: 600;
-}
-
-.btn-primary:hover {
-  background-color: #2563eb;
-}
-
-@media (max-width: 768px) {
-  .grades-container {
-    grid-template-columns: 1fr;
-  }
-
-  .grades-header h1 {
-    font-size: 1.5rem;
-  }
-}
+.grades { display: grid; gap: var(--sp-4); min-width: 0; color: var(--text); }
+.grades__head h1 { margin: 0; font-size: var(--fs-2xl); font-weight: 650; }
+.grades__sub { margin: 2px 0 0; color: var(--text-muted); }
+.grades__state { margin: 0; color: var(--text-muted); }
+.grades__error { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-control); background: var(--st-overdue-bg); color: var(--st-overdue); font-weight: 600; }
+.grades__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--sp-3); margin: 0; padding: 0; list-style: none; }
+.grade-card { display: grid; gap: var(--sp-2); width: 100%; height: 100%; padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--r-card); background: var(--bg-sheet); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.grade-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-1); }
+.grade-card:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.grade-card__top { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-3); }
+.grade-card__title { display: grid; gap: 2px; min-width: 0; }
+.grade-card__name { overflow: hidden; font-size: var(--fs-md); font-weight: 650; text-overflow: ellipsis; overflow-wrap: anywhere; }
+.grade-card__task { display: inline-flex; align-items: center; gap: 4px; color: var(--text-muted); font-size: var(--fs-sm); }
+.grade-card__task svg { width: 14px; height: 14px; }
+.grade-card__value { display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0 var(--sp-2); flex: none; border-radius: var(--r-control); background: var(--st-done-bg); color: var(--st-done); font-size: var(--fs-xl); font-weight: 700; }
+.grade-card__meta { color: var(--text-muted); font-size: var(--fs-xs); }
+.grade-card__feedback { display: -webkit-box; overflow: hidden; color: var(--text-2); font-size: var(--fs-sm); -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.grade-detail { display: grid; gap: var(--sp-3); margin: 0; }
+.grade-detail div { display: grid; gap: 2px; }
+.grade-detail dt { color: var(--text-muted); font-size: var(--fs-xs); font-weight: 600; }
+.grade-detail dd { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
+.grade-detail dd svg { width: 16px; height: 16px; color: var(--text-muted); }
+.grade-detail small { color: var(--text-muted); }
+.grade-detail__value { font-size: var(--fs-2xl); font-weight: 700; color: var(--st-done); }
+.grade-detail__feedback { white-space: pre-wrap; }
 </style>

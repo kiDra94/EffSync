@@ -1,196 +1,26 @@
-<template>
-  <div class="document-view">
-    <div class="document-header">
-      <div>
-        <h1>Dokumente</h1>
-        <p class="subtitle">{{ roleHint }}</p>
-      </div>
-
-      <div v-if="canUpload" class="header-actions">
-        <input
-          ref="fileInput"
-          type="file"
-          class="hidden-input"
-          accept=".pdf,.jpg,.jpeg,.png,.gif,.bmp,.webp,.doc,.docx,.odt,.rtf,.txt,.md,.csv,.xls,.xlsx,.ppt,.pptx,.ods,.odp"
-          @change="handleFileUpload"
-        />
-        <button class="btn-primary" :disabled="isUploading" @click="triggerFileInput">
-          {{ isUploading ? 'Wird hochgeladen…' : '+ Dokument hochladen' }}
-        </button>
-      </div>
-    </div>
-
-    <Transition name="fade">
-      <div v-if="errorMessage" class="alert alert-error">
-        <span>⚠️</span>
-        <span>{{ errorMessage }}</span>
-      </div>
-    </Transition>
-
-    <Transition name="fade">
-      <div v-if="successMessage" class="alert alert-success">
-        <span>✅</span>
-        <span>{{ successMessage }}</span>
-      </div>
-    </Transition>
-
-    <div class="upload-hint card">
-      <strong>Upload-Regeln:</strong>
-      Maximal 25 MB pro Datei. Erlaubte Formate: PDF, JPG/JPEG, PNG, GIF, BMP, WEBP,
-      DOC/DOCX, ODT, RTF, TXT, MD, CSV, XLS/XLSX, PPT/PPTX, ODS, ODP.
-    </div>
-
-    <div v-if="canUpload" class="upload-context card">
-      <div class="task-upload-row">
-        <label for="document-task-select" class="field-label">Task-Verknüpfung (optional)</label>
-        <select id="document-task-select" v-model="selectedTaskId" class="task-select">
-          <option value="">Kein Task</option>
-          <option v-for="task in taskOptions" :key="task.task_id" :value="String(task.task_id)">
-            #{{ task.task_id }} · {{ task.title || 'Ohne Titel' }}
-          </option>
-        </select>
-      </div>
-      <p v-if="selectedTaskId" class="task-upload-hint">
-        Upload wird mit Task #{{ selectedTaskId }} verknüpft.
-      </p>
-      <p class="task-upload-hint muted">
-        Empfehlung: Lehrer erstellt eine Task mit Abgabehinweis. Schüler klicken dann auf 📎 beim Task oder laden hier mit Task-Verknüpfung hoch.
-      </p>
-    </div>
-
-    <div class="document-container card">
-      <div v-if="isLoading" class="state-panel">
-        <div class="empty-icon">⏳</div>
-        <p>Dokumente werden geladen…</p>
-      </div>
-
-      <div v-else-if="documents.length" class="table-wrapper">
-        <table class="document-table">
-          <thead>
-            <tr>
-              <th>Datei</th>
-              <th>Typ</th>
-              <th>Größe</th>
-              <th>Hochgeladen von</th>
-              <th>Bewertung</th>
-              <th class="text-right">Aktionen</th>
-            </tr>
-          </thead>
-          <tbody>
-            <template v-for="doc in documents" :key="doc.document_id">
-              <tr>
-                <td>
-                  <div v-if="editingDocumentId === doc.document_id" class="rename-editor">
-                    <input
-                      v-model.trim="renameDrafts[doc.document_id]"
-                      class="rename-input"
-                      maxlength="255"
-                      @keyup.enter="saveRename(doc)"
-                    />
-                    <div class="rename-actions">
-                      <button class="btn-inline btn-save" @click="saveRename(doc)">Speichern</button>
-                      <button class="btn-inline" @click="cancelRename">Abbrechen</button>
-                    </div>
-                  </div>
-                  <div v-else class="file-cell">
-                    <span class="file-name">{{ doc.name }}</span>
-                    <span class="file-date">{{ formatDate(doc.created_at) }}</span>
-                  </div>
-                </td>
-                <td>
-                  <span class="badge">{{ getSimpleType(doc.mime_type) }}</span>
-                </td>
-                <td class="text-muted">{{ formatBytes(doc.file_size) }}</td>
-                <td>
-                  <div class="uploader-cell">
-                    <span>{{ getUploaderLabel(doc) }}</span>
-                    <small class="text-muted">{{ getUploaderRole(doc) }}</small>
-                  </div>
-                </td>
-                <td>
-                  <div class="grade-cell">
-                    <span
-                      class="grade-badge"
-                      :class="{ graded: doc.grade || doc.feedback, pending: !doc.grade && !doc.feedback }"
-                    >
-                      {{ getGradeSummary(doc) }}
-                    </span>
-                  </div>
-                </td>
-                <td class="text-right actions-cell">
-                  <button class="btn-icon" title="Öffnen" @click="openDocument(doc)">
-                    👁️
-                  </button>
-                  <button class="btn-icon" title="Herunterladen" @click="downloadDocument(doc)">⬇️</button>
-                  <button
-                    v-if="doc.permissions?.can_edit"
-                    class="btn-icon"
-                    title="Umbenennen"
-                    @click="startRename(doc)"
-                  >
-                    ✏️
-                  </button>
-                  <button
-                    v-if="doc.permissions?.can_grade"
-                    class="btn-icon"
-                    title="Bewerten"
-                    @click="openGradeDialog(doc)"
-                  >
-                    📝
-                  </button>
-                  <button
-                    v-if="doc.permissions?.can_delete"
-                    class="btn-icon btn-danger"
-                    title="Löschen"
-                    @click="deleteOwnDocument(doc)"
-                  >
-                    🗑️
-                  </button>
-                </td>
-              </tr>
-              <DocumentGradeRow v-if="doc.grade || doc.feedback" :document="doc" />
-            </template>
-          </tbody>
-        </table>
-      </div>
-
-      <div v-else class="state-panel">
-        <div class="empty-icon">📂</div>
-        <h3>Keine Dokumente vorhanden</h3>
-        <p>{{ emptyStateText }}</p>
-      </div>
-    </div>
-
-    <Transition name="fade">
-      <DocumentGradeDialog v-if="gradeDocumentTarget" :document="gradeDocumentTarget" :saving="isSavingGrade"
-        @close="closeGradeDialog" @save="saveGrade" />
-    </Transition>
-  </div>
-</template>
-
 <script setup>
 import { computed, onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
+import { FolderOpen, Upload } from '@lucide/vue';
 import { useAuthStore } from '@/stores/authStore';
 import { useDocumentStore } from '@/stores/entities/documentStore';
 import { useTaskStore } from '@/stores/entities/taskStore';
+import { serverMessage, messageText } from '@/utils/serverMessage';
+import UiButton from '@/components/ui/UiButton.vue';
+import UiDialog from '@/components/ui/UiDialog.vue';
+import UiEmptyState from '@/components/ui/UiEmptyState.vue';
+import DocumentUploadPanel from '@/components/documents/DocumentUploadPanel.vue';
+import DocumentList from '@/components/documents/DocumentList.vue';
 import DocumentGradeDialog from '@/components/documents/DocumentGradeDialog.vue';
-import DocumentGradeRow from '@/components/documents/DocumentGradeRow.vue';
-import {
-  validateFile,
-  isPreviewable,
-  simpleType as getSimpleType,
-  formatBytes,
-  formatDate,
-  uploaderLabel as getUploaderLabel,
-  uploaderRole as getUploaderRole,
-  gradeSummary as getGradeSummary,
-  fileNameFromResponse as getFileNameFromResponse,
-  openBlob,
-  saveBlob,
-} from '@/components/documents/documentFiles';
+import { fileNameFromResponse, fileProblem, isPreviewable, openBlob, saveBlob } from '@/components/documents/documentFiles';
 
-// M25 (decision Q19): data through stores, not the api/ layer
+// The documents (UC-13, UC-23; T08, T73, T74, T96): upload (25 MB, the
+// formats, optionally linked to a task), the list with the actions each
+// document's permissions allow, renaming, grading and deleting.
+// #147 FE13: split into the upload area, the list and the grade parts; both
+// languages; deleting asks in a dialog. M25 (Q19): data through stores.
+const { t } = useI18n();
 const documentStore = useDocumentStore();
 const taskStore = useTaskStore();
 const authStore = useAuthStore();
@@ -198,600 +28,210 @@ const route = useRoute();
 
 const documents = ref([]);
 const tasks = ref([]);
-const fileInput = ref(null);
-const isLoading = ref(false);
-const isUploading = ref(false);
-const isSavingGrade = ref(false);
-const errorMessage = ref('');
-const successMessage = ref('');
-const editingDocumentId = ref(null);
-const renameDrafts = ref({});
-const gradeDocumentTarget = ref(null);
 const selectedTaskId = ref('');
+const loading = ref(true);
+const uploading = ref(false);
+const savingGrade = ref(false);
+// { tone: 'alert' | 'status', key | text } (messageText)
+const message = ref(null);
+const grading = ref(null);
+const deleting = ref(null);
+// errors of the open dialogs, shown in them (FE13 review)
+const gradeError = ref('');
+const deleteError = ref('');
+const removing = ref(false);
+const uploadPanel = ref(null);
 
-// role names as in the backend's RoleName enum; German aliases are gone (decision Q10)
-const normalizeRole = (role) => String(role || '').toLowerCase().trim();
-
-const normalizedRole = computed(() => normalizeRole(authStore.userRole));
-const canUpload = computed(() => ['student', 'teacher', 'admin', 'superuser'].includes(normalizedRole.value));
-
+const role = computed(() => String(authStore.userRole || '').toLowerCase().trim());
+const isStudent = computed(() => role.value === 'student');
+const canUpload = computed(() => ['student', 'teacher', 'admin', 'superuser'].includes(role.value));
 const roleHint = computed(() => {
-  if (normalizedRole.value === 'student') {
-    return 'Du siehst nur deine eigenen Uploads und darfst sie umbenennen oder löschen.';
-  }
-
-  if (['teacher', 'admin', 'superuser'].includes(normalizedRole.value)) {
-    return 'Lehrkräfte sehen alle Uploads, können sie lesen, herunterladen und Schülerdokumente bewerten.';
-  }
-
-  return 'Dokumente lesen und herunterladen.';
+  if (isStudent.value) return t('documents.hintStudent');
+  if (['teacher', 'admin', 'superuser'].includes(role.value)) return t('documents.hintStaff');
+  return t('documents.hintRead');
 });
 
-const emptyStateText = computed(() => {
-  return normalizedRole.value === 'student'
-    ? 'Du hast noch kein Dokument hochgeladen.'
-    : 'Es wurden noch keine Dokumente hochgeladen.';
-});
-
+// a student links uploads to their own, assigned or member tasks only
 const taskOptions = computed(() => {
-  if (normalizedRole.value === 'student') {
-    return tasks.value.filter((task) => {
-      const ownTask = Number(task.assigned_to) === Number(authStore.userId);
-      const createdByMe = Number(task.created_by) === Number(authStore.userId);
-      const memberMatch = Array.isArray(task.task_members)
-        && task.task_members.some((member) => Number(member.user_id) === Number(authStore.userId));
-
-      return ownTask || createdByMe || memberMatch;
-    });
-  }
-
-  return tasks.value;
+  if (!isStudent.value) return tasks.value;
+  const me = Number(authStore.userId);
+  return tasks.value.filter((task) => Number(task.assigned_to) === me || Number(task.created_by) === me
+    || (task.task_members ?? []).some((member) => Number(member.user_id) === me));
 });
 
-const clearMessages = () => {
-  errorMessage.value = '';
-  successMessage.value = '';
+let messageTimer = null;
+function say(tone, content) {
+  clearTimeout(messageTimer);
+  message.value = { tone, ...content };
+  if (tone === 'status') messageTimer = setTimeout(() => { message.value = null; }, 4000);
+}
+const fail = (error, key) => say('alert', serverMessage(error) ? { text: serverMessage(error) } : { key });
+const replace = (updated) => {
+  documents.value = documents.value.map((doc) => (doc.document_id === updated.document_id ? updated : doc));
 };
 
-const setSuccessMessage = (message) => {
-  successMessage.value = message;
-  window.setTimeout(() => {
-    if (successMessage.value === message) {
-      successMessage.value = '';
-    }
-  }, 3500);
-};
-
-const loadDocuments = async () => {
-  isLoading.value = true;
-  clearMessages();
-
+async function loadDocuments() {
+  loading.value = true;
   try {
     documents.value = await documentStore.fetchDocuments();
   } catch (error) {
-    console.error('Fehler beim Laden der Dokumente:', error);
-    errorMessage.value = error.response?.data?.message || 'Dokumente konnten nicht geladen werden.';
+    fail(error, 'documents.loadError');
   } finally {
-    isLoading.value = false;
+    loading.value = false;
   }
-};
+}
 
-const loadTasksForUpload = async () => {
+async function loadTasks() {
   try {
     await taskStore.getTasks();
     tasks.value = taskStore.tasks;
-  } catch (error) {
-    console.warn('Taskliste für Upload-Kontext konnte nicht geladen werden:', error?.message || error);
+  } catch {
+    // the upload works without a task link
     tasks.value = [];
   }
-};
+}
 
-onMounted(async () => {
+onMounted(() => {
   const queryTaskId = route.query?.taskId;
-  if (typeof queryTaskId === 'string' && queryTaskId.trim()) {
-    selectedTaskId.value = queryTaskId;
-  }
-
-  await Promise.all([
-    loadDocuments(),
-    loadTasksForUpload(),
-  ]);
+  if (typeof queryTaskId === 'string' && queryTaskId.trim()) selectedTaskId.value = queryTaskId;
+  return Promise.all([loadDocuments(), loadTasks()]);
 });
 
-const triggerFileInput = () => {
-  fileInput.value?.click();
-};
-
-const handleFileUpload = async (event) => {
-  const file = event.target.files?.[0];
-  clearMessages();
-
-  const validationError = validateFile(file);
-  if (validationError) {
-    errorMessage.value = validationError;
-    event.target.value = '';
+// T08: the browser checks size and format first; the backend checks again
+async function upload(file) {
+  const problem = fileProblem(file);
+  if (problem) {
+    say('alert', { key: problem });
     return;
   }
-
+  uploading.value = true;
+  message.value = null;
   try {
-    isUploading.value = true;
     const created = await documentStore.uploadDocument(file, selectedTaskId.value || undefined);
     documents.value = [created, ...documents.value.filter((doc) => doc.document_id !== created.document_id)];
-    setSuccessMessage('Dokument erfolgreich hochgeladen.');
+    say('status', { key: 'documents.uploaded' });
   } catch (error) {
-    console.error('Fehler beim Upload:', error);
-    errorMessage.value = error.response?.data?.message || 'Upload fehlgeschlagen.';
+    fail(error, 'documents.uploadError');
   } finally {
-    isUploading.value = false;
-    event.target.value = '';
+    uploading.value = false;
   }
-};
+}
 
-const startRename = (document) => {
-  clearMessages();
-  editingDocumentId.value = document.document_id;
-  renameDrafts.value = {
-    ...renameDrafts.value,
-    [document.document_id]: document.name,
-  };
-};
-
-const cancelRename = () => {
-  editingDocumentId.value = null;
-};
-
-const saveRename = async (document) => {
-  const nextName = String(renameDrafts.value[document.document_id] || '').trim();
-
-  if (!nextName) {
-    errorMessage.value = 'Der Dateiname darf nicht leer sein.';
-    return;
-  }
-
+// the list keeps its editor open with the error ('' when it worked)
+async function rename(doc, name) {
   try {
-    clearMessages();
-    const updated = await documentStore.renameDocument(document.document_id, nextName);
-    documents.value = documents.value.map((entry) =>
-      entry.document_id === updated.document_id ? updated : entry,
-    );
-    editingDocumentId.value = null;
-    setSuccessMessage('Dokumentname aktualisiert.');
+    replace(await documentStore.renameDocument(doc.document_id, name));
+    say('status', { key: 'documents.renamed' });
+    return '';
   } catch (error) {
-    console.error('Fehler beim Umbenennen:', error);
-    errorMessage.value = error.response?.data?.message || 'Umbenennen fehlgeschlagen.';
+    return serverMessage(error) ?? t('documents.renameError');
   }
-};
+}
 
-const openGradeDialog = (document) => {
-  clearMessages();
-  gradeDocumentTarget.value = document;
-};
-
-const closeGradeDialog = () => {
-  gradeDocumentTarget.value = null;
-};
-
-// DocumentGradeDialog hands over what was entered
-const saveGrade = async (gradeForm) => {
-  if (!gradeDocumentTarget.value) {
-    return;
-  }
-
-  if (!gradeForm.grade && !gradeForm.feedback) {
-    errorMessage.value = 'Bitte trage mindestens eine Note oder ein Feedback ein.';
-    return;
-  }
-
+async function saveGrade(form) {
+  savingGrade.value = true;
   try {
-    isSavingGrade.value = true;
-    clearMessages();
-    const updated = await documentStore.gradeDocument(gradeDocumentTarget.value.document_id, {
-      grade: gradeForm.grade || undefined,
-      feedback: gradeForm.feedback || undefined,
-    });
-
-    documents.value = documents.value.map((entry) =>
-      entry.document_id === updated.document_id ? updated : entry,
-    );
-    closeGradeDialog();
-    setSuccessMessage('Bewertung gespeichert. Der Schüler wurde benachrichtigt.');
+    replace(await documentStore.gradeDocument(grading.value.document_id, { grade: form.grade || undefined, feedback: form.feedback || undefined }));
+    grading.value = null;
+    say('status', { key: 'documents.graded' });
   } catch (error) {
-    console.error('Fehler beim Bewerten:', error);
-    errorMessage.value = error.response?.data?.message || 'Bewertung konnte nicht gespeichert werden.';
+    gradeError.value = serverMessage(error) ?? t('documents.gradeError');
   } finally {
-    isSavingGrade.value = false;
+    savingGrade.value = false;
   }
-};
+}
 
-const deleteOwnDocument = async (document) => {
-  const confirmed = window.confirm(`Dokument "${document.name}" wirklich löschen?`);
-  if (!confirmed) {
-    return;
-  }
-
+// the question stays open until the request is done (FE13 review)
+async function confirmDelete() {
+  const doc = deleting.value;
+  removing.value = true;
+  deleteError.value = '';
   try {
-    clearMessages();
-    await documentStore.deleteDocument(document.document_id);
-    documents.value = documents.value.filter((entry) => entry.document_id !== document.document_id);
-    setSuccessMessage('Dokument gelöscht.');
+    await documentStore.deleteDocument(doc.document_id);
+    documents.value = documents.value.filter((entry) => entry.document_id !== doc.document_id);
+    deleting.value = null;
+    say('status', { key: 'documents.deleted' });
   } catch (error) {
-    console.error('Fehler beim Löschen:', error);
-    errorMessage.value = error.response?.data?.message || 'Dokument konnte nicht gelöscht werden.';
+    deleteError.value = serverMessage(error) ?? t('documents.deleteError');
+  } finally {
+    removing.value = false;
   }
-};
+}
+const askGrade = (doc) => { gradeError.value = ''; grading.value = doc; };
+const askDelete = (doc) => { deleteError.value = ''; deleting.value = doc; };
 
-const openDocument = async (document) => {
+// images, text and PDFs open in the browser, the rest is downloaded
+async function open(doc) {
   try {
-    clearMessages();
-    const response = await documentStore.fetchDocumentBinary(document.document_id);
-    const fileName = getFileNameFromResponse(response, document.name);
-    const mimeType = String(response.data?.type || document.mime_type || '').toLowerCase();
-    if (isPreviewable(mimeType)) {
+    const response = await documentStore.fetchDocumentBinary(doc.document_id);
+    const fileName = fileNameFromResponse(response, doc.name);
+    if (isPreviewable(String(response.data?.type || doc.mime_type || '').toLowerCase())) {
       openBlob(response.data, fileName);
       return;
     }
-
     saveBlob(response.data, fileName);
-    setSuccessMessage('Datei wurde heruntergeladen (direktes Öffnen im Browser nicht für jedes Format möglich).');
+    say('status', { key: 'documents.downloadedInstead' });
   } catch (error) {
-    console.error('Fehler beim Öffnen des Dokuments:', error);
-    errorMessage.value = error.response?.data?.message || 'Dokument konnte nicht geöffnet werden.';
+    fail(error, 'documents.openError');
   }
-};
+}
 
-const downloadDocument = async (document) => {
+async function download(doc) {
   try {
-    clearMessages();
-    const response = await documentStore.fetchDocumentBinary(document.document_id);
-    saveBlob(response.data, getFileNameFromResponse(response, document.name));
+    const response = await documentStore.fetchDocumentBinary(doc.document_id);
+    saveBlob(response.data, fileNameFromResponse(response, doc.name));
   } catch (error) {
-    console.error('Fehler beim Download:', error);
-    errorMessage.value = error.response?.data?.message || 'Dokument konnte nicht heruntergeladen werden.';
+    fail(error, 'documents.downloadError');
   }
-};
+}
 </script>
 
+<template>
+  <div class="documents ds">
+    <header class="documents__head">
+      <div>
+        <h1>{{ t('documents.title') }}</h1>
+        <p class="documents__sub">{{ roleHint }}</p>
+      </div>
+      <UiButton v-if="canUpload" variant="primary" :loading="uploading" @click="uploadPanel?.choose()">
+        <template #icon><Upload aria-hidden="true" /></template>{{ t('documents.upload') }}
+      </UiButton>
+    </header>
+
+    <p v-if="message" class="documents__message" :class="`is-${message.tone}`" :role="message.tone">{{ messageText(message, t) }}</p>
+
+    <DocumentUploadPanel v-if="canUpload" ref="uploadPanel" v-model="selectedTaskId" :tasks="taskOptions" :uploading="uploading" @pick="upload" />
+
+    <section class="documents__list" :aria-label="t('documents.title')">
+      <p v-if="loading" class="documents__loading" role="status">{{ t('documents.loading') }}</p>
+      <UiEmptyState v-else-if="!documents.length" :icon="FolderOpen" :title="t('documents.emptyTitle')"
+        :text="isStudent ? t('documents.emptyStudent') : t('documents.emptyStaff')" />
+      <DocumentList v-else :documents="documents" :rename="rename" @open="open" @download="download"
+        @grade="askGrade" @delete="askDelete" />
+    </section>
+
+    <DocumentGradeDialog v-if="grading" :document="grading" :saving="savingGrade" :server-error="gradeError" @close="grading = null" @save="saveGrade" />
+    <UiDialog :open="Boolean(deleting)" :title="t('documents.deleteTitle')" size="sm" @update:open="deleting = null">
+      <p class="documents__confirm">{{ t('documents.deleteText', { name: deleting?.name }) }}</p>
+      <p v-if="deleteError" class="documents__confirm is-error" role="alert">{{ deleteError }}</p>
+      <template #footer>
+        <UiButton @click="deleting = null">{{ t('form.cancel') }}</UiButton>
+        <UiButton variant="danger" data-test="confirm-delete" :loading="removing" @click="confirmDelete">{{ t('documents.delete') }}</UiButton>
+      </template>
+    </UiDialog>
+  </div>
+</template>
+
 <style scoped>
-.document-view {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 24px;
-}
-
-.document-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 20px;
-}
-
-.document-header h1 {
-  margin: 0 0 6px;
-  color: var(--text-main, #1f2937);
-  font-size: 2rem;
-}
-
-.subtitle {
-  margin: 0;
-  color: var(--text-muted, #6b7280);
-}
-
-.header-actions {
-  display: flex;
-  gap: 12px;
-}
-
-.hidden-input {
-  display: none;
-}
-
-.card {
-  background: var(--card-bg, #ffffff);
-  border-radius: 16px;
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
-}
-
-.upload-hint {
-  margin-bottom: 20px;
-  padding: 16px 20px;
-  color: var(--text-main, #1f2937);
-}
-
-.upload-context {
-  margin-bottom: 20px;
-  padding: 16px 20px;
-}
-
-.task-upload-row {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-width: 520px;
-}
-
-.task-select {
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  padding: 10px 12px;
-  background: #fff;
-}
-
-.task-upload-hint {
-  margin: 10px 0 0;
-  font-size: 0.9rem;
-  color: #334155;
-}
-
-.task-upload-hint.muted {
-  color: var(--text-muted, #64748b);
-}
-
-.document-container {
-  overflow: hidden;
-}
-
-.table-wrapper {
-  overflow-x: auto;
-}
-
-.document-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.document-table th,
-.document-table td {
-  padding: 18px 16px;
-  border-bottom: 1px solid var(--border-color, #e5e7eb);
-  vertical-align: top;
-}
-
-.document-table th {
-  background: var(--bg-soft, #f8fafc);
-  color: var(--text-muted, #64748b);
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-.file-cell,
-.uploader-cell,
-.grade-cell {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.file-name {
-  font-weight: 700;
-  color: var(--text-main, #111827);
-  word-break: break-word;
-}
-
-.file-date,
-.feedback-preview,
-.text-muted {
-  color: var(--text-muted, #6b7280);
-  font-size: 0.875rem;
-}
-
-.feedback-preview {
-  max-width: 240px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.badge,
-.grade-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 6px 10px;
-  border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  width: fit-content;
-}
-
-.badge {
-  background: #e0e7ff;
-  color: #4338ca;
-}
-
-.grade-badge.graded {
-  background: #dcfce7;
-  color: #166534;
-}
-
-.grade-badge.pending {
-  background: #fef3c7;
-  color: #92400e;
-}
-
-.actions-cell {
-  white-space: nowrap;
-}
-
-.text-right {
-  text-align: right;
-}
-
-.btn-primary,
-.btn-inline {
-  border: none;
-  border-radius: 10px;
-  padding: 11px 18px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: transform 0.15s ease, background 0.15s ease, opacity 0.15s ease;
-}
-
-.btn-primary {
-  background: #4f46e5;
-  color: #ffffff;
-}
-
-.btn-primary:hover:not(:disabled),
-.btn-inline:hover,
-.btn-icon:hover {
-  transform: translateY(-1px);
-}
-
-.btn-primary:disabled {
-  opacity: 0.7;
-  cursor: wait;
-}
-
-.btn-inline {
-  background: #e2e8f0;
-  color: #1e293b;
-}
-
-.btn-save {
-  background: #dbeafe;
-  color: #1d4ed8;
-}
-
-.btn-icon {
-  background: transparent;
-  border: none;
-  border-radius: 10px;
-  padding: 8px 10px;
-  cursor: pointer;
-  font-size: 1rem;
-}
-
-.btn-danger:hover {
-  background: #fee2e2;
-}
-
-.rename-editor {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.rename-input {
-  width: 100%;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  padding: 10px 12px;
-  font: inherit;
-}
-
-.rename-actions {
-  display: flex;
-  gap: 10px;
-  justify-content: flex-end;
-}
-
-.alert {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  padding: 14px 16px;
-  border-radius: 12px;
-  margin-bottom: 16px;
-}
-
-.alert-error {
-  background: #fef2f2;
-  color: #b91c1c;
-  border: 1px solid #fecaca;
-}
-
-.alert-success {
-  background: #f0fdf4;
-  color: #166534;
-  border: 1px solid #bbf7d0;
-}
-
-.state-panel {
-  min-height: 260px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  text-align: center;
-  color: var(--text-muted, #6b7280);
-}
-
-.empty-icon {
-  font-size: 3rem;
-}
-
-.field-label {
-  display: block;
-  font-weight: 700;
-  color: #1f2937;
-  margin-bottom: 8px;
-}
-
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.2s ease;
-}
-
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
-
-@media (max-width: 900px) {
-  .document-header {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .text-right,
-  .actions-cell {
-    text-align: left;
-  }
-
-  .feedback-preview {
-    max-width: 160px;
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  .card {
-    background: #111827;
-    color: #f9fafb;
-  }
-
-  .document-table th {
-    background: #1f2937;
-    color: #9ca3af;
-  }
-
-  .document-table td {
-    border-color: #374151;
-  }
-
-  .subtitle,
-  .text-muted,
-  .file-date,
-  .feedback-preview {
-    color: #9ca3af;
-  }
-
-  .rename-input,
-  .task-select {
-    background: #0f172a;
-    color: #f9fafb;
-    border-color: #475569;
-  }
-
-  .btn-inline {
-    background: #334155;
-    color: #f8fafc;
-  }
-
-  .btn-icon:hover {
-    background: #1f2937;
-  }
-}
+.documents { display: grid; gap: var(--sp-4); min-width: 0; color: var(--text); }
+.documents__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.documents__head h1 { margin: 0; font-size: var(--fs-2xl); font-weight: 650; }
+.documents__sub { margin: 2px 0 0; color: var(--text-muted); }
+.documents__message { margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-control); font-size: var(--fs-sm); font-weight: 600; }
+.documents__message.is-alert { background: var(--st-overdue-bg); color: var(--st-overdue); }
+.documents__message.is-status { background: var(--st-done-bg); color: var(--st-done); }
+.documents__list { min-width: 0; overflow-x: auto; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-card); background: var(--bg-sheet); }
+.documents__loading { margin: var(--sp-4); color: var(--text-muted); }
+.documents__confirm { margin: 0; overflow-wrap: anywhere; }
+.documents__confirm.is-error { margin-top: var(--sp-3); color: var(--st-overdue); font-weight: 600; }
 </style>

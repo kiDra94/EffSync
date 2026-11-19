@@ -18,6 +18,7 @@ describe('DocumentGradeRow', () => {
   it('shows a dash for feedback without a grade', () => {
     const wrapper = inTable({ grade: null, feedback: 'Bitte überarbeiten.', graded_by_user: null })
 
-    expect(wrapper.find('.grade-value').text()).toBe('—')
+    expect(wrapper.find('.grade-value').text()).toBe('–')
+    expect(wrapper.find('.grade-teacher').exists()).toBe(false)
   })
 })

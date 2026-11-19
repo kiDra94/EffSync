@@ -866,3 +866,90 @@ Tick the milestone checkbox in FRONTEND_GOALS.md only when its "Done when" condi
 - Unread counts live only in the browser session (K11); real read tracking and "gelesen" are F12.
 - The seed's chat messages all carry the same time (the seed run), so the screenshots show no day separator other than "Heute".
 - A group's new members are invited over the socket without waiting for an answer, so the header may list them only after the next list refresh.
+
+## 2026-11-19 – FE13: Documents, grades, notes and templates
+
+**Done:**
+- **`UiEmptyState.vue`** (new): an empty list says what belongs here and how to start, with an action.
+  - "Noch keine Notizen. Halte deinen ersten Gedanken fest."
+  - "Noch keine Dokumente. Lade deine erste Datei hoch, zum Beispiel eine Abgabe zu einer Aufgabe."
+  - "Noch keine Bewertungen. Sobald eine Lehrkraft eine Abgabe von dir bewertet, …"
+  - "Noch keine Vorlagen. …"
+- **Documents** (UC-13, UC-23; T08, T73, T74): `DocumentView.vue` went from 796 to 237 lines, split into three parts:
+  - **`DocumentUploadPanel.vue`**:
+    - "Datei auswählen" or drop the file into the zone.
+    - The rules in sight (T08: 25 MB, the formats).
+    - Linking to a task, with the task's title in the hint.
+  - **`DocumentList.vue`**:
+    - A table with name and date, type, size, uploader, the grade as a chip, and icon actions by the document's permissions (T96).
+    - On phones each document is a card.
+    - Renaming in place keeps its editor open with the error and refuses an empty name.
+  - **`DocumentGradeRow.vue`** and **`DocumentGradeDialog.vue`** (a `UiDialog`; a click beside it doesn't close it).
+  - Deleting asks in a dialog that stays open until the request is done, with its error inside.
+  - The logic is unchanged: the browser's check before the upload, opening or downloading by type, grading.
+- **`documentFiles.js`**:
+  - `simpleType`, `uploaderRole` and `gradeSummary` return message keys; `formatDate` follows the language.
+  - New: `formatDay` and `personName`.
+  - `validateFile` is gone (`fileProblem` returns the key).
+- **Grades** (`GradesView.vue`, UC-13):
+  - Cards with name, task, a large grade, date and teacher, and the first lines of the feedback.
+  - The whole feedback opens in a dialog; a load error offers "Erneut laden".
+- **Notes** (`NoteView.vue`, `NoteForm.vue`, `NoteDeleteDialog.vue`; T111):
+  - Cards with title, text, the priority flag and the date; search and a priority filter.
+  - The four priorities of T58 as `priority_id`. Before, the form sent `priority: 'medium'` and the filter compared `priority_id` with "high", so it never matched.
+  - Form and question are `UiDialog`s, with their errors inside.
+- **Templates** (`TemplateView.vue`, `TemplateList.vue`, `TemplateCard.vue`, `TemplateForm.vue`, `TemplateDeleteDialog.vue`; T110):
+  - Cards; the form asks for a name.
+  - Deleting needs the exact name, or "löschen" for a template without one. The button stays disabled until then (as T109); the old dialog only showed an error after the click.
+  - Errors appear in the dialogs, not with `alert()`.
+- **Bug found:** the student's hint said "deine eigenen Uploads", but the list also shows documents shared with them; corrected.
+
+**Verified:**
+- Tests first:
+  - New: `DocumentView.spec.js` (10), `NoteView.spec.js` (8), `TemplateView.spec.js` (5). They cover:
+    - the empty states, the 25 MB message (T08)
+    - upload with a task, rename, delete with the question, grading
+    - errors in the dialogs, a load error with retry instead of the empty state
+  - Rewritten: `DocumentGradeDialog.spec.js`, `GradesView.spec.js`.
+  - Updated: `DocumentGradeRow.spec.js`, `documentFiles.spec.js` (keys), `TemplateForm.spec.js` (+ the name and the id).
+  - `TaskSubmissions.spec.js` passes; the panel reuses the grade dialog.
+- C1:
+  - Vitest: 146 files, 956 tests (before 143 / 930).
+  - lint 0 errors, knip clean.
+- C2: `check:size` ok; `DocumentView.vue` 237 lines (at most 500).
+- C3: `check:colors` ok, baseline 1,281 → 942 (42 → 30 files).
+- C4–C6:
+  - Command: `npm run screenshots -- --routes 'teacher:/documents!list, student:/documents!list, student:/grades!list, teacher:/notes!list, teacher:/notes|[data-test=new-note]!new, teacher:/templates!list, teacher:/templates|[data-test=new-template]!new'`, in German and English.
+  - 112 shots: 0 overflow, 0 axe violations, 0 focus stops without a style.
+  - The first run found two issues, both fixed:
+    - the hidden table header on phones still widened the page
+    - the grade cards' label didn't contain their visible text
+- Design-system checklist:
+  - Page title with a short line; primary action top right.
+  - Cards and table on the tokens; chips for states; icon buttons with names.
+  - Dialogs for forms and questions; empty states with an action; phones in one column.
+- C7:
+  - Every action is a button with a name; dialogs trap and return the focus (FE3).
+  - The drop zone also works with the "Datei auswählen" button.
+- C8: `documents.cy.js` (new texts, the delete question, `.grade-row`) passes locally with Chromium. The CI jobs `frontend-tests` and `frontend-e2e` succeed with `act` (no backend change).
+- C9: T08, T73, T74, T110 and T111 name the new tests in THESIS_ALIGNMENT.md.
+- C10: no emoji and no raw text left on the four pages. 12 files are off the i18n baseline (39 → 27); 659 keys.
+- Code review (high; resumed once after a usage limit): 10 findings, all fixed:
+  - Save errors showed behind the open dialog.
+  - Rename closed its editor before the request and dropped an empty name silently.
+  - A click beside the grade dialog threw away the feedback.
+  - A load error showed the empty state too.
+  - A template without a name could be deleted unconfirmed.
+  - Delete closed its question before the request.
+  - The drop zone flickered over its children.
+  - The hint named a task id the select doesn't show.
+  - The date and name helpers were copied; the grade chip was computed three times per row.
+
+**Learned:**
+- A table becomes cards on phones with `display: block` and `data-label`. Its header must be `display: none`: positioned out of view, its row still widens the page.
+- A heading inside a `button` is invalid (only phrasing content); a card that is a button names itself by its content.
+- `dragleave` also fires over a drop zone's children; `relatedTarget` tells whether the pointer really left.
+
+**Failed / open:**
+- Documents are always sorted by upload date; there is no sorting or filtering by task or grade yet.
+- `TaskView` still reports errors with `alert()` (noted in FE11; FE17).

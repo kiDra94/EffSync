@@ -85,8 +85,8 @@ describe('Documents workflow E2E', () => {
     visitAs({ role: 'student', userId: 11 });
     cy.wait('@getDocuments');
 
-    cy.contains('button', '+ Dokument hochladen').should('be.visible');
-    cy.contains('button[title="Bewerten"]', '📝').should('not.exist');
+    cy.contains('button', 'Dokument hochladen').should('be.visible');
+    cy.get('button[title="Bewerten"]').should('not.exist');
 
     cy.contains('tr', 'mein-dokument.pdf').within(() => {
       cy.get('button[title="Öffnen"]').should('be.visible').click();
@@ -105,7 +105,7 @@ describe('Documents workflow E2E', () => {
     cy.wait('@uploadDocument');
     // a flash message inside a fade transition: whether it is shown, not its
     // fade-in, which headless runs without painted frames never finish (FE2)
-    cy.contains('Dokument erfolgreich hochgeladen.').should('exist');
+    cy.contains('Dokument hochgeladen.').should('exist');
 
     cy.contains('tr', 'abgabe.pdf').within(() => {
       cy.get('button[title="Umbenennen"]').click();
@@ -115,10 +115,11 @@ describe('Documents workflow E2E', () => {
     cy.wait('@renameDocument');
     cy.contains('tr', 'abgabe-renamed.pdf').should('be.visible');
 
-    cy.on('window:confirm', () => true);
+    // #147 FE13: deleting asks in a dialog
     cy.contains('tr', 'abgabe-renamed.pdf').within(() => {
       cy.get('button[title="Löschen"]').click();
     });
+    cy.get('[data-test="confirm-delete"]').click();
 
     cy.wait('@deleteDocument');
     cy.contains('abgabe-renamed.pdf').should('not.exist');
@@ -191,9 +192,9 @@ describe('Documents workflow E2E', () => {
     cy.wait('@gradeDocument');
     // a flash message inside a fade transition: whether it is shown, not its
     // fade-in, which headless runs without painted frames never finish (FE2)
-    cy.contains('Bewertung gespeichert. Der Schüler wurde benachrichtigt.').should('exist');
+    cy.contains('Bewertung gespeichert.').should('exist');
     // since #144 the grade and feedback have their own row under the document (DocumentGradeRow)
     cy.contains('tr', 'mathe-hausuebung.pdf').should('contain', 'Note: 1')
-      .next('tr.grade-detail-row').should('contain', 'Sehr gute Arbeit');
+      .next('tr.grade-row').should('contain', 'Sehr gute Arbeit');
   });
 });
