@@ -1027,3 +1027,80 @@ Tick the milestone checkbox in FRONTEND_GOALS.md only when its "Done when" condi
 **Failed / open:**
 - Lessons can't be entered in the app (only through the API); the empty timetable says so. The lesson editor is not part of this redesign.
 - The week grid shows no teachers: lesson slots point to `teachers`, which the frontend has no list of.
+
+## 2026-11-19 – FE15: Administration
+
+**Done:**
+- **`AdminView.vue`** (732 → 230 lines):
+  - Tabs **Konten**, **Rollen & Rechte** and, for the Superuser, **Systemkonfiguration**, on the new `UiTabs`.
+  - The user list (search, avatar, e-mail, roles) next to the chosen person, who stays across the tabs.
+  - Konten shows the account; Rollen & Rechte the roles and the time-limited permissions.
+  - "Neues Konto" opens the form as a dialog; a load error offers a retry.
+  - A change that worked stays a success when only the reload fails.
+  - Errors are messages in both languages.
+- **`UiTabs.vue`** (new): a tablist with a roving tabindex, the arrows, Home and End; focus by id. `ClassDetail` uses it too (FE14's own copy is gone).
+- **The cards:**
+  - **`UserAccountCard`**:
+    - username and e-mail; edit; delete with the note on the ghost user
+    - "Abbrechen" is locked while the delete runs
+  - **`UserRolesCard`**:
+    - the last holder of Superuser or Admin keeps the role
+    - the reason is visible under it, not only in a tooltip
+  - **`UserPermissionsCard`**:
+    - Gültig ab and Gültig bis; the end must lie after the start, because "bis" counts up to the start of that day in the backend
+    - a hint says so
+  - **`UserAccountForm`**: a `UiDialog` with first and last name, username, e-mail and, for a new account, a password with the eye button.
+  - **`SystemConfiguration`**:
+    - roles × permissions with R/W/X on the tokens
+    - on phones narrower cells, so all columns fit
+    - kept alive between the tabs, so unsaved flags stay
+- **Removed:** `admin-card.css` and `admin-card-dark.css`; `admin-panel.css` holds the shared card rules on the tokens.
+- **`AuditLogView.vue`:** the filter as fields, the table (cards on phones), "gelöscht" for a deleted task, the pager. The store's errors are message keys.
+- **`PermissionsDetailView.vue`** ("Meine Rechte"):
+  - Roles with their permissions as chips.
+  - Direct permissions with validity and state ("Gültig", "Abgelaufen", "Noch nicht gültig") and a summary.
+  - The permissions from the roles.
+  - A shared `utils/validity.js` words the validity as the admin card does.
+- **`base.css` defines `.visually-hidden`.** The new components used Bootstrap's class (FE5 onwards); it now holds without Bootstrap too.
+- **Screenshot script:** a step `selector:=value` on a `<select>` chooses that option.
+
+**Verified:**
+- Tests first:
+  - New: `UiTabs.spec.js`, `PermissionsDetailView.spec.js` (4).
+  - `AdminView.spec.js` +3: the tabs, the retry, the reload after a role.
+  - Updated: `UserAccountForm.spec.js` (dialog), `UserRolesCard.spec.js` (+ the visible reason), `UserPermissionsCard.spec.js` (de-AT dates, + the end after the start).
+  - `AuditLogView.spec.js` and `auditLogStore.spec.js` expect message keys; `SystemConfiguration.spec.js` passes unchanged.
+- C1:
+  - Vitest: 152 files, 993 tests (before 150 / 983).
+  - lint 0 errors, knip clean.
+- C2: `check:size` ok; `AdminView.vue` 230 lines (at most 400).
+- C3: `check:colors` ok, baseline 648 → 434 (19 → 12 files); both admin CSS files are gone.
+- C4–C6:
+  - Command: `npm run screenshots -- --routes 'admin:/admin/users|.user-card >> nth=1!accounts, …|[role=tab]:has-text("Rollen")|…!access, …|.btn-new-user!newaccount, superuser:/admin/users|[role=tab]:has-text("System")|select[name=role]:=1!system, admin:/admin/audit-log!list, admin:/permissions!list, superuser:/permissions!list'`, in German and English.
+  - 112 shots: 0 overflow, 0 axe violations, 0 focus stops without a style.
+  - The first run found the permissions table wider than a phone; it fits now.
+- Design-system checklist:
+  - Title with a short line; tabs; the list next to the detail (stacked on phones); cards on the tokens.
+  - Dialogs for forms; chips for states; the gear item "Benutzer & Rechte" is active on `/admin/users`.
+- C7: the tabs by keyboard (`UiTabs.spec.js`); every action is a button with a name; dialogs trap and return the focus.
+- C8: no Cypress spec covers these pages. `frontend-tests` and `frontend-e2e` succeed with `act` (no backend change).
+- C9: T33, T75, T76 and T77 name the new tests in THESIS_ALIGNMENT.md.
+- C10: no emoji and no raw text left in the administration. 8 files are off the i18n baseline (16 → 8); 872 keys.
+- Code review (high): 10 findings, 9 fixed; the 10th (`.visually-hidden` undefined) was defined by Bootstrap, now also by `base.css`. The fixed ones:
+  - A same-day permission was never valid.
+  - A role change counted as failed when only the reload failed.
+  - The tab focus followed an unordered ref array.
+  - The validity text was copied and had diverged.
+  - Errors were stored as text and didn't follow a language switch.
+  - The system configuration refetched and lost its draft on every tab change.
+  - `admin-panel.css` was imported two ways.
+  - The last-holder reason was only a tooltip on a disabled button.
+  - "Abbrechen" stayed active while the delete ran.
+
+**Learned:**
+- Vue's ref arrays in a `v-for` aren't guaranteed to follow the list's order; focusing by id is safe.
+- `KeepAlive` around a `v-if` element ends a `v-if`/`v-else-if` chain; the following elements need their own conditions.
+
+**Failed / open:**
+- The system configuration loads roles and permissions itself, besides the page's list; the data is the same but the two requests are not shared.
+- The admin cards and the system configuration show the permissions' technical names (`manage_users`); their descriptions show on "Meine Rechte" only.

@@ -58,7 +58,9 @@ async function runSteps(page, steps) {
     const [selector, ...text] = step.split(':=');
     const target = page.locator(selector).first();
     await target.waitFor({ state: 'visible', timeout: 10000 });
-    if (text.length) await target.fill(text.join(':='));
+    // FE15: a select takes the value as its option, other fields are filled
+    if (text.length && (await target.evaluate((el) => el.tagName)) === 'SELECT') await target.selectOption(text.join(':='));
+    else if (text.length) await target.fill(text.join(':='));
     else await target.click();
     await page.waitForTimeout(300);
   }

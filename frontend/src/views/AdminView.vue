@@ -1,732 +1,235 @@
-<template>
-  <div class="admin-container">
-    <div class="admin-header">
-      <h1>👥 Benutzerverwaltung - Rollen & Permissions</h1>
-      <p class="subtitle">Admin-Panel zur Verwaltung von Konten, Rollen und Berechtigungen</p>
-    </div>
-
-    <!-- T75 (UC-30) and T77 (UC-40), M35: the system configuration is the Superuser's -->
-    <div v-if="isSuperuser" class="admin-tabs" role="tablist">
-      <button type="button" role="tab" data-tab="users" :aria-selected="activeTab === 'users'"
-        :class="{ active: activeTab === 'users' }" @click="activeTab = 'users'">👥 Benutzerverwaltung</button>
-      <button type="button" role="tab" data-tab="system" :aria-selected="activeTab === 'system'"
-        :class="{ active: activeTab === 'system' }" @click="activeTab = 'system'">🛠️ Systemkonfiguration</button>
-    </div>
-
-    <SystemConfiguration v-if="activeTab === 'system'" />
-
-    <div v-else-if="loading" class="loading-spinner">
-      <p>📋 Lädt Benutzerdaten...</p>
-    </div>
-
-    <div v-else-if="error" class="error-banner">
-      <p>❌ Fehler: {{ error }}</p>
-      <button @click="loadUsers" class="btn-retry">Neuer Versuch</button>
-    </div>
-
-    <div v-else class="admin-content">
-      <!-- User list -->
-      <div class="users-section">
-        <h2>📌 Benutzer</h2>
-        <!-- T75, decision Q17 (M35): admins manage the accounts themselves -->
-        <button type="button" class="btn-add btn-new-user" @click="openAccountForm(null)">+ Neues Konto</button>
-        <UserAccountForm v-if="accountForm" :key="accountForm.key" :user="accountForm.user"
-          @saved="onAccountSaved" @cancel="accountForm = null" />
-        <p v-if="accountError" class="account-error" role="alert">{{ accountError }}</p>
-        <div class="user-search-wrap">
-          <input
-            v-model="userSearch"
-            type="text"
-            class="user-search-input"
-            placeholder="🔍 Name oder E-Mail suchen…"
-          />
-          <span v-if="userSearch" class="user-search-count">{{ filteredUsers.length }} Treffer</span>
-        </div>
-        <div class="users-list">
-          <div
-            v-for="user in filteredUsers"
-            :key="user.user_id"
-            class="user-card"
-            :class="{ active: selectedUserId === user.user_id }"
-            @click="selectUser(user)"
-          >
-            <div class="user-card-header">
-              <h3>{{ user.firstname }} {{ user.lastname }}</h3>
-              <span class="user-id">#{{ user.user_id }}</span>
-            </div>
-            <p class="user-email">{{ user.email }}</p>
-            <div v-if="user.user_roles && user.user_roles.length > 0" class="user-roles-preview">
-              <span v-for="role in user.user_roles" :key="role.role_id" class="role-badge">
-                {{ role.roles?.name }}
-              </span>
-            </div>
-            <p v-else class="no-roles">Keine Rollen</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Details Panel -->
-      <div v-if="selectedUser" class="details-section">
-        <h2>⚙️ Verwaltung für: {{ selectedUser.firstname }} {{ selectedUser.lastname }}</h2>
-
-        <!-- keyed by the user: a half-filled form doesn't carry over to the next one -->
-        <UserAccountCard :key="'account-' + selectedUser.user_id" :user="selectedUser" :can-delete="selectedUser.user_id !== authStore.userId"
-          :busy="isRemoving" @edit="openAccountForm(selectedUser)" @delete="deleteSelectedUser" />
-        <UserRolesCard :key="'roles-' + selectedUser.user_id" :user="selectedUser" :roles="availableRoles" :users="users" :busy="isAdding || isRemoving"
-          @add="addRoleToUser" @remove="removeRoleFromUser" />
-        <UserPermissionsCard :key="'permissions-' + selectedUser.user_id" :user="selectedUser" :permissions="availablePermissions" :busy="isAdding || isRemoving"
-          @add="addPermissionToUser" @remove="removePermissionFromUser" />
-      </div>
-
-      <div v-else class="no-selection">
-        <p>👇 Wählen Sie einen Benutzer aus der Liste, um dessen Rollen und Permissions zu verwalten.</p>
-      </div>
-    </div>
-  </div>
-</template>
-
-<script>
-import { ref, computed, onMounted } from 'vue';
+<script setup>
+import { computed, onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { Plus, Search, UserRound } from '@lucide/vue';
 import { useAdminStore } from '@/stores/entities/adminStore';
 import { useAuthStore } from '@/stores/authStore.js';
+import { serverMessage, messageText } from '@/utils/serverMessage';
+import { personName } from '@/components/documents/documentFiles';
+import UiAvatar from '@/components/ui/UiAvatar.vue';
+import UiButton from '@/components/ui/UiButton.vue';
+import UiEmptyState from '@/components/ui/UiEmptyState.vue';
+import UiTabs from '@/components/ui/UiTabs.vue';
 import UserAccountForm from '@/components/admin/UserAccountForm.vue';
 import SystemConfiguration from '@/components/admin/SystemConfiguration.vue';
 import UserAccountCard from '@/components/admin/UserAccountCard.vue';
 import UserRolesCard from '@/components/admin/UserRolesCard.vue';
 import UserPermissionsCard from '@/components/admin/UserPermissionsCard.vue';
+import '@/components/ui/ui-control.css';
 
-export default {
-  name: 'AdminView',
-  components: { UserAccountForm, SystemConfiguration, UserAccountCard, UserRolesCard, UserPermissionsCard },
-  setup() {
-    // M25 (decision Q19): data through the store, not the api/ layer
-    const adminStore = useAdminStore();
-    const authStore = useAuthStore();
-    const users = ref([]);
-    const selectedUser = ref(null);
-    const selectedUserId = ref(null);
-    const loading = ref(true);
-    const error = ref(null);
-    const isAdding = ref(false);
-    const isRemoving = ref(false);
+// The administration (UC-30, UC-31, UC-40; T75, T76, T77; M35): accounts
+// (decision Q17), each user's roles and time-limited permissions, and for the
+// Superuser the system configuration. #147 FE15: tabs Konten, Rollen &
+// Rechte, Systemkonfiguration; the user list next to the chosen user.
+// M25 (Q19): data through the store.
+const { t } = useI18n();
+const adminStore = useAdminStore();
+const authStore = useAuthStore();
 
-    const userSearch = ref('');
+const users = ref([]);
+const roles = ref([]);
+const permissions = ref([]);
+const selectedUserId = ref(null);
+const loading = ref(true);
+const loadFailed = ref(false);
+// { key } or { text } (messageText), so they follow a language switch (FE15 review)
+const actionError = ref(null);
+const accountError = ref(null);
+const failed = (error, key) => (serverMessage(error) ? { text: serverMessage(error) } : { key });
+const adding = ref(false);
+const removing = ref(false);
+const query = ref('');
+const accountForm = ref(null);
+let formKey = 0;
 
-    // M35: the tabs, the account form and the delete confirmation
-    // any of the user's roles, not only the first one the token names (review M35)
-    const myRoles = ref([]);
-    const isSuperuser = computed(() => myRoles.value.includes('Superuser'));
-    const activeTab = ref('users');
-    const accountForm = ref(null);
-    let formKey = 0;
-    const accountError = ref('');
+// any of the user's roles, not only the first one the token names (review M35)
+const myRoles = ref([]);
+const isSuperuser = computed(() => myRoles.value.includes('Superuser'));
+const tab = ref('accounts');
+const tabs = computed(() => [
+  { id: 'accounts', label: t('admin.tab.accounts') },
+  { id: 'access', label: t('admin.tab.access') },
+  ...(isSuperuser.value ? [{ id: 'system', label: t('admin.tab.system') }] : []),
+]);
 
-    const filteredUsers = computed(() => {
-      if (!userSearch.value.trim()) return users.value;
-      const q = userSearch.value.trim().toLowerCase();
-      return users.value.filter(u =>
-        `${u.firstname} ${u.lastname}`.toLowerCase().includes(q) ||
-        u.email?.toLowerCase().includes(q)
-      );
-    });
+const selectedUser = computed(() => users.value.find((u) => u.user_id === selectedUserId.value) ?? null);
+const shown = computed(() => {
+  const q = query.value.trim().toLowerCase();
+  return q ? users.value.filter((u) => personName(u).toLowerCase().includes(q) || u.email?.toLowerCase().includes(q)) : users.value;
+});
 
+async function load() {
+  loading.value = true;
+  loadFailed.value = false;
+  try {
+    users.value = await adminStore.fetchUsers();
+  } catch {
+    loadFailed.value = true;
+    return;
+  } finally {
+    loading.value = false;
+  }
+  // the choices for the cards; without them a card offers nothing to add
+  [roles.value, permissions.value] = await Promise.all([
+    adminStore.fetchRoles().catch(() => []),
+    adminStore.fetchPermissions().catch(() => []),
+  ]);
+}
+// the list again after a change; a selected user that's gone is cleared
+async function refreshUsers() {
+  users.value = await adminStore.fetchUsers();
+  if (!selectedUser.value) selectedUserId.value = null;
+}
 
-    // For later: once the backend provides endpoints for getAllRoles/getAllPermissions
-    const availableRoles = ref([
-      { role_id: 1, name: 'Admin' },
-      { role_id: 2, name: 'Teacher' },
-      { role_id: 3, name: 'Student' },
-      { role_id: 4, name: 'Parent' },
-    ]);
+function select(user) {
+  selectedUserId.value = user.user_id;
+  accountError.value = null;
+  actionError.value = null;
+}
+function openAccountForm(user) {
+  accountError.value = null;
+  accountForm.value = { user, key: ++formKey };
+}
+async function onAccountSaved(saved) {
+  accountForm.value = null;
+  if (saved?.user_id) selectedUserId.value = saved.user_id;
+  await refreshUsers().catch(() => { accountError.value = { key: 'admin.reloadError' }; });
+}
 
-    const availablePermissions = ref([
-      { permission_id: 1, name: 'manage_users' },
-      { permission_id: 2, name: 'manage_roles' },
-      { permission_id: 3, name: 'manage_permissions' },
-      { permission_id: 4, name: 'create_task' },
-      { permission_id: 5, name: 'edit_task' },
-      { permission_id: 6, name: 'delete_task' },
-      { permission_id: 7, name: 'view_grades' },
-      { permission_id: 8, name: 'edit_grades' },
-    ]);
+// UC-30, M14: the content moves to the ghost user
+async function deleteSelectedUser() {
+  removing.value = true;
+  accountError.value = null;
+  try {
+    await adminStore.deleteUser(selectedUser.value.user_id);
+  } catch (error) {
+    accountError.value = failed(error, 'admin.deleteError');
+    return;
+  } finally {
+    removing.value = false;
+  }
+  selectedUserId.value = null;
+  // review M35: the deletion stands; only the list may be out of date
+  await refreshUsers().catch(() => { accountError.value = { key: 'admin.deletedReloadError' }; });
+}
 
-    const loadUsers = async () => {
-      try {
-        loading.value = true;
-        error.value = null;
-        
-        // Load the users first
-        console.log('📥 AdminView: Loading users...');
-        users.value = await adminStore.fetchUsers();
-        console.log(`✅ AdminView: Loaded ${users.value?.length || 0} users`);
-        
-        // Then roles and permissions one after the other (not in parallel)
-        try {
-          console.log('📥 AdminView: Loading roles...');
-          availableRoles.value = await adminStore.fetchRoles();
-          console.log(`✅ AdminView: Loaded ${availableRoles.value?.length || 0} roles`);
-        } catch (err) {
-          console.error('❌ Fehler beim Laden der Rollen:', err?.response?.status, err?.response?.data || err?.message);
-          availableRoles.value = [];
-          // Fall back to the default roles
-        }
-        
-        try {
-          console.log('📥 AdminView: Loading permissions...');
-          availablePermissions.value = await adminStore.fetchPermissions();
-          console.log(`✅ AdminView: Loaded ${availablePermissions.value?.length || 0} permissions`);
-        } catch (err) {
-          console.error('❌ Fehler beim Laden der Permissions:', err?.response?.status, err?.response?.data || err?.message);
-          availablePermissions.value = [];
-          // Fall back to the default permissions
-        }
-      } catch (err) {
-        error.value = err.message || 'Fehler beim Laden der Benutzer';
-        console.error('❌ Error loading users:', err);
-      } finally {
-        loading.value = false;
-      }
-    };
+// the cards hand over what to change; true once it's done (the card then clears its form)
+// a change that worked stays a success when only the reload fails (FE15 review)
+async function change(work, fallbackKey, flag) {
+  flag.value = true;
+  actionError.value = null;
+  try {
+    await work();
+  } catch (error) {
+    actionError.value = failed(error, fallbackKey);
+    return false;
+  } finally {
+    flag.value = false;
+  }
+  await refreshUsers().catch(() => { actionError.value = { key: 'admin.reloadError' }; });
+  return true;
+}
+const addRole = (roleId) => change(() => adminStore.assignRole(selectedUserId.value, roleId), 'admin.roleAddError', adding);
+const removeRole = (roleId) => change(() => adminStore.removeRole(selectedUserId.value, roleId), 'admin.roleRemoveError', removing);
+const addPermission = ({ permissionId, validFrom, validTo }) =>
+  change(() => adminStore.assignPermission(selectedUserId.value, permissionId, validFrom, validTo), 'admin.permissionAddError', adding);
+const removePermission = (permissionId) => change(() => adminStore.removePermission(selectedUserId.value, permissionId), 'admin.permissionRemoveError', removing);
 
-    // the list again after a change, with the selected user's new data
-    const refreshUsers = async () => {
-      users.value = await adminStore.fetchUsers();
-      selectedUser.value = users.value.find((u) => u.user_id === selectedUserId.value) ?? null;
-      if (!selectedUser.value) selectedUserId.value = null;
-    };
-
-    const openAccountForm = (user) => {
-      accountError.value = '';
-      accountForm.value = { user, key: ++formKey };
-    };
-
-    const onAccountSaved = async (saved) => {
-      accountForm.value = null;
-      if (saved?.user_id) selectedUserId.value = saved.user_id;
-      await refreshUsers();
-    };
-
-    // UC-30, M14: the content moves to the ghost user
-    const deleteSelectedUser = async () => {
-      if (!selectedUser.value) return;
-      try {
-        isRemoving.value = true;
-        accountError.value = '';
-        await adminStore.deleteUser(selectedUser.value.user_id);
-      } catch (err) {
-        accountError.value = err?.response?.data?.message || 'Das Konto konnte nicht gelöscht werden.';
-        return;
-      } finally {
-        isRemoving.value = false;
-      }
-      selectedUserId.value = null;
-      selectedUser.value = null;
-      try {
-        await refreshUsers();
-      } catch {
-        // review M35: the deletion stands; only the list is out of date
-        accountError.value = 'Das Konto wurde gelöscht, die Liste konnte aber nicht neu geladen werden.';
-      }
-    };
-
-    const selectUser = async (user) => {
-      console.log('👤 Selecting user:', user.username, 'ID:', user.user_id);
-      selectedUserId.value = user.user_id;
-      selectedUser.value = user;
-      accountError.value = '';
-    };
-
-    // the cards (UserRolesCard, UserPermissionsCard) hand over what to change
-    // true once it's done: only then the card clears its form
-    const addRoleToUser = async (roleId) => {
-      if (!selectedUser.value || !roleId) return false;
-
-      try {
-        isAdding.value = true;
-        await adminStore.assignRole(selectedUser.value.user_id, roleId);
-        // review M35: the list again, so the change shows
-        await refreshUsers();
-        return true;
-      } catch (err) {
-        error.value = err.message || 'Fehler beim Zuweisen der Rolle';
-        console.error('Error adding role:', err);
-        return false;
-      } finally {
-        isAdding.value = false;
-      }
-    };
-
-    const removeRoleFromUser = async (roleId) => {
-      if (!selectedUser.value) return;
-
-      try {
-        isRemoving.value = true;
-        await adminStore.removeRole(selectedUser.value.user_id, roleId);
-        // review M35: the list again, so the change shows
-        await refreshUsers();
-      } catch (err) {
-        error.value = err.message || 'Fehler beim Entfernen der Rolle';
-        console.error('Error removing role:', err);
-      } finally {
-        isRemoving.value = false;
-      }
-    };
-
-    const addPermissionToUser = async ({ permissionId, validFrom, validTo }) => {
-      if (!selectedUser.value || !permissionId) return false;
-
-      try {
-        isAdding.value = true;
-        await adminStore.assignPermission(selectedUser.value.user_id, permissionId, validFrom, validTo);
-        // review M35: the list again, so the change shows
-        await refreshUsers();
-        return true;
-      } catch (err) {
-        error.value = err.message || 'Fehler beim Zuweisen der Permission';
-        console.error('Error adding permission:', err);
-        return false;
-      } finally {
-        isAdding.value = false;
-      }
-    };
-
-    const removePermissionFromUser = async (permissionId) => {
-      if (!selectedUser.value) return;
-
-      try {
-        isRemoving.value = true;
-        await adminStore.removePermission(selectedUser.value.user_id, permissionId);
-        // review M35: the list again, so the change shows
-        await refreshUsers();
-      } catch (err) {
-        error.value = err.message || 'Fehler beim Entfernen der Permission';
-        console.error('Error removing permission:', err);
-      } finally {
-        isRemoving.value = false;
-      }
-    };
-
-    onMounted(() => {
-      // Check whether the user is an admin (admin or superuser)
-      if (!authStore.isAdmin) {
-        error.value = '⛔ Sie haben keine Berechtigung, diese Seite zu besuchen.';
-        loading.value = false;
-        return;
-      }
-      loadUsers();
-      adminStore.fetchMyRoles().then((names) => { myRoles.value = names; }, () => {});
-    });
-
-    return {
-      authStore,
-      isSuperuser,
-      activeTab,
-      accountForm,
-      accountError,
-      openAccountForm,
-      onAccountSaved,
-      deleteSelectedUser,
-      users,
-      selectedUser,
-      selectedUserId,
-      loading,
-      error,
-      isAdding,
-      isRemoving,
-      availableRoles,
-      availablePermissions,
-      userSearch,
-      filteredUsers,
-      loadUsers,
-      selectUser,
-      addRoleToUser,
-      removeRoleFromUser,
-      addPermissionToUser,
-      removePermissionFromUser,
-    };
-  },
-};
+onMounted(() => {
+  load();
+  adminStore.fetchMyRoles().then((names) => { myRoles.value = names; }, () => {});
+});
 </script>
 
+<template>
+  <div class="admin ds">
+    <header class="admin__head">
+      <div>
+        <h1>{{ t('admin.title') }}</h1>
+        <p class="admin__sub">{{ t('admin.sub') }}</p>
+      </div>
+      <UiButton v-if="tab === 'accounts'" variant="primary" class="btn-new-user" @click="openAccountForm(null)"><template #icon><Plus aria-hidden="true" /></template>{{ t('admin.newAccount') }}</UiButton>
+    </header>
+
+    <UiTabs v-model="tab" :tabs="tabs" :label="t('admin.sections')" id-prefix="admin" />
+
+    <section id="admin-panel" class="admin__panel" role="tabpanel" :aria-labelledby="`admin-tab-${tab}`">
+      <!-- kept alive: a look at another tab keeps the unsaved flags (FE15 review) -->
+      <KeepAlive><SystemConfiguration v-if="tab === 'system'" /></KeepAlive>
+      <p v-if="tab !== 'system' && loading" class="admin__state" role="status">{{ t('admin.loading') }}</p>
+      <div v-else-if="tab !== 'system' && loadFailed" class="admin__error" role="alert">
+        <span>{{ t('admin.loadError') }}</span>
+        <UiButton size="sm" data-test="retry" @click="load">{{ t('common.retry') }}</UiButton>
+      </div>
+      <!-- above the list: after a deletion the person's detail is gone -->
+      <p v-if="accountError && tab !== 'system'" class="account-error" role="alert">{{ messageText(accountError, t) }}</p>
+      <div v-if="!loading && !loadFailed && tab !== 'system'" class="admin__layout">
+        <aside class="users-section" :aria-label="t('admin.users')">
+          <label class="admin__search">
+            <Search aria-hidden="true" />
+            <span class="visually-hidden">{{ t('admin.search') }}</span>
+            <input v-model="query" type="search" class="ui-control" :placeholder="t('admin.search')" />
+          </label>
+          <p v-if="query" class="admin__count num" role="status">{{ t('admin.hits', { n: shown.length }, shown.length) }}</p>
+          <ul class="users-list">
+            <li v-for="user in shown" :key="user.user_id">
+              <button type="button" class="user-card" :class="{ 'is-active': selectedUserId === user.user_id }" :aria-pressed="selectedUserId === user.user_id ? 'true' : 'false'" @click="select(user)">
+                <UiAvatar :name="personName(user) || user.email" size="sm" aria-hidden="true" />
+                <span class="user-card__text">
+                  <span class="user-card__name">{{ personName(user) }}</span>
+                  <span class="user-card__mail">{{ user.email }}</span>
+                  <span class="user-card__roles">{{ (user.user_roles ?? []).map((r) => r.roles?.name).filter(Boolean).join(', ') || t('admin.noRoles') }}</span>
+                </span>
+              </button>
+            </li>
+          </ul>
+        </aside>
+
+        <div v-if="selectedUser" class="details-section">
+          <h2>{{ personName(selectedUser) }}</h2>
+          <p v-if="actionError" class="admin__error" role="alert">{{ messageText(actionError, t) }}</p>
+          <!-- keyed by the user: a half-filled form doesn't carry over to the next one -->
+          <UserAccountCard v-if="tab === 'accounts'" :key="'account-' + selectedUser.user_id" :user="selectedUser"
+            :can-delete="selectedUser.user_id !== authStore.userId" :busy="removing" @edit="openAccountForm(selectedUser)" @delete="deleteSelectedUser" />
+          <template v-else>
+            <UserRolesCard :key="'roles-' + selectedUser.user_id" :user="selectedUser" :roles="roles" :users="users" :busy="adding || removing"
+              :on-add="addRole" @remove="removeRole" />
+            <UserPermissionsCard :key="'permissions-' + selectedUser.user_id" :user="selectedUser" :permissions="permissions" :busy="adding || removing"
+              :on-add="addPermission" @remove="removePermission" />
+          </template>
+        </div>
+        <UiEmptyState v-else class="admin__pick" :icon="UserRound" :title="t('admin.pickTitle')" :text="tab === 'accounts' ? t('admin.pickAccounts') : t('admin.pickAccess')" />
+      </div>
+    </section>
+
+    <UserAccountForm v-if="accountForm" :key="accountForm.key" :user="accountForm.user" @saved="onAccountSaved" @cancel="accountForm = null" />
+  </div>
+</template>
+
 <style scoped>
-.admin-container {
-  padding: 20px;
-  max-width: 1400px;
-  margin: 0 auto;
-}
-
-.admin-header {
-  margin-bottom: 30px;
-  border-bottom: 3px solid #4a90e2;
-  padding-bottom: 15px;
-}
-
-.admin-header h1 {
-  margin: 0 0 5px 0;
-  color: #1a1a1a;
-  font-size: 28px;
-}
-
-.subtitle {
-  color: #666;
-  margin: 0;
-  font-size: 14px;
-}
-
-.loading-spinner {
-  text-align: center;
-  padding: 40px;
-  color: #666;
-}
-
-.error-banner {
-  background: #fee;
-  border: 2px solid #f88;
-  border-radius: 8px;
-  padding: 20px;
-  margin-bottom: 20px;
-  color: #c33;
-}
-
-.error-banner p {
-  margin: 0 0 10px 0;
-}
-
-.btn-retry {
-  background: #f88;
-  color: white;
-  border: none;
-  padding: 8px 16px;
-  border-radius: 4px;
-  cursor: pointer;
-  font-weight: bold;
-}
-
-.btn-retry:hover {
-  background: #e77;
-}
-
-.admin-content {
-  display: grid;
-  grid-template-columns: 1fr 1.5fr;
-  gap: 30px;
-}
-
-.users-section {
-  background: #f9f9f9;
-  padding: 20px;
-  border-radius: 8px;
-  border: 1px solid #ddd;
-  align-self: start;
-  position: sticky;
-  top: 20px;
-}
-
-.users-section h2 {
-  margin-top: 0;
-  color: #1a1a1a;
-}
-
-.user-search-wrap {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.user-search-input {
-  flex: 1;
-  padding: 8px 12px;
-  border: 1px solid #ddd;
-  border-radius: 6px;
-  font-size: 13px;
-  font-family: inherit;
-  outline: none;
-  transition: border-color 0.2s;
-}
-
-.user-search-input:focus {
-  border-color: #4a90e2;
-  box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.12);
-}
-
-.user-search-count {
-  font-size: 12px;
-  color: #999;
-  white-space: nowrap;
-}
-
-.users-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  max-height: calc(100vh - 180px);
-  overflow-y: auto;
-}
-
-.user-card {
-  background: white;
-  border: 2px solid #ddd;
-  border-radius: 6px;
-  padding: 15px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.user-card:hover {
-  border-color: #4a90e2;
-  background: #f3f7ff;
-}
-
-.user-card.active {
-  border-color: #4a90e2;
-  background: #e8f0ff;
-  box-shadow: 0 2px 8px rgba(74, 144, 226, 0.2);
-}
-
-.user-card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-}
-
-.user-card-header h3 {
-  margin: 0;
-  color: #1a1a1a;
-  font-size: 16px;
-}
-
-.user-id {
-  font-size: 12px;
-  color: #999;
-  background: #eee;
-  padding: 2px 8px;
-  border-radius: 3px;
-}
-
-.user-email {
-  margin: 5px 0;
-  color: #666;
-  font-size: 13px;
-}
-
-.user-roles-preview {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-top: 8px;
-}
-
-.role-badge {
-  background: #4a90e2;
-  color: white;
-  padding: 3px 8px;
-  border-radius: 3px;
-  font-size: 12px;
-  font-weight: bold;
-}
-
-.no-roles {
-  color: #999;
-  font-size: 12px;
-  margin: 8px 0 0 0;
-  font-style: italic;
-}
-
-.details-section {
-  background: white;
-  padding: 0;
-}
-
-.details-section h2 {
-  color: #1a1a1a;
-  margin-top: 0;
-  padding-bottom: 15px;
-  border-bottom: 2px solid #4a90e2;
-}
-
-/* M35: tabs, account buttons and the delete confirmation */
-.admin-tabs { display: flex; gap: 8px; margin-bottom: 20px; }
-.admin-tabs button { padding: 8px 16px; border: 1px solid #4a90e2; background: white; color: #4a90e2; border-radius: 4px; cursor: pointer; }
-.admin-tabs button.active { background: #4a90e2; color: white; }
-.btn-new-user { margin-bottom: 12px; }
-.account-error { color: #b91c1c; margin: 8px 0 0; }
-
-/* the button for a new account; the cards have their own (admin-card.css) */
-.btn-add {
-  padding: 10px 16px;
-  border: none;
-  border-radius: 4px;
-  font-weight: bold;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  font-size: 14px;
-  background: #4a90e2;
-  color: white;
-  width: 100%;
-}
-
-.btn-add:hover:not(:disabled) {
-  background: #357abd;
-}
-
-.btn-add:disabled {
-  background: #ccc;
-  cursor: not-allowed;
-}
-
-.no-selection {
-  grid-column: 1 / -1;
-  text-align: center;
-  padding: 60px 20px;
-  color: #999;
-  font-size: 16px;
-}
-
-@media (max-width: 1200px) {
-  .admin-content {
-    grid-template-columns: 1fr;
-  }
-
-  .users-list {
-    max-height: 40vh;
-    flex-direction: row;
-    flex-wrap: wrap;
-  }
-
-  .user-card {
-    flex: 1 1 calc(50% - 5px);
-    min-width: 200px;
-  }
-}
-
-@media (max-width: 768px) {
-  .admin-container {
-    padding: 10px;
-  }
-
-  .admin-header h1 {
-    font-size: 20px;
-  }
-
-  .users-list {
-    flex-direction: column;
-  }
-
-  .user-card {
-    flex: 1 1 100%;
-  }
-}
+.admin { display: grid; gap: var(--sp-4); min-width: 0; color: var(--text); }
+.admin__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.admin__head h1 { margin: 0; font-size: var(--fs-2xl); font-weight: 650; }
+.admin__sub { margin: 2px 0 0; color: var(--text-muted); }
+.admin__panel { display: grid; gap: var(--sp-3); min-width: 0; }
+.admin__state { margin: 0; color: var(--text-muted); }
+.admin__error, .account-error { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-control); background: var(--st-overdue-bg); color: var(--st-overdue); font-weight: 600; }
+.admin__layout { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: var(--sp-4); align-items: start; }
+.users-section { display: grid; gap: var(--sp-2); padding: var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-card); background: var(--bg-sheet); }
+.admin__search { position: relative; display: block; }
+.admin__search svg { position: absolute; top: 50%; left: 12px; width: 16px; height: 16px; color: var(--text-muted); transform: translateY(-50%); pointer-events: none; }
+.admin__search input { padding-left: 36px; }
+.admin__count { margin: 0; color: var(--text-muted); font-size: var(--fs-xs); }
+.users-list { display: grid; gap: 2px; max-height: 620px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.user-card { display: flex; align-items: center; gap: var(--sp-3); width: 100%; padding: var(--sp-2); border: 0; border-radius: var(--r-control); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.user-card:hover { background: var(--bg-hover); }
+.user-card.is-active { background: var(--primary-subtle); }
+.user-card:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.user-card__text { display: grid; min-width: 0; }
+.user-card__name { font-weight: 650; }
+.user-card__mail, .user-card__roles { overflow: hidden; color: var(--text-muted); font-size: var(--fs-xs); text-overflow: ellipsis; white-space: nowrap; }
+.details-section { display: grid; gap: var(--sp-3); min-width: 0; }
+.details-section h2 { margin: 0; font-size: var(--fs-xl); font-weight: 650; }
+.admin__pick { border: 1px dashed var(--border-strong); border-radius: var(--r-card); }
+@media (max-width: 900px) { .admin__layout { grid-template-columns: minmax(0, 1fr); } .users-list { max-height: 320px; } }
 </style>
-
-<style>
-body.dark-mode .admin-container,
-.app-container.dark-mode .admin-container {
-  color: #edf0fa;
-}
-
-body.dark-mode .admin-header h1,
-.app-container.dark-mode .admin-header h1 {
-  color: #edf0fa !important;
-}
-
-body.dark-mode .subtitle,
-.app-container.dark-mode .subtitle {
-  color: #b2b9cb !important;
-}
-
-body.dark-mode .users-section,
-.app-container.dark-mode .users-section {
-  background: #25283a !important;
-  border-color: #434963 !important;
-}
-
-body.dark-mode .users-section h2,
-.app-container.dark-mode .users-section h2 {
-  color: #edf0fa !important;
-}
-
-body.dark-mode .user-search-input,
-.app-container.dark-mode .user-search-input {
-  background: #31364d !important;
-  border-color: #434963 !important;
-  color: #edf0fa !important;
-}
-
-body.dark-mode .user-search-input::placeholder,
-.app-container.dark-mode .user-search-input::placeholder {
-  color: #7a8199 !important;
-}
-
-body.dark-mode .user-search-count,
-.app-container.dark-mode .user-search-count {
-  color: #7a8199 !important;
-}
-
-body.dark-mode .user-card,
-.app-container.dark-mode .user-card {
-  background: #2a2f45 !important;
-  border-color: #434963 !important;
-}
-
-body.dark-mode .user-card:hover,
-.app-container.dark-mode .user-card:hover {
-  background: #31364d !important;
-  border-color: #5b82c2 !important;
-}
-
-body.dark-mode .user-card.active,
-.app-container.dark-mode .user-card.active {
-  background: #2d3a5a !important;
-  border-color: #4a90e2 !important;
-}
-
-body.dark-mode .user-card-header h3,
-.app-container.dark-mode .user-card-header h3 {
-  color: #edf0fa !important;
-}
-
-body.dark-mode .user-id,
-.app-container.dark-mode .user-id {
-  background: #434963 !important;
-  color: #b2b9cb !important;
-}
-
-body.dark-mode .user-email,
-.app-container.dark-mode .user-email {
-  color: #b2b9cb !important;
-}
-
-body.dark-mode .no-roles,
-.app-container.dark-mode .no-roles {
-  color: #7a8199 !important;
-}
-
-body.dark-mode .details-section,
-.app-container.dark-mode .details-section {
-  background: transparent !important;
-}
-
-body.dark-mode .details-section h2,
-.app-container.dark-mode .details-section h2 {
-  color: #edf0fa !important;
-}
-
-body.dark-mode .no-selection,
-.app-container.dark-mode .no-selection {
-  color: #7a8199 !important;
-}
-
-body.dark-mode .loading-spinner,
-.app-container.dark-mode .loading-spinner {
-  color: #b2b9cb !important;
-}
-
-/* M35 */
-body.dark-mode .admin-container .admin-tabs button { background: #2c2c3e; }
-body.dark-mode .admin-container .admin-tabs button.active { background: #4a90e2; }
-</style>
-
-<!-- the user cards' dark mode, unscoped and loaded once (review: not per card) -->
-<style src="../components/admin/admin-card-dark.css"></style>

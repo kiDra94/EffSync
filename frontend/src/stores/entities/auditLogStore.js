@@ -24,9 +24,8 @@ export const useAuditLogStore = defineStore('auditLog', () => {
             meta.value = answer.meta;
         } catch (failure) {
             entries.value = [];
-            error.value = failure?.response?.status === 403
-                ? 'Das Audit-Log ist nur für Administratoren.'
-                : 'Das Audit-Log konnte nicht geladen werden.';
+            // #147 FE15: message keys, translated where shown
+            error.value = failure?.response?.status === 403 ? 'audit.forbidden' : 'audit.loadError';
         } finally {
             loading.value = false;
         }

@@ -1,9 +1,5 @@
 {
   "assets/css/normalize.css": 2,
-  "components/admin/SystemConfiguration.vue": 14,
-  "components/admin/UserAccountForm.vue": 13,
-  "components/admin/admin-card-dark.css": 21,
-  "components/admin/admin-card.css": 30,
   "components/notifications/DeadlineToast.vue": 21,
   "components/notifications/EmailPreferences.vue": 39,
   "components/notifications/NotificationsList.vue": 63,
@@ -13,9 +9,6 @@
   "components/settings/GeneralSettings.vue": 25,
   "components/tasks/TaskMemberChips.vue": 12,
   "style.css": 59,
-  "views/AdminView.vue": 72,
-  "views/AuditLogView.vue": 10,
-  "views/PermissionsDetailView.vue": 54,
   "views/SettingsView.vue": 39,
   "views/UserProfileView.vue": 85
 }

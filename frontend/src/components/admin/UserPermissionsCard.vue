@@ -1,27 +1,40 @@
 <script setup>
 import { ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { X } from '@lucide/vue';
+import UiButton from '@/components/ui/UiButton.vue';
+import UiField from '@/components/ui/UiField.vue';
+import UiInput from '@/components/ui/UiInput.vue';
+import { validityText } from '@/utils/validity';
+import './admin-panel.css';
+import '@/components/ui/ui-control.css';
 
 // the selected user's direct permissions, each with an optional validity
-// (Definition of done: out of AdminView)
+// "Gültig ab" and "Gültig bis" (T76; Definition of done: out of AdminView). #147 FE15
 const props = defineProps({
   user: { type: Object, required: true },
   // the permissions that can be granted
   permissions: { type: Array, required: true },
   busy: { type: Boolean, default: false },
-  // AdminView's @add: resolves to true once the permission is granted
+  // AdminView's add: resolves to true once the permission is granted
   onAdd: { type: Function, required: true },
 });
 const emit = defineEmits(['remove']);
+const { t, locale } = useI18n();
 
 const newPermissionId = ref('');
 const validFrom = ref('');
 const validTo = ref('');
+const rangeError = ref('');
 
-const formatDate = (value) => (value ? new Date(value).toLocaleDateString('de-DE') : '—');
+const range = (perm) => validityText(perm, t, locale.value);
 
 // the entries stay until the permission is granted, for a retry after an error
 async function add() {
   if (!newPermissionId.value) return;
+  // the backend counts "bis" up to the start of that day, so the end must lie after the start (FE15 review)
+  rangeError.value = validFrom.value && validTo.value && validTo.value <= validFrom.value ? t('schedules.endBeforeStart') : '';
+  if (rangeError.value) return;
   const added = await props.onAdd({
     permissionId: Number(newPermissionId.value),
     validFrom: validFrom.value || null,
@@ -35,50 +48,43 @@ async function add() {
 </script>
 
 <template>
-  <div class="management-card">
-    <h3>🔐 Direkte Permissions ({{ user.user_permissions?.length || 0 }})</h3>
-
-    <div v-if="user.user_permissions && user.user_permissions.length > 0" class="permissions-list">
-      <div v-for="perm in user.user_permissions" :key="perm.user_permission_id" class="permission-item">
-        <div class="permission-info">
+  <section class="admin-card">
+    <h3>{{ t('admin.permissionsTitle', { n: user.user_permissions?.length || 0 }) }}</h3>
+    <ul v-if="user.user_permissions?.length" class="admin-card__list">
+      <li v-for="perm in user.user_permissions" :key="perm.user_permission_id" class="admin-card__item">
+        <span class="permission-info">
           <span class="permission-name">{{ perm.permissions?.name }}</span>
-          <span v-if="perm.valid_from || perm.valid_to" class="permission-dates">
-            📅 {{ formatDate(perm.valid_from) }}
-            <span v-if="perm.valid_to">→ {{ formatDate(perm.valid_to) }}</span>
-          </span>
-        </div>
-        <button @click="emit('remove', perm.permissions?.permission_id)" :disabled="busy" class="btn-remove" title="Entfernen">
-          ✕
-        </button>
+          <span class="permission-dates num">{{ range(perm) }}</span>
+        </span>
+        <button type="button" class="admin-card__remove btn-remove" :disabled="busy" :title="t('admin.removePermission', { name: perm.permissions?.name })"
+          :aria-label="t('admin.removePermission', { name: perm.permissions?.name })" @click="emit('remove', perm.permissions?.permission_id)"><X aria-hidden="true" /></button>
+      </li>
+    </ul>
+    <p v-else class="admin-card__muted no-items">{{ t('admin.noPermissions') }}</p>
+
+    <div class="admin-card__add">
+      <UiField v-slot="field" id="permission-select" :label="t('admin.addPermissionLabel')">
+        <select :id="field.id" v-model="newPermissionId" class="ui-control">
+          <option value="">{{ t('admin.pickPermission') }}</option>
+          <option v-for="perm in permissions" :key="perm.permission_id" :value="perm.permission_id">{{ perm.name }}</option>
+        </select>
+      </UiField>
+      <div class="admin-card__row">
+        <UiField v-slot="field" id="valid-from" :label="t('admin.validFrom')">
+          <UiInput :id="field.id" v-model="validFrom" type="date" @input="rangeError = ''" />
+        </UiField>
+        <UiField v-slot="field" id="valid-to" :label="t('admin.validTo')" :help="rangeError ? '' : t('admin.validToHint')" :error="rangeError">
+          <UiInput :id="field.id" v-model="validTo" type="date" :invalid="field.invalid" :described-by="field.describedBy" @input="rangeError = ''" />
+        </UiField>
       </div>
+      <UiButton class="btn-add" :disabled="!newPermissionId || busy" @click="add">{{ t('admin.addPermission') }}</UiButton>
     </div>
-    <p v-else class="no-items">Noch keine direkten Permissions</p>
-
-    <div class="add-permission-section">
-      <label for="permission-select">Neue Permission zuweisen:</label>
-      <select v-model="newPermissionId" id="permission-select" class="select-field">
-        <option value="">-- Permission wählen --</option>
-        <option v-for="perm in permissions" :key="perm.permission_id" :value="perm.permission_id">
-          {{ perm.name }}
-        </option>
-      </select>
-
-      <div class="date-inputs">
-        <div class="date-group">
-          <label for="valid-from">Gültig ab (optional):</label>
-          <input id="valid-from" v-model="validFrom" type="date" class="input-field" />
-        </div>
-        <div class="date-group">
-          <label for="valid-to">Gültig bis (optional):</label>
-          <input id="valid-to" v-model="validTo" type="date" class="input-field" />
-        </div>
-      </div>
-
-      <button @click="add" :disabled="!newPermissionId || busy" class="btn-add">
-        + Permission hinzufügen
-      </button>
-    </div>
-  </div>
+  </section>
 </template>
 
-<style scoped src="./admin-card.css"></style>
+<style scoped>
+.permission-info { display: grid; min-width: 0; }
+.permission-name { font-weight: 600; overflow-wrap: anywhere; }
+.permission-dates { color: var(--text-muted); font-size: var(--fs-xs); }
+.btn-add { justify-self: start; }
+</style>

@@ -1,9 +1,18 @@
 <script setup>
 import { onMounted, reactive } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { ScrollText } from '@lucide/vue';
 import { useAuditLogStore } from '@/stores/entities/auditLogStore';
+import { formatDate, personName } from '@/components/documents/documentFiles';
+import UiButton from '@/components/ui/UiButton.vue';
+import UiEmptyState from '@/components/ui/UiEmptyState.vue';
+import UiField from '@/components/ui/UiField.vue';
+import UiInput from '@/components/ui/UiInput.vue';
 
 // T33, UC-32 (M27): the admin's view of the activity log of all tasks; a
-// deleted task appears by the text of its entry (decision Q8g)
+// deleted task appears by the text of its entry (decision Q8g).
+// #147 FE15: the filter as fields, a table on the tokens, both languages
+const { t, locale } = useI18n();
 const store = useAuditLogStore();
 const filter = reactive({ action: '', from: '', to: '' });
 // the pager keeps the filter last sent, not what is typed but unsent (review M27)
@@ -14,77 +23,90 @@ const applyFilter = () => {
   applied = { ...filter };
   return load(1);
 };
-
-const formatTime = (value) => new Date(value).toLocaleString('de-AT');
-const userName = (entry) =>
-  entry.users ? `${entry.users.firstname} ${entry.users.lastname}` : `#${entry.user_id}`;
+const userName = (entry) => personName(entry.users) || `#${entry.user_id}`;
 
 onMounted(() => load(1));
 </script>
 
 <template>
-  <div class="audit-log-view">
-    <h1>Audit-Log</h1>
-    <p class="subtitle">Wer hat wann was an welcher Aufgabe getan, gelöschte Aufgaben eingeschlossen.</p>
+  <div class="audit ds">
+    <header>
+      <h1>{{ t('audit.title') }}</h1>
+      <p class="audit__sub">{{ t('audit.sub') }}</p>
+    </header>
 
-    <form class="audit-filter" @submit.prevent="applyFilter">
-      <label>
-        Aktion enthält
-        <input v-model="filter.action" name="action" type="text" maxlength="200" placeholder="z. B. deleted" />
-      </label>
-      <label>
-        Von
-        <input v-model="filter.from" name="from" type="date" />
-      </label>
-      <label>
-        Bis
-        <input v-model="filter.to" name="to" type="date" />
-      </label>
-      <button type="submit" class="btn-primary">Filtern</button>
+    <form class="audit__filter" @submit.prevent="applyFilter">
+      <UiField v-slot="field" id="audit-action" :label="t('audit.action')" :help="t('audit.actionHint')">
+        <UiInput :id="field.id" v-model="filter.action" name="action" maxlength="200" :described-by="field.describedBy" />
+      </UiField>
+      <UiField v-slot="field" id="audit-from" :label="t('audit.from')">
+        <UiInput :id="field.id" v-model="filter.from" name="from" type="date" />
+      </UiField>
+      <UiField v-slot="field" id="audit-to" :label="t('audit.to')">
+        <UiInput :id="field.id" v-model="filter.to" name="to" type="date" />
+      </UiField>
+      <UiButton type="submit" variant="primary">{{ t('audit.filter') }}</UiButton>
     </form>
 
-    <p v-if="store.error" class="error-message" role="alert">{{ store.error }}</p>
-    <p v-else-if="store.loading" class="loading">Lädt …</p>
+    <p v-if="store.error" class="audit__error" role="alert">{{ t(store.error) }}</p>
+    <p v-else-if="store.loading" class="audit__state" role="status">{{ t('audit.loading') }}</p>
     <template v-else>
-      <table v-if="store.entries.length > 0" class="audit-table">
-        <thead>
-          <tr><th>Zeit</th><th>Benutzer</th><th>Aktion</th><th>Aufgabe</th></tr>
-        </thead>
-        <tbody>
-          <tr v-for="entry in store.entries" :key="entry.log_id">
-            <td>{{ formatTime(entry.timestamp) }}</td>
-            <td>{{ userName(entry) }}</td>
-            <td>{{ entry.action }}</td>
-            <td>{{ entry.task_id ? `#${entry.task_id}` : 'gelöscht' }}</td>
-          </tr>
-        </tbody>
-      </table>
-      <p v-else class="empty">Keine Einträge.</p>
-
-      <div v-if="store.meta.totalPages > 1" class="pager">
-        <button type="button" :disabled="store.meta.page <= 1" @click="load(store.meta.page - 1)">‹ Neuere</button>
-        <span>Seite {{ store.meta.page }} von {{ store.meta.totalPages }}</span>
-        <button type="button" :disabled="store.meta.page >= store.meta.totalPages" @click="load(store.meta.page + 1)">Ältere ›</button>
+      <div v-if="store.entries.length" class="audit__table">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">{{ t('audit.time') }}</th>
+              <th scope="col">{{ t('audit.user') }}</th>
+              <th scope="col">{{ t('audit.action') }}</th>
+              <th scope="col">{{ t('audit.task') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="entry in store.entries" :key="entry.log_id">
+              <td class="num" :data-label="t('audit.time')">{{ formatDate(entry.timestamp, locale) }}</td>
+              <td :data-label="t('audit.user')">{{ userName(entry) }}</td>
+              <td class="audit__action" :data-label="t('audit.action')">{{ entry.action }}</td>
+              <td :data-label="t('audit.task')">
+                <span v-if="entry.task_id" class="num">#{{ entry.task_id }}</span>
+                <span v-else class="audit__deleted">{{ t('audit.deleted') }}</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
+      <UiEmptyState v-else :icon="ScrollText" :title="t('audit.emptyTitle')" :text="t('audit.emptyText')" />
+
+      <nav v-if="store.meta.totalPages > 1" class="pager" :aria-label="t('audit.pages')">
+        <UiButton size="sm" :disabled="store.meta.page <= 1" @click="load(store.meta.page - 1)">{{ t('audit.newer') }}</UiButton>
+        <span class="num">{{ t('audit.page', { page: store.meta.page, pages: store.meta.totalPages }) }}</span>
+        <UiButton size="sm" :disabled="store.meta.page >= store.meta.totalPages" @click="load(store.meta.page + 1)">{{ t('audit.older') }}</UiButton>
+      </nav>
     </template>
   </div>
 </template>
 
 <style scoped>
-.audit-log-view { padding: 24px; }
-.subtitle { color: #6b7280; margin: 4px 0 16px; }
-.audit-filter { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 16px; }
-.audit-filter label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; }
-.audit-filter input { padding: 6px 8px; border: 1px solid #d1d5db; border-radius: 6px; }
-.btn-primary { padding: 7px 14px; border: none; border-radius: 6px; background: #4f46e5; color: white; cursor: pointer; }
-.audit-table { width: 100%; border-collapse: collapse; }
-.audit-table th, .audit-table td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e7eb; font-size: 0.9rem; }
-.error-message { color: #b91c1c; }
-.pager { display: flex; gap: 12px; align-items: center; margin-top: 12px; }
-</style>
-
-<style>
-body.dark-mode .audit-log-view .audit-table th,
-body.dark-mode .audit-log-view .audit-table td { border-bottom-color: #444; }
-body.dark-mode .audit-log-view .audit-filter input { background: #2c2c3e; color: #ddd; border-color: #444; }
+.audit { display: grid; gap: var(--sp-4); min-width: 0; color: var(--text); }
+.audit h1 { margin: 0; font-size: var(--fs-2xl); font-weight: 650; }
+.audit__sub { margin: 2px 0 0; color: var(--text-muted); }
+.audit__filter { display: grid; grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)) auto; gap: var(--sp-3); align-items: end; padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--r-card); background: var(--bg-sheet); }
+.audit__error { margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-control); background: var(--st-overdue-bg); color: var(--st-overdue); font-weight: 600; }
+.audit__state { margin: 0; color: var(--text-muted); }
+.audit__table { overflow-x: auto; padding: var(--sp-1) var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-card); background: var(--bg-sheet); }
+table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+th { padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--border); color: var(--text-muted); font-size: var(--fs-xs); font-weight: 600; text-align: left; white-space: nowrap; }
+td { padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--border); vertical-align: top; }
+tbody tr:last-child td { border-bottom: 0; }
+.audit__action { overflow-wrap: anywhere; }
+.audit__deleted { color: var(--text-muted); font-style: italic; }
+.pager { display: flex; align-items: center; justify-content: center; gap: var(--sp-3); color: var(--text-2); font-size: var(--fs-sm); }
+@media (max-width: 760px) {
+  .audit__filter { grid-template-columns: minmax(0, 1fr); }
+  thead { display: none; }
+  table, tbody, tr, td { display: block; }
+  tr { padding: var(--sp-2) 0; border-bottom: 1px solid var(--border); }
+  tbody tr:last-child { border-bottom: 0; }
+  td { display: flex; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-1) 0; border: 0; text-align: right; }
+  td::before { content: attr(data-label); color: var(--text-muted); font-size: var(--fs-xs); text-align: left; }
+}
 </style>

@@ -1,18 +1,10 @@
 [
-  "components/admin/SystemConfiguration.vue",
-  "components/admin/UserAccountCard.vue",
-  "components/admin/UserAccountForm.vue",
-  "components/admin/UserPermissionsCard.vue",
-  "components/admin/UserRolesCard.vue",
   "components/notifications/EmailPreferences.vue",
   "components/notifications/NotificationsList.vue",
   "components/notifications/SecurityTab.vue",
   "components/profile/AvatarEditor.vue",
   "components/settings/CalendarSettings.vue",
   "components/settings/GeneralSettings.vue",
-  "views/AdminView.vue",
-  "views/AuditLogView.vue",
-  "views/PermissionsDetailView.vue",
   "views/SettingsView.vue",
   "views/UserProfileView.vue"
 ]

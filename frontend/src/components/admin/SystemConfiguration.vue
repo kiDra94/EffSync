@@ -1,15 +1,23 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { serverMessage } from '@/utils/serverMessage';
+import UiButton from '@/components/ui/UiButton.vue';
+import UiField from '@/components/ui/UiField.vue';
+import '@/components/ui/ui-control.css';
+import './admin-panel.css';
 import { useAdminStore } from '@/stores/entities/adminStore';
 
 // T77, UC-40, decisions Q18, I2, I3 (M35): which permissions each role has,
 // and each permission's R/W/X flags. The flags belong to the permission, so
 // a change applies to every role; the role's users have the change at once.
-const FLAGS = [
-  { bit: 4, label: 'R', title: 'Lesen' },
-  { bit: 2, label: 'W', title: 'Schreiben' },
-  { bit: 1, label: 'X', title: 'Ausführen' },
-];
+// #147 FE15: both languages; the flags' names written out for check:i18n
+const { t } = useI18n();
+const FLAGS = computed(() => [
+  { bit: 4, label: 'R', title: t('admin.flag.read') },
+  { bit: 2, label: 'W', title: t('admin.flag.write') },
+  { bit: 1, label: 'X', title: t('admin.flag.execute') },
+]);
 
 const adminStore = useAdminStore();
 const roles = ref([]);
@@ -58,9 +66,9 @@ async function save() {
       if (permission && flags !== undefined) permission.flags = flags;
     }
     roles.value = roles.value.map((r) => (r.role_id === saved.role_id ? saved : r));
-    message.value = `Gespeichert: ${saved.name}`;
+    message.value = t('admin.configSaved', { name: saved.name });
   } catch (e) {
-    error.value = e?.response?.data?.message || 'Die Konfiguration konnte nicht gespeichert werden.';
+    error.value = serverMessage(e) ?? t('admin.configError');
   } finally {
     saving.value = false;
   }
@@ -70,71 +78,70 @@ onMounted(async () => {
   try {
     [roles.value, permissions.value] = await Promise.all([adminStore.fetchRoles(), adminStore.fetchPermissions()]);
   } catch {
-    error.value = 'Rollen und Berechtigungen konnten nicht geladen werden.';
+    error.value = t('admin.configLoadError');
   }
 });
 </script>
 
 <template>
-  <section class="system-config">
-    <h2>🛠️ Systemkonfiguration</h2>
-    <p class="config-hint">
-      Welche Berechtigungen eine Rolle hat. Die Flags gehören zur Berechtigung und gelten für alle Rollen;
-      Benutzer der Rolle haben die Änderung sofort. Direkte Berechtigungen eines Benutzers
-      (Benutzerverwaltung) gelten zusätzlich.
-    </p>
-    <label class="role-pick">
-      Rolle
-      <select v-model="roleId" name="role" @change="pick">
-        <option value="" disabled>-- Rolle wählen --</option>
+  <section class="system-config admin-card">
+    <h3>{{ t('admin.tab.system') }}</h3>
+    <p class="admin-card__muted">{{ t('admin.configHint') }}</p>
+    <UiField v-slot="field" id="config-role" :label="t('admin.role')" class="system-config__role">
+      <select :id="field.id" v-model="roleId" name="role" class="ui-control" @change="pick">
+        <option value="" disabled>{{ t('admin.pickRole') }}</option>
         <option v-for="r in roles" :key="r.role_id" :value="String(r.role_id)">{{ r.name }}</option>
       </select>
-    </label>
+    </UiField>
 
     <p v-if="error" class="config-error" role="alert">{{ error }}</p>
     <p v-if="message" class="config-message" role="status">{{ message }}</p>
 
-    <form v-if="role" @submit.prevent="save">
-      <table class="config-table">
-        <thead>
-          <tr><th>Berechtigung</th><th>Zugewiesen</th><th v-for="flag in FLAGS" :key="flag.bit" :title="flag.title">{{ flag.label }}</th></tr>
-        </thead>
-        <tbody>
-          <tr v-for="p in permissions" :key="p.permission_id" :data-permission="p.name">
-            <td>{{ p.name }}</td>
-            <td><input v-model="draft[p.permission_id].assigned" type="checkbox" name="assigned" :aria-label="`${p.name} zugewiesen`" /></td>
-            <td v-for="flag in FLAGS" :key="flag.bit">
-              <input type="checkbox" name="flag" :aria-label="`${p.name} ${flag.title}`"
-                :checked="(draft[p.permission_id].flags & flag.bit) !== 0"
-                :disabled="!draft[p.permission_id].assigned"
-                @change="setFlag(p.permission_id, flag.bit, $event.target.checked)" />
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      <button type="submit" class="btn-add" :disabled="saving">Speichern</button>
+    <form v-if="role" class="system-config__form" @submit.prevent="save">
+      <div class="system-config__scroll">
+        <table class="config-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ t('admin.permission') }}</th>
+              <th scope="col">{{ t('admin.assigned') }}</th>
+              <th v-for="flag in FLAGS" :key="flag.bit" scope="col" :title="flag.title"><abbr :title="flag.title">{{ flag.label }}</abbr></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="p in permissions" :key="p.permission_id" :data-permission="p.name">
+              <td class="config-table__name">{{ p.name }}</td>
+              <td><input v-model="draft[p.permission_id].assigned" type="checkbox" name="assigned" :aria-label="t('admin.assignedNamed', { name: p.name })" /></td>
+              <td v-for="flag in FLAGS" :key="flag.bit">
+                <input type="checkbox" name="flag" :aria-label="`${p.name} ${flag.title}`"
+                  :checked="(draft[p.permission_id].flags & flag.bit) !== 0"
+                  :disabled="!draft[p.permission_id].assigned"
+                  @change="setFlag(p.permission_id, flag.bit, $event.target.checked)" />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <UiButton type="submit" variant="primary" class="btn-add" :loading="saving">{{ t('form.save') }}</UiButton>
     </form>
   </section>
 </template>
 
 <style scoped>
-.system-config { background: white; border-radius: 8px; padding: 20px; }
-.config-hint { color: #6c757d; font-size: 0.9rem; }
-.role-pick { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
-.role-pick select { padding: 6px 8px; border: 1px solid #ced4da; border-radius: 4px; }
-.config-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
-.config-table th, .config-table td { padding: 6px 8px; border-bottom: 1px solid #eee; text-align: center; }
-.config-table th:first-child, .config-table td:first-child { text-align: left; }
-.config-error { color: #b91c1c; }
-.config-message { color: #15803d; }
-.btn-add { background: #28a745; color: white; border: none; padding: 6px 14px; border-radius: 4px; cursor: pointer; }
-.btn-add:disabled { opacity: 0.6; cursor: default; }
-</style>
-
-<style>
-/* not scoped (see SearchResults.vue, review M26) */
-body.dark-mode .system-config { background: #2c2c3e; color: #ddd; }
-body.dark-mode .system-config .config-table th,
-body.dark-mode .system-config .config-table td { border-bottom-color: #444; }
-body.dark-mode .system-config select { background: #1e1e2e; color: #ddd; border-color: #444; }
+.system-config__role { max-width: 320px; }
+.config-error { margin: 0; color: var(--st-overdue); font-weight: 600; }
+.config-message { margin: 0; color: var(--st-done); font-weight: 600; }
+.system-config__form { display: grid; gap: var(--sp-3); justify-items: start; }
+.system-config__scroll { width: 100%; max-height: 520px; overflow: auto; border: 1px solid var(--border); border-radius: var(--r-control); }
+.config-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.config-table th { position: sticky; top: 0; padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--border); background: var(--bg-subtle); color: var(--text-muted); font-size: var(--fs-xs); font-weight: 600; text-align: left; }
+.config-table abbr { text-decoration: none; }
+.config-table td { padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--border); }
+.config-table tbody tr:last-child td { border-bottom: 0; }
+.config-table__name { font-family: var(--font-mono, monospace); font-size: var(--fs-xs); }
+.config-table input { width: 18px; height: 18px; accent-color: var(--primary); }
+/* phones: narrower cells, names may wrap, so R, W and X stay in sight */
+@media (max-width: 600px) {
+  .config-table th, .config-table td { padding: 6px; }
+  .config-table__name { word-break: break-all; }
+}
 </style>

@@ -765,7 +765,7 @@ Every screen milestone (FE5–FE16) ends with these checks, referenced as C1–C
     - C1–C10 pass for `/classes`, `/classes/<id>`, `/schedules`, `/departments`, `/subjects` and `/rooms` (design-system checklist).
   - Risk: low.
 
-- [ ] **FE15: Administration**
+- [x] **FE15: Administration**
   - Why: UC-30, UC-31, UC-32, UC-40; T33, T75, T76, T77; gear in the sidebar (`07_…:35`).
   - Steps:
     - `AdminView.vue` (732 lines) gets tabs Konten, Rollen & Rechte, Systemkonfiguration.

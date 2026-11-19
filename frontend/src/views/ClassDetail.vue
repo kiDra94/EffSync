@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { ArrowLeft, MessagesSquare, Search } from '@lucide/vue';
@@ -10,6 +10,7 @@ import { messageText } from '@/utils/serverMessage';
 import { formatDay, personName } from '@/components/documents/documentFiles';
 import UiAvatar from '@/components/ui/UiAvatar.vue';
 import UiButton from '@/components/ui/UiButton.vue';
+import UiTabs from '@/components/ui/UiTabs.vue';
 import '@/components/ui/ui-control.css';
 
 // A class with its students, teachers and schedule (UC-20, decision D2).
@@ -49,20 +50,8 @@ const candidates = computed(() => {
   return list.filter((p) => !q || personName(p).toLowerCase().includes(q));
 });
 
-const tabButtons = ref([]);
-function show(id) {
-  tab.value = id;
-  editing.value = null;
-}
-// a tablist: the arrows, Home and End move between the tabs (FE14 review)
-function onTabKey(event, index) {
-  const last = tabs.value.length - 1;
-  const next = { ArrowRight: index === last ? 0 : index + 1, ArrowLeft: index === 0 ? last : index - 1, Home: 0, End: last }[event.key];
-  if (next === undefined) return;
-  event.preventDefault();
-  show(tabs.value[next].id);
-  tabButtons.value[next]?.focus();
-}
+// a new tab ends the member editor
+watch(tab, () => { editing.value = null; });
 async function startEditing(list) {
   try {
     await classStore.loadAssignable();
@@ -115,11 +104,7 @@ onMounted(() => {
     <p v-if="chatError" class="class__error" role="alert">{{ chatError }}</p>
 
     <template v-if="cls">
-      <div class="class__tabs" role="tablist" :aria-label="t('classes.sections')">
-        <button v-for="(item, index) in tabs" :id="`class-tab-${item.id}`" :key="item.id" ref="tabButtons" type="button" role="tab"
-          :aria-selected="tab === item.id ? 'true' : 'false'" :aria-controls="tab === item.id ? 'class-panel' : undefined" :tabindex="tab === item.id ? 0 : -1"
-          @click="show(item.id)" @keydown="onTabKey($event, index)">{{ item.label }}</button>
-      </div>
+      <UiTabs v-model="tab" :tabs="tabs" :label="t('classes.sections')" id-prefix="class" />
 
       <section id="class-panel" class="class__panel" role="tabpanel" :aria-labelledby="`class-tab-${tab}`">
         <dl v-if="tab === 'overview'" class="class__facts">
@@ -184,10 +169,6 @@ onMounted(() => {
 .class__head h1 { margin: 0; font-size: var(--fs-2xl); font-weight: 650; }
 .class__sub { margin: 2px 0 0; color: var(--text-muted); }
 .class__error { margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-control); background: var(--st-overdue-bg); color: var(--st-overdue); font-weight: 600; }
-.class__tabs { display: flex; flex-wrap: wrap; gap: 0 var(--sp-1); border-bottom: 1px solid var(--border); }
-.class__tabs button { flex: none; padding: var(--sp-2) var(--sp-3); border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text-muted); font: 600 var(--fs-sm) var(--font); white-space: nowrap; cursor: pointer; }
-.class__tabs button[aria-selected="true"] { border-bottom-color: var(--primary); color: var(--primary-text); }
-.class__tabs button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 .class__panel { padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--r-card); background: var(--bg-sheet); }
 .class__facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--sp-4); margin: 0; }
 .class__facts dt { color: var(--text-muted); font-size: var(--fs-xs); font-weight: 600; }

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { mount, flushPromises } from '@vue/test-utils'
+import { mount, flushPromises, config } from '@vue/test-utils'
 
 const admin = vi.hoisted(() => ({ createUser: vi.fn(), updateUser: vi.fn() }))
 vi.mock('@/stores/entities/adminStore', () => ({ useAdminStore: () => admin }))
@@ -13,6 +13,9 @@ const fill = async (wrapper, values) => {
 }
 
 // T75, UC-30, decision Q17 (M35): admins create and edit the accounts
+// #147 FE15: the form is a UiDialog; its teleport renders in place here
+config.global.stubs = { ...config.global.stubs, teleport: true }
+
 describe('UserAccountForm', () => {
   beforeEach(() => vi.clearAllMocks())
 

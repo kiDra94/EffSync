@@ -1,0 +1,14 @@
+/* #147 FE15: the admin cards on the tokens (replaces admin-card.css and admin-card-dark.css) */
+.admin-card { display: grid; gap: var(--sp-3); padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--r-card); background: var(--bg-sheet); }
+.admin-card h3 { margin: 0; font-size: var(--fs-md); font-weight: 650; }
+.admin-card__list { display: grid; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.admin-card__item { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-control); background: var(--bg-subtle); }
+.admin-card__muted { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }
+.admin-card__add { display: grid; gap: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--border); }
+.admin-card__row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-2); }
+.admin-card__row > * { flex: 1 1 160px; }
+.admin-card__remove { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border: 0; border-radius: var(--r-full); background: none; color: var(--text-muted); cursor: pointer; }
+.admin-card__remove:hover:not(:disabled) { background: var(--st-overdue-bg); color: var(--st-overdue); }
+.admin-card__remove:disabled { opacity: 0.45; cursor: not-allowed; }
+.admin-card__remove:focus-visible { outline: 2px solid var(--focus-ring); }
+.admin-card__remove svg { width: 16px; height: 16px; }
