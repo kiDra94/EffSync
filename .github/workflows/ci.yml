@@ -42,13 +42,13 @@ jobs:
       - name: File size (check:size)
         run: npm run check:size
 
-      # FE1 (decision Q2, T131): colors only from src/styles/tokens.css; the
-      # baseline of files that still have literals may only shrink
+      # FE1 (decision Q2, T131): colors only from src/styles/tokens.css
+      # (FE17: strict, no baseline)
       - name: Colors only from the tokens (check:colors)
         run: npm run check:colors
 
       # FE4 (decisions L1-L3): German and English have the same keys, every key
-      # is used, and the files with raw text only shrink
+      # is used; raw text in templates fails the lint step (FE17: no baseline)
       - name: Both languages complete (check:i18n)
         run: npm run check:i18n
 

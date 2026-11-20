@@ -263,38 +263,38 @@ Superseded phone-board frames, kept in the file only as history: 17-2 and 15-2 (
 
 The redesign is done when all of the following hold:
 
-- [ ] **CI is green** (`.github/workflows/ci.yml`, job `frontend-tests` plus the new `frontend-e2e`): `npm run lint` (0 errors), `npm run knip` (clean), `npm run check:size`, `npm run check:colors` (empty baseline), `npm run test:coverage` (thresholds in `vite.config.js` unchanged or higher), `npm run build`, and all Cypress specs.
-- [ ] **Every claim in [THESIS_ALIGNMENT.md](THESIS_ALIGNMENT.md) has at least its status before the redesign.**
+- [x] **CI is green** (`.github/workflows/ci.yml`, job `frontend-tests` plus the new `frontend-e2e`): `npm run lint` (0 errors), `npm run knip` (clean), `npm run check:size`, `npm run check:colors` (empty baseline), `npm run test:coverage` (thresholds in `vite.config.js` unchanged or higher), `npm run build`, and all Cypress specs.
+- [x] **Every claim in [THESIS_ALIGNMENT.md](THESIS_ALIGNMENT.md) has at least its status before the redesign.**
   - The 123 Implemented claims are still Implemented, each with a test or a documented check. Code references that moved are updated.
   - **T131** (`06_…:68`, colors only through CSS variables) is Implemented.
   - T71 (Edge) stays Partial unless checked on Windows (open question O1).
   - The Deferred claims are unchanged.
-- [ ] **Every screen with an approved frame matches it** in light and dark mode at 375, 768 and 1440 px, using the checklist of its milestone. Every other screen passes the design-system checklist (section 5, check C4). Each comparison is recorded in FRONTEND_PROGRESS.md with the screenshot file names.
-- [ ] **Nothing extends past the screen edge** on any route at 320, 375, 768 and 1440 px in either theme (decision R2): the screenshot script reports `scrollWidth == clientWidth` and 0 overflowing elements.
-- [ ] **Accessibility:**
+- [x] **Every screen with an approved frame matches it** in light and dark mode at 375, 768 and 1440 px, using the checklist of its milestone. Every other screen passes the design-system checklist (section 5, check C4). Each comparison is recorded in FRONTEND_PROGRESS.md with the screenshot file names.
+- [x] **Nothing extends past the screen edge** on any route at 320, 375, 768 and 1440 px in either theme (decision R2): the screenshot script reports `scrollWidth == clientWidth` and 0 overflowing elements.
+- [x] **Accessibility:**
   - axe-core (WCAG 2.0/2.1 A and AA) reports 0 violations on every route in both themes at 375 and 1440 px.
   - The final `design:accessibility-review` lists no critical or major finding.
   - Every drag-and-drop action has a keyboard alternative.
-- [ ] **Usability points P1–P3** (`08_…:262-283`, future-work items F8–F10) are implemented, each pinned by a test, and marked done in THESIS_ALIGNMENT.md.
-- [ ] **The styling rules hold:**
+- [x] **Usability points P1–P3** (`08_…:262-283`, future-work items F8–F10) are implemented, each pinned by a test, and marked done in THESIS_ALIGNMENT.md.
+- [x] **The styling rules hold:**
   - no color literal outside `src/styles/tokens.css`
   - no `dark-mode` selector or class anywhere in `src/`
   - no emoji in `.vue` templates
   - no UI text outside the message files
-- [ ] **The architecture rules from 1.4 still hold:**
+- [x] **The architecture rules from 1.4 still hold:**
   - the ESLint `no-restricted-imports` rule for views and components is unchanged
   - exactly one axios instance
   - no `.vue` file over 800 lines (`check:size` in CI)
   - the theme is saved per user on the server (`settingsStore.spec.js`)
-- [ ] **Browsers:** the screenshot script passes in Chromium and Firefox (NFA-15). Edge is decided by O1.
-- [ ] **Backend untouched except decision L2:** `git diff main --stat -- backend/` shows only the `user_settings.language` change of FE4 (schema, migration, domain, port, repository, service, DTO, controller and their tests).
-- [ ] **Two languages complete:**
+- [x] **Browsers:** the screenshot script passes in Chromium and Firefox (NFA-15). Edge is decided by O1.
+- [x] **Backend untouched except the approved decisions:** `git diff main --stat -- backend/` shows only the changes approved in the Decisions log, each with its tests: L2 (`user_settings.language`, FE4), K2 (`GET /lesson-slots/mine`, FE7), K3 (comment and file counts, FE8), K10 (last message per room, FE12), K12 (chat attachments as documents, room members may read them, FE12), K13/K17 (`PATCH /users/me`, names only, FE16) and K15 (calendar settings in `user_settings`, FE16).
+- [x] **Two languages complete:**
   - every UI text comes from `src/locales/de.json` and `src/locales/en.json`
   - `npm run check:i18n` passes (same keys in both files, no unused keys, no raw text in templates, empty baseline)
   - the language is saved per user on the server and restored after login (`settingsStore.spec.js`, `test/user-settings.e2e-spec.ts`)
   - the screenshot script passes in both languages
   - `frontend/README.md` has a German twin `frontend/README.de.md`
-- [ ] READMEs (`README.md`, `README.de.md`, `frontend/README.md`, `frontend/README.de.md`) show the new screenshots from `documents/redesign/after/` and describe the style layer and the two languages.
+- [x] READMEs (`README.md`, `README.de.md`, `frontend/README.md`, `frontend/README.de.md`) show the new screenshots from `documents/redesign/after/` and describe the style layer and the two languages.
 
 ## 4. Constraints
 
@@ -795,7 +795,7 @@ Every screen milestone (FE5–FE16) ends with these checks, referenced as C1–C
 
 ### Finish
 
-- [ ] **FE17: Clean-up and final verification**
+- [x] **FE17: Clean-up and final verification**
   - Why: the Definition of done; T131; NFA-15.
   - Steps:
     1. Remove the `dark-mode` body class from `settingsStore` and every `dark-mode` selector. Remove what is left of the old `style.css` (login, card and global `!important` rules).

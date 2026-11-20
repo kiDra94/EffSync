@@ -2,7 +2,7 @@
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { findColorLiterals, scan, compareWithBaseline } from './check-colors.mjs';
+import { findColorLiterals, scan } from './check-colors.mjs';
 
 // FE1 (decision Q2, claim T131): colors only through the tokens
 describe('findColorLiterals', () => {
@@ -61,7 +61,7 @@ describe('findColorLiterals', () => {
   });
 });
 
-describe('scan and baseline', () => {
+describe('scan', () => {
   let root;
   beforeEach(() => {
     root = mkdtempSync(join(tmpdir(), 'check-colors-'));
@@ -75,34 +75,5 @@ describe('scan and baseline', () => {
     writeFileSync(join(root, 'views', 'A.vue'), '<style>.a { color: #111; background: #222; }</style>');
     writeFileSync(join(root, 'views', 'B.vue'), '<style>.b { color: var(--text); }</style>');
     expect(scan(root)).toEqual({ 'views/A.vue': 2 });
-  });
-
-  it('fails on a literal in a file that is not on the baseline', () => {
-    const result = compareWithBaseline({ 'views/A.vue': 2, 'views/New.vue': 1 }, { 'views/A.vue': 2 });
-    expect(result.newFiles).toEqual(['views/New.vue']);
-    expect(result.ok).toBe(false);
-  });
-
-  it('fails when a file on the baseline gains literals', () => {
-    const result = compareWithBaseline({ 'views/A.vue': 3 }, { 'views/A.vue': 2 });
-    expect(result.grown).toEqual([{ file: 'views/A.vue', count: 3, allowed: 2 }]);
-    expect(result.ok).toBe(false);
-  });
-
-  it('fails when a file lost literals until the baseline is lowered, so it only shrinks', () => {
-    const result = compareWithBaseline({ 'views/A.vue': 1 }, { 'views/A.vue': 2, 'views/Done.vue': 4 });
-    expect(result.shrunk).toEqual([{ file: 'views/A.vue', count: 1, allowed: 2 }]);
-    expect(result.staleEntries).toEqual(['views/Done.vue']);
-    expect(result.ok).toBe(false);
-  });
-
-  it('passes when the scan and the baseline agree', () => {
-    expect(compareWithBaseline({ 'views/A.vue': 2 }, { 'views/A.vue': 2 }).ok).toBe(true);
-  });
-
-  it('may lower the baseline only when nothing grew', () => {
-    expect(compareWithBaseline({ 'views/A.vue': 1 }, { 'views/A.vue': 2 }).canLower).toBe(true);
-    expect(compareWithBaseline({ 'views/A.vue': 3, 'views/B.vue': 0 }, { 'views/A.vue': 2 }).canLower).toBe(false);
-    expect(compareWithBaseline({ 'views/New.vue': 1 }, {}).canLower).toBe(false);
   });
 });

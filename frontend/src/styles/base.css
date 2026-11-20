@@ -1,10 +1,16 @@
 /*
- * Base styles for the redesign (#147, FE3). Kept small on purpose: until their
- * milestone the old screens load this too, so it sets only what every screen
- * shares. Colors only through tokens.css.
+ * Base styles of the design system (#147, FE3). Kept small on purpose: only
+ * what every screen shares; Bootstrap's reboot is the reset (FE17: the old
+ * normalize.css and style.css are gone). Colors only through tokens.css.
  */
 html {
   -webkit-text-size-adjust: 100%;
+}
+
+/* FE17 review: an image never wider than its box (normalize.css did this) */
+img {
+  max-width: 100%;
+  height: auto;
 }
 
 body {

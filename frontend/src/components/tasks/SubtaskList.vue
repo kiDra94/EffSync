@@ -76,7 +76,7 @@ function tick(event, sub) {
 .subtasks__head { display: flex; align-items: center; gap: var(--sp-2); }
 .subtasks__head h3 { margin: 0; font-size: var(--fs-md); font-weight: 650; }
 .subtasks__head h3 span { margin-left: 4px; color: var(--text-muted); font-weight: 500; }
-.subtasks__add, .subtasks__link { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 4px var(--sp-2); border: 0; border-radius: var(--r-control); background: none; color: var(--primary-text); font: 600 var(--fs-sm) var(--font); cursor: pointer; }
+.subtasks__add, .subtasks__link { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 4px var(--sp-2); border: 0; border-radius: var(--r-control); background: none; color: var(--primary-text); font: 600 var(--fs-sm) var(--font); white-space: nowrap; cursor: pointer; }
 .subtasks__add:hover, .subtasks__link:hover { background: var(--bg-hover); }
 .subtasks__add svg { width: 16px; height: 16px; }
 .subtasks__empty { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }

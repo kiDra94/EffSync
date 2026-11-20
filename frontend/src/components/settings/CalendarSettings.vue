@@ -27,7 +27,7 @@ const dayStart = computed({
 </script>
 
 <template>
-  <UiPanel :title="t('settings.calendar.title')" class="ds calendar-settings">
+  <UiPanel :title="t('settings.calendar.title')" class="calendar-settings">
     <ul class="calendar-settings__list">
       <li v-for="item in SWITCHES" :key="item.key">
         <UiToggle :model-value="settingsStore.calendar[item.key]" :label="t(item.label)" :description="t(item.description)"

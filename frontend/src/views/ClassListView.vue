@@ -54,7 +54,7 @@ async function openForm(cls = {}) {
 </script>
 
 <template>
-  <div class="classes ds">
+  <div class="classes">
     <header class="classes__head">
       <div>
         <h1>{{ t('classes.title') }}</h1>

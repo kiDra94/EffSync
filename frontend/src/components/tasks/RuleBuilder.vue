@@ -14,6 +14,8 @@ const props = defineProps({
   initialRule: { type: [Object, String], default: null },
   initialAutoComplete: { type: Boolean, default: false },
   subtasks: { type: Array, required: true },
+  // #147 FE17: why the save failed; the builder stays open with it
+  error: { type: String, default: '' },
 });
 const emit = defineEmits(['save', 'close']);
 const { t } = useI18n();
@@ -80,6 +82,7 @@ function saveRule() {
         </ul>
         <p>{{ t('ruleBuilder.example') }}</p>
       </details>
+      <p v-if="error" class="rule-builder__error" role="alert">{{ error }}</p>
     </div>
     <template #footer>
       <UiButton data-test="cancel" @click="emit('close')">{{ t('form.cancel') }}</UiButton>
@@ -91,6 +94,7 @@ function saveRule() {
 <style scoped>
 .rule-builder { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); }
 .rule-builder__lead { margin: 0; color: var(--text-2); }
+.rule-builder__error { margin: 0; color: var(--st-overdue); font-size: var(--fs-sm); }
 .rule-builder__confirm { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); padding: var(--sp-3); border-radius: var(--r-control); background: var(--st-overdue-bg); }
 .rule-builder__confirm p { flex: 1 1 160px; margin: 0; color: var(--st-overdue); font-size: var(--fs-sm); font-weight: 600; }
 .rule-builder__empty { display: grid; justify-items: center; gap: var(--sp-2); padding: var(--sp-6); border: 1px dashed var(--border-strong); border-radius: var(--r-card); color: var(--text-muted); }

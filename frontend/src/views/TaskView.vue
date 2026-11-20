@@ -159,16 +159,22 @@ const applyStatusFilter = () => {
 };
 
 const openTaskForm = (task = null) => {
+  dialogSession++;
+  dialogError.value = '';
   selectedTask.value = task;
   activeModal.value = 'form';
 };
 
 const openDeleteDialog = (task) => {
+  dialogSession++;
+  dialogError.value = '';
   selectedTask.value = task;
   activeModal.value = 'delete';
 };
 
 const openRuleBuilder = (task) => {
+  dialogSession++;
+  dialogError.value = '';
   selectedTask.value = task;
   activeModal.value = 'rule';
   showRulePrompt.value = false;
@@ -182,7 +188,24 @@ const openGradeModal = (task) => {
 // the server's message, else the HTTP status text or the error's own
 const errorReason = (error) => serverMessage(error) || error?.response?.statusText || error?.message || t('tasks.unknownError');
 
+// #147 FE17: a failed save, delete or rule shows in its open dialog, a failed
+// move of the list above it (no alert() any more). Each dialog opening is a
+// new session; a request that fails after its dialog closed reports above
+// the list instead, never inside another dialog (FE17 review)
+const dialogError = ref('');
+const listError = ref('');
+let dialogSession = 0;
+const report = (session, key, error) => {
+  const text = t(key, { reason: errorReason(error) });
+  if (session === dialogSession && activeModal.value) dialogError.value = text;
+  else listError.value = text;
+};
+// the list message belongs to what the list showed (FE17 review)
+watch(() => JSON.stringify(route.query), () => { listError.value = ''; });
+
 const closeModal = () => {
+  dialogSession++;
+  dialogError.value = '';
   activeModal.value = null;
   selectedTask.value = null;
   showRulePrompt.value = false;
@@ -190,6 +213,7 @@ const closeModal = () => {
 };
 
 const saveTask = async (task) => {
+  const session = dialogSession;
   try {
     const { member_user_ids, ...taskPayload } = task;
     const pendingMemberIds = Array.isArray(member_user_ids)
@@ -214,11 +238,12 @@ const saveTask = async (task) => {
     closeModal();
   } catch (error) {
     console.error('Fehler beim Speichern des Tasks:', error);
-    alert(t('tasks.saveError', { reason: errorReason(error) }));
+    report(session, 'tasks.saveError', error);
   }
 };
 
 const saveTaskWithSubtasks = async ({ taskData, subtasks }) => {
+  const session = dialogSession;
   try {
     const { member_user_ids, ...taskPayload } = taskData;
     const pendingMemberIds = Array.isArray(member_user_ids)
@@ -250,7 +275,14 @@ const saveTaskWithSubtasks = async ({ taskData, subtasks }) => {
     }
   } catch (error) {
     console.error('Fehler beim Speichern des Tasks mit Subtasks:', error);
-    alert(t('tasks.saveError', { reason: errorReason(error) }));
+    // the project exists already: the form closes, so saving again can't
+    // create it twice; the list says what is missing (FE17 review)
+    if (error?.parentTask) {
+      closeModal();
+      listError.value = t('tasks.partialError', { title: error.parentTask.title ?? '', reason: errorReason(error) });
+      return;
+    }
+    report(session, 'tasks.saveError', error);
   }
 };
 
@@ -279,6 +311,7 @@ const handleRulePromptNo = () => {
 
 const deleteTask = async () => {
   if (!selectedTask.value) return;
+  const session = dialogSession;
 
   try {
     const taskId = selectedTask.value.task_id || selectedTask.value.id;
@@ -288,21 +321,23 @@ const deleteTask = async () => {
     if (Number(route.params.id) === Number(taskId)) router.push({ name: 'TaskList', query: route.query });
   } catch (error) {
     console.error('Fehler beim Löschen des Tasks:', error);
-    alert(t('tasks.deleteError', { reason: errorReason(error) }));
+    report(session, 'tasks.deleteError', error);
   }
 };
 
 // the list's moves; the board moves its cards itself (with its messages)
 const handleStatusChange = async (task, newStatus) => {
+  listError.value = '';
   try {
     await taskStore.changeStatus(task.task_id, newStatus);
   } catch (error) {
-    alert(t('tasks.moveError', { reason: errorReason(error) }));
+    listError.value = t('tasks.moveError', { reason: errorReason(error) });
   }
 };
 
 const saveRule = async ({ rule, autoComplete }) => {
   if (!selectedTask.value) return;
+  const session = dialogSession;
 
   try {
     const taskId = selectedTask.value.task_id || selectedTask.value.id;
@@ -310,13 +345,13 @@ const saveRule = async ({ rule, autoComplete }) => {
     closeModal();
   } catch (error) {
     console.error('Fehler beim Speichern der Verknüpfungslogik:', error);
-    alert(t('tasks.ruleError', { reason: errorReason(error) }));
+    report(session, 'tasks.ruleError', error);
   }
 };
 </script>
 
 <template>
-  <div class="tasks ds">
+  <div class="tasks">
     <header class="tasks__head">
       <div class="tasks__title">
         <h1>{{ t('nav.tasks') }}</h1>
@@ -330,6 +365,8 @@ const saveRule = async ({ rule, autoComplete }) => {
 
     <TaskToolbar :filters="filters" :tags="tags" @update:filters="setFilters" />
 
+    <p v-if="listError" class="tasks__error" role="alert">{{ listError }}</p>
+
     <TaskBoard v-if="view === 'board'" :tasks="filteredAndSortedTasks" :user-id="authStore.userId" :role="role"
       :people="people" @open="openDetail" @action="onAction" @add="openTaskForm({ status: $event })" />
     <TaskList v-else :tasks="filteredAndSortedTasks" :all-tasks="taskStore.tasks" :user-id="authStore.userId" :role="role"
@@ -341,14 +378,14 @@ const saveRule = async ({ rule, autoComplete }) => {
         @edit="openTaskForm" @delete="openDeleteDialog" @rule="openRuleBuilder" />
     </router-view>
 
-    <TaskForm v-if="activeModal === 'form'" :task="selectedTask" @save="saveTask"
+    <TaskForm v-if="activeModal === 'form'" :task="selectedTask" :server-error="dialogError" @save="saveTask"
       @save-with-subtasks="saveTaskWithSubtasks" @close="closeModal" />
 
-    <TaskDeleteDialog v-if="activeModal === 'delete'" :task="selectedTask" @delete="deleteTask" @close="closeModal" />
+    <TaskDeleteDialog v-if="activeModal === 'delete'" :task="selectedTask" :error="dialogError" @delete="deleteTask" @close="closeModal" />
 
     <!-- #147 FE10: the rule builder is a UiDialog itself -->
     <RuleBuilder v-if="activeModal === 'rule'" :task-id="selectedTask.task_id || selectedTask.id" :initial-rule="selectedTask.completion_rule"
-      :initial-auto-complete="selectedTask.auto_complete" :subtasks="subtasksForRuleBuilder" @save="saveRule" @close="closeModal" />
+      :initial-auto-complete="selectedTask.auto_complete" :subtasks="subtasksForRuleBuilder" :error="dialogError" @save="saveRule" @close="closeModal" />
 
     <GradeModal v-if="activeModal === 'grade'" :task="selectedTask" @close="closeModal" />
 
@@ -365,6 +402,7 @@ const saveRule = async ({ rule, autoComplete }) => {
 
 <style scoped>
 .tasks { display: grid; gap: var(--sp-4); min-width: 0; color: var(--text); }
+.tasks__error { margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-control); background: var(--st-overdue-bg); color: var(--st-overdue); font-size: var(--fs-sm); }
 .tasks__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-4); }
 .tasks__title { flex: 1 1 280px; min-width: 0; }
 .tasks__title h1 { margin: 0; font-size: var(--fs-2xl); font-weight: 650; }

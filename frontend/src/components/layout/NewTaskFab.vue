@@ -9,7 +9,7 @@ const newTask = useNewTask();
 </script>
 
 <template>
-  <button type="button" class="fab ds" :aria-label="t('nav.newTask')" :title="t('nav.newTask')" @click="newTask">
+  <button type="button" class="fab" :aria-label="t('nav.newTask')" :title="t('nav.newTask')" @click="newTask">
     <Plus aria-hidden="true" />
   </button>
 </template>

@@ -83,7 +83,7 @@ onMounted(load);
 </script>
 
 <template>
-  <div class="catalog ds">
+  <div class="catalog">
     <header class="catalog__head">
       <div>
         <h1>{{ texts.title }}</h1>

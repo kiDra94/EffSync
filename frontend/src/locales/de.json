@@ -329,7 +329,8 @@
       "text": "Möchtest du jetzt festlegen, wann das Projekt als erledigt gilt?",
       "later": "Später",
       "yes": "Regel festlegen"
-    }
+    },
+    "partialError": "Das Projekt „{title}“ wurde angelegt, aber nicht alle Teilaufgaben: {reason}. Ergänze die fehlenden im Projekt."
   },
   "deadline": {
     "left": "Noch {time}",
@@ -469,7 +470,8 @@
     "fixErrors": "Bitte korrigiere die markierten Felder.",
     "cancel": "Abbrechen",
     "save": "Speichern",
-    "create": "Erstellen"
+    "create": "Erstellen",
+    "removeMember": "{name} entfernen"
   },
   "deleteTask": {
     "title": "Aufgabe löschen?",

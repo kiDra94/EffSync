@@ -21,7 +21,7 @@ const local = computed(() => !authStore.isAuthenticated);
 </script>
 
 <template>
-  <div class="auth-page ds">
+  <div class="auth-page">
     <header class="auth-page__top">
       <LanguageSwitch :local="local" />
       <ThemeToggle :local="local" />

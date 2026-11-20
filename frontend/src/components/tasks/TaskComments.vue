@@ -27,7 +27,7 @@ const partsOf = (content) =>
 
 <template>
   <!-- #147 FE9: the new design; the panel names the section -->
-  <section class="task-comments ds" :aria-label="t('detail.comments')">
+  <section class="task-comments" :aria-label="t('detail.comments')">
     <p v-if="error" class="comments-error" role="alert">{{ t(error) }}</p>
     <p v-if="!error && comments.length === 0" class="comments-empty">{{ t('comments.none') }}</p>
     <ul v-else class="comment-list">

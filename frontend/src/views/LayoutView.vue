@@ -51,8 +51,7 @@ onUnmounted(() => notificationStore.destroySocketListeners());
 </script>
 
 <template>
-  <!-- app-container and dark-mode: old views still style themselves with them until their milestone -->
-  <div class="app-shell app-container" :class="{ 'dark-mode': settingsStore.isDark }">
+  <div class="app-shell">
     <a class="skip-link" href="#main">{{ t('shell.skip') }}</a>
     <AppTopbar class="app-shell__top" />
     <AppSidebar class="app-shell__side" />

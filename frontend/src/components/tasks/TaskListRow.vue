@@ -23,7 +23,7 @@ const actions = useTaskActions(props, emit);
 </script>
 
 <template>
-  <li class="trow ds" :class="{ 'is-done': task.status === 'COMPLETED', 'trow--sub': sub }">
+  <li class="trow" :class="{ 'is-done': task.status === 'COMPLETED', 'trow--sub': sub }">
     <StatusChip :status="task.status" class="trow__status" />
     <button type="button" class="trow__open" @click="emit('open', task)">
       <span class="trow__title">{{ task.title }}</span>
@@ -50,7 +50,7 @@ const actions = useTaskActions(props, emit);
 .trow--sub .trow__open { font-weight: 500; }
 .trow:hover { background: var(--bg-hover); }
 .trow__status { justify-self: start; }
-.trow__open { min-width: 0; padding: 0; border: 0; background: none; color: var(--text); font: 600 var(--fs-md) var(--font); text-align: left; cursor: pointer; }
+.trow__open { min-width: 0; min-height: 24px; padding: 0; border: 0; background: none; color: var(--text); font: 600 var(--fs-md) var(--font); text-align: left; cursor: pointer; }
 .trow__title { overflow-wrap: anywhere; }
 .trow.is-done .trow__title { color: var(--text-muted); text-decoration: line-through; }
 .trow__due { color: var(--text-2); font-size: var(--fs-sm); }

@@ -23,7 +23,6 @@ describe('settingsStore', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     setActivePinia(createPinia())
-    document.body.classList.remove('dark-mode')
     delete document.documentElement.dataset.theme
     delete document.documentElement.dataset.bsTheme
     localStorage.clear()
@@ -47,7 +46,7 @@ describe('settingsStore', () => {
 
     expect(store.theme).toBe('dark')
     expect(store.isDark).toBe(true)
-    expect(document.body.classList.contains('dark-mode')).toBe(true)
+    expect(document.documentElement.dataset.theme).toBe('dark')
   })
 
   // FE3 (T131, 06_…:68): the tokens switch through data-theme on <html>
@@ -84,7 +83,7 @@ describe('settingsStore', () => {
     await store.setTheme('light')
 
     expect(settingsApi.updateSettings).toHaveBeenCalledWith({ theme: 'light' })
-    expect(document.body.classList.contains('dark-mode')).toBe(false)
+    expect(document.documentElement.dataset.theme).toBe('light')
     expect(localStorage.getItem('theme')).toBeNull()
     expect(localStorage.getItem('darkMode')).toBeNull()
   })
@@ -128,11 +127,11 @@ describe('settingsStore', () => {
     const store = useSettingsStore()
 
     await store.setTheme('system')
-    expect(document.body.classList.contains('dark-mode')).toBe(true)
+    expect(document.documentElement.dataset.theme).toBe('dark')
 
     systemDark = false
     listeners.forEach((listener) => listener())
-    expect(document.body.classList.contains('dark-mode')).toBe(false)
+    expect(document.documentElement.dataset.theme).toBe('light')
   })
 
   // review M25: a choice that wasn't saved doesn't pretend it was
@@ -144,7 +143,7 @@ describe('settingsStore', () => {
     await store.setTheme('dark')
 
     expect(store.theme).toBe('light')
-    expect(document.body.classList.contains('dark-mode')).toBe(false)
+    expect(document.documentElement.dataset.theme).toBe('light')
     expect(store.saveError).toBe('settings.themeSaveError')
   })
 
@@ -203,7 +202,7 @@ describe('settingsStore', () => {
     store.reset()
 
     expect(store.theme).toBe('light')
-    expect(document.body.classList.contains('dark-mode')).toBe(false)
+    expect(document.documentElement.dataset.theme).toBe('light')
     await store.ensureLoaded()
     expect(settingsApi.getSettings).toHaveBeenCalledTimes(2)
   })
@@ -400,5 +399,13 @@ describe('settingsStore', () => {
       expect(store.calendar.calendar_hide_completed).toBe(false)
       expect(store.calendar.calendar_only_mine).toBe(true)
     })
+  })
+
+  // #147 FE17: the old body class is gone; the tokens switch by data-theme alone
+  it('no longer sets the old dark-mode body class', async () => {
+    const store = useSettingsStore()
+    await store.setTheme('dark')
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(document.body.classList.contains('dark-mode')).toBe(false)
   })
 })

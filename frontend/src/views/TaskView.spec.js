@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { shallowMount, flushPromises } from '@vue/test-utils'
 import { reactive, nextTick } from 'vue'
 
@@ -8,6 +8,12 @@ vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => router })
 const taskStore = reactive({
   tasks: [],
   getTasks: vi.fn(),
+  addTask: vi.fn(),
+  editTask: vi.fn(),
+  removeTask: vi.fn(),
+  changeStatus: vi.fn(),
+  saveCompletionRule: vi.fn(),
+  createTaskWithSubtasks: vi.fn(),
 })
 vi.mock('@/stores/entities/taskStore', () => ({ useTaskStore: () => taskStore }))
 
@@ -139,5 +145,105 @@ describe('TaskView opened from the search', () => {
     wrapper.findComponent({ name: 'TaskBoard' }).vm.$emit('action', 'delete', taskStore.tasks[0])
     await nextTick()
     expect(wrapper.findComponent({ name: 'TaskDeleteDialog' }).props('task')).toMatchObject({ task_id: 1 })
+  })
+})
+
+// #147 FE17: errors show in the open dialog or above the list, not in alert()
+describe('TaskView errors', () => {
+  const failure = { response: { data: { message: 'Keine Berechtigung' } } }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    route.query = {}
+    taskStore.tasks = [{ task_id: 1, title: 'Mathe Projekt', parent_task_id: null, status: 'TODO' }]
+    vi.spyOn(window, 'alert').mockImplementation(() => {})
+  })
+
+  afterEach(() => vi.restoreAllMocks())
+
+  it('keeps the form open with the reason when saving fails', async () => {
+    taskStore.addTask.mockRejectedValue(failure)
+    const wrapper = mountView()
+    await flushPromises()
+    wrapper.findComponent({ name: 'TaskBoard' }).vm.$emit('add', 'TODO')
+    await nextTick()
+    wrapper.findComponent({ name: 'TaskForm' }).vm.$emit('save', { title: 'Neu' })
+    await flushPromises()
+
+    expect(wrapper.findComponent({ name: 'TaskForm' }).props('serverError')).toContain('Keine Berechtigung')
+    expect(window.alert).not.toHaveBeenCalled()
+  })
+
+  it('keeps the delete question open with the reason when deleting fails', async () => {
+    taskStore.removeTask.mockRejectedValue(failure)
+    const wrapper = mountView()
+    await flushPromises()
+    wrapper.findComponent({ name: 'TaskBoard' }).vm.$emit('action', 'delete', taskStore.tasks[0])
+    await nextTick()
+    wrapper.findComponent({ name: 'TaskDeleteDialog' }).vm.$emit('delete')
+    await flushPromises()
+
+    expect(wrapper.findComponent({ name: 'TaskDeleteDialog' }).props('error')).toContain('Keine Berechtigung')
+    expect(window.alert).not.toHaveBeenCalled()
+  })
+
+  it('says above the list when a move fails', async () => {
+    route.query = { ansicht: 'liste' }
+    taskStore.changeStatus.mockRejectedValue(failure)
+    const wrapper = mountView()
+    await flushPromises()
+    wrapper.findComponent({ name: 'TaskList' }).vm.$emit('move', taskStore.tasks[0], 'DONE')
+    await flushPromises()
+
+    expect(wrapper.find('.tasks__error[role="alert"]').text()).toContain('Keine Berechtigung')
+    expect(window.alert).not.toHaveBeenCalled()
+  })
+
+  // FE17 review: a request that fails after its dialog closed reports above
+  // the list, never inside another dialog
+  it('reports a save that fails after the form closed above the list', async () => {
+    let reject
+    taskStore.addTask.mockReturnValue(new Promise((_, r) => { reject = r }))
+    const wrapper = mountView()
+    await flushPromises()
+    wrapper.findComponent({ name: 'TaskBoard' }).vm.$emit('add', 'TODO')
+    await nextTick()
+    wrapper.findComponent({ name: 'TaskForm' }).vm.$emit('save', { title: 'Neu' })
+    wrapper.findComponent({ name: 'TaskForm' }).vm.$emit('close')
+    await nextTick()
+    wrapper.findComponent({ name: 'TaskBoard' }).vm.$emit('action', 'delete', taskStore.tasks[0])
+    await nextTick()
+    reject(failure)
+    await flushPromises()
+
+    expect(wrapper.findComponent({ name: 'TaskDeleteDialog' }).props('error')).toBe('')
+    expect(wrapper.find('.tasks__error[role="alert"]').text()).toContain('Keine Berechtigung')
+  })
+
+  it('closes the form when the project was created but a subtask failed', async () => {
+    taskStore.createTaskWithSubtasks.mockRejectedValue(Object.assign(new Error('403'), { parentTask: { task_id: 9, title: 'Projekt' } }))
+    const wrapper = mountView()
+    await flushPromises()
+    wrapper.findComponent({ name: 'TaskBoard' }).vm.$emit('add', 'TODO')
+    await nextTick()
+    wrapper.findComponent({ name: 'TaskForm' }).vm.$emit('save-with-subtasks', { taskData: { title: 'Projekt' }, subtasks: [{ title: 'A' }] })
+    await flushPromises()
+
+    expect(wrapper.findComponent({ name: 'TaskForm' }).exists()).toBe(false)
+    expect(wrapper.find('.tasks__error[role="alert"]').text()).toContain('Projekt')
+  })
+
+  it('clears the list message when the view changes', async () => {
+    route.query = { ansicht: 'liste' }
+    taskStore.changeStatus.mockRejectedValue(failure)
+    const wrapper = mountView()
+    await flushPromises()
+    wrapper.findComponent({ name: 'TaskList' }).vm.$emit('move', taskStore.tasks[0], 'DONE')
+    await flushPromises()
+    expect(wrapper.find('.tasks__error').exists()).toBe(true)
+
+    route.query = {}
+    await flushPromises()
+    expect(wrapper.find('.tasks__error').exists()).toBe(false)
   })
 })

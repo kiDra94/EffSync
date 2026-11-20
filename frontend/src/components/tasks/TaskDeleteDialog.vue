@@ -10,6 +10,8 @@ import UiButton from '@/components/ui/UiButton.vue';
 // button stays disabled until then. #147 FE10: a UiDialog
 const props = defineProps({
   task: { type: Object, default: null },
+  // #147 FE17: why the delete failed; the question stays open with it
+  error: { type: String, default: '' },
 });
 const emit = defineEmits(['delete', 'close']);
 const { t } = useI18n();
@@ -31,6 +33,7 @@ function confirmDelete() {
       <UiField v-slot="field" id="confirm-title" :label="t('deleteTask.confirm', { title: task?.title })">
         <UiInput :id="field.id" v-model="confirmationText" autocomplete="off" @keydown.enter.prevent="confirmDelete" />
       </UiField>
+      <p v-if="error" class="delete-task__error" role="alert">{{ error }}</p>
     </div>
     <template #footer>
       <UiButton data-test="cancel" @click="emit('close')">{{ t('form.cancel') }}</UiButton>
@@ -42,6 +45,7 @@ function confirmDelete() {
 <style scoped>
 .delete-task { display: grid; gap: var(--sp-3); }
 .delete-task p { margin: 0; }
+.delete-task__error { color: var(--st-overdue); font-size: var(--fs-sm); }
 .delete-task__name { padding: var(--sp-2) var(--sp-3); border-radius: var(--r-control); background: var(--bg-subtle); font-weight: 600; overflow-wrap: anywhere; }
 .delete-task__warning { color: var(--st-overdue); font-size: var(--fs-sm); font-weight: 600; }
 </style>

@@ -36,7 +36,7 @@ onMounted(load);
 </script>
 
 <template>
-  <div class="grades ds">
+  <div class="grades">
     <header class="grades__head">
       <h1>{{ t('grades.title') }}</h1>
       <p class="grades__sub">{{ t('grades.sub') }}</p>

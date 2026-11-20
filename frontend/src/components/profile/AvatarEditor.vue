@@ -49,7 +49,7 @@ function onChoose(event) {
 </script>
 
 <template>
-  <div class="ds avatar-editor">
+  <div class="avatar-editor">
     <div class="avatar-large" aria-hidden="true">
       <UserAvatar :picture="authStore.profilePicture" :initials="initials" />
     </div>

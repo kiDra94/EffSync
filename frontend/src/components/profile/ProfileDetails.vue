@@ -74,7 +74,7 @@ async function save() {
 </script>
 
 <template>
-  <UiPanel :title="t('profile.details')" class="ds profile-details">
+  <UiPanel :title="t('profile.details')" class="profile-details">
     <template v-if="editable && !editing" #actions>
       <UiButton size="sm" variant="tonal" @click="edit"><Pencil :size="16" aria-hidden="true" />{{ t('profile.edit') }}</UiButton>
     </template>

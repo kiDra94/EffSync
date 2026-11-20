@@ -187,7 +187,7 @@ async function download(doc) {
 </script>
 
 <template>
-  <div class="documents ds">
+  <div class="documents">
     <header class="documents__head">
       <div>
         <h1>{{ t('documents.title') }}</h1>

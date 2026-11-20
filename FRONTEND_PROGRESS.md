@@ -1199,3 +1199,91 @@ Tick the milestone checkbox in FRONTEND_GOALS.md only when its "Done when" condi
 - The profile's "Aktivität" tab is gone. It showed a made-up login history; a real one would need the sessions with their devices.
 - Comment mails and the e-mail digest are stored but not sent (F13).
 - The Cypress specs run against the Vite dev server (Q15), whose cold start makes them slow; a build served by `vite preview` would start faster.
+
+## 2026-11-20 – FE17: Clean-up and final verification
+
+**Done:**
+- **The old style layer is gone.**
+  - The `dark-mode` body class (settingsStore, LayoutView), `src/style.css` (global `!important` rules, the old body font, forms of the old screens) and `src/assets/css/normalize.css` are deleted.
+  - Bootstrap's reboot is the reset; `base.css` caps images at their box, which normalize.css did.
+  - Dark mode is only the tokens' second value set (`data-theme` on `<html>`); no component has rules of its own for it.
+  - The `ds` marker class, which only the old rules read, is removed from 37 files.
+- **The checks are strict.**
+  - `check-colors.baseline.json` and `check-i18n.baseline.json` are deleted.
+  - `check:colors` fails on any color literal outside `tokens.css`.
+  - The ESLint `no-raw-text` rule covers every `.vue` file.
+  - `check:i18n` checks the keys only (same in both files, all used); the raw-text pass it used to run duplicated the lint step.
+  - The last file with literals, `TaskMemberChips.vue`, now uses `UiAvatar` and `UiIconButton`, named after the person.
+- **No `alert()` left.**
+  - `TaskView` shows a failed save, delete or rule in its open dialog, and a failed move of the list above it.
+  - A request that fails after its dialog closed reports above the list, never inside another dialog.
+  - When the project was created but a subtask failed, the form closes and the list says so, so a second save can't create the project twice. `createTaskWithSubtasks` attaches the created parent to the error.
+  - The list's message clears when the view or the filters change.
+  - `TaskDeleteDialog` and `RuleBuilder` take an `error` prop.
+- **Accessibility (WCAG 2.2, 2.5.8):** the dashboard panel links, "Zurück zu Klassen" and the task titles on cards and list rows are at least 24 px high (they were 17 to 20 px).
+- **Design review:** the avatars on the board cards overlap by 2 px instead of 6 px, so both initials stay readable; "Regel festlegen" no longer wraps.
+- **THESIS_ALIGNMENT.md:**
+  - T131 is Implemented: 0 color literals outside the tokens, from 2,375 in 85 files; 788 `dark-mode` selectors gone.
+  - The summary now has 124 Implemented and 1 Partial (T71, Edge, O1).
+  - F8–F10 were already marked done in FE7, FE8 and FE10.
+- **Screenshots:** all 29 routes in Chromium and Firefox, in German and English.
+  - `documents/redesign/after/` holds 14 images: the 8 views of `before/` under the same names, plus documents, profile, settings, administration and two phone views.
+  - `documents/screenshots/` is gone; the READMEs show `after/`.
+- **READMEs:**
+  - `README.md` and `README.de.md` have the new screenshots (board, task detail, calendar, chat dark, documents, login, two phone views) and name the design system and the two languages in the tech stack.
+  - `frontend/README.md` and `README.de.md` describe the strict checks and the full set of base components.
+- **Definition of done:** the backend item now lists the approved exceptions of the Decisions log (L2, K2, K3, K10, K12, K13/K17, K15) instead of L2 alone.
+- **Vitest:** `testTimeout` 15 s. The first test of a file imports its views cold, which took 5 to 6 s on a busy machine; a different test failed in each run, while the following tests ran fast. Same assertions.
+
+**Verified:**
+- Tests first:
+  - `settingsStore.spec.js` and `authStore.spec.js` check `data-theme` instead of the body class, plus one case that the class is never set.
+  - `TaskView.spec.js` +6: errors in the form, the delete dialog and above the list; a save that fails after its form closed; a created project with a failed subtask; the message clearing on a view change. No `alert()`.
+  - `taskStore.test.js` +1 (the created parent on the error); `TaskMemberChips.spec.js` +1 (the button's name).
+  - `check-colors.spec.js` and `check-i18n.spec.js` lose the baseline cases.
+- C1:
+  - Vitest: 159 files, 1051 tests; coverage 84.3 % statements, 72.5 % branches, 78.5 % functions, 85.5 % lines, the thresholds hold.
+  - lint 0 errors, knip clean.
+  - Backend: 717 unit tests, dependency-cruiser clean (no backend change in FE17).
+- C2: `check:size` ok.
+- C3: `check:colors` ok with no baseline: every color comes from the tokens.
+- C4–C6:
+  - Command: `npm run screenshots -- --routes '<29 routes: 5 public, 15 teacher, 4 student, 5 admin>' --browser chromium|firefox --lang de|en --out screenshots/FE17-<browser>-<lang>`.
+  - 928 shots (4 × 232): 0 overflow at 320, 375, 768 and 1440 px in both themes, 0 axe violations, 0 focus stops without a style.
+  - After the fixes, 24 shots of the board, list, task detail, dashboard and class again: all clean.
+- Accessibility review (WCAG 2.1 AA): no critical or major finding.
+  - axe is clean on every route in both themes and both browsers.
+  - Reflow at 320 px holds; every focus stop is visible.
+  - A script over 44 page loads found exactly one `h1`, one `main` and the skip link on every page. It also found the four targets under 24 px (fixed) and a hidden file input, which is `aria-hidden` and reached through its button.
+  - Every drag and drop has a keyboard way: the card's status menu, and the task form for a date in the calendar.
+- Design review: two findings, both fixed (initials hidden under the next avatar, a wrapping link).
+- C7: the keyboard ways above; the dialogs keep their errors inside (C7, C10).
+- C8: the CI jobs succeed with `act`: `frontend-tests` (1051) and `frontend-e2e` (12 of 12 Cypress tests). No backend change in FE17; `backend-tests` and `backend-e2e` last ran green on FE16's state.
+- C9: T131 Implemented with its evidence; the summary updated.
+- C10: no emoji, no raw text (ESLint over every `.vue` file); 987 keys in both languages.
+- Code review (high): 10 findings, all fixed:
+  - **Wrong dialog.** A failed save could land in another dialog that opened meanwhile, or be lost.
+  - **Duplicate project.** A failed subtask kept the form open after the project was created, so saving again duplicated it.
+  - **Stale message.** The list's error stayed after a view change.
+  - **Images.** Deleting normalize.css dropped their width cap.
+  - **Double lint.** `check:i18n` linted every `.vue` file a second time.
+  - **Copied parts.** The member chips copied the avatar and the icon button.
+  - **Dead class.** The `ds` class was dead.
+  - **Leftovers.** The screenshot script still set the old body class; one spec line was doubled; stale comments; a spec replaced `window.alert` without restoring it.
+
+**Learned:**
+- An error shown inline (instead of `alert()`) needs an owner. A request has to remember which dialog started it, or its message ends up in the next one.
+- Deleting a reset stylesheet removes more than its colors: rules such as `img { max-width: 100% }` have to move to the base styles.
+- A test that times out first in every file, while the rest are fast, is the cold import, not the code.
+
+- Definition of done (section 3 of FRONTEND_GOALS.md): every box is ticked.
+  - The backend item lists the approved exceptions.
+  - T71 stays Partial by O1.
+
+**Failed / open:**
+- T71 (Edge) stays Partial: Playwright here runs Chromium and Firefox only (open question O1).
+- From earlier milestones:
+  - lessons can't be edited in the app
+  - the week grid shows no teachers
+  - chat read tracking (F12), comment mails and the digest (F13)
+  - the admin's view of another profile shows no role

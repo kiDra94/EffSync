@@ -1,8 +1,8 @@
 // @vitest-environment node
-import { flattenKeys, compareLocales, findUnusedKeys, staleBaselineEntries } from './check-i18n.mjs';
+import { flattenKeys, compareLocales, findUnusedKeys } from './check-i18n.mjs';
 
-// FE4 (decisions L1-L3): both languages have the same keys, every key is used,
-// and the list of files that still have raw text only shrinks
+// FE4 (decisions L1-L3): both languages have the same keys and every key is
+// used; raw text in templates is ESLint's no-raw-text rule (FE17: strict)
 describe('check-i18n', () => {
   it('flattens nested messages to dotted keys', () => {
     expect(flattenKeys({ a: { b: 'x', c: { d: 'y' } }, e: 'z' })).toEqual(['a.b', 'a.c.d', 'e']);
@@ -26,7 +26,4 @@ describe('check-i18n', () => {
     expect(findUnusedKeys(['due'], ["t('due.none')"])).toEqual(['due']);
   });
 
-  it('reports baseline files that have no raw text any more', () => {
-    expect(staleBaselineEntries(['views/A.vue', 'views/B.vue'], ['views/A.vue'])).toEqual(['views/B.vue']);
-  });
 });

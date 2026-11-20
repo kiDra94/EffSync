@@ -149,7 +149,6 @@ async function applyPublicTheme(page, theme) {
   }
   await page.evaluate((dark) => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    document.body.classList.toggle('dark-mode', dark);
   }, theme === 'dark');
 }
 

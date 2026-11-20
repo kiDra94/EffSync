@@ -1,13 +1,12 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 
-// 1. Styles (the order matters!)
-import './assets/css/normalize.css' 
+// 1. Styles (the order matters!): Bootstrap (its reboot is the reset), then
+// the design tokens and base styles, which win where both set the same
+// thing; Bootstrap follows the tokens. #147 FE17: the old style.css and
+// normalize.css are gone
 import 'bootstrap/dist/css/bootstrap.min.css'
 import 'bootstrap/dist/js/bootstrap.bundle.min.js'
-import './style.css' 
-// #147 (FE3): the design tokens and base styles come after the old styles, so
-// they win where both set the same thing; Bootstrap follows the tokens
 import '@fontsource-variable/inter'
 import './styles/tokens.css'
 import './styles/base.css'

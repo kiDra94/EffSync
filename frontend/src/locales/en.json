@@ -329,7 +329,8 @@
       "text": "Do you want to define now when the project counts as done?",
       "later": "Later",
       "yes": "Set rule"
-    }
+    },
+    "partialError": "The project “{title}” was created, but not all of its subtasks: {reason}. Add the missing ones in the project."
   },
   "deadline": {
     "left": "{time} left",
@@ -469,7 +470,8 @@
     "fixErrors": "Please fix the marked fields.",
     "cancel": "Cancel",
     "save": "Save",
-    "create": "Create"
+    "create": "Create",
+    "removeMember": "Remove {name}"
   },
   "deleteTask": {
     "title": "Delete task?",

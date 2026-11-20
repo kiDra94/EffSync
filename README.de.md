@@ -10,15 +10,21 @@ EffSync ist im Rahmen einer Diplomarbeit an der HTL BULME Graz entstanden. Die s
 > [!NOTE]
 > EffSync befindet sich noch in Entwicklung. Die Kernfunktionen laufen, weitere Features sind geplant – siehe die Status-Spalte in der [Feature-Liste](#features).
 
-![Dashboard](documents/screenshots/dashboard.png)
+![Dashboard](documents/redesign/after/dashboard-light-1440.png)
 
 ## Screenshots
 
-| Kalender | Chat |
+Das Redesign aus Issue #147 (deutsche Oberfläche, hell und dunkel; mehr in [`documents/redesign/after/`](documents/redesign/after/), der Stand davor in [`documents/redesign/before/`](documents/redesign/before/)).
+
+| Aufgaben-Board | Aufgabendetail |
 |---|---|
-| ![Kalender](documents/screenshots/calendar.png) | ![Chat](documents/screenshots/chat.png) |
+| ![Aufgaben-Board](documents/redesign/after/tasks-light-1440.png) | ![Aufgabendetail](documents/redesign/after/taskdetail-light-1440.png) |
+| **Kalender** | **Chat (dunkel)** |
+| ![Kalender](documents/redesign/after/calendar-light-1440.png) | ![Chat](documents/redesign/after/chat-dark-1440.png) |
 | **Dokumente** | **Login** |
-| ![Dokumente](documents/screenshots/documents.png) | ![Login](documents/screenshots/login.png) |
+| ![Dokumente](documents/redesign/after/documents-light-1440.png) | ![Login](documents/redesign/after/login-light-1440.png) |
+| **Telefon: Übersicht** | **Telefon: Board (dunkel)** |
+| ![Übersicht am Telefon](documents/redesign/after/dashboard-light-375.png) | ![Board am Telefon](documents/redesign/after/tasks-dark-375.png) |
 
 ## Zielgruppe
 
@@ -101,7 +107,7 @@ Legende: ✅ umgesetzt · 🟡 teilweise umgesetzt · ❌ nicht umgesetzt
 
 | Bereich | Technologien |
 |---|---|
-| Frontend | Vue 3, Vite, Pinia, Vue Router, Bootstrap 5, Chart.js, Socket.io-Client |
+| Frontend | Vue 3, Vite, Pinia, Vue Router, Bootstrap 5, Chart.js, Socket.io-Client, vue-i18n (Deutsch und Englisch), Lucide-Icons, Inter; ein Designsystem aus Tokens (`frontend/src/styles/tokens.css`, hell und dunkel) und Grundbausteinen, siehe [frontend/README.de.md](frontend/README.de.md#designsystem-und-sprachen-147) |
 | Backend | NestJS 11 (TypeScript), Passport (JWT, Google OAuth 2.0), Socket.io, Nodemailer, Swagger |
 | Datenbank | PostgreSQL mit Prisma 7 (Migrationen und Seed unter `backend/prisma/`) |
 | Tests | Vitest und Cypress (Frontend), Jest inkl. E2E-Tests (Backend) |

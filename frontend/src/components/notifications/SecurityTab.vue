@@ -98,7 +98,7 @@ const changePassword = async () => {
 </script>
 
 <template>
-  <div class="ds security">
+  <div class="security">
     <UiPanel :title="t('security.passwordTitle')">
       <form class="security-form" @submit.prevent="changePassword">
         <UiField v-slot="field" id="current-password" :label="t('security.current')">

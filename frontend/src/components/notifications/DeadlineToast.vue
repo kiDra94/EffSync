@@ -65,7 +65,7 @@ onBeforeUnmount(() => clearTimeout(timer));
 </script>
 
 <template>
-  <div class="ds toast" :class="[`is-${kind.tone}`, { 'is-paused': paused }]" :style="{ '--toast-duration': `${duration}ms` }"
+  <div class="toast" :class="[`is-${kind.tone}`, { 'is-paused': paused }]" :style="{ '--toast-duration': `${duration}ms` }"
     @mouseenter="onEnter" @mouseleave="onLeave" @focusin="onFocusIn" @focusout="onFocusOut">
     <!-- read out through App.vue's live region -->
     <div class="toast__body">

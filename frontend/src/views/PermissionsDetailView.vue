@@ -49,7 +49,7 @@ onMounted(load);
 </script>
 
 <template>
-  <div class="perms ds">
+  <div class="perms">
     <header class="perms__head">
       <div>
         <h1>{{ t('permissions.title') }}</h1>

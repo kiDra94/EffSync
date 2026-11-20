@@ -43,7 +43,7 @@ const files = computed(() => props.task._count?.task_documents ?? 0);
 </script>
 
 <template>
-  <article class="tcard ds" :class="{ 'is-done': done, 'is-dragging': dragging }" :data-task-id="task.task_id">
+  <article class="tcard" :class="{ 'is-done': done, 'is-dragging': dragging }" :data-task-id="task.task_id">
     <div class="tcard__top">
       <PriorityFlag v-if="task.priority_id" :priority="task.priority_id" />
       <span v-if="isPrivate(task, userId)" class="tcard__badge tcard__private"><Lock aria-hidden="true" />{{ t('board.private') }}</span>
@@ -108,7 +108,7 @@ const files = computed(() => props.task._count?.task_documents ?? 0);
 .tcard__grip svg { width: 18px; height: 18px; }
 @media (pointer: coarse) { .tcard__grip { display: grid; } }
 .tcard__title { margin: 0; font-size: var(--fs-md); font-weight: 600; line-height: var(--lh-tight); }
-.tcard__open { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.tcard__open { min-height: 24px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
 /* the whole card opens the task; the menu stays above it */
 .tcard__open::after { content: ""; position: absolute; inset: 0; border-radius: var(--r-card); }
 .tcard__open:focus-visible { outline: none; }
@@ -127,5 +127,6 @@ const files = computed(() => props.task._count?.task_documents ?? 0);
 .tcard__count { display: inline-flex; align-items: center; gap: 4px; }
 .tcard__count svg { width: 14px; height: 14px; stroke-width: 1.75; }
 .tcard__people { display: flex; margin-left: auto; }
-.tcard__people > * + * { margin-left: -6px; box-shadow: 0 0 0 2px var(--bg-sheet); }
+/* FE17: -6 px hid the second letter of the initials beneath */
+.tcard__people > * + * { margin-left: -2px; box-shadow: 0 0 0 2px var(--bg-sheet); }
 </style>

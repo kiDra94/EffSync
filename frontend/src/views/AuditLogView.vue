@@ -29,7 +29,7 @@ onMounted(() => load(1));
 </script>
 
 <template>
-  <div class="audit ds">
+  <div class="audit">
     <header>
       <h1>{{ t('audit.title') }}</h1>
       <p class="audit__sub">{{ t('audit.sub') }}</p>

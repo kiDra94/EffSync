@@ -67,7 +67,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <header class="topbar ds">
+  <header class="topbar">
     <router-link :to="{ name: 'Dashboard' }" class="brand">
       <!-- the name comes from the image: the wordmark is hidden on phones -->
       <img :src="logoMark" alt="EffSync" width="34" height="28" />

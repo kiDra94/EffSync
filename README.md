@@ -10,15 +10,21 @@ EffSync was built as a diploma thesis project at HTL BULME Graz (Austria). The w
 > [!NOTE]
 > EffSync is still under active development. The core features are working, others are still planned – see the status column in the [feature list](#features).
 
-![Dashboard](documents/screenshots/dashboard.png)
+![Dashboard](documents/redesign/after/dashboard-light-1440.png)
 
 ## Screenshots
 
-| Calendar | Chat |
+The redesign of issue #147 (German UI, light and dark; more in [`documents/redesign/after/`](documents/redesign/after/), the state before in [`documents/redesign/before/`](documents/redesign/before/)).
+
+| Task board | Task detail |
 |---|---|
-| ![Calendar](documents/screenshots/calendar.png) | ![Chat](documents/screenshots/chat.png) |
+| ![Task board](documents/redesign/after/tasks-light-1440.png) | ![Task detail](documents/redesign/after/taskdetail-light-1440.png) |
+| **Calendar** | **Chat (dark)** |
+| ![Calendar](documents/redesign/after/calendar-light-1440.png) | ![Chat](documents/redesign/after/chat-dark-1440.png) |
 | **Documents** | **Login** |
-| ![Documents](documents/screenshots/documents.png) | ![Login](documents/screenshots/login.png) |
+| ![Documents](documents/redesign/after/documents-light-1440.png) | ![Login](documents/redesign/after/login-light-1440.png) |
+| **Phone: dashboard** | **Phone: board (dark)** |
+| ![Dashboard on a phone](documents/redesign/after/dashboard-light-375.png) | ![Board on a phone](documents/redesign/after/tasks-dark-375.png) |
 
 ## Target audience
 
@@ -101,7 +107,7 @@ Legend: ✅ implemented · 🟡 partially implemented · ❌ not implemented
 
 | Area | Technologies |
 |---|---|
-| Frontend | Vue 3, Vite, Pinia, Vue Router, Bootstrap 5, Chart.js, Socket.io client |
+| Frontend | Vue 3, Vite, Pinia, Vue Router, Bootstrap 5, Chart.js, Socket.io client, vue-i18n (German and English), Lucide icons, Inter; a design system of tokens (`frontend/src/styles/tokens.css`, light and dark) and base components, see [frontend/README.md](frontend/README.md#design-system-and-languages-147) |
 | Backend | NestJS 11 (TypeScript), Passport (JWT, Google OAuth 2.0), Socket.io, Nodemailer, Swagger |
 | Database | PostgreSQL with Prisma 7 (migrations and seed in `backend/prisma/`) |
 | Testing | Vitest and Cypress (frontend), Jest incl. E2E tests (backend) |

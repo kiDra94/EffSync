@@ -62,7 +62,7 @@ async function change(key, value) {
 </script>
 
 <template>
-  <UiPanel :title="t('email.title')" class="ds email-prefs">
+  <UiPanel :title="t('email.title')" class="email-prefs">
     <p class="email-prefs__intro">
       {{ address ? t('email.introTo', { address }) : t('email.intro') }}
     </p>

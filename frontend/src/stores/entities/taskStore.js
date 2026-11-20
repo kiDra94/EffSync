@@ -294,9 +294,10 @@ export const useTaskStore = defineStore('task', () => {
     }
 
     async function createTaskWithSubtasks(taskData, subtasks) {
+        let createdParent = null;
         try {
             const parentTask = await createTask(taskData);
-            const createdParent = parentTask.data || parentTask;
+            createdParent = parentTask.data || parentTask;
             tasks.value.push(createdParent);
 
             const createdSubtasks = [];
@@ -316,6 +317,9 @@ export const useTaskStore = defineStore('task', () => {
             };
         } catch (error) {
             console.error('Fehler beim Erstellen von Task mit Subtasks:', error);
+            // #147 FE17 review: the parent exists already; saving again would
+            // create it twice, so the caller learns which one it is
+            if (createdParent && error && typeof error === 'object') error.parentTask = createdParent;
             throw error;
         }
     }

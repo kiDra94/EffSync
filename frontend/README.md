@@ -38,8 +38,8 @@ Data flows **view/component → store → `api/` → backend**. Views and compon
 
 ## Design system and languages (#147)
 
-- **Colors only from tokens:** `src/styles/tokens.css` holds every color, light by default and dark under `[data-theme="dark"]` on `<html>`, which `settingsStore` sets from the user's theme. Bootstrap's variables point to the tokens (`bootstrap-theme.css`). Font: Inter (self-hosted); icons: `@lucide/vue`.
-- **Base components:** `src/components/ui/` (`UiButton`, `UiField`, `UiInput`, `UiSelect`, `UiSegmented`, `StatusChip`, `PriorityFlag`, `DueChip`, `UiDialog`, `UiMenu`, ...). In development, `/ui-katalog` shows all of them in every state. Don't reuse Bootstrap class names (`row`, `card`, `btn`, ...) in new components.
+- **Colors only from tokens:** `src/styles/tokens.css` holds every color, light by default and dark under `[data-theme="dark"]` on `<html>`, which `settingsStore` sets from the user's theme. Dark mode is only that second set of values; no component has rules of its own for it. Bootstrap's variables point to the tokens (`bootstrap-theme.css`). Font: Inter (self-hosted); icons: `@lucide/vue`.
+- **Base components:** `src/components/ui/` (`UiButton`, `UiField`, `UiInput`, `UiSelect`, `UiSegmented`, `UiToggle`, `UiTabs`, `StatusChip`, `PriorityFlag`, `DueChip`, `UiDialog`, `UiNameConfirmDialog`, `UiMenu`, `UiEmptyState`, ...). In development, `/ui-katalog` shows all of them in every state. Don't reuse Bootstrap class names (`row`, `card`, `btn`, ...) in new components.
 - **German and English:** every UI text comes from `src/locales/de.json` and `en.json` through vue-i18n (`useI18n()` / `t('key')`). German is the default and the fallback. Each user's language is saved on the server (`GET/PATCH /api/users/me/settings`, `language`). Before login, the browser's last choice applies. Texts from the backend (e-mails, notifications, server messages) stay German.
 
 ## Scripts
@@ -68,8 +68,8 @@ Data flows **view/component → store → `api/` → backend**. Views and compon
 | Script | What it does |
 |---|---|
 | `npm run check:size` | fails when a `.vue` file in `src/` has more than 800 lines |
-| `npm run check:colors` | fails when a color literal (hex, `rgb()`, `hsl()`, a named color, also in camelCase style objects) appears outside `src/styles/tokens.css`; comments and `rgb(var(--token))` don't count. Files that still have literals are listed with their count in `scripts/check-colors.baseline.json`. A count may not grow, and once a file has fewer literals the baseline must be lowered with `npm run check:colors -- --lower-baseline`, so it only shrinks |
-| `npm run check:i18n` | fails when `de.json` and `en.json` differ in their keys, when a key is used nowhere, or when a file on `scripts/check-i18n.baseline.json` has no raw text left. Files off that list may hold no raw text in their templates (ESLint `@intlify/vue-i18n/no-raw-text`) |
+| `npm run check:colors` | fails when a color literal (hex, `rgb()`, `hsl()`, a named color, also in camelCase style objects) appears outside `src/styles/tokens.css`; comments and `rgb(var(--token))` don't count. There is no baseline (#147 FE17): every color comes from the tokens |
+| `npm run check:i18n` | fails when `de.json` and `en.json` differ in their keys or a key is used nowhere. Raw text in templates fails `npm run lint` (ESLint `@intlify/vue-i18n/no-raw-text`, every `.vue` file, no baseline since #147 FE17) |
 | `npm run screenshots` | screenshots of routes at 320, 375, 768 and 1440 px in light and dark mode, with a `report.json` on overflow past the right edge, axe-core (WCAG 2.0/2.1 A and AA) and the Tab order |
 
 All of them run in CI except the screenshots, which need a running backend.

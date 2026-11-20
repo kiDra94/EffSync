@@ -66,7 +66,7 @@ const textOf = (n) => notificationText(n, t);
 </script>
 
 <template>
-  <div class="ds notifications">
+  <div class="notifications">
     <div class="notifications__bar">
       <div class="notifications__filters" role="group" :aria-label="t('notifications.filterLabel')">
         <UiFilterChip v-for="name in FILTERS" :key="name" :pressed="filter === name" @click="filter = name">

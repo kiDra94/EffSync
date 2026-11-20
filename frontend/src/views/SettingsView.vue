@@ -14,7 +14,7 @@ const profileRoute = computed(() => ({ name: 'UserProfile', params: { id: authSt
 </script>
 
 <template>
-  <div class="ds settings">
+  <div class="settings">
     <header class="settings__head">
       <h1 class="settings__title">{{ t('settings.title') }}</h1>
       <p class="settings__sub">{{ t('settings.sub') }}</p>

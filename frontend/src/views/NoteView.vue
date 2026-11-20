@@ -84,7 +84,7 @@ async function remove() {
 </script>
 
 <template>
-  <div class="notes ds">
+  <div class="notes">
     <header class="notes__head">
       <h1>{{ t('notes.page') }}</h1>
       <UiButton variant="primary" data-test="new-note" @click="open({})"><template #icon><Plus aria-hidden="true" /></template>{{ t('notes.new') }}</UiButton>

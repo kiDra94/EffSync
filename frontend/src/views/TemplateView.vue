@@ -71,7 +71,7 @@ async function remove() {
 </script>
 
 <template>
-  <div class="templates ds">
+  <div class="templates">
     <header class="templates__head">
       <div>
         <h1>{{ t('templates.page') }}</h1>

@@ -48,7 +48,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="dashboard ds">
+  <div class="dashboard">
     <DashboardGreeting :to-grade="counts.toGrade ?? null" />
     <KpiStrip :role="authStore.userRole" :counts="stripCounts" />
     <div class="dashboard__grid">

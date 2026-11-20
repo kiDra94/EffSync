@@ -27,7 +27,7 @@ const { items: remarks, draft, error, canSend, send } = useTaskThread({
 </script>
 
 <template>
-  <section v-if="visible" class="grade-remarks ds" aria-labelledby="grade-remarks-title">
+  <section v-if="visible" class="grade-remarks" aria-labelledby="grade-remarks-title">
     <h4 id="grade-remarks-title">{{ t('remarks.title') }}</h4>
     <p v-if="error" class="remarks-error" role="alert">{{ t(error) }}</p>
     <p v-if="!error && remarks.length === 0" class="remarks-empty">{{ t('remarks.none') }}</p>

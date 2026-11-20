@@ -173,7 +173,7 @@ async function handleSaveWithSubtasks({ taskData, subtasks }) {
 </script>
 
 <template>
-  <div class="cal ds">
+  <div class="cal">
     <CalendarToolbar v-model:view="view" v-model:show-lessons="showLessons" :title="title" :drag="drag"
       @today="goToToday" @prev="shift(-1)" @next="shift(1)" />
 

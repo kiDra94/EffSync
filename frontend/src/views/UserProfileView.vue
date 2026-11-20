@@ -95,7 +95,7 @@ const tabs = computed(() => TABS.map((id) => ({
 </script>
 
 <template>
-  <div class="ds profile">
+  <div class="profile">
     <p v-if="loadingOther" class="profile__state" role="status">{{ t('profile.loading') }}</p>
     <p v-else-if="otherError" class="profile__state profile__state--error" role="alert">{{ t(otherError) }}</p>
 

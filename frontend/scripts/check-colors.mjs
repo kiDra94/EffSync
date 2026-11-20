@@ -1,13 +1,12 @@
 // FE1 (decision Q2, claim T131): every color comes from src/styles/tokens.css.
-// Finds color literals in src/**/*.{vue,css,js}. Files that still have some are
-// listed in check-colors.baseline.json; the list may only shrink (FE17 deletes it).
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+// Finds color literals in src/**/*.{vue,css,js}. #147 FE17: strict, any
+// literal outside the token file fails (the baseline of FE1 is gone).
+import { readFileSync } from 'node:fs';
 import { join, relative, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { listFiles } from './check-size.mjs';
 
 export const TOKEN_FILE = 'styles/tokens.css';
-const BASELINE = join(dirname(fileURLToPath(import.meta.url)), 'check-colors.baseline.json');
 
 const NAMED = ('aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown '
   + 'burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan '
@@ -115,60 +114,13 @@ export function scan(root) {
   return counts;
 }
 
-/**
- * The baseline maps each file to the number of literals it may still hold.
- * A count may not grow, and a file that lost literals has to be lowered in
- * the baseline (`npm run check:colors -- --lower-baseline`), so it only shrinks.
- */
-export function compareWithBaseline(counts, baseline) {
-  const newFiles = Object.keys(counts).filter((file) => !(file in baseline));
-  const staleEntries = Object.keys(baseline).filter((file) => !(file in counts));
-  const grown = [];
-  const shrunk = [];
-  for (const [file, count] of Object.entries(counts)) {
-    if (!(file in baseline)) continue;
-    if (count > baseline[file]) grown.push({ file, count, allowed: baseline[file] });
-    if (count < baseline[file]) shrunk.push({ file, count, allowed: baseline[file] });
-  }
-  const ok = !newFiles.length && !staleEntries.length && !grown.length && !shrunk.length;
-  return { newFiles, staleEntries, grown, shrunk, ok, canLower: !newFiles.length && !grown.length };
-}
-
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const src = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
   const counts = scan(src);
-  const total = Object.values(counts).reduce((a, b) => a + b, 0);
-  const write = () => writeFileSync(BASELINE, JSON.stringify(counts, null, 2) + '\n');
-  if (process.argv.includes('--write-baseline')) {
-    // only for the first baseline (FE1); afterwards only --lower-baseline, which
-    // refuses grown counts, so the baseline can't be reset to more literals
-    if (existsSync(BASELINE)) {
-      console.error('check:colors: the baseline exists; use --lower-baseline');
-      process.exit(1);
-    }
-    write();
-    console.log(`check:colors: baseline written, ${Object.keys(counts).length} files, ${total} literals`);
-    process.exit(0);
-  }
-  const baseline = existsSync(BASELINE) ? JSON.parse(readFileSync(BASELINE, 'utf8')) : {};
-  const result = compareWithBaseline(counts, baseline);
-  if (process.argv.includes('--lower-baseline')) {
-    if (!result.canLower) {
-      console.error('check:colors: the baseline can only be lowered; fix the new or grown files first');
-      process.exit(1);
-    }
-    write();
-    console.log(`check:colors: baseline lowered to ${Object.keys(counts).length} files, ${total} literals`);
-    process.exit(0);
-  }
-  const { newFiles, staleEntries, grown, shrunk, ok } = result;
-  for (const file of newFiles) {
+  for (const file of Object.keys(counts)) {
     console.error(`src/${file}: color literals outside the tokens:`);
     for (const f of findColorLiterals(readFileSync(join(src, file), 'utf8'), file).slice(0, 10)) console.error(`  line ${f.line}: ${f.value}`);
   }
-  for (const { file, count, allowed } of grown) console.error(`src/${file}: ${count} color literals, the baseline allows ${allowed}`);
-  for (const { file, count, allowed } of shrunk) console.error(`src/${file}: ${count} color literals, down from ${allowed}; run npm run check:colors -- --lower-baseline`);
-  for (const file of staleEntries) console.error(`src/${file}: no color literals left; run npm run check:colors -- --lower-baseline`);
-  if (!ok) process.exit(1);
-  console.log(`check:colors: ok, ${Object.keys(counts).length} baseline files with ${total} literals left`);
+  if (Object.keys(counts).length) process.exit(1);
+  console.log('check:colors: ok, every color comes from the tokens');
 }

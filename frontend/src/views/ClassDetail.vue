@@ -90,7 +90,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="class ds">
+  <div class="class">
     <RouterLink :to="{ name: 'ClassList' }" class="class__back"><ArrowLeft aria-hidden="true" />{{ t('classes.title') }}</RouterLink>
     <header class="class__head">
       <div>
@@ -161,7 +161,7 @@ onMounted(() => {
 
 <style scoped>
 .class { display: grid; gap: var(--sp-4); min-width: 0; color: var(--text); }
-.class__back { display: inline-flex; align-items: center; gap: 6px; justify-self: start; color: var(--text-2); font-size: var(--fs-sm); font-weight: 600; text-decoration: none; }
+.class__back { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; justify-self: start; color: var(--text-2); font-size: var(--fs-sm); font-weight: 600; text-decoration: none; }
 .class__back:hover { color: var(--text); }
 .class__back:focus-visible, .class__link:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: 4px; }
 .class__back svg { width: 16px; height: 16px; }

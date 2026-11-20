@@ -203,7 +203,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="detail-backdrop ds" @mousedown.self="close">
+  <div class="detail-backdrop" @mousedown.self="close">
     <div ref="panel" class="detail" role="dialog" aria-modal="true" aria-labelledby="detail-title" tabindex="-1" @keydown="onKeydown">
       <header class="detail__head">
         <UiIconButton :label="t('common.close')" @click="close"><X aria-hidden="true" /></UiIconButton>

@@ -75,7 +75,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="chat ds" :class="{ 'has-room': activeRoom, 'is-phone': phone }">
+  <div class="chat" :class="{ 'has-room': activeRoom, 'is-phone': phone }">
     <aside v-if="!phone || !activeRoom" class="chat__list">
       <ChatRoomList :rooms="chatStore.rooms" :messages-by-room="chatStore.messagesByRoom" :unread-by-room="chatStore.unreadByRoom"
         :active-room-id="chatStore.activeRoomId" :user-id="authStore.userId" :is-loading="chatStore.isLoadingRooms" :now="now"

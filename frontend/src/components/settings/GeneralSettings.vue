@@ -24,7 +24,7 @@ const theme = computed({
 </script>
 
 <template>
-  <UiPanel :title="t('settings.general')" class="ds general-settings">
+  <UiPanel :title="t('settings.general')" class="general-settings">
     <div class="general-settings__row">
       <div class="general-settings__label">
         <Palette :size="18" aria-hidden="true" />

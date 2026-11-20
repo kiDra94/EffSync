@@ -38,8 +38,8 @@ Daten fließen **View/Komponente → Store → `api/` → Backend**. Views und K
 
 ## Designsystem und Sprachen (#147)
 
-- **Farben nur aus Tokens:** `src/styles/tokens.css` enthält jede Farbe, hell als Standard und dunkel unter `[data-theme="dark"]` auf `<html>`, das `settingsStore` aus dem Theme des Benutzers setzt. Die Variablen von Bootstrap zeigen auf die Tokens (`bootstrap-theme.css`). Schrift: Inter (selbst gehostet); Icons: `@lucide/vue`.
-- **Grundbausteine:** `src/components/ui/` (`UiButton`, `UiField`, `UiInput`, `UiSelect`, `UiSegmented`, `StatusChip`, `PriorityFlag`, `DueChip`, `UiDialog`, `UiMenu`, ...). In der Entwicklung zeigt `/ui-katalog` alle in jedem Zustand. Neue Komponenten verwenden keine Klassennamen von Bootstrap (`row`, `card`, `btn`, ...).
+- **Farben nur aus Tokens:** `src/styles/tokens.css` enthält jede Farbe, hell als Standard und dunkel unter `[data-theme="dark"]` auf `<html>`, das `settingsStore` aus dem Theme des Benutzers setzt. Der Dark Mode ist nur dieser zweite Satz Werte; keine Komponente hat eigene Regeln dafür. Die Variablen von Bootstrap zeigen auf die Tokens (`bootstrap-theme.css`). Schrift: Inter (selbst gehostet); Icons: `@lucide/vue`.
+- **Grundbausteine:** `src/components/ui/` (`UiButton`, `UiField`, `UiInput`, `UiSelect`, `UiSegmented`, `UiToggle`, `UiTabs`, `StatusChip`, `PriorityFlag`, `DueChip`, `UiDialog`, `UiNameConfirmDialog`, `UiMenu`, `UiEmptyState`, ...). In der Entwicklung zeigt `/ui-katalog` alle in jedem Zustand. Neue Komponenten verwenden keine Klassennamen von Bootstrap (`row`, `card`, `btn`, ...).
 - **Deutsch und Englisch:** Jeder Text der Oberfläche kommt über vue-i18n aus `src/locales/de.json` und `en.json` (`useI18n()` / `t('key')`). Deutsch ist Standard und Rückfallsprache. Die Sprache jedes Benutzers wird am Server gespeichert (`GET/PATCH /api/users/me/settings`, `language`). Vor der Anmeldung gilt die letzte Wahl dieses Browsers. Texte aus dem Backend (E-Mails, Benachrichtigungen, Servermeldungen) bleiben deutsch.
 
 ## Skripte
@@ -68,8 +68,8 @@ Daten fließen **View/Komponente → Store → `api/` → Backend**. Views und K
 | Skript | Was es tut |
 |---|---|
 | `npm run check:size` | schlägt fehl, wenn eine `.vue`-Datei in `src/` mehr als 800 Zeilen hat |
-| `npm run check:colors` | schlägt fehl, wenn eine Farbe als Literal (Hex, `rgb()`, `hsl()`, ein benannter Farbwert, auch in camelCase-Style-Objekten) außerhalb von `src/styles/tokens.css` steht; Kommentare und `rgb(var(--token))` zählen nicht. Dateien, die noch Literale haben, stehen mit ihrer Anzahl in `scripts/check-colors.baseline.json`. Eine Anzahl darf nicht steigen; hat eine Datei weniger, muss die Baseline mit `npm run check:colors -- --lower-baseline` gesenkt werden, sie wird also nur kleiner |
-| `npm run check:i18n` | schlägt fehl, wenn sich `de.json` und `en.json` in ihren Schlüsseln unterscheiden, ein Schlüssel nirgends verwendet wird oder eine Datei auf `scripts/check-i18n.baseline.json` keinen Rohtext mehr hat. Dateien, die nicht auf dieser Liste stehen, dürfen in ihren Templates keinen Rohtext haben (ESLint `@intlify/vue-i18n/no-raw-text`) |
+| `npm run check:colors` | schlägt fehl, wenn eine Farbe als Literal (Hex, `rgb()`, `hsl()`, ein benannter Farbwert, auch in camelCase-Style-Objekten) außerhalb von `src/styles/tokens.css` steht; Kommentare und `rgb(var(--token))` zählen nicht. Es gibt keine Baseline (#147 FE17): Jede Farbe kommt aus den Tokens |
+| `npm run check:i18n` | schlägt fehl, wenn sich `de.json` und `en.json` in ihren Schlüsseln unterscheiden oder ein Schlüssel nirgends verwendet wird. Rohtext in Templates lässt `npm run lint` scheitern (ESLint `@intlify/vue-i18n/no-raw-text`, jede `.vue`-Datei, seit #147 FE17 ohne Baseline) |
 | `npm run screenshots` | Screenshots von Routen bei 320, 375, 768 und 1440 px in hellem und dunklem Modus, mit einem `report.json` zu Überlauf über den rechten Rand, axe-core (WCAG 2.0/2.1 A und AA) und der Tab-Reihenfolge |
 
 Alle laufen in CI außer den Screenshots, die ein laufendes Backend brauchen.

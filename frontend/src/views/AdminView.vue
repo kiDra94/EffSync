@@ -142,7 +142,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="admin ds">
+  <div class="admin">
     <header class="admin__head">
       <div>
         <h1>{{ t('admin.title') }}</h1>

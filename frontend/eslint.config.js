@@ -3,11 +3,8 @@ import globals from "globals";
 import pluginVue from "eslint-plugin-vue";
 import pluginCypress from "eslint-plugin-cypress";
 import vueI18n from "@intlify/eslint-plugin-vue-i18n";
-import { readFileSync } from "node:fs";
 import { RAW_TEXT_RULE, RAW_TEXT_EXEMPT } from "./scripts/i18n-lint.mjs";
 
-// FE4: the .vue files that still have raw text; check:i18n makes the list shrink
-const i18nBaseline = JSON.parse(readFileSync(new URL("./scripts/check-i18n.baseline.json", import.meta.url), "utf8"));
 import { defineConfig, globalIgnores } from "eslint/config";
 
 export default defineConfig([
@@ -44,10 +41,10 @@ export default defineConfig([
     },
   },
   {
-    // FE4 (decisions L1-L3): every UI text comes from src/locales; templates of
-    // files off the baseline may not hold raw text
+    // FE4 (decisions L1-L3): every UI text comes from src/locales; FE17: in
+    // every template (the baseline is gone)
     files: ["src/**/*.vue"],
-    ignores: [...i18nBaseline.map((file) => `src/${file}`), ...RAW_TEXT_EXEMPT],
+    ignores: [...RAW_TEXT_EXEMPT],
     plugins: { "@intlify/vue-i18n": vueI18n },
     rules: { "@intlify/vue-i18n/no-raw-text": RAW_TEXT_RULE },
   },

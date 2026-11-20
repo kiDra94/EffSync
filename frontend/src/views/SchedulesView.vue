@@ -70,7 +70,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="schedules ds">
+  <div class="schedules">
     <template v-if="current">
       <button type="button" class="schedules__back" @click="opened = null"><ArrowLeft aria-hidden="true" />{{ t('schedules.title') }}</button>
       <header class="schedules__head">

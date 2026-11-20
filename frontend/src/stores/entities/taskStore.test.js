@@ -264,6 +264,21 @@ describe('TaskStore', () => {
 
             await expect(store.createTaskWithSubtasks({}, [])).rejects.toThrow('Failed');
         });
+
+        // #147 FE17 review: a failed subtask must not invite a second parent
+        it('names the parent it already created when a subtask fails', async () => {
+            const store = useTaskStore();
+            const parent = createMockTask({ task_id: '10' });
+            vi.mocked(tasksApi.createTask)
+                .mockResolvedValueOnce(parent)
+                .mockRejectedValueOnce(new Error('403'));
+
+            const error = await store.createTaskWithSubtasks({ title: 'Parent' }, [{ title: 'Sub' }]).catch((e) => e);
+
+            expect(error.message).toBe('403');
+            expect(error.parentTask.task_id).toBe('10');
+            expect(store.tasks.map((t) => t.task_id)).toContain('10');
+        });
     });
 
     // describe('evaluateCompletionRule', () => {

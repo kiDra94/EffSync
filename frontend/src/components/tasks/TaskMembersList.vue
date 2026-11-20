@@ -1,6 +1,6 @@
 <template>
   <!-- T99, decision I4 (M38): for everyone with READ on the task; #147 FE9: the new design -->
-  <div v-if="canRead" class="task-members-section ds">
+  <div v-if="canRead" class="task-members-section">
     <h3 class="section-title">{{ t('detail.members') }}</h3>
 
     <p v-if="loading" class="members-loading">{{ t('members.loading') }}</p>

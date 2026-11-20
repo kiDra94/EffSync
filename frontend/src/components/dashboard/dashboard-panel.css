@@ -1,5 +1,6 @@
 /* #147 FE7: shared parts of the dashboard panels */
-.panel-link { color: var(--primary-text); font-size: var(--fs-sm); font-weight: 600; text-decoration: none; }
+/* FE17: at least 24 px to hit (WCAG 2.5.8) */
+.panel-link { display: inline-flex; align-items: center; min-height: 24px; color: var(--primary-text); font-size: var(--fs-sm); font-weight: 600; text-decoration: none; }
 .panel-link:hover { text-decoration: underline; }
 .panel-empty, .panel-error { margin: 0; padding: var(--sp-3) 0; color: var(--text-muted); font-size: var(--fs-sm); }
 .panel-error { color: var(--st-overdue); }
