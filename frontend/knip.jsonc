@@ -1,3 +1,6 @@
 {
-  "$schema": "https://unpkg.com/knip@5/schema-jsonc.json"
+  "$schema": "https://unpkg.com/knip@5/schema-jsonc.json",
+  // #147 follow-up (issue #47): cy.checkA11y reads node_modules/axe-core/axe.min.js
+  // as a file, so no import names the package
+  "ignoreDependencies": ["axe-core"]
 }

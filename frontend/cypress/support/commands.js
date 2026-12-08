@@ -82,3 +82,40 @@ Cypress.Commands.add('cleanUpTask', (taskId) => {
     headers: { Authorization: `Bearer ${Cypress.env('authToken')}` },
   });
 });
+
+/**
+ * #147 follow-up (issue #47): axe-core in the page with the same rules as the
+ * screenshot script (WCAG 2.0/2.1 A and AA). Fails with every violation's
+ * rule, impact and first elements, so the CI log says what to fix.
+ */
+const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+// colours mid-transition (a theme switch, a hover) are no real contrast; the
+// screenshot script turns transitions off before it measures, and so does this
+const NO_MOTION = '*, *::before, *::after { transition: none !important; animation: none !important; }';
+Cypress.Commands.add('checkA11y', (label) => {
+  cy.document({ log: false }).then((doc) => {
+    if (doc.getElementById('a11y-no-motion')) return;
+    const style = doc.createElement('style');
+    style.id = 'a11y-no-motion';
+    style.textContent = NO_MOTION;
+    doc.head.appendChild(style);
+  });
+  cy.readFile('node_modules/axe-core/axe.min.js', { log: false }).then((source) => {
+    cy.window({ log: false })
+      // one frame, so the styles without transitions have applied
+      .then((win) => new Promise((resolve) => win.requestAnimationFrame(() => resolve(win))))
+      .then((win) => {
+        if (!win.axe) win.eval(source);
+        return win.axe.run(win.document, { runOnly: { type: 'tag', values: AXE_TAGS } });
+      })
+      .then(({ violations }) => {
+        const report = violations
+          // with axe's own summary per element (for contrast: the colours and the ratio)
+          .map((v) => `${v.id} (${v.impact}): ${v.help}\n    ${v.nodes.slice(0, 3)
+            .map((n) => `${n.target.join(' ')}\n      ${(n.failureSummary ?? '').split('\n').join('\n      ')}`)
+            .join('\n    ')}`)
+          .join('\n');
+        expect(violations, `axe on ${label}${report ? `:\n${report}` : ''}`).to.have.length(0);
+      });
+  });
+});

@@ -60,6 +60,7 @@ Daten fließen **View/Komponente → Store → `api/` → Backend**. Views und K
 - **Komponenten- und Store-Tests** (Vitest, `*.spec.js` neben dem Code). CI verlangt mindestens 90 % Coverage für `authStore.js`, `taskStore.js` und `httpClient.js` und 75 % für die Router-Guards.
 - **Cypress** (`cypress/e2e/`): Aufgabe erstellen, Dokumente, Benachrichtigungen, E-Mail-Einstellungen und der Google-Login-Callback. Sie laufen in CI (Job `frontend-e2e`) gegen den Vite-Dev-Server und ein Backend auf der befüllten Testdatenbank.
   - `create-task.cy.js` meldet sich wirklich an (`cy.login(role)` mit einem Seed-Benutzer) und spricht mit diesem Backend.
+  - `accessibility.cy.js` (Issue #47) öffnet jede Route gegen dieses Backend, hell und dunkel am Laptop und hell am Telefon, und prüft sie mit axe-core nach WCAG 2.0/2.1 A und AA (`cy.checkA11y(label)`). Jeder Verstoß lässt den Job scheitern, und das Log nennt die Regel und die Elemente.
   - Die anderen Specs sind vollständig gestubbt: `cy.isolateFromBackend()` macht aus jedem nicht gestubbten `/api`-Aufruf einen Netzwerkfehler, und `cy.visitAs(path, user)` öffnet eine Seite mit einer erfundenen Sitzung.
   - Lokal: Backend auf der Testdatenbank und Frontend wie unten unter „Screenshots“ starten, dann `npx cypress run --browser chromium`. Cypress' eingebauter Electron-Browser zeichnet in Headless-Umgebungen manchmal keinen Text.
 

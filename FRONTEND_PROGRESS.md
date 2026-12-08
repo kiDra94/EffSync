@@ -1335,3 +1335,35 @@ Tick the milestone checkbox in FRONTEND_GOALS.md only when its "Done when" condi
 - When a step after a create can fail, the created thing must survive it, or the user creates it twice.
 
 **Failed / open:** see FOLLOW_UP_PLAN.md part 2.
+
+## 2026-12-08 – Follow-up: the WCAG check in CI (issue #47)
+
+**Done:**
+- **`cypress/e2e/accessibility.cy.js`** (new), in the CI job `frontend-e2e` against the seeded backend:
+  - Every route of the FE17 screenshot run (5 public, 15 teacher, 4 student, 5 admin), in the light and the dark theme on a laptop (1280 px) and light on a phone (375 px): 87 checks.
+  - axe-core with the WCAG 2.0/2.1 A and AA rules, the same as the screenshot script. Any violation fails the job, and the log names the rule, its impact and the first elements.
+  - One login per role and spec (`cy.session`), because the login route allows 3 a minute.
+  - The dark theme comes from the settings answer (`cy.intercept`), so the seed stays unchanged.
+- **`cy.checkA11y(label)`** in `cypress/support/commands.js`:
+  - It loads `axe-core` from `node_modules`, which is now a direct dev dependency; before, it came only through `@axe-core/playwright`.
+  - knip ignores it in `knip.jsonc`, since no import names it.
+  - Transitions and animations are off while it measures, as in the screenshot script.
+  - A failure lists each element with axe's summary (for contrast: the colours and the ratio).
+- **The spec checks the theme** (`data-theme` light or dark) before axe measures.
+- **Docs:** `frontend/README.md` and `README.de.md` name the spec. FOLLOW_UP_PLAN.md lists it as fixed and adds G13, a screen-reader pass with NVDA and VoiceOver, the part of #47 a script can't judge.
+
+**Verified:**
+- Local run (Chromium, test DB with the dev seed): 87 of 87 pass in 2 min 46 s.
+- **The check fails when it should:** a throwaway test added an image without alt text to the login page and failed with `image-alt (critical): Images must have alternative text`.
+- `act`:
+  - The first run failed twice. `npm ci` refused the lockfile that `npm install axe-core` had rewritten (it dropped two optional `@emnapi` packages); the lockfile now changes by one line only.
+  - knip called `axe-core` unused.
+  - The second run: `frontend-tests` (1070) green, but 24 of the 87 checks failed. The light phone pass ran signed in in the dark theme: the browser had cached the rewritten dark settings answer with the server's ETag, and the next tests got a 304 and reused it. The rewritten answer is now `no-store` without an ETag.
+  - Final: `frontend-tests` green (1070), `frontend-e2e` 99 of 99 (the accessibility spec 87 of 87 in 2 min 19 s).
+
+**Learned:**
+- A test that changes the theme must also check it. Dark pages pass axe too, so a theme leaking into later tests went unnoticed until the spec checked `data-theme`.
+- Add a package with `npm install` and the lockfile may lose optional platform packages, which `npm ci` in CI then refuses. Check the lockfile diff; a package already locked needs only its root entry.
+- An intercept that rewrites a JSON answer must stop the browser cache. A `304` arrives without a body, and setting an object on it crashed Cypress. The fix: drop `If-None-Match`, then send the new body with `res.send()`.
+
+**Failed / open:** the screen-reader pass (G13); backend texts stay German (decision L3).

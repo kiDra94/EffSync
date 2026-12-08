@@ -12,6 +12,7 @@ The small frontend-only rough edges are fixed already (part 1). Part 2 is the pl
 | The admin cards showed technical permission names (`manage_users`) | The cards and the system configuration show each permission's description ("Benutzer verwalten"), with the technical name small beside it. |
 | The system configuration loaded roles and permissions a second time | It takes them from the administration page, which loads them once, and reports its saves back. |
 | At 320 px the task panel's tab labels broke inside a word ("Teilaufgabe n 1") | Below 400 px the four tabs sit in two rows of two, each label on one line. |
+| The WCAG check ran only locally (the screenshot script needs a backend), so CI wouldn't catch a new violation (issue #47) | `cypress/e2e/accessibility.cy.js` runs in the CI job `frontend-e2e`: every route, light and dark on a laptop and light on a phone, axe-core with the WCAG 2.0/2.1 A and AA rules. 87 checks, about 3 minutes. |
 | New group members appeared in the chat header only after a refresh | Creating a group adds its members through `POST /chat-rooms/:id/members` and waits for each answer before the room list reloads. The route already notifies the added members (`room:new`); the socket invite before it didn't wait. The backend's socket handler `invite:room` is now unused by the frontend; removing it is a small backend clean-up for G-items below. |
 
 ## 2. Plan for the remaining gaps
@@ -220,6 +221,25 @@ Effort: **S** about half a day, **M** one to two days, **L** three days or more,
 
 **Relation to G7.** G7 (sessions with devices) touches the same `refresh_tokens` table and routes; doing both together saves a second round of auth changes.
 
+### G13 Screen-reader test — test only, S
+
+**Problem.**
+- The WCAG checks are automated: axe in CI, a keyboard walk, a visible focus.
+- No one has used the app with a screen reader yet. Issue #47 (AP 8.5) asks for accessibility checks, and a screen reader is the part a script can't judge.
+
+**Proposal.**
+- One pass each with NVDA (Windows, Firefox or Chrome) and VoiceOver (macOS or iOS, Safari).
+- The tasks:
+  1. sign in
+  2. create a task
+  3. move it on the board
+  4. open the detail panel
+  5. send a chat message
+  6. upload a document
+  7. change the theme and the language
+- Note what is announced, what is missing and what is confusing.
+- Findings become fixes; the result goes into FRONTEND_PROGRESS.md and the issue.
+
 ## 3. Suggested order
 
 1. **G4, G6, G5** (each S, backend reads only, no schema change): quick wins that remove visible gaps.
@@ -227,6 +247,6 @@ Effort: **S** about half a day, **M** one to two days, **L** three days or more,
 3. **G1** chat read tracking (schema change; F12).
 4. **G2** comment mails, then the digest (F13).
 5. **G7** sessions together with **G12** refresh token in an httpOnly cookie (both change the auth routes and `refresh_tokens`).
-6. **G11, G8, G10** whenever CI or devices are at hand; **G9** only if real data from before FE10 exists.
+6. **G11, G8, G10, G13** whenever CI, devices or a screen reader are at hand; **G9** only if real data from before FE10 exists.
 
 Each item runs like a redesign milestone: an issue, tests first, the code review, an entry in FRONTEND_PROGRESS.md (or a new PROGRESS file), a local commit, and the THESIS_ALIGNMENT.md row (F12, F13, T71) updated when it closes a claim.
