@@ -167,13 +167,66 @@ Effort: **S** about half a day, **M** one to two days, **L** three days or more,
 
 **Decision needed.** Q15 chose the dev server on purpose (the same code path as development); switching to a preview build changes that decision.
 
+### G12 Refresh token in an httpOnly cookie — backend and frontend, M–L
+
+**Problem.**
+- Both tokens live in `localStorage`, where any script in the page can read them:
+  - `authToken`, the access token (JWT, 15 minutes)
+  - `refreshToken`, valid for 7 days
+- If an XSS hole ever existed, an attacker could steal the refresh token and keep the session for a week.
+- The Google sign-in also passes both tokens in the URL fragment (`/auth-callback#token=…&refreshToken=…`).
+
+**Today's protection, which stays.** No cookie carries the login, so another site can't send requests with the user's credentials (CSRF). The move must not give that up.
+
+**Design.**
+- **Refresh token in a cookie.**
+  - `POST /auth/login`, `POST /auth/2fa/verify` and the Google callback set it as a cookie, e.g. `effsync_rt`, with `HttpOnly`, `Secure` (in production), `SameSite=Strict`, `Path=/api/auth` and `Max-Age` of 7 days.
+  - The JSON answer no longer contains it.
+- **Refresh and logout.**
+  - `POST /auth/refresh` reads the cookie (`cookie-parser`), rotates the token as today and sets the new cookie.
+  - `POST /auth/logout` revokes it and clears the cookie.
+  - Without a cookie: 401.
+- **CSRF on the two cookie routes.**
+  - `SameSite=Strict`, plus a check that `Origin` is `FRONTEND_URL`.
+  - The refresh answer (the new access token) is readable only by that origin, through CORS with `credentials: true`, which is set already.
+- **Access token in memory.**
+  - The access token stays a Bearer header but lives in the auth store, not in `localStorage`.
+  - After a reload the app first calls `POST /auth/refresh` (the cookie goes with it) to get a new access token; the router guard waits for it.
+  - The socket connection takes the token from the store.
+- **Google sign-in.** The callback sets the cookie in its redirect response; the fragment carries no token anymore, only the 2FA challenge where needed.
+- **What stays in `localStorage`.**
+  - `language` (before login, not secret).
+  - `userId` and `userRole` aren't needed anymore, because they come from `/users/profile` after the refresh.
+- **Moving existing sessions.** For one release, a `refreshToken` found in `localStorage` is exchanged once through the old body route and then deleted. After that the body route goes away.
+
+**Tests.**
+- **Backend e2e:**
+  - the cookie flags
+  - no token in the JSON answer
+  - rotation through the cookie
+  - logout clears it
+  - refresh without a cookie or from a foreign `Origin` gives 401/403
+  - 2FA and Google set the cookie
+- **Frontend:**
+  - no token in `localStorage` after login
+  - a reload restores the session through refresh
+  - an expired access token is refreshed once for parallel requests (existing behaviour)
+  - logout ends it
+- **Cypress:** sign in, reload, still signed in.
+
+**Decisions needed.**
+- Access token in memory (more secure; a reload costs one refresh request) or keep it in `localStorage` (simpler)? Proposal: memory.
+- **Production setup:** the cookie needs frontend and API on the same site, e.g. one domain behind the reverse proxy from the README, or `api.` as a subdomain. That decides `SameSite` and the cookie's domain.
+
+**Relation to G7.** G7 (sessions with devices) touches the same `refresh_tokens` table and routes; doing both together saves a second round of auth changes.
+
 ## 3. Suggested order
 
 1. **G4, G6, G5** (each S, backend reads only, no schema change): quick wins that remove visible gaps.
 2. **G3** lesson editor (frontend), which benefits from G4.
 3. **G1** chat read tracking (schema change; F12).
 4. **G2** comment mails, then the digest (F13).
-5. **G7** sessions (schema change).
+5. **G7** sessions together with **G12** refresh token in an httpOnly cookie (both change the auth routes and `refresh_tokens`).
 6. **G11, G8, G10** whenever CI or devices are at hand; **G9** only if real data from before FE10 exists.
 
 Each item runs like a redesign milestone: an issue, tests first, the code review, an entry in FRONTEND_PROGRESS.md (or a new PROGRESS file), a local commit, and the THESIS_ALIGNMENT.md row (F12, F13, T71) updated when it closes a claim.
