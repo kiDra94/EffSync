@@ -10,6 +10,7 @@ import {
   gradeSummary,
   fileNameFromResponse,
   openBlob,
+  filterDocuments,
 } from './documentFiles'
 
 const file = (name, size = 1000) => ({ name, size })
@@ -110,5 +111,37 @@ describe('documentList and submissionsOf', () => {
     for (const answer of [docs, { data: docs }, { data: { data: docs } }]) expect(documentList(answer)).toBe(docs)
     expect(documentList(null)).toEqual([])
     expect(submissionsOf(docs, 7).map((d) => d.document_id)).toEqual([1])
+  })
+})
+
+// #147 follow-up: the documents page filters and sorts in the browser
+describe('filterDocuments', () => {
+  const docs = [
+    { document_id: 1, name: 'Referat.pdf', created_at: '2026-11-10T08:00:00Z', file_size: 300, linked_task_ids: [4], is_gradeable: true, grade: '2' },
+    { document_id: 2, name: 'abgabe.docx', created_at: '2026-11-12T08:00:00Z', file_size: 100, linked_task_ids: [4], is_gradeable: true },
+    { document_id: 3, name: 'Notizen.txt', created_at: '2026-11-11T08:00:00Z', file_size: 200, linked_task_ids: [] },
+  ]
+  const ids = (list) => list.map((d) => d.document_id)
+  const all = { query: '', task: 'all', grade: 'all', sort: 'newest' }
+
+  it('sorts newest first by default, and by age, name or size', () => {
+    expect(ids(filterDocuments(docs, all))).toEqual([2, 3, 1])
+    expect(ids(filterDocuments(docs, { ...all, sort: 'oldest' }))).toEqual([1, 3, 2])
+    expect(ids(filterDocuments(docs, { ...all, sort: 'name' }))).toEqual([2, 3, 1])
+    expect(ids(filterDocuments(docs, { ...all, sort: 'size' }))).toEqual([1, 3, 2])
+  })
+
+  it('finds by name, ignoring case', () => {
+    expect(ids(filterDocuments(docs, { ...all, query: 'REFER' }))).toEqual([1])
+  })
+
+  it('filters by task, or documents without one', () => {
+    expect(ids(filterDocuments(docs, { ...all, task: 4 }))).toEqual([2, 1])
+    expect(ids(filterDocuments(docs, { ...all, task: 'none' }))).toEqual([3])
+  })
+
+  it('filters graded and still open submissions', () => {
+    expect(ids(filterDocuments(docs, { ...all, grade: 'graded' }))).toEqual([1])
+    expect(ids(filterDocuments(docs, { ...all, grade: 'open' }))).toEqual([2])
   })
 })

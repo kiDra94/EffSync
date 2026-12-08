@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { serverMessage } from '@/utils/serverMessage';
 import UiButton from '@/components/ui/UiButton.vue';
@@ -7,11 +7,20 @@ import UiField from '@/components/ui/UiField.vue';
 import '@/components/ui/ui-control.css';
 import './admin-panel.css';
 import { useAdminStore } from '@/stores/entities/adminStore';
+import { permissionLabel } from '@/utils/permissions';
 
 // T77, UC-40, decisions Q18, I2, I3 (M35): which permissions each role has,
 // and each permission's R/W/X flags. The flags belong to the permission, so
 // a change applies to every role; the role's users have the change at once.
-// #147 FE15: both languages; the flags' names written out for check:i18n
+// #147 FE15: both languages; the flags' names written out for check:i18n.
+// #147 follow-up: roles and permissions come from the administration page,
+// which loads them once; a save goes back to it (v-model)
+const props = defineProps({
+  roles: { type: Array, required: true },
+  permissions: { type: Array, required: true },
+  loadFailed: { type: Boolean, default: false },
+});
+const emit = defineEmits(['update:roles', 'update:permissions', 'retry']);
 const { t } = useI18n();
 const FLAGS = computed(() => [
   { bit: 4, label: 'R', title: t('admin.flag.read') },
@@ -20,8 +29,8 @@ const FLAGS = computed(() => [
 ]);
 
 const adminStore = useAdminStore();
-const roles = ref([]);
-const permissions = ref([]);
+const roles = computed(() => props.roles);
+const permissions = computed(() => props.permissions);
 const roleId = ref('');
 // permission_id → { assigned, flags } for the chosen role
 const draft = ref({});
@@ -61,11 +70,9 @@ async function save() {
   try {
     const saved = await adminStore.setRolePermissions(role.value.role_id, entries);
     // the flags are the permission's, for every role (decision I2)
-    for (const { permission_id, flags } of entries) {
-      const permission = permissions.value.find((p) => p.permission_id === permission_id);
-      if (permission && flags !== undefined) permission.flags = flags;
-    }
-    roles.value = roles.value.map((r) => (r.role_id === saved.role_id ? saved : r));
+    const changed = new Map(entries.filter((e) => e.flags !== undefined).map((e) => [e.permission_id, e.flags]));
+    emit('update:permissions', permissions.value.map((p) => (changed.has(p.permission_id) ? { ...p, flags: changed.get(p.permission_id) } : p)));
+    emit('update:roles', roles.value.map((r) => (r.role_id === saved.role_id ? saved : r)));
     message.value = t('admin.configSaved', { name: saved.name });
   } catch (e) {
     error.value = serverMessage(e) ?? t('admin.configError');
@@ -74,13 +81,6 @@ async function save() {
   }
 }
 
-onMounted(async () => {
-  try {
-    [roles.value, permissions.value] = await Promise.all([adminStore.fetchRoles(), adminStore.fetchPermissions()]);
-  } catch {
-    error.value = t('admin.configLoadError');
-  }
-});
 </script>
 
 <template>
@@ -94,6 +94,10 @@ onMounted(async () => {
       </select>
     </UiField>
 
+    <div v-if="loadFailed" class="config-error config-error--retry" role="alert">
+      <span>{{ t('admin.configLoadError') }}</span>
+      <UiButton size="sm" data-test="config-retry" @click="emit('retry')">{{ t('common.retry') }}</UiButton>
+    </div>
     <p v-if="error" class="config-error" role="alert">{{ error }}</p>
     <p v-if="message" class="config-message" role="status">{{ message }}</p>
 
@@ -109,10 +113,10 @@ onMounted(async () => {
           </thead>
           <tbody>
             <tr v-for="p in permissions" :key="p.permission_id" :data-permission="p.name">
-              <td class="config-table__name">{{ p.name }}</td>
-              <td><input v-model="draft[p.permission_id].assigned" type="checkbox" name="assigned" :aria-label="t('admin.assignedNamed', { name: p.name })" /></td>
+              <td class="config-table__name">{{ permissionLabel(p) }}<small v-if="p.description" class="config-table__code">{{ p.name }}</small></td>
+              <td><input v-model="draft[p.permission_id].assigned" type="checkbox" name="assigned" :aria-label="t('admin.assignedNamed', { name: permissionLabel(p) })" /></td>
               <td v-for="flag in FLAGS" :key="flag.bit">
-                <input type="checkbox" name="flag" :aria-label="`${p.name} ${flag.title}`"
+                <input type="checkbox" name="flag" :aria-label="`${permissionLabel(p)} ${flag.title}`"
                   :checked="(draft[p.permission_id].flags & flag.bit) !== 0"
                   :disabled="!draft[p.permission_id].assigned"
                   @change="setFlag(p.permission_id, flag.bit, $event.target.checked)" />
@@ -137,11 +141,13 @@ onMounted(async () => {
 .config-table abbr { text-decoration: none; }
 .config-table td { padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--border); }
 .config-table tbody tr:last-child td { border-bottom: 0; }
-.config-table__name { font-family: var(--font-mono, monospace); font-size: var(--fs-xs); }
+.config-table__name { font-size: var(--fs-sm); font-weight: 600; }
+.config-table__code { display: block; font-family: ui-monospace, monospace; font-size: var(--fs-xs); font-weight: 400; color: var(--text-muted); }
 .config-table input { width: 18px; height: 18px; accent-color: var(--primary); }
 /* phones: narrower cells, names may wrap, so R, W and X stay in sight */
 @media (max-width: 600px) {
   .config-table th, .config-table td { padding: 6px; }
-  .config-table__name { word-break: break-all; }
+  .config-table__code { word-break: break-all; }
 }
+.config-error--retry { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
 </style>

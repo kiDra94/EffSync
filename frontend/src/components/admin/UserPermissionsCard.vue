@@ -6,6 +6,7 @@ import UiButton from '@/components/ui/UiButton.vue';
 import UiField from '@/components/ui/UiField.vue';
 import UiInput from '@/components/ui/UiInput.vue';
 import { validityText } from '@/utils/validity';
+import { permissionLabel } from '@/utils/permissions';
 import './admin-panel.css';
 import '@/components/ui/ui-control.css';
 
@@ -53,11 +54,12 @@ async function add() {
     <ul v-if="user.user_permissions?.length" class="admin-card__list">
       <li v-for="perm in user.user_permissions" :key="perm.user_permission_id" class="admin-card__item">
         <span class="permission-info">
-          <span class="permission-name">{{ perm.permissions?.name }}</span>
+          <span class="permission-name">{{ permissionLabel(perm.permissions) }}</span>
+          <small v-if="perm.permissions?.description" class="permission-code">{{ perm.permissions.name }}</small>
           <span class="permission-dates num">{{ range(perm) }}</span>
         </span>
-        <button type="button" class="admin-card__remove btn-remove" :disabled="busy" :title="t('admin.removePermission', { name: perm.permissions?.name })"
-          :aria-label="t('admin.removePermission', { name: perm.permissions?.name })" @click="emit('remove', perm.permissions?.permission_id)"><X aria-hidden="true" /></button>
+        <button type="button" class="admin-card__remove btn-remove" :disabled="busy" :title="t('admin.removePermission', { name: permissionLabel(perm.permissions) })"
+          :aria-label="t('admin.removePermission', { name: permissionLabel(perm.permissions) })" @click="emit('remove', perm.permissions?.permission_id)"><X aria-hidden="true" /></button>
       </li>
     </ul>
     <p v-else class="admin-card__muted no-items">{{ t('admin.noPermissions') }}</p>
@@ -66,7 +68,7 @@ async function add() {
       <UiField v-slot="field" id="permission-select" :label="t('admin.addPermissionLabel')">
         <select :id="field.id" v-model="newPermissionId" class="ui-control">
           <option value="">{{ t('admin.pickPermission') }}</option>
-          <option v-for="perm in permissions" :key="perm.permission_id" :value="perm.permission_id">{{ perm.name }}</option>
+          <option v-for="perm in permissions" :key="perm.permission_id" :value="perm.permission_id">{{ perm.description ? `${perm.description} (${perm.name})` : perm.name }}</option>
         </select>
       </UiField>
       <div class="admin-card__row">
@@ -85,6 +87,7 @@ async function add() {
 <style scoped>
 .permission-info { display: grid; min-width: 0; }
 .permission-name { font-weight: 600; overflow-wrap: anywhere; }
+.permission-code { display: block; font-family: ui-monospace, monospace; font-size: var(--fs-xs); color: var(--text-muted); overflow-wrap: anywhere; }
 .permission-dates { color: var(--text-muted); font-size: var(--fs-xs); }
 .btn-add { justify-self: start; }
 </style>

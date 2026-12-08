@@ -131,3 +131,38 @@ export function saveBlob(blob, fileName) {
  */
 export const documentList = (answer) => [answer?.data?.data, answer?.data, answer].find(Array.isArray) ?? [];
 export const submissionsOf = (documents, taskId) => documents.filter((doc) => (doc.linked_task_ids ?? []).includes(taskId));
+
+/** #147 follow-up: the documents page's filters, all off, newest first. */
+export const NO_DOCUMENT_FILTERS = Object.freeze({ query: '', task: 'all', grade: 'all', sort: 'newest' });
+
+const isGraded = (doc) => Boolean(doc.grade || doc.feedback);
+const SORTS = {
+  newest: (a, b) => new Date(b.created_at) - new Date(a.created_at),
+  oldest: (a, b) => new Date(a.created_at) - new Date(b.created_at),
+  name: (a, b) => String(a.name ?? '').localeCompare(String(b.name ?? ''), undefined, { sensitivity: 'base' }),
+  size: (a, b) => (b.file_size ?? 0) - (a.file_size ?? 0),
+};
+
+/**
+ * The documents that match the search (name), the task ('all', 'none' or a
+ * task id) and the grade state ('all', 'graded', 'open': gradeable and not
+ * graded yet), in the chosen order. In the browser, on the loaded list.
+ */
+export function filterDocuments(documents, { query = '', task = 'all', grade = 'all', sort = 'newest' } = {}) {
+  const needle = query.trim().toLowerCase();
+  return documents
+    .filter((doc) => !needle || String(doc.name ?? '').toLowerCase().includes(needle))
+    .filter((doc) => {
+      const linked = doc.linked_task_ids ?? [];
+      if (task === 'all') return true;
+      if (task === 'none') return linked.length === 0;
+      return linked.some((id) => String(id) === String(task));
+    })
+    .filter((doc) => {
+      if (grade === 'graded') return isGraded(doc);
+      if (grade === 'open') return Boolean(doc.is_gradeable) && !isGraded(doc);
+      return true;
+    })
+    .slice()
+    .sort(SORTS[sort] ?? SORTS.newest);
+}

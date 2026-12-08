@@ -29,6 +29,8 @@ const authStore = useAuthStore();
 const users = ref([]);
 const roles = ref([]);
 const permissions = ref([]);
+// the roles or permissions could not be loaded (the system configuration says so)
+const configLoadFailed = ref(false);
 const selectedUserId = ref(null);
 const loading = ref(true);
 const loadFailed = ref(false);
@@ -58,23 +60,29 @@ const shown = computed(() => {
   return q ? users.value.filter((u) => personName(u).toLowerCase().includes(q) || u.email?.toLowerCase().includes(q)) : users.value;
 });
 
-async function load() {
+async function loadUsers() {
   loading.value = true;
   loadFailed.value = false;
   try {
     users.value = await adminStore.fetchUsers();
   } catch {
     loadFailed.value = true;
-    return;
   } finally {
     loading.value = false;
   }
-  // the choices for the cards; without them a card offers nothing to add
+}
+// the choices for the cards and, loaded once, the system configuration's
+// data (#147 follow-up); apart from the user list, so the system tab works
+// when only the users fail (follow-up review)
+async function loadRolesAndPermissions() {
+  configLoadFailed.value = false;
+  const markConfigFailed = () => { configLoadFailed.value = true; return []; };
   [roles.value, permissions.value] = await Promise.all([
-    adminStore.fetchRoles().catch(() => []),
-    adminStore.fetchPermissions().catch(() => []),
+    adminStore.fetchRoles().catch(markConfigFailed),
+    adminStore.fetchPermissions().catch(markConfigFailed),
   ]);
 }
+const load = () => Promise.all([loadUsers(), loadRolesAndPermissions()]);
 // the list again after a change; a selected user that's gone is cleared
 async function refreshUsers() {
   users.value = await adminStore.fetchUsers();
@@ -155,7 +163,8 @@ onMounted(() => {
 
     <section id="admin-panel" class="admin__panel" role="tabpanel" :aria-labelledby="`admin-tab-${tab}`">
       <!-- kept alive: a look at another tab keeps the unsaved flags (FE15 review) -->
-      <KeepAlive><SystemConfiguration v-if="tab === 'system'" /></KeepAlive>
+      <KeepAlive><SystemConfiguration v-if="tab === 'system'" v-model:roles="roles" v-model:permissions="permissions"
+        :load-failed="configLoadFailed" @retry="loadRolesAndPermissions" /></KeepAlive>
       <p v-if="tab !== 'system' && loading" class="admin__state" role="status">{{ t('admin.loading') }}</p>
       <div v-else-if="tab !== 'system' && loadFailed" class="admin__error" role="alert">
         <span>{{ t('admin.loadError') }}</span>

@@ -43,7 +43,16 @@
   .detail { inset: 0; width: 100%; border-radius: 0; }
   .detail__chat { display: none; }
   .detail__tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0; }
-  .detail__tabs button { padding: var(--sp-2) var(--sp-1); font-size: var(--fs-xs); line-height: 1.25; white-space: normal; overflow-wrap: anywhere; }
+  /* #147 follow-up: a label stays on one line ("Teilaufgabe n 1" broke inside the
+     word); when it is too narrow the name shortens, the count stays (review) */
+  .detail__tabs button { display: flex; justify-content: center; min-width: 0; padding: var(--sp-2) var(--sp-1); font-size: var(--fs-xs); line-height: 1.25; white-space: nowrap; }
+  .detail__tab-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .detail__tab-count { flex: none; }
   .detail__body { padding: var(--sp-4); }
   .meta > div { grid-template-columns: 120px minmax(0, 1fr); }
+}
+/* #147 follow-up: on phones the four tabs sit in two rows of two, so a name
+   with its count fits (412 to 430 px phones cut the count before; review) */
+@media (max-width: 520px) {
+  .detail__tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

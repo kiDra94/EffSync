@@ -2,33 +2,47 @@
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useChatStore } from '@/stores/entities/chatStore';
-import { useChat } from '@/composables/useChat';
 import UiDialog from '@/components/ui/UiDialog.vue';
 import UiField from '@/components/ui/UiField.vue';
 import UiInput from '@/components/ui/UiInput.vue';
 import UiButton from '@/components/ui/UiButton.vue';
 import ChatPeoplePicker from './ChatPeoplePicker.vue';
 
-// a group chat with a name and its first members (the members are invited
-// over the socket). #147 FE12: a UiDialog in both languages
+// a group chat with a name and its first members. #147 FE12: a UiDialog in
+// both languages; follow-up: the members are added through the server and
+// awaited (chatStore.createRoom)
 const emit = defineEmits(['close', 'created']);
 const { t } = useI18n();
 const chatStore = useChatStore();
-const { inviteToRoom } = useChat();
 
 const name = ref('');
 const memberIds = ref([]);
 const nameError = ref('');
 const error = ref('');
 const saving = ref(false);
+// the group exists, but some members couldn't be added (follow-up review):
+// the dialog names them and offers the room instead of a second create
+const created = ref(null);
 
 async function create() {
+  // created already (Enter in the name field): open it, never a second one
+  if (created.value) {
+    emit('created', created.value);
+    return;
+  }
   nameError.value = name.value.trim() ? '' : t('chat.groupNameNeeded');
   if (nameError.value) return;
   saving.value = true;
   error.value = '';
   try {
-    emit('created', await chatStore.createRoom({ name: name.value.trim(), is_private: false }, memberIds.value, inviteToRoom));
+    const room = await chatStore.createRoom({ name: name.value.trim(), is_private: false }, memberIds.value);
+    const missing = room.failedMemberIds?.length ?? 0;
+    if (missing === 0) {
+      emit('created', room);
+      return;
+    }
+    created.value = room;
+    error.value = t('chat.groupPartial', { n: missing }, missing);
   } catch {
     error.value = t('chat.groupError');
   } finally {
@@ -51,7 +65,8 @@ async function create() {
     </form>
     <template #footer>
       <UiButton @click="emit('close')">{{ t('form.cancel') }}</UiButton>
-      <UiButton type="submit" form="create-group" variant="primary" :loading="saving">{{ t('chat.createGroup') }}</UiButton>
+      <UiButton v-if="created" variant="primary" @click="emit('created', created)">{{ t('chat.openGroup') }}</UiButton>
+      <UiButton v-else type="submit" form="create-group" variant="primary" :loading="saving">{{ t('chat.createGroup') }}</UiButton>
     </template>
   </UiDialog>
 </template>

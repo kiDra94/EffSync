@@ -1287,3 +1287,51 @@ Tick the milestone checkbox in FRONTEND_GOALS.md only when its "Done when" condi
   - the week grid shows no teachers
   - chat read tracking (F12), comment mails and the digest (F13)
   - the admin's view of another profile shows no role
+
+## 2026-12-08 – Follow-up: plan for the gaps, frontend rough edges
+
+**Done:**
+- **`FOLLOW_UP_PLAN.md`** (new):
+  - Part 1 lists the fixed rough edges.
+  - Part 2 is the plan for the remaining gaps (G1–G11): each with the problem, a design, tests, an effort and the decisions it needs.
+  - Backend items are proposals only (ground rule 5).
+- **Documents:** search, task filter ("Ohne Aufgabe" included), grade filter ("Bewertet", "Noch offen") and sort order. All of it runs in the browser on the loaded list (`filterDocuments` in `documentFiles.js`, `DocumentFilters.vue`).
+  - Nothing found: an empty state with "Filter zurücksetzen".
+  - A new upload the filters would hide clears them.
+  - A task with no documents left drops out of the filter.
+- **Administration:**
+  - Permissions show their description ("Benutzer verwalten") with the technical name small beside it (`utils/permissions.js`), on the cards, in the list to add and in the system configuration.
+  - The system configuration takes roles and permissions from the page (`v-model:roles`, `v-model:permissions`) instead of loading them a second time.
+  - Roles and permissions load apart from the user list, so the system tab works when only the users fail, and it has a retry.
+- **Task panel:**
+  - Tab labels stay on one line; the count sits apart from the name, so a narrow tab shortens the name, never the count.
+  - Below 520 px the four tabs form two rows of two. The full label is the tab's title.
+  - At 320 px it showed "Teilaufgabe n 1".
+- **Chat groups:**
+  - Members are added through `POST /chat-rooms/:id/members` (which notifies them), in parallel and awaited before the room list reloads, so the header lists them at once.
+  - A member who can't be added doesn't undo the group: the dialog names how many are missing and offers "Zur Gruppe" instead of a second create.
+  - The socket invite (`invite:room`) is no longer used by the frontend; removing it from the backend is in the plan.
+
+**Verified:**
+- Tests first:
+  - `documentFiles.spec.js` +4, `DocumentView.spec.js` +4
+  - `SystemConfiguration.spec.js` (props, +3), `UserPermissionsCard.spec.js` +1, `AdminView.spec.js` +1, `utils/permissions.spec.js` (new)
+  - `chatStore.spec.js` +2, `CreateGroupModal.spec.js` (new, 3), `TaskDetailPanel.spec.js` (count and title)
+- C1: Vitest 161 files, 1070 tests; lint 0 errors, knip clean, build ok.
+- C2, C3, C10: `check:size`, `check:colors` and `check:i18n` ok (1007 keys).
+- C4–C6: `npm run screenshots` of the documents (also with no match), the access and system tabs, the task panel and the group dialog, at 320, 375, 414, 768 and 1440 px in both themes. German and English: 120 shots, 0 overflow, 0 axe violations, 0 focus stops without a style.
+- Code review (high): 7 findings, all fixed:
+  - the system tab hung on the user list
+  - a failed member undid the group and invited a duplicate
+  - tab counts cut off at 412–430 px
+  - an upload hidden by the filters
+  - a stale task filter
+  - members added one after the other
+  - a shadowed helper name
+- C8: `frontend-tests` (1070) and `frontend-e2e` (12 of 12) succeed with `act`. No backend change.
+
+**Learned:**
+- Moving a component's loading to its parent moves its failure cases too. The parent has to load each part on its own and offer the retry.
+- When a step after a create can fail, the created thing must survive it, or the user creates it twice.
+
+**Failed / open:** see FOLLOW_UP_PLAN.md part 2.

@@ -659,7 +659,9 @@
     "groupMembers": "Members ({n} selected)",
     "createGroup": "Create group",
     "groupError": "The group could not be created.",
-    "placeholderShort": "Message"
+    "placeholderShort": "Message",
+    "groupPartial": "The group was created, but {n} person could not be added. | The group was created, but {n} person could not be added. | The group was created, but {n} people could not be added.",
+    "openGroup": "Open the group"
   },
   "documents": {
     "title": "Documents",
@@ -740,7 +742,29 @@
     "gradeNote": "After saving, the student is notified.",
     "saveGrade": "Save grade",
     "gradeNeeded": "Please enter a grade or feedback.",
-    "nameNeeded": "The name must not be empty."
+    "nameNeeded": "The name must not be empty.",
+    "filter": {
+      "search": "Search",
+      "searchHint": "File name",
+      "task": "Task",
+      "allTasks": "All tasks",
+      "noTask": "Without a task",
+      "taskNumber": "Task #{id}",
+      "grade": "Grade",
+      "allGrades": "All",
+      "graded": "Graded",
+      "open": "Still open",
+      "sort": "Order",
+      "noneTitle": "No document matches the filters.",
+      "noneText": "Change the search or the filters to see more.",
+      "reset": "Reset filters"
+    },
+    "sort": {
+      "newest": "Newest first",
+      "oldest": "Oldest first",
+      "name": "Name (A–Z)",
+      "size": "Largest first"
+    }
   },
   "grades": {
     "title": "My grades",

@@ -82,7 +82,10 @@ describe('TaskDetailPanel', () => {
     const scroll = vi.fn()
     wrapper.find('#detail-comments').element.scrollIntoView = scroll
     const tabs = wrapper.findAll('.detail__tabs button')
-    expect(tabs.map((t) => t.text())).toEqual(['Übersicht', 'Teilaufgaben 0', 'Abgaben 0', 'Kommentare 7'])
+    expect(tabs.map((t) => t.text().replace(/\s+/g, ' '))).toEqual(['Übersicht', 'Teilaufgaben 0', 'Abgaben 0', 'Kommentare 7'])
+    // follow-up review: the count sits apart, so a narrow tab cuts the name, never the count
+    expect(tabs[3].find('.detail__tab-count').text()).toBe('7')
+    expect(tabs[3].attributes('title')).toBe('Kommentare 7')
     await tabs[3].trigger('click')
     expect(scroll).toHaveBeenCalled()
   })

@@ -35,20 +35,20 @@ export const useChatStore = defineStore('chat', () => {
         }
     };
 
-    const createRoom = async (roomData, memberIds = [], onMemberAdd = null) => {
+    // #147 follow-up: each member through POST /chat-rooms/:id/members, which
+    // also tells them (room:new), awaited before the list reloads; the socket
+    // invite before it didn't wait, so the header lacked the new members.
+    // In parallel; a member who fails doesn't undo the room, the answer names
+    // them (failedMemberIds) instead (follow-up review)
+    const createRoom = async (roomData, memberIds = []) => {
         const room = await createRoomApi(roomData);
         const roomId = room.room_id ?? room.id;
 
-        for (const userId of memberIds) {
-            if (onMemberAdd) {
-                onMemberAdd(roomId, userId);
-            } else {
-                await addMember(roomId, userId);
-            }
-        }
+        const results = await Promise.allSettled(memberIds.map((userId) => addMember(roomId, userId)));
+        const failedMemberIds = memberIds.filter((_, index) => results[index].status === 'rejected');
 
         await getRooms();
-        return room;
+        return { ...room, failedMemberIds };
     };
 
     // M21: one room per pair, task and class; the server finds or creates it

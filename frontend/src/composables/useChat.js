@@ -65,7 +65,6 @@ export const useChat = () => {
 
     const joinRoom = (roomId) => socket_emit('join:room', roomId);
     const leaveRoom = (roomId) => socket_emit('leave:room', roomId);
-    const inviteToRoom = (roomId, userId) => socket_emit('invite:room', { roomId, userId });
     const editMessage = (messageId, newText) => socket_emit('chat:edit', { messageId, message: newText });
     const deleteMessage = (messageId) => socket_emit('chat:delete', { messageId });
     const sendTyping = (roomId) => socket_emit('chat:typing', { roomId });
@@ -100,6 +99,5 @@ export const useChat = () => {
         deleteMessage,
         deleteRoom,
         sendTyping,
-        inviteToRoom,
     };
 };

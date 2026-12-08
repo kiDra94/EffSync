@@ -1,8 +1,8 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
-import { FolderOpen, Upload } from '@lucide/vue';
+import { FolderOpen, SearchX, Upload } from '@lucide/vue';
 import { useAuthStore } from '@/stores/authStore';
 import { useDocumentStore } from '@/stores/entities/documentStore';
 import { useTaskStore } from '@/stores/entities/taskStore';
@@ -12,8 +12,9 @@ import UiDialog from '@/components/ui/UiDialog.vue';
 import UiEmptyState from '@/components/ui/UiEmptyState.vue';
 import DocumentUploadPanel from '@/components/documents/DocumentUploadPanel.vue';
 import DocumentList from '@/components/documents/DocumentList.vue';
+import DocumentFilters from '@/components/documents/DocumentFilters.vue';
 import DocumentGradeDialog from '@/components/documents/DocumentGradeDialog.vue';
-import { fileNameFromResponse, fileProblem, isPreviewable, openBlob, saveBlob } from '@/components/documents/documentFiles';
+import { NO_DOCUMENT_FILTERS, fileNameFromResponse, fileProblem, filterDocuments, isPreviewable, openBlob, saveBlob } from '@/components/documents/documentFiles';
 
 // The documents (UC-13, UC-23; T08, T73, T74, T96): upload (25 MB, the
 // formats, optionally linked to a task), the list with the actions each
@@ -27,6 +28,23 @@ const authStore = useAuthStore();
 const route = useRoute();
 
 const documents = ref([]);
+// #147 follow-up: search, task, grade state and order, on the loaded list
+const filters = ref({ ...NO_DOCUMENT_FILTERS });
+const shown = computed(() => filterDocuments(documents.value, filters.value));
+// the tasks the documents are linked to, by their titles where known
+const filterTasks = computed(() => {
+  const ids = [...new Set(documents.value.flatMap((doc) => doc.linked_task_ids ?? []).map(Number))];
+  const titleOf = (id) => tasks.value.find((task) => Number(task.task_id) === id)?.title ?? t('documents.filter.taskNumber', { id });
+  return ids.map((id) => ({ value: id, label: titleOf(id) })).sort((a, b) => a.label.localeCompare(b.label));
+});
+const resetFilters = () => { filters.value = { ...NO_DOCUMENT_FILTERS }; };
+// a task whose last document is gone leaves the filter (follow-up review)
+watch(filterTasks, (options) => {
+  const { task } = filters.value;
+  if (task !== 'all' && task !== 'none' && !options.some((option) => String(option.value) === String(task))) {
+    filters.value = { ...filters.value, task: 'all' };
+  }
+});
 const tasks = ref([]);
 const selectedTaskId = ref('');
 const loading = ref(true);
@@ -109,6 +127,8 @@ async function upload(file) {
   try {
     const created = await documentStore.uploadDocument(file, selectedTaskId.value || undefined);
     documents.value = [created, ...documents.value.filter((doc) => doc.document_id !== created.document_id)];
+    // the new file stays in sight, even if the filters would hide it (follow-up review)
+    if (!filterDocuments([created], filters.value).length) resetFilters();
     say('status', { key: 'documents.uploaded' });
   } catch (error) {
     fail(error, 'documents.uploadError');
@@ -206,8 +226,14 @@ async function download(doc) {
       <p v-if="loading" class="documents__loading" role="status">{{ t('documents.loading') }}</p>
       <UiEmptyState v-else-if="!documents.length" :icon="FolderOpen" :title="t('documents.emptyTitle')"
         :text="isStudent ? t('documents.emptyStudent') : t('documents.emptyStaff')" />
-      <DocumentList v-else :documents="documents" :rename="rename" @open="open" @download="download"
-        @grade="askGrade" @delete="askDelete" />
+      <template v-else>
+        <DocumentFilters v-model="filters" :tasks="filterTasks" class="documents__filters" />
+        <UiEmptyState v-if="!shown.length" :icon="SearchX" :title="t('documents.filter.noneTitle')" :text="t('documents.filter.noneText')">
+          <UiButton @click="resetFilters">{{ t('documents.filter.reset') }}</UiButton>
+        </UiEmptyState>
+        <DocumentList v-else :documents="shown" :rename="rename" @open="open" @download="download"
+          @grade="askGrade" @delete="askDelete" />
+      </template>
     </section>
 
     <DocumentGradeDialog v-if="grading" :document="grading" :saving="savingGrade" :server-error="gradeError" @close="grading = null" @save="saveGrade" />
@@ -231,6 +257,7 @@ async function download(doc) {
 .documents__message.is-alert { background: var(--st-overdue-bg); color: var(--st-overdue); }
 .documents__message.is-status { background: var(--st-done-bg); color: var(--st-done); }
 .documents__list { min-width: 0; overflow-x: auto; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-card); background: var(--bg-sheet); }
+.documents__filters { margin: var(--sp-2) 0 var(--sp-3); }
 .documents__loading { margin: var(--sp-4); color: var(--text-muted); }
 .documents__confirm { margin: 0; overflow-wrap: anywhere; }
 .documents__confirm.is-error { margin-top: var(--sp-3); color: var(--st-overdue); font-weight: 600; }

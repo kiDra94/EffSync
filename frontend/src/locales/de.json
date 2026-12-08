@@ -659,7 +659,9 @@
     "groupMembers": "Mitglieder ({n} ausgewählt)",
     "createGroup": "Gruppe erstellen",
     "groupError": "Die Gruppe konnte nicht erstellt werden.",
-    "placeholderShort": "Nachricht"
+    "placeholderShort": "Nachricht",
+    "groupPartial": "Die Gruppe wurde erstellt, aber {n} Person konnte nicht hinzugefügt werden. | Die Gruppe wurde erstellt, aber {n} Person konnte nicht hinzugefügt werden. | Die Gruppe wurde erstellt, aber {n} Personen konnten nicht hinzugefügt werden.",
+    "openGroup": "Zur Gruppe"
   },
   "documents": {
     "title": "Dokumente",
@@ -740,7 +742,29 @@
     "gradeNote": "Nach dem Speichern wird die Schülerin oder der Schüler benachrichtigt.",
     "saveGrade": "Bewertung speichern",
     "gradeNeeded": "Bitte trag eine Note oder ein Feedback ein.",
-    "nameNeeded": "Der Name darf nicht leer sein."
+    "nameNeeded": "Der Name darf nicht leer sein.",
+    "filter": {
+      "search": "Suchen",
+      "searchHint": "Dateiname",
+      "task": "Aufgabe",
+      "allTasks": "Alle Aufgaben",
+      "noTask": "Ohne Aufgabe",
+      "taskNumber": "Aufgabe #{id}",
+      "grade": "Bewertung",
+      "allGrades": "Alle",
+      "graded": "Bewertet",
+      "open": "Noch offen",
+      "sort": "Sortierung",
+      "noneTitle": "Kein Dokument passt zu den Filtern.",
+      "noneText": "Ändere die Suche oder die Filter, um mehr zu sehen.",
+      "reset": "Filter zurücksetzen"
+    },
+    "sort": {
+      "newest": "Neueste zuerst",
+      "oldest": "Älteste zuerst",
+      "name": "Name (A–Z)",
+      "size": "Größte zuerst"
+    }
   },
   "grades": {
     "title": "Meine Bewertungen",

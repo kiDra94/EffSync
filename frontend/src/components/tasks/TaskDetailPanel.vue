@@ -82,12 +82,14 @@ const statusItems = computed(() => STATUSES.map((s) => ({
   disabled: s.id === 'COMPLETED' && (task.value?.progress ?? 0) < 100 && task.value?.status !== 'COMPLETED',
 })));
 const priorityItems = computed(() => PRIORITIES.map((p) => ({ id: p.id, label: p.label, checked: p.id === task.value?.priority_id })));
+// the count apart from the name, so a narrow tab shortens the name, never the
+// count; the title holds the whole label (follow-up review)
 const tabs = computed(() => [
-  { key: 'overview', label: t('detail.overview') },
-  { key: 'subtasks', label: `${t('detail.subtasks')} ${subtaskCount.value}` },
-  { key: 'submissions', label: `${t('detail.submissions')} ${submissionCount.value}` },
-  { key: 'comments', label: `${t('detail.comments')} ${task.value?._count?.comments ?? 0}` },
-]);
+  { key: 'overview', name: t('detail.overview'), count: null },
+  { key: 'subtasks', name: t('detail.subtasks'), count: subtaskCount.value },
+  { key: 'submissions', name: t('detail.submissions'), count: submissionCount.value },
+  { key: 'comments', name: t('detail.comments'), count: task.value?._count?.comments ?? 0 },
+].map((tab) => ({ ...tab, label: tab.count === null ? tab.name : `${tab.name} ${tab.count}` })));
 
 const say = (tone, text) => { message.value = { tone, text }; };
 
@@ -218,7 +220,9 @@ onBeforeUnmount(() => {
       <p v-if="notFound" class="detail__missing">{{ t('detail.notFound') }}</p>
       <template v-else-if="task">
         <nav class="detail__tabs" :aria-label="t('detail.sections')">
-          <button v-for="tab in tabs" :key="tab.key" type="button" @click="jump(tab.key)">{{ tab.label }}</button>
+          <button v-for="tab in tabs" :key="tab.key" type="button" :title="tab.label" @click="jump(tab.key)">
+            <span class="detail__tab-name">{{ tab.name }}</span><span v-if="tab.count !== null" class="detail__tab-count num">&nbsp;{{ tab.count }}</span>
+          </button>
         </nav>
         <!-- keyed by task: another task in the same panel loads its sections anew -->
         <div :key="task.task_id" class="detail__body">

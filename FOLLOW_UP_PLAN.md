@@ -1,0 +1,179 @@
+# Follow-up plan after the frontend redesign (#147)
+
+The redesign is done: FE1–FE17 and every box of its definition of done are ticked (FRONTEND_GOALS.md, FRONTEND_PROGRESS.md). This file collects what the redesign left open and proposes how to close each gap properly. Gaps that need a backend change are proposals only: ground rule 5 of FRONTEND_GOALS.md still applies, so each one waits for your approval and goes into the Decisions log first.
+
+The small frontend-only rough edges are fixed already (part 1). Part 2 is the plan for the rest.
+
+## 1. Fixed (frontend only)
+
+| Rough edge | Fix |
+|---|---|
+| Documents could not be sorted or filtered | The documents page has a search, filters for the task and the grade state, and a sort order. Everything happens in the browser on the loaded list; no API change. |
+| The admin cards showed technical permission names (`manage_users`) | The cards and the system configuration show each permission's description ("Benutzer verwalten"), with the technical name small beside it. |
+| The system configuration loaded roles and permissions a second time | It takes them from the administration page, which loads them once, and reports its saves back. |
+| At 320 px the task panel's tab labels broke inside a word ("Teilaufgabe n 1") | Below 400 px the four tabs sit in two rows of two, each label on one line. |
+| New group members appeared in the chat header only after a refresh | Creating a group adds its members through `POST /chat-rooms/:id/members` and waits for each answer before the room list reloads. The route already notifies the added members (`room:new`); the socket invite before it didn't wait. The backend's socket handler `invite:room` is now unused by the frontend; removing it is a small backend clean-up for G-items below. |
+
+## 2. Plan for the remaining gaps
+
+Effort: **S** about half a day, **M** one to two days, **L** three days or more, each including tests.
+
+### G1 Chat read tracking (F12) — backend, M
+
+**Problem.** Unread counts live in the browser session only (decision K11): a reload or a second device shows everything as read, and there is no "gelesen" receipt.
+
+**Design.**
+- Schema: add `last_read_at TIMESTAMP NULL` to `chat_room_users`. It sits on the membership, so leaving and rejoining starts fresh.
+- API:
+  - `POST /chat-rooms/:id/read` sets `last_read_at = now()` for the requester's active membership.
+  - `GET /chat-rooms` adds `unread_count` per room: the room's messages after `last_read_at` that aren't the requester's own.
+  - One grouped query; no N+1.
+- Realtime: after `read`, emit `room:read { roomId, userId, at }` to the room's channel, so the other members' "gelesen" marks update.
+- Frontend:
+  - `chatStore.unreadByRoom` starts from `unread_count` instead of 0.
+  - Opening a room and every message seen while it is open calls `read`, debounced to one call per few seconds.
+  - In a direct chat, the own last message shows "gelesen" once the other person's `last_read_at` is past it.
+- Tests:
+  - e2e: counts after send, read and rejoin; only own memberships.
+  - unit: debounce, socket update.
+  - Cypress: badge after a reload.
+
+**Decision needed.** "Gelesen" in group rooms too (per member), or direct chats only? Proposal: direct chats only; a group shows nothing, which avoids the privacy question of who read what.
+
+### G2 Comment mails and the e-mail digest (F13) — backend, M (comments S, digest M)
+
+**Problem.** `email_preferences` stores `email_on_comment`, `email_digest` and `digest_frequency`, but no mail is ever sent for them. Decision K16 hid them in the E-Mail tab.
+
+**Design.**
+- **Comment mails:**
+  - After a comment is created (`comments.service.ts`, next to the @mention mail), mail the task's creator, assignee and members who opted in.
+  - Never the author, and nobody twice when the comment also mentions them (the mention mail wins).
+  - Through the existing mailer port and template style.
+- **Digest:**
+  - A `@Cron` job (daily at 07:00) collects each opted-in user's unread notifications since their last digest.
+  - It sends one mail per user, daily or weekly by `digest_frequency`; monthly is dropped as nobody needs it.
+  - Needs `email_preferences.last_digest_at`.
+  - Users with the digest on get no single mails for the same events (except deadline mails).
+- **Frontend:** show the two options again in the E-Mail tab (they were hidden by K16).
+- **Tests:**
+  - unit: recipients, no self-mail, the dedup with mentions, digest windows.
+  - e2e: preferences respected.
+
+**Decision needed.** Drop "monthly" from the digest (schema enum stays, UI offers daily and weekly)?
+
+### G3 Lesson editor — frontend, M
+
+**Problem.** Lessons can only be entered through the API; a timetable without lessons says so.
+
+**Design.**
+- The API is complete already: `POST/GET/PATCH/DELETE /lesson-slots` (admin).
+- Add an "Stunden bearbeiten" mode to the timetable detail (`SchedulesView`, `ScheduleWeekGrid`):
+  - Click an empty hour to add.
+  - Click a lesson to edit or delete, in a `UiDialog` with weekday, lesson number, start and end, subject, room and teacher.
+  - Overlapping lessons of the same class are refused in the form.
+- Teachers for the select come from `GET /users` filtered by the role Teacher (the editor is admin only, so `manage_users` holds).
+- **Tests:** component tests of the dialog and the grid's add/edit/delete; Cypress for one lesson end to end.
+- **Depends on** G4 for showing the teacher in the grid afterwards.
+
+### G4 Teachers in the week grid — backend, S
+
+**Problem.**
+- Lesson slots point to `teachers` (`teacher_id`), and `/lesson-slots/mine` and the schedule detail send no names.
+- The frontend has no teacher list, so the grid shows no teacher.
+
+**Design.**
+- Include `teachers.users_teachers_teacher_idTousers { firstname, lastname }` in the slot reads (`findMine`, the schedule's slots) and map it to `teacher_name` in the DTO.
+- The grid and the dashboard's "Heute" panel show it beside the room.
+- **Tests:** repository and e2e for the field, component tests for the grid.
+
+### G5 Task filter for documents — backend, S
+
+**Problem.** The task panel's submissions load every document the user may see and filter by task in the browser (FE9). This is wasteful with many documents.
+
+**Design.**
+- `GET /documents?task_id=<id>` uses the existing `findForTask` query, still restricted by the access rules (`DocumentAccessService`).
+- The panel's store call passes the id.
+- **Tests:** e2e for a student (own and shared only) and a teacher.
+
+### G6 Role in another person's profile — backend, S
+
+**Problem.** `GET /users/:id` sends no role, so the admin's read-only profile (K14) shows none.
+
+**Design.**
+- `findSummary` also selects `user_roles { roles { name } }`.
+- The DTO adds `roles: string[]`, and the profile shows them as chips.
+- **Tests:** repository and e2e (admin only, unchanged).
+
+### G7 Login history — backend, M
+
+**Problem.** The old "Aktivität" tab showed made-up data and was removed (FE16). A real one needs sessions with devices.
+
+**Design.**
+- `refresh_tokens` gets `created_at`, `last_used_at` and `user_agent` (shortened to browser and OS).
+- `GET /users/me/sessions` lists the active sessions: device, first and last use, "dieses Gerät".
+- `DELETE /users/me/sessions/:id` signs one out; the password change already ends all others.
+- Profile tab "Sitzungen" instead of "Aktivität".
+- **Tests:** e2e (only own sessions, revoke works, the current one marked); unit for the user-agent parsing.
+- **Privacy:** store browser and OS only, not the IP address.
+
+### G8 Edge (T71, open question O1) — test only, S
+
+**Problem.** Playwright here runs Chromium and Firefox; T71 (Edge) stays Partial.
+
+**Proposal.**
+- The CI image of `frontend-e2e` (`cypress/browsers`) contains Edge.
+- Add a matrix entry `npx cypress run --browser edge` to the job, and a screenshot run with `--browser msedge` where Edge is installed.
+- With both green, T71 becomes Implemented.
+
+**Decision needed.** O1 itself: is a CI run in Edge for Linux enough, or does it have to be Edge on Windows?
+
+### G9 Deadlines saved by the old form — data, S
+
+**Problem.**
+- The old task form sent the deadline's wall-clock time as UTC.
+- Those tasks now show 1 to 2 hours later in Austria (decision K5).
+- New saves are correct.
+
+**Design.**
+- A one-off migration script, not a schema change.
+- It shifts the deadlines of tasks last changed before the FE10 deploy by the Vienna offset of their date (−1 h in winter, −2 h in summer).
+- Dry run first, listing the affected tasks.
+- Needs a backup and the deploy date.
+
+**Decision needed.** Fix the data, or accept the shift for the old demo data? On the seeded databases, re-seeding is enough.
+
+### G10 Touch dragging on a real device — test only, S
+
+**Problem.** Board drag on touch is verified in emulation only (FE8).
+
+**Proposal.**
+- A manual check on one Android and one iOS phone: drag a card between columns, scroll while dragging, and the status menu.
+- The result goes into FRONTEND_PROGRESS.md.
+- The status menu stays the reliable path whatever the result.
+
+### G11 Faster, stable e2e runs — CI, S
+
+**Problem.**
+- Cypress runs against the cold Vite dev server (decision Q15).
+- On a busy machine the first page of a spec took 7 to 18 s, so FE16/FE17 raised the timeouts:
+  - Cypress: 15 s per command, 20 s per request.
+  - Vitest: 15 s per test.
+
+**Design.**
+- Build once and serve it with `vite preview` in `frontend-e2e`, so pages load in well under a second.
+- Then lower the Cypress timeouts back towards the defaults.
+- Keep the dev-server run only locally (`npm run e2e:dev`).
+- Vitest's cold imports can be warmed with `deps.optimizer` or `server.deps.inline` before lowering its timeout.
+
+**Decision needed.** Q15 chose the dev server on purpose (the same code path as development); switching to a preview build changes that decision.
+
+## 3. Suggested order
+
+1. **G4, G6, G5** (each S, backend reads only, no schema change): quick wins that remove visible gaps.
+2. **G3** lesson editor (frontend), which benefits from G4.
+3. **G1** chat read tracking (schema change; F12).
+4. **G2** comment mails, then the digest (F13).
+5. **G7** sessions (schema change).
+6. **G11, G8, G10** whenever CI or devices are at hand; **G9** only if real data from before FE10 exists.
+
+Each item runs like a redesign milestone: an issue, tests first, the code review, an entry in FRONTEND_PROGRESS.md (or a new PROGRESS file), a local commit, and the THESIS_ALIGNMENT.md row (F12, F13, T71) updated when it closes a claim.

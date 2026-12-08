@@ -18,7 +18,7 @@ const users = [
 ]
 const stubs = {
   UserAccountForm: { name: 'UserAccountForm', props: ['user'], emits: ['saved', 'cancel'], template: '<div class="account-form-stub" />' },
-  SystemConfiguration: { name: 'SystemConfiguration', template: '<div class="system-config-stub" />' },
+  SystemConfiguration: { name: 'SystemConfiguration', props: ['roles', 'permissions', 'loadFailed'], template: '<div class="system-config-stub" />' },
 }
 const mountView = async () => {
   const wrapper = mount(AdminView, { global: { stubs } })
@@ -154,6 +154,24 @@ describe('AdminView', () => {
 
       expect(asSuperuser.findComponent({ name: 'SystemConfiguration' }).exists()).toBe(true)
       expect(asSuperuser.find('.users-section').exists()).toBe(false)
+    })
+
+    // follow-up review: the configuration's data doesn't hang on the user list
+    it('gets the roles even when the user list fails, and loads again on retry', async () => {
+      admin.fetchMyRoles.mockResolvedValue(['Superuser'])
+      admin.fetchUsers.mockRejectedValue(new Error('offline'))
+      admin.fetchRoles.mockResolvedValue([{ role_id: 2, name: 'Student' }])
+      const wrapper = await mountView()
+      await wrapper.find('[data-tab="system"]').trigger('click')
+      const config = wrapper.findComponent({ name: 'SystemConfiguration' })
+      expect(config.props('roles')).toEqual([{ role_id: 2, name: 'Student' }])
+      expect(config.props('loadFailed')).toBe(false)
+
+      admin.fetchRoles.mockRejectedValueOnce(new Error('offline'))
+      config.vm.$emit('retry')
+      await flushPromises()
+      expect(admin.fetchRoles).toHaveBeenCalledTimes(2)
+      expect(wrapper.findComponent({ name: 'SystemConfiguration' }).props('loadFailed')).toBe(true)
     })
   })
 
