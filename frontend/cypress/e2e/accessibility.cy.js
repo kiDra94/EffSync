@@ -43,8 +43,8 @@ describe('Barrierefreiheit (WCAG 2.0/2.1 A und AA)', () => {
       for (const role of ['teacher', 'student', 'admin']) {
         for (const path of ROUTES[role]) {
           it(`${role} ${path}`, () => {
-            // one login per role and spec: the login route allows 3 a minute
-            cy.session(role, () => cy.login(role));
+            // one login per role for the whole run: the login route allows 3 a minute
+            cy.loginAs(role);
             // the user's theme comes from the server; dark without changing the seed
             if (dark) {
               cy.intercept('GET', '**/api/users/me/settings', (req) => {

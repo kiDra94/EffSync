@@ -4,7 +4,8 @@ describe('Aufgabe erstellen (UC-10)', () => {
 
   beforeEach(() => {
     newTaskId = undefined;
-    cy.login('teacher');
+    // the session shared with the other specs (the login allows 3 a minute)
+    cy.loginAs('teacher');
     cy.intercept('POST', '**/api/tasks').as('postTask');
     cy.visit('/tasks');
   });

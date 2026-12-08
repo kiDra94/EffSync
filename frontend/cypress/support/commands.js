@@ -23,6 +23,25 @@ Cypress.Commands.add('login', (role = 'teacher') => {
   });
 });
 
+/**
+ * One login per role for the whole run (#147 follow-up): the login route
+ * allows 3 a minute, and the accessibility spec and create-task.cy.js both
+ * sign in. The session is checked before it is reused and renewed if it
+ * expired.
+ */
+Cypress.Commands.add('loginAs', (role = 'teacher') => {
+  cy.session(role, () => cy.login(role), {
+    cacheAcrossSpecs: true,
+    validate: () => {
+      cy.request({
+        url: `${API()}/users/profile`,
+        headers: { Authorization: `Bearer ${window.localStorage.getItem('authToken')}` },
+        failOnStatusCode: false,
+      }).its('status').should('eq', 200);
+    },
+  });
+});
+
 /** Fails every /api call unless a later intercept answers it. */
 Cypress.Commands.add('isolateFromBackend', () => {
   // only URLs whose path starts with /api/: Vite serves the app's own modules
@@ -76,10 +95,13 @@ Cypress.Commands.add('visitAs', (path, user) => {
 /** Deletes a task a spec created on the real backend. */
 Cypress.Commands.add('cleanUpTask', (taskId) => {
   if (!taskId) return;
-  cy.request({
-    method: 'DELETE',
-    url: `${API()}/tasks/${taskId}`,
-    headers: { Authorization: `Bearer ${Cypress.env('authToken')}` },
+  // the page's current token: a session from cy.loginAs sets no Cypress.env
+  cy.window({ log: false }).then((win) => {
+    cy.request({
+      method: 'DELETE',
+      url: `${API()}/tasks/${taskId}`,
+      headers: { Authorization: `Bearer ${win.localStorage.getItem('authToken') || Cypress.env('authToken')}` },
+    });
   });
 });
 

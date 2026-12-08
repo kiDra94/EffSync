@@ -170,6 +170,8 @@ Effort: **S** about half a day, **M** one to two days, **L** three days or more,
 
 ### G12 Refresh token in an httpOnly cookie — backend and frontend, M–L
 
+**Issue:** #149. It goes further than this item: no `localStorage` at all, including the language before login (then a readable cookie).
+
 **Problem.**
 - Both tokens live in `localStorage`, where any script in the page can read them:
   - `authToken`, the access token (JWT, 15 minutes)

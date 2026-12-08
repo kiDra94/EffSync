@@ -1366,4 +1366,9 @@ Tick the milestone checkbox in FRONTEND_GOALS.md only when its "Done when" condi
 - Add a package with `npm install` and the lockfile may lose optional platform packages, which `npm ci` in CI then refuses. Check the lockfile diff; a package already locked needs only its root entry.
 - An intercept that rewrites a JSON answer must stop the browser cache. A `304` arrives without a body, and setting an object on it crashed Cypress. The fix: drop `If-None-Match`, then send the new body with `res.send()`.
 
+- **On GitHub (first CI run of the branch):** `create-task.cy.js` failed after 170 ms. The faster runner finished the accessibility spec in 1 minute, so its three logins and the fourth from `create-task.cy.js` fell within one minute. The login route allows 3 a minute and answered 429.
+  - New `cy.loginAs(role)`: one `cy.session` per role for the whole run (`cacheAcrossSpecs`), checked against `/users/profile` before reuse and renewed if expired. Both specs use it, so a run signs in exactly three times.
+  - `cy.cleanUpTask` reads the page's token.
+  - Locally both specs in one run: 88 of 88.
+
 **Failed / open:** the screen-reader pass (G13); backend texts stay German (decision L3).
