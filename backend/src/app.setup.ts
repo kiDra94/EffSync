@@ -1,6 +1,7 @@
 import { ValidationPipe } from "@nestjs/common";
 import { NestExpressApplication } from "@nestjs/platform-express";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
+import cookieParser from "cookie-parser";
 import * as fs from "fs";
 import helmet from "helmet";
 import { join } from "path";
@@ -19,6 +20,8 @@ export function configureApp(app: NestExpressApplication) {
     app.use(httpsOnly(process.env.PUBLIC_URL ?? ""));
   }
   app.use(helmet());
+  // #149: only /auth/refresh and /auth/logout read a cookie (the refresh token)
+  app.use(cookieParser());
 
   app.enableCors({
     // a list, so the header is only sent for a matching origin (T13): with a

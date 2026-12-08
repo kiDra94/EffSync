@@ -80,7 +80,8 @@ describe("AuthController", () => {
     });
     mockSessions.start.mockResolvedValue("refresh.token");
 
-    const result = await controller.login({ user } as never, dto);
+    const res = { cookie: jest.fn() };
+    const result = await controller.login({ user } as never, dto, res as never);
 
     expect(mockAuthService.issueToken).toHaveBeenCalledWith(user);
     expect(mockSessions.start).toHaveBeenCalledWith(1);
@@ -89,6 +90,12 @@ describe("AuthController", () => {
       user_id: 1,
       refreshToken: "refresh.token",
     });
+    // #149: the same refresh token goes into the httpOnly cookie
+    expect(res.cookie).toHaveBeenCalledWith(
+      "effsync_rt",
+      "refresh.token",
+      expect.objectContaining({ httpOnly: true }),
+    );
   });
 
   // UC-01b (M32): with 2FA on, the password alone gives no tokens
@@ -97,10 +104,11 @@ describe("AuthController", () => {
     mockTwoFactor.challenge.mockReturnValue("challenge.jwt");
 
     await expect(
-      controller.login({ user: { user_id: 4 } } as never, {
-        identifier: "ffuchs",
-        password: "password123",
-      }),
+      controller.login(
+        { user: { user_id: 4 } } as never,
+        { identifier: "ffuchs", password: "password123" },
+        { cookie: jest.fn() } as never,
+      ),
     ).resolves.toEqual({
       two_factor_required: true,
       challenge_token: "challenge.jwt",
@@ -111,15 +119,30 @@ describe("AuthController", () => {
 
   it("passes refresh and logout to the SessionService", async () => {
     mockSessions.refresh.mockResolvedValue({ token: "a", refreshToken: "b" });
+    const res = { cookie: jest.fn(), clearCookie: jest.fn() };
+    const req = { headers: {}, cookies: {} };
 
-    await expect(controller.refresh({ refreshToken: "old" })).resolves.toEqual({
-      token: "a",
-      refreshToken: "b",
-    });
-    await controller.logout({ refreshToken: "current" });
+    await expect(
+      controller.refresh(req as never, { refreshToken: "old" }, res as never),
+    ).resolves.toEqual({ token: "a", refreshToken: "b" });
+    await controller.logout(
+      req as never,
+      { refreshToken: "current" },
+      res as never,
+    );
 
     expect(mockSessions.refresh).toHaveBeenCalledWith("old");
     expect(mockSessions.logout).toHaveBeenCalledWith("current");
+    // #149: the rotated token is set, the logout clears the cookie
+    expect(res.cookie).toHaveBeenCalledWith(
+      "effsync_rt",
+      "b",
+      expect.any(Object),
+    );
+    expect(res.clearCookie).toHaveBeenCalledWith(
+      "effsync_rt",
+      expect.any(Object),
+    );
   });
 
   it("sollte im Google Callback ein JWT erzeugen und auf Frontend redirecten", async () => {
@@ -132,7 +155,7 @@ describe("AuthController", () => {
       },
     };
     const redirect = jest.fn();
-    const res = { redirect };
+    const res = { redirect, cookie: jest.fn() };
 
     mockAuthService.generateJwtFromGoogleUser.mockReturnValue(
       "google.jwt.token",

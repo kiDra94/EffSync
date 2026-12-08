@@ -6,6 +6,7 @@ import { App } from "supertest/types";
 import { AppModule } from "../src/app.module";
 import { PrismaService } from "../src/shared/infrastructure/prisma/prisma.service";
 import { createTestApp } from "./setup/create-test-app";
+import { refreshCookieValue } from "./setup/refresh-cookie";
 
 // GOALS.md M27 (T47): the password change in the profile, with the current
 // password; it ends the other sessions and keeps this one signed in
@@ -58,12 +59,13 @@ describe("Password change (e2e)", () => {
   });
 
   it("changes the password, ends the old sessions and keeps this one", async () => {
-    const changed = (
-      await change({
-        current_password: "altes-passwort",
-        new_password: "neues-passwort",
-      }).expect(201)
-    ).body as { token: string; refreshToken: string };
+    const response = await change({
+      current_password: "altes-passwort",
+      new_password: "neues-passwort",
+    }).expect(201);
+    const changed = response.body as { token: string; refreshToken: string };
+    // #149 CK1: this session's new refresh token also arrives as the cookie
+    expect(refreshCookieValue(response)).toBe(changed.refreshToken);
 
     await http()
       .get("/api/auth/profile")

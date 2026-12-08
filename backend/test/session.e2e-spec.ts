@@ -7,6 +7,7 @@ import { App } from "supertest/types";
 import { AppModule } from "../src/app.module";
 import { PrismaService } from "../src/shared/infrastructure/prisma/prisma.service";
 import { createTestApp } from "./setup/create-test-app";
+import { refreshCookieValue } from "./setup/refresh-cookie";
 
 // Token model (GOALS.md M12, T51, T123, decision Q8b): a 15-minute access
 // token, a 7-day refresh token that rotates, and logout per session.
@@ -85,9 +86,9 @@ describe("Sessions: access token, refresh, logout (e2e)", () => {
       .post("/api/auth/logout")
       .send({ refreshToken: rotated.refreshToken })
       .expect(204);
-    // THESIS: T13 – refresh and logout set no cookie either
-    expect(refreshed.headers["set-cookie"]).toBeUndefined();
-    expect(loggedOut.headers["set-cookie"]).toBeUndefined();
+    // #149 CK1: refresh sets the rotated cookie, logout clears it
+    expect(refreshCookieValue(refreshed)).toBe(rotated.refreshToken);
+    expect(refreshCookieValue(loggedOut)).toBe("");
     // a revoked refresh token gets 401
     await refresh(rotated.refreshToken).expect(401);
   });
@@ -117,11 +118,12 @@ describe("Sessions: access token, refresh, logout (e2e)", () => {
     await profile(expired).expect(401);
   });
 
-  it("answers an unknown refresh token with 401 and a missing one with 400", async () => {
+  // #149 CK1: without a body or a cookie there is no session to renew: 401
+  it("answers an unknown or missing refresh token with 401", async () => {
     await refresh("not-a-real-token").expect(401);
     await request(app.getHttpServer())
       .post("/api/auth/refresh")
       .send({})
-      .expect(400);
+      .expect(401);
   });
 });

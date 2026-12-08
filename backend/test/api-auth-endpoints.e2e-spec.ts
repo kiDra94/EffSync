@@ -88,8 +88,10 @@ describe("API: auth endpoints (e2e)", () => {
       await post("/api/auth/logout", { refreshToken: "unbekannt" }).expect(204);
     });
 
-    it("400: refuses a logout without a refresh token", async () => {
-      await post("/api/auth/logout", {}).expect(400);
+    // #149 CK1: without a token there is no session to end; the cookie is
+    // cleared anyway (refresh-cookie.e2e-spec.ts)
+    it("204: a logout without a refresh token ends nothing", async () => {
+      await post("/api/auth/logout", {}).expect(204);
     });
   });
 });

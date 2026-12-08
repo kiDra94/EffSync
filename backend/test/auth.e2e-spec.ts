@@ -5,6 +5,7 @@ import { App } from "supertest/types";
 import { AppModule } from "../src/app.module";
 import { GoogleAuthGuard } from "../src/contexts/identity-access/presentation/security/google-auth.guard";
 import { createTestApp } from "./setup/create-test-app";
+import { refreshCookieValue } from "./setup/refresh-cookie";
 
 // Login, OAuth redirect and CSRF-by-design (GOALS.md M9, T49, T116, Q9, T13).
 // Seed user Felix: username "ffuchs", e-mail "felix@student.htl.at".
@@ -50,10 +51,15 @@ describe("Authentication (e2e)", () => {
     expect((response.body as { username: string }).username).toBe("ffuchs");
   });
 
-  // THESIS: T13 – authentication uses only the bearer header, never a cookie
-  it("sends no Set-Cookie on login", async () => {
+  // THESIS: T13 – the API authenticates with the bearer header; the only
+  // cookie is the refresh token's, for /auth only (#149, decision C2)
+  it("sets no cookie on login but the refresh token's", async () => {
     const response = await login("ffuchs").expect(201);
-    expect(response.headers["set-cookie"]).toBeUndefined();
+    const cookies = response.headers["set-cookie"] as unknown as string[];
+    expect(cookies).toHaveLength(1);
+    expect(refreshCookieValue(response)).toBe(
+      (response.body as { refreshToken: string }).refreshToken,
+    );
   });
 
   // decision Q9: tokens in the URL fragment, no query parameters, no user object;
@@ -69,8 +75,10 @@ describe("Authentication (e2e)", () => {
     expect(location.hash).toMatch(
       /^#token=[\w-]+\.[\w-]+\.[\w-]+&refreshToken=[\w-]{43}$/,
     );
-    // THESIS: T13
-    expect(response.headers["set-cookie"]).toBeUndefined();
+    // #149 CK1: the same refresh token is set as the cookie
+    expect(refreshCookieValue(response)).toBe(
+      new URLSearchParams(location.hash.slice(1)).get("refreshToken"),
+    );
   });
 
   // THESIS: T13 – CORS is limited to FRONTEND_URL

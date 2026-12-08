@@ -14,6 +14,7 @@ import {
   Res,
   HttpCode,
   HttpStatus,
+  UnauthorizedException,
 } from "@nestjs/common";
 import { AuthService, GoogleUser } from "../application/auth.service";
 import { SessionService } from "../application/session.service";
@@ -38,6 +39,12 @@ import { GoogleAuthGuard } from "./security/google-auth.guard";
 import { GoogleResetAuthGuard } from "./security/google-reset-auth.guard";
 import { Throttle } from "@nestjs/throttler";
 import { frontendUrl } from "../../../shared/application/frontend-url";
+import {
+  assertFrontendOrigin,
+  clearRefreshCookie,
+  refreshCookieOf,
+  setRefreshCookie,
+} from "./security/refresh-cookie";
 
 @ApiTags("auth")
 @Controller("auth")
@@ -68,6 +75,7 @@ export class AuthController {
   async login(
     @Req() req: { user: UserWithRoles },
     @Body() _credentials: LoginDto,
+    @Res({ passthrough: true }) res: Response,
   ) {
     // UC-01b (M32): with 2FA on, the tokens wait for the code
     if (await this.twoFactor.isEnabled(req.user.user_id)) {
@@ -76,28 +84,59 @@ export class AuthController {
         challenge_token: this.twoFactor.challenge(req.user.user_id),
       };
     }
-    // T51: a 15-minute access token plus a 7-day refresh token
-    return {
-      ...this.authService.issueToken(req.user),
-      refreshToken: await this.sessions.start(req.user.user_id),
-    };
+    // T51: a 15-minute access token plus a 7-day refresh token, which also
+    // goes into the httpOnly cookie (#149)
+    const refreshToken = await this.sessions.start(req.user.user_id);
+    setRefreshCookie(res, refreshToken);
+    return { ...this.authService.issueToken(req.user), refreshToken };
   }
 
   // T51, decision Q8b: rotates the refresh token; an old one gets 401
   @ApiOperation({
     summary: "Renew the access token with a refresh token (rotates it)",
   })
+  // #149: the cookie first (only from FRONTEND_URL, decision C2), else the
+  // body. A refused token leaves the cookie alone: a parallel refresh may have
+  // just set the rotated one, and a server error must not end the session
   @Post("refresh")
-  refresh(@Body() body: RefreshTokenDto) {
-    return this.sessions.refresh(body.refreshToken);
+  async refresh(
+    @Req() req: Request,
+    @Body() body: RefreshTokenDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const refreshToken = this.refreshTokenOf(req, body);
+    if (!refreshToken) {
+      throw new UnauthorizedException();
+    }
+    const tokens = await this.sessions.refresh(refreshToken);
+    setRefreshCookie(res, tokens.refreshToken);
+    return tokens;
   }
 
   // T123: revokes the current session only
   @ApiOperation({ summary: "End the session of this refresh token" })
   @Post("logout")
   @HttpCode(HttpStatus.NO_CONTENT)
-  async logout(@Body() body: RefreshTokenDto) {
-    await this.sessions.logout(body.refreshToken);
+  async logout(
+    @Req() req: Request,
+    @Body() body: RefreshTokenDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const refreshToken = this.refreshTokenOf(req, body);
+    if (refreshToken) {
+      await this.sessions.logout(refreshToken);
+    }
+    clearRefreshCookie(res);
+  }
+
+  /** The cookie's token, checked against the Origin (T13), or the body's. */
+  private refreshTokenOf(req: Request, body: RefreshTokenDto) {
+    const fromCookie = refreshCookieOf(req);
+    if (fromCookie) {
+      assertFrontendOrigin(req);
+      return fromCookie;
+    }
+    return body.refreshToken;
   }
 
   @UseGuards(GoogleAuthGuard)
@@ -139,6 +178,7 @@ export class AuthController {
       // M12: a sign-in starts a session like the local login
       const token = this.authService.generateJwtFromGoogleUser(req.user);
       const refreshToken = await this.sessions.start(req.user.userId);
+      setRefreshCookie(res, refreshToken);
       res.redirect(
         `${frontendUrl()}/auth-callback#token=${token}&refreshToken=${refreshToken}`,
       );
@@ -188,6 +228,7 @@ export class AuthController {
   async changePassword(
     @Req() req: AuthenticatedRequest,
     @Body() body: ChangePasswordDto,
+    @Res({ passthrough: true }) res: Response,
   ) {
     const userId = req.user.userId;
     await this.passwordReset.changeOwnPassword(
@@ -195,10 +236,11 @@ export class AuthController {
       body.current_password,
       body.new_password,
     );
-    return {
-      ...(await this.authService.issueTokenFor(userId)),
-      refreshToken: await this.sessions.start(userId),
-    };
+    // the access token first: if it fails, no session and no cookie are left
+    const access = await this.authService.issueTokenFor(userId);
+    const refreshToken = await this.sessions.start(userId);
+    setRefreshCookie(res, refreshToken);
+    return { ...access, refreshToken };
   }
 
   @ApiBearerAuth()

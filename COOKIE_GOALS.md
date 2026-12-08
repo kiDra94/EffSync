@@ -154,7 +154,7 @@ Every milestone ends with the checks that apply to the code it touched:
 
 ### Milestones
 
-- [ ] **CK1: Backend sets the cookie (additive)**
+- [x] **CK1: Backend sets the cookie (additive)**
   - Why: T51, T13. The frontend keeps working unchanged, so CI stays green.
   - Steps:
     1. Add `cookie-parser` and register it in `configureApp` (`app.setup.ts`), so the e2e app has it too.

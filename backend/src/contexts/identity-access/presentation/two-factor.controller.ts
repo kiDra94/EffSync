@@ -6,6 +6,7 @@ import {
   HttpStatus,
   Post,
   Req,
+  Res,
   UseGuards,
 } from "@nestjs/common";
 import { Throttle } from "@nestjs/throttler";
@@ -21,6 +22,8 @@ import { TwoFactorService } from "../application/two-factor.service";
 import { TwoFactorCodeDto, VerifyTwoFactorDto } from "./dto/two-factor.dto";
 import type { AuthenticatedRequest } from "./security/authenticated-request";
 import { JwtAuthGuard } from "./security/jwt-auth.guard";
+import { setRefreshCookie } from "./security/refresh-cookie";
+import type { Response } from "express";
 
 /**
  * Two-factor authentication (T31, FA-06, UC-01b, decision Q8d, M32): the
@@ -92,14 +95,19 @@ export class TwoFactorController {
   })
   @Post("verify")
   @HttpCode(HttpStatus.OK)
-  async verify(@Body() body: VerifyTwoFactorDto) {
+  async verify(
+    @Body() body: VerifyTwoFactorDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
     const userId = await this.twoFactor.verifyLogin(
       body.challenge_token,
       body.code,
     );
-    return {
-      ...(await this.auth.issueTokenFor(userId)),
-      refreshToken: await this.sessions.start(userId),
-    };
+    // #149: the refresh token also goes into the httpOnly cookie; the access
+    // token first, so a failure leaves no session and no cookie behind
+    const access = await this.auth.issueTokenFor(userId);
+    const refreshToken = await this.sessions.start(userId);
+    setRefreshCookie(res, refreshToken);
+    return { ...access, refreshToken };
   }
 }
