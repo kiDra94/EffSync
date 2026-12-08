@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const refreshSession = vi.hoisted(() => vi.fn())
-vi.mock('./httpClient', () => ({ refreshSession }))
+const currentToken = vi.hoisted(() => vi.fn())
+vi.mock('./httpClient', () => ({ refreshSession, currentToken }))
 
 import { socketAuth, reconnectWithFreshToken } from './socketAuth'
 
@@ -10,15 +11,16 @@ import { socketAuth, reconnectWithFreshToken } from './socketAuth'
 describe('socketAuth', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    localStorage.clear()
+    currentToken.mockReturnValue(null)
   })
 
+  // #149: the token comes from memory (the auth store), never from storage
   it('sends the access token that is current at connect time', () => {
     const send = vi.fn()
     const auth = socketAuth('fallback')
 
     auth(send)
-    localStorage.setItem('authToken', 'renewed')
+    currentToken.mockReturnValue('renewed')
     auth(send)
 
     expect(send.mock.calls).toEqual([[{ token: 'fallback' }], [{ token: 'renewed' }]])

@@ -4,7 +4,6 @@ import { setActivePinia, createPinia } from 'pinia'
 const authApi = vi.hoisted(() => ({
   login: vi.fn(),
   verifyTwoFactor: vi.fn(),
-  getAuthProfile: vi.fn(),
   changePassword: vi.fn(),
   forgotPassword: vi.fn(),
   setNewPassword: vi.fn(),
@@ -23,7 +22,9 @@ const socket = vi.hoisted(() => ({ connect: vi.fn(), disconnect: vi.fn() }))
 const search = vi.hoisted(() => ({ ensureLoaded: vi.fn(), reset: vi.fn() }))
 const router = vi.hoisted(() => ({ push: vi.fn() }))
 
+const refreshSession = vi.hoisted(() => vi.fn())
 vi.mock('@/api/authService', () => ({ authApi }))
+vi.mock('@/api/httpClient', () => ({ refreshSession }))
 vi.mock('@/router', () => ({ default: router }))
 vi.mock('./useSocket', () => ({ useSocket: () => socket }))
 vi.mock('./searchStore', () => ({ useSearchStore: () => search }))
@@ -33,18 +34,24 @@ vi.mock('./entities/avatarStore', () => ({ useAvatarStore: () => avatars }))
 const settingsApi = vi.hoisted(() => ({ getSettings: vi.fn(), updateSettings: vi.fn() }))
 vi.mock('@/api/settings', () => ({ settingsApi }))
 
-// T51, T123 (M12): login keeps the refresh token, logout ends only this session
+// T51, T123 (M12, #149): the refresh token lives in the httpOnly cookie, the
+// access token and the user only in memory; logout ends only this session
 describe('authStore sessions', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     localStorage.clear()
+    sessionStorage.clear()
     setActivePinia(createPinia())
   })
 
   // vitest.setup.js mocks the store for every other spec; this one tests the real one
   const loadStore = async () => (await vi.importActual('./authStore')).useAuthStore()
+  const storageIsEmpty = () => {
+    expect(localStorage.length).toBe(0)
+    expect(sessionStorage.length).toBe(0)
+  }
 
-  it('stores the access and the refresh token on login', async () => {
+  it('keeps the session of a login in memory only', async () => {
     authApi.login.mockResolvedValue({
       data: { token: 'access', refreshToken: 'refresh', user_id: 3, role: 'Teacher' },
     })
@@ -52,79 +59,93 @@ describe('authStore sessions', () => {
 
     await store.login({ identifier: 'alehrerin', password: 'pw' })
 
-    expect(localStorage.getItem('authToken')).toBe('access')
-    expect(localStorage.getItem('refreshToken')).toBe('refresh')
+    expect(store.token).toBe('access')
+    expect(store.userId).toBe(3)
+    expect(store.userRole).toBe('teacher')
+    storageIsEmpty()
   })
 
-  it('revokes the current session with its refresh token on logout and forgets both tokens', async () => {
-    localStorage.setItem('authToken', 'access')
-    localStorage.setItem('refreshToken', 'refresh')
+  it('ends the session through the cookie on logout and forgets the user', async () => {
     authApi.logout.mockResolvedValue({})
     const store = await loadStore()
+    store.token = 'access'
 
     await store.logout()
 
-    expect(authApi.logout).toHaveBeenCalledWith('refresh')
-    expect(localStorage.getItem('authToken')).toBeNull()
-    expect(localStorage.getItem('refreshToken')).toBeNull()
+    expect(authApi.logout).toHaveBeenCalledWith()
+    expect(store.token).toBeNull()
+    expect(store.userId).toBeNull()
+    expect(store.userRole).toBeNull()
+    storageIsEmpty()
   })
 
-  it('skips the logout request without a refresh token', async () => {
-    localStorage.setItem('authToken', 'access')
-    const store = await loadStore()
+  // #149: after a page load the cookie brings the session back
+  describe('restoreSession (a page load)', () => {
+    it('takes the access token from the refresh cookie', async () => {
+      refreshSession.mockResolvedValue('restored.access')
+      const store = await loadStore()
 
-    await store.logout()
+      await store.restoreSession()
 
-    expect(authApi.logout).not.toHaveBeenCalled()
-    expect(localStorage.getItem('authToken')).toBeNull()
-  })
+      expect(refreshSession).toHaveBeenCalledTimes(1)
+      expect(store.token).toBe('restored.access')
+      expect(store.isAuthenticated).toBe(true)
+      storageIsEmpty()
+    })
 
-  // T68, decision Q8f (M25): the theme follows the user, not the browser
-  it('restores the theme from /users/me/settings after login', async () => {
-    delete document.documentElement.dataset.theme
-    settingsApi.getSettings.mockResolvedValue({ data: { theme: 'dark' } })
-    authApi.login.mockResolvedValue({ data: { token: 'access', refreshToken: 'r', user_id: 3, role: 'Teacher' } })
-    const store = await loadStore()
+    it('stays signed out without a valid cookie', async () => {
+      refreshSession.mockRejectedValue(Object.assign(new Error('401'), { sessionEnded: true }))
+      const store = await loadStore()
 
-    await store.login({ identifier: 'alehrerin', password: 'pw' })
+      await expect(store.restoreSession()).resolves.toBeUndefined()
 
-    expect(settingsApi.getSettings).toHaveBeenCalledTimes(1)
-    expect(document.documentElement.dataset.theme).toBe('dark')
-    expect(localStorage.getItem('theme')).toBeNull()
-  })
+      expect(store.isAuthenticated).toBe(false)
+    })
 
-  // M25 (decision Q19): the views reach the auth API only through the store
-  it('completes the Google sign-in: stores both tokens and loads the user', async () => {
-    authApi.getAuthProfile.mockResolvedValue({ data: { userId: 20, role: 'Student', username: 'g' } })
-    const store = await loadStore()
+    // CK2 review: a network error, 429 or 500 is no ended session
+    it('tries again on the next navigation after a refresh that failed for another reason', async () => {
+      refreshSession
+        .mockRejectedValueOnce(Object.assign(new Error('Network Error'), { sessionEnded: undefined }))
+        .mockResolvedValueOnce('restored.access')
+      const store = await loadStore()
 
-    await store.completeGoogleSignIn({ token: 'google.access', refreshToken: 'google.refresh' })
+      await store.restoreSession()
+      expect(store.isAuthenticated).toBe(false)
+      await store.restoreSession()
 
-    expect(localStorage.getItem('authToken')).toBe('google.access')
-    expect(localStorage.getItem('refreshToken')).toBe('google.refresh')
-    expect(localStorage.getItem('userId')).toBe('20')
-    expect(store.userRole).toBe('Student')
-  })
+      expect(refreshSession).toHaveBeenCalledTimes(2)
+      expect(store.token).toBe('restored.access')
+    })
 
-  it('drops an old refresh token and defaults the role after a Google sign-in without them', async () => {
-    localStorage.setItem('refreshToken', 'previous.user')
-    authApi.getAuthProfile.mockResolvedValue({ data: { id: 21 } })
-    const store = await loadStore()
+    it('does not ask again once the server refused the cookie', async () => {
+      refreshSession.mockRejectedValue(Object.assign(new Error('401'), { sessionEnded: true }))
+      const store = await loadStore()
 
-    await store.completeGoogleSignIn({ token: 'google.access' })
+      await store.restoreSession()
+      await store.restoreSession()
 
-    expect(localStorage.getItem('refreshToken')).toBeNull()
-    expect(localStorage.getItem('userId')).toBe('21')
-    expect(store.userRole).toBe('student')
-  })
+      expect(refreshSession).toHaveBeenCalledTimes(1)
+    })
 
-  it('forgets both tokens when the profile after the Google sign-in fails', async () => {
-    authApi.getAuthProfile.mockRejectedValue(new Error('401'))
-    const store = await loadStore()
+    it('refreshes once per page load, also for parallel callers', async () => {
+      refreshSession.mockResolvedValue('restored.access')
+      const store = await loadStore()
 
-    await expect(store.completeGoogleSignIn({ token: 'google.access' })).rejects.toThrow('401')
-    expect(localStorage.getItem('authToken')).toBeNull()
-    expect(localStorage.getItem('refreshToken')).toBeNull()
+      await Promise.all([store.restoreSession(), store.restoreSession()])
+      await store.restoreSession()
+
+      expect(refreshSession).toHaveBeenCalledTimes(1)
+    })
+
+    it('keeps the session a login started before the page load finished', async () => {
+      const store = await loadStore()
+      store.token = 'from.login'
+
+      await store.restoreSession()
+
+      expect(refreshSession).not.toHaveBeenCalled()
+      expect(store.token).toBe('from.login')
+    })
   })
 
   it('passes the password reset and the 2FA settings to the API', async () => {
@@ -143,6 +164,16 @@ describe('authStore sessions', () => {
     expect(authApi.setNewPassword).toHaveBeenCalledWith('neues-passwort')
     expect(authApi.enableTwoFactor).toHaveBeenCalledWith('123456')
     expect(authApi.disableTwoFactor).toHaveBeenCalledWith('654321')
+  })
+
+  // #149: the password reset's token is held in memory, never stored
+  it('keeps the reset token of a password reset in memory', async () => {
+    const store = await loadStore()
+
+    store.useResetToken('reset.jwt')
+
+    expect(store.token).toBe('reset.jwt')
+    storageIsEmpty()
   })
 
   // review M25: the next user in this browser doesn't get the theme
@@ -170,8 +201,9 @@ describe('authStore sessions', () => {
     expect(store.userDetails).toMatchObject({ firstname: 'Anna-Lena', username: 'alehrerin', role: 'teacher', email: 'a@htl.at' })
   })
 
-  // T47 (M27): the change ends the other sessions, this one gets new tokens
-  it('changes the password and keeps this session with the new tokens', async () => {
+  // T47 (M27): the change ends the other sessions; this one gets a new access
+  // token, and the server sets the new refresh cookie (#149)
+  it('changes the password and keeps this session with the new access token', async () => {
     authApi.changePassword.mockResolvedValue({ data: { token: 'new.access', refreshToken: 'new.refresh' } })
     const store = await loadStore()
 
@@ -181,16 +213,15 @@ describe('authStore sessions', () => {
       current_password: 'altes-passwort',
       new_password: 'neues-passwort',
     })
-    expect(localStorage.getItem('authToken')).toBe('new.access')
-    expect(localStorage.getItem('refreshToken')).toBe('new.refresh')
     expect(store.token).toBe('new.access')
+    storageIsEmpty()
   })
 
   // T47, decision Q8c (M27): the profile picture for the header and the profile
   it('loads the profile picture once per session', async () => {
-    localStorage.setItem('authToken', 'access')
     authApi.getUserProfile.mockResolvedValue({ data: { profile_picture: '/users/3/avatar?v=1' } })
     const store = await loadStore()
+    store.token = 'access'
 
     await store.loadProfilePicture()
     await store.loadProfilePicture()
@@ -199,11 +230,29 @@ describe('authStore sessions', () => {
     expect(authApi.getUserProfile).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps the initials when the picture fails and tries again next time', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    authApi.getUserProfile
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockRejectedValueOnce('kaputt')
+      .mockResolvedValueOnce({ data: {} })
+    const store = await loadStore()
+    store.token = 'access'
+
+    await store.loadProfilePicture()
+    expect(store.profilePicture).toBeNull()
+    await store.loadProfilePicture()
+    await store.loadProfilePicture()
+
+    expect(authApi.getUserProfile).toHaveBeenCalledTimes(3)
+    expect(store.profilePicture).toBeNull()
+  })
+
   it('uploads and removes the profile picture', async () => {
-    localStorage.setItem('authToken', 'access')
     authApi.uploadAvatar.mockResolvedValue({ data: { profile_picture: '/users/3/avatar?v=2' } })
     authApi.deleteAvatar.mockResolvedValue({})
     const store = await loadStore()
+    store.token = 'access'
     const file = new File(['png'], 'ich.png', { type: 'image/png' })
 
     await store.uploadAvatar(file)
@@ -215,10 +264,10 @@ describe('authStore sessions', () => {
   })
 
   it('forgets the profile picture on logout', async () => {
-    localStorage.setItem('authToken', 'access')
     authApi.getUserProfile.mockResolvedValue({ data: { profile_picture: '/users/3/avatar?v=1' } })
     authApi.logout.mockResolvedValue({})
     const store = await loadStore()
+    store.token = 'access'
     await store.loadProfilePicture()
 
     await store.logout()
@@ -229,11 +278,11 @@ describe('authStore sessions', () => {
 
   // review M27: the reload's profile request brings the picture along
   it('takes the profile picture from the profile a reload loads', async () => {
-    localStorage.setItem('authToken', 'access')
     authApi.getUserProfile.mockResolvedValue({
       data: { user_id: 3, role: 'student', profile_picture: '/users/3/avatar?v=1' },
     })
     const store = await loadStore()
+    store.token = 'access'
 
     await store.loadUser()
     await store.loadProfilePicture()
@@ -243,7 +292,7 @@ describe('authStore sessions', () => {
   })
 
   // UC-01b (M32): with 2FA on, the password alone starts no session
-  it('returns the 2FA challenge without storing a session', async () => {
+  it('returns the 2FA challenge without starting a session', async () => {
     authApi.login.mockResolvedValue({ data: { two_factor_required: true, challenge_token: 'challenge' } })
     const store = await loadStore()
 
@@ -251,11 +300,11 @@ describe('authStore sessions', () => {
       twoFactorRequired: true,
       challengeToken: 'challenge',
     })
-    expect(localStorage.getItem('authToken')).toBeNull()
+    expect(store.isAuthenticated).toBe(false)
     expect(socket.connect).not.toHaveBeenCalled()
   })
 
-  it('completes the 2FA login with the code and stores the session', async () => {
+  it('completes the 2FA login with the code and keeps the session in memory', async () => {
     authApi.verifyTwoFactor.mockResolvedValue({
       data: { token: 'access', refreshToken: 'refresh', user_id: 9, role: 'Student' },
     })
@@ -264,20 +313,10 @@ describe('authStore sessions', () => {
     await store.completeTwoFactorLogin('challenge', '123456')
 
     expect(authApi.verifyTwoFactor).toHaveBeenCalledWith({ challenge_token: 'challenge', code: '123456' })
-    expect(localStorage.getItem('authToken')).toBe('access')
-    expect(localStorage.getItem('refreshToken')).toBe('refresh')
+    expect(store.token).toBe('access')
     expect(store.userRole).toBe('student')
     expect(socket.connect).toHaveBeenCalledWith('access')
-  })
-
-  it('forgets an old refresh token when a login returns none', async () => {
-    localStorage.setItem('refreshToken', 'previous.user')
-    authApi.login.mockResolvedValue({ data: { token: 'access', user_id: 3, role: 'Teacher' } })
-    const store = await loadStore()
-
-    await store.login({ identifier: 'alehrerin', password: 'pw' })
-
-    expect(localStorage.getItem('refreshToken')).toBeNull()
+    storageIsEmpty()
   })
 })
 
@@ -329,10 +368,9 @@ describe('authStore', () => {
   })
 
   it('clears the session even when the logout request fails', async () => {
-    localStorage.setItem('authToken', 'access')
-    localStorage.setItem('refreshToken', 'refresh')
     authApi.logout.mockRejectedValue(new Error('offline'))
     const store = await loadStore()
+    store.token = 'access'
 
     await store.logout()
 
@@ -344,22 +382,21 @@ describe('authStore', () => {
 
   describe('loadUser (a reload with a token)', () => {
     it('loads the profile and connects the socket', async () => {
-      localStorage.setItem('authToken', 'access')
       authApi.getUserProfile.mockResolvedValue({ data: { user: { id: 7, role: 'Student' } } })
       const store = await loadStore()
+      store.token = 'access'
 
       await store.loadUser()
 
       expect(store.userId).toBe(7)
       expect(store.userRole).toBe('student')
-      expect(localStorage.getItem('userRole')).toBe('student')
       expect(socket.connect).toHaveBeenCalledWith('access')
     })
 
     it('keeps a profile without a role', async () => {
-      localStorage.setItem('authToken', 'access')
       authApi.getUserProfile.mockResolvedValue({ data: { user_id: 8 } })
       const store = await loadStore()
+      store.token = 'access'
 
       await store.loadUser()
 
@@ -376,9 +413,9 @@ describe('authStore', () => {
     })
 
     it('signs out and passes the error on when the token is invalid', async () => {
-      localStorage.setItem('authToken', 'expired')
       authApi.getUserProfile.mockRejectedValue(new Error('401'))
       const store = await loadStore()
+      store.token = 'expired'
 
       await expect(store.loadUser()).rejects.toThrow('401')
       expect(store.isAuthenticated).toBe(false)
@@ -414,13 +451,14 @@ describe('authStore', () => {
       expect(authApi.login).not.toHaveBeenCalled()
     })
 
-    it('skips the profile request and the logout request', async () => {
-      localStorage.setItem('refreshToken', 'refresh')
+    it('skips the profile, refresh and logout requests', async () => {
       const store = await loadStore()
 
+      await store.restoreSession()
       await store.loadUser()
       await store.logout()
 
+      expect(refreshSession).not.toHaveBeenCalled()
       expect(authApi.getUserProfile).not.toHaveBeenCalled()
       expect(authApi.logout).not.toHaveBeenCalled()
     })

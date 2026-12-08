@@ -31,11 +31,8 @@ onMounted(async () => {
   if (!token.value) {
     errorMessage.value = { key: 'auth.reset.badLink' }
   } else {
-    // Put the token into the store and localStorage so authApi calls work
-    authStore.token = token.value
-    localStorage.setItem('authToken', token.value)
-    // the reset token starts no session (M12): drop a previous session's refresh token
-    localStorage.removeItem('refreshToken')
+    // the set-new-password request sends it; held in memory only (#149)
+    authStore.useResetToken(token.value)
   }
 })
 

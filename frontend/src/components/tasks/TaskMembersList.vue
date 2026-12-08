@@ -64,6 +64,7 @@ import { useI18n } from 'vue-i18n';
 import { X } from '@lucide/vue';
 import { useTaskMemberStore } from '@/stores/entities/taskMemberStore';
 import { useUserStore } from '@/stores/entities/userStore';
+import { useAuthStore } from '@/stores/authStore';
 import UserAvatar from '@/components/profile/UserAvatar.vue';
 import TaskMemberFlags from '@/components/tasks/TaskMemberFlags.vue';
 import TaskMemberRemoveDialog from '@/components/tasks/TaskMemberRemoveDialog.vue';
@@ -102,7 +103,9 @@ const canRead = ref(false);
 const canChangeFlags = ref(false);
 // members whose flag change is on its way: a second one waits (review of M38)
 const pendingFlags = ref(new Set());
-const currentUserId = ref(Number(localStorage.getItem('userId')) || null);
+// #149: the signed-in user from the auth store (nothing is kept in storage)
+const authStore = useAuthStore();
+const currentUserId = computed(() => authStore.userId);
 
 const memberToRemove = ref(null);
 const showRemoveDialog = ref(false);

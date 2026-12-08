@@ -12,7 +12,7 @@ const routeMock = {
   query: {},
 }
 
-const getAuthProfile = vi.fn()
+const refreshSession = vi.fn()
 
 vi.mock('vue-router', () => ({
   useRouter: () => ({ push: pushMock, replace: replaceMock }),
@@ -25,20 +25,21 @@ vi.mock('@/router', () => ({ default: { push: vi.fn() } }))
 vi.mock('@/stores/useSocket', () => ({ useSocket: () => ({ connect: vi.fn(), disconnect: vi.fn() }) }))
 vi.mock('@/stores/searchStore', () => ({ useSearchStore: () => ({ ensureLoaded: vi.fn(), reset: vi.fn() }) }))
 vi.mock('@/stores/settingsStore', () => ({ useSettingsStore: () => ({ load: vi.fn() }) }))
-vi.mock('@/api/authService', () => ({
-  authApi: { getAuthProfile: (...args) => getAuthProfile(...args) },
-}))
+vi.mock('@/api/authService', () => ({ authApi: {} }))
+vi.mock('@/api/httpClient', () => ({ refreshSession: (...args) => refreshSession(...args) }))
 
 let authStoreMock
 
-// decision Q9 (M9): the Google callback passes the token in the URL fragment;
-// the view loads the user from GET /auth/profile instead of a ?user= parameter
+// decision Q9 (M9), #149: the Google callback sets the httpOnly refresh cookie
+// and redirects here; the view takes the session from the cookie, and the
+// router guard loads the user on the way to the dashboard
 describe('AuthCallbackView', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     routeMock.hash = ''
     routeMock.query = {}
     localStorage.clear()
+    sessionStorage.clear()
     setActivePinia(createPinia())
     authStoreMock = useAuthStore()
     window.history.replaceState(null, '', '/auth-callback')
@@ -48,100 +49,62 @@ describe('AuthCallbackView', () => {
     window.history.replaceState(null, '', '/')
   })
 
-  it('reads the tokens from the fragment, loads the profile and navigates to the dashboard', async () => {
-    window.history.replaceState(null, '', '/auth-callback#token=oauth.jwt.token&refreshToken=oauth-refresh')
-    routeMock.hash = '#token=oauth.jwt.token&refreshToken=oauth-refresh'
-    getAuthProfile.mockImplementation(async () => {
-      // the request already carries the token (httpClient reads it from localStorage)
-      expect(localStorage.getItem('authToken')).toBe('oauth.jwt.token')
-      return {
-        data: { userId: 20, username: 'oauth.user', role: 'student', firstname: 'OAuth' },
-      }
-    })
-
+  const mountView = async () => {
     const { default: AuthCallbackView } = await import('./AuthCallbackView.vue')
     mount(AuthCallbackView)
     await flushPromises()
+  }
 
-    expect(getAuthProfile).toHaveBeenCalledTimes(1)
-    expect(authStoreMock.token).toBe('oauth.jwt.token')
-    expect(authStoreMock.userId).toBe(20)
-    expect(authStoreMock.userRole).toBe('student')
-    expect(authStoreMock.userDetails.username).toBe('oauth.user')
-    expect(localStorage.getItem('userId')).toBe('20')
-    expect(localStorage.getItem('userRole')).toBe('student')
-    // M12: the refresh token is kept for httpClient's refresh on 401
-    expect(localStorage.getItem('refreshToken')).toBe('oauth-refresh')
+  it('takes the session from the refresh cookie and navigates to the dashboard', async () => {
+    refreshSession.mockResolvedValue('cookie.access')
+
+    await mountView()
+
+    expect(refreshSession).toHaveBeenCalledTimes(1)
+    expect(authStoreMock.token).toBe('cookie.access')
     expect(pushMock).toHaveBeenCalledWith({ name: 'Dashboard' })
+    expect(localStorage.length).toBe(0)
+    expect(sessionStorage.length).toBe(0)
   })
 
-  it('removes the token from the address bar through the router', async () => {
-    routeMock.hash = '#token=oauth.jwt.token'
-    getAuthProfile.mockResolvedValue({ data: { userId: 20, role: 'student' } })
+  it('never uses a token from the URL and removes it from the address bar', async () => {
+    routeMock.hash = '#token=oauth.jwt.token&refreshToken=oauth-refresh'
+    refreshSession.mockResolvedValue('cookie.access')
 
-    const { default: AuthCallbackView } = await import('./AuthCallbackView.vue')
-    mount(AuthCallbackView)
-    await flushPromises()
+    await mountView()
 
     // through vue-router, so it doesn't write the token back into the history on push
     expect(replaceMock).toHaveBeenCalledWith({ path: '/auth-callback', query: {}, hash: '' })
-  })
-
-  // #147 FE6 review: without a token the Google sign-in failed too
-  it('ignores a token in the query string and redirects to the login', async () => {
-    routeMock.query = { token: 'old.style.token' }
-
-    const { default: AuthCallbackView } = await import('./AuthCallbackView.vue')
-    mount(AuthCallbackView)
-    await flushPromises()
-
-    expect(getAuthProfile).not.toHaveBeenCalled()
-    expect(pushMock).toHaveBeenCalledWith({ name: 'Login', query: { error: 'google' } })
+    expect(authStoreMock.token).toBe('cookie.access')
   })
 
   // #147 FE6: the login page then says that the Google sign-in failed
-  it('redirects to the login when loading the profile fails', async () => {
-    routeMock.hash = '#token=expired.jwt.token&refreshToken=r'
-    getAuthProfile.mockRejectedValue(new Error('401'))
-
-    const { default: AuthCallbackView } = await import('./AuthCallbackView.vue')
-    mount(AuthCallbackView)
-    await flushPromises()
-
-    expect(pushMock).toHaveBeenCalledWith({ name: 'Login', query: { error: 'google' } })
-    expect(localStorage.getItem('authToken')).toBeNull()
-    expect(localStorage.getItem('refreshToken')).toBeNull()
-  })
-
-  it('forgets an old refresh token when the fragment carries none', async () => {
-    localStorage.setItem('refreshToken', 'previous.user')
+  it('redirects to the login when the cookie brings no session', async () => {
     routeMock.hash = '#token=oauth.jwt.token'
-    getAuthProfile.mockResolvedValue({ data: { userId: 20, role: 'student' } })
+    refreshSession.mockRejectedValue(Object.assign(new Error('401'), { sessionEnded: true }))
 
-    const { default: AuthCallbackView } = await import('./AuthCallbackView.vue')
-    mount(AuthCallbackView)
-    await flushPromises()
+    await mountView()
 
-    expect(localStorage.getItem('refreshToken')).toBeNull()
+    expect(authStoreMock.token).toBeNull()
+    expect(pushMock).toHaveBeenCalledWith({ name: 'Login', query: { error: 'google' } })
   })
 
   // review M32: with 2FA on, the Google callback carries a challenge, no token
   it('hands a 2FA challenge to the login page and loads no profile', async () => {
     routeMock.hash = '#challenge=google.challenge'
-    const { default: AuthCallbackView } = await import('./AuthCallbackView.vue')
 
-    mount(AuthCallbackView)
-    await flushPromises()
+    await mountView()
 
     expect(sessionStorage.getItem('twoFactorChallenge')).toBe('google.challenge')
-    expect(getAuthProfile).not.toHaveBeenCalled()
-    expect(localStorage.getItem('authToken')).toBeNull()
+    expect(refreshSession).not.toHaveBeenCalled()
+    expect(authStoreMock.token).toBeNull()
     expect(pushMock).toHaveBeenCalledWith({ name: 'Login' })
   })
 
   // #147 FE6: the loading state while the sign-in completes
   it('shows that the sign-in is being completed', async () => {
     window.location.hash = ''
+    refreshSession.mockReturnValue(new Promise(() => {}))
     const { default: AuthCallbackView } = await import('./AuthCallbackView.vue')
     const wrapper = mount(AuthCallbackView, { global: { stubs: { RouterLink: true } } })
     expect(wrapper.find('[role="status"]').text()).toBe('Anmeldung wird abgeschlossen …')

@@ -71,3 +71,86 @@ Each work session adds one entry at the bottom (newest last) with:
 - `@Res({ passthrough: true })` keeps Nest's normal return handling while the handler sets cookies.
 
 **Failed / open:** nothing for CK1.
+
+## 2026-12-09 – CK2: Frontend uses the cookie, access token in memory
+
+**Done** (commit `#149: feat: sign in through the refresh cookie, tokens in memory`):
+- **`api/httpClient.js`:**
+  - `withCredentials: true`.
+  - The bearer token comes from the auth store (`currentToken()`).
+  - `refreshSession()` posts without a body under the Web Lock `effsync-refresh` (decision C3; a plain call without Web Locks) and marks a 401 as `sessionEnded`.
+  - The branch for another tab's rotation through `localStorage` is gone.
+- **`stores/authStore.js`:**
+  - `token`, `userId` and `userRole` live only in refs.
+  - New `restoreSession()`: once per page load, shared by parallel callers; without a valid cookie the user stays signed out.
+  - New `useResetToken()` for the password reset.
+  - `logout()` posts without a body; `changePassword` and the 2FA login keep only the access token.
+  - The dev mode's token comes from the env only.
+  - `completeGoogleSignIn` and `authApi.getAuthProfile` are gone.
+- **`router/guards.js`:** awaits `restoreSession()` before its first decision. A route with `meta.restoreSession: false` (the password reset) skips it.
+- **`AuthCallbackView`:** removes any token from the fragment without using it, takes the session from the cookie and goes to the dashboard (the guard loads the user), or to the login with the Google error.
+- **Token and user only from the store:**
+  - `socketAuth.js` and `useChat.js` take the token from the store.
+  - `DashboardView` and `TaskMembersList` read `userId` from the store.
+  - `ResetPasswordView` hands the reset token to the store.
+- **Cypress (decision C4):**
+  - `cy.login` signs in through the API, and the browser keeps the cookie.
+  - `cy.loginAs` puts back the role's newest cookie as a host-only cookie and checks it with a refresh; it signs in again only if that is refused.
+  - An `afterEach` keeps the newest cookie of the test's role (`cy.task` in `cypress.config.js`).
+  - `cy.visitAs` stubs `POST /auth/refresh` instead of writing `localStorage`.
+  - `cy.cleanUpTask` gets its token through a refresh.
+  - `oauth-callback.cy.js` follows the cookie flow.
+- **`scripts/screenshots.mjs`:**
+  - One form login per role.
+  - Each page gets the role's newest cookie, and the rotated one is kept after each page, also when a step fails.
+  - API calls get their token through the refresh route; a refused cookie means one new login.
+  - A page that lands on the login stops the run.
+- **CI `frontend-e2e`:** the API on `127.0.0.1:3001` like the page on `127.0.0.1:5173`. Before, the API was on `localhost`, a different site, so a `SameSite=Strict` cookie would never have been sent.
+
+**Verified:**
+- **Tests first:** the new `httpClient` spec failed 10 of 18 against the old client before the change.
+- **S2:**
+  - `lint` 0 problems
+  - `knip` clean
+  - `check:size`, `check:colors` and `check:i18n` (1007 keys) pass
+  - `test:coverage` 1077 of 1077, thresholds held (`authStore.js` branches 95.9 %, with a new test for a failing profile-picture load; the removed refresh-token branches had pushed it to 89.8 %)
+  - `build` passes
+- **S3:** Cypress against a backend on the seeded test DB, 99 of 99 locally:
+  - accessibility 87
+  - create-task 1
+  - documents 2
+  - email-preferences 1
+  - notifications 6
+  - oauth-callback 2
+- **S4:** 50 → 8 (language, the old theme keys, the 2FA challenge in `sessionStorage`, and one comment in `CalendarSettings.vue`). All are left for CK3.
+- **S5:** `act -j frontend-tests` green; `act -j frontend-e2e` 99 of 99, which proves the `127.0.0.1` change works.
+- **Browser check** (Playwright script):
+  - After login: one cookie `effsync_rt` (`HttpOnly`, `SameSite=Strict`, `Path=/api/auth`), and `document.cookie` is empty.
+  - A reload stays signed in.
+  - Two tabs loaded at the same moment are both signed in (the Web Lock).
+  - After logout the cookie is gone; the back button and a reload stay on `/login`.
+  - Storage held only `language`.
+- **Screenshot script:**
+  - Teacher, student and admin: 20 shots, then 6 more, with 0 overflow and 0 axe violations, signing in once per role.
+  - With a failing step (`/tasks|.gibt-es-nicht`) it reports the step's `TimeoutError`, and the seed users' settings are back to light/de (checked in the DB).
+- **Code review** (`code-review`, medium), 8 findings:
+  - Fixed:
+    - A refresh that failed for a reason other than 401 (network, 429, 500) during a page load signed the user out for the rest of the page. Now only a refused cookie counts, and the next navigation tries again. Two tests.
+    - The reset page brought back an earlier session from the cookie, and that session's refresh could replace the reset token. The route now has `meta.restoreSession: false`; guard test.
+    - `cy.setCookie` with a domain created a domain cookie next to the server's host-only one. It now clears and sets `hostOnly: true`.
+    - The screenshot script lost the rotated cookie when a step failed, and its `finally` then hid the real error behind a 401. Fixed as described above.
+  - Kept:
+    - Without Web Locks, two tabs could still race. Production runs on HTTPS only (T62), a secure context, and all supported browsers (NFA-15) have Web Locks.
+    - A dropped Google `Set-Cookie` could restore an older session. With one domain (P1) the cookie is first-party, and CK4 removes the fragment tokens.
+  - Open, both from before this issue:
+    - A tab can switch users through a login in another tab, which was the same with the shared `localStorage`.
+    - A 2FA Google sign-in with another user's session still in the browser lands in that session. CK3 handles it, when the challenge moves into the store.
+
+**Learned:**
+- Ports don't count for "same site", but hosts do: `127.0.0.1` and `localhost` are different sites. Locally everything runs on `localhost`.
+- The test servers from the #147 session (backend on 3001, Vite on 5173, started 2026-12-08 20:03) were still running with the old build. I wasn't allowed to stop them, so this milestone ran on 3002/5174 (`FRONTEND_URL=http://localhost:5174`). Cypress and the screenshot script take `CYPRESS_baseUrl`/`CYPRESS_apiUrl` and `--base`/`--api`.
+- The login page drops `?error=google` from the address and shows the message instead, so a test checks the alert, not the URL.
+
+**Failed / open:**
+- The two old findings above.
+- The fragment tokens and `takeTokensFromHash`'s `refreshToken` stay until CK4.

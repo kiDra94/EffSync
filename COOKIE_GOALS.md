@@ -174,7 +174,7 @@ Every milestone ends with the checks that apply to the code it touched:
     - `Secure` only with `NODE_ENV=production`
   - Done when: S1, S5 (`backend-tests`) and S6 pass, and COOKIE_PROGRESS.md exists with a first entry and the S4 baseline.
 
-- [ ] **CK2: Frontend uses the cookie, access token in memory**
+- [x] **CK2: Frontend uses the cookie, access token in memory**
   - Why: the issue's frontend part; acceptance "a reload keeps the user signed in" and "refreshed exactly once for parallel requests".
   - Steps:
     1. **`httpClient.js`:**

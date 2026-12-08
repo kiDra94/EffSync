@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { authApi } from '@/api/authService'
+import { refreshSession } from '@/api/httpClient'
 import router from '@/router'
 import { useSocket } from './useSocket'
 import { useSettingsStore } from './settingsStore'
@@ -8,9 +9,11 @@ import { useSearchStore } from './searchStore'
 import { useAvatarStore } from './entities/avatarStore'
 
 export const useAuthStore = defineStore('auth', () => {
-    const token = ref(localStorage.getItem('authToken'))
-    const userId = ref(Number(localStorage.getItem('userId')) || null)
-    const userRole = ref(localStorage.getItem('userRole') || null)
+    // #149: the session lives in memory only; after a page load the httpOnly
+    // refresh cookie brings it back (restoreSession)
+    const token = ref(null)
+    const userId = ref(null)
+    const userRole = ref(null)
     const userDetails = ref(null)
     // the URL of the own profile picture, null without one (M27)
     const profilePicture = ref(null)
@@ -23,9 +26,9 @@ export const useAuthStore = defineStore('auth', () => {
 
     function initDevMode() {
         if (isDevMode) {
-            token.value = localStorage.getItem('authToken') || import.meta.env.VITE_DEV_TOKEN
+            token.value = import.meta.env.VITE_DEV_TOKEN
             userId.value = 1
-            userRole.value = localStorage.getItem('userRole') || import.meta.env.VITE_DEV_ROLE
+            userRole.value = import.meta.env.VITE_DEV_ROLE
             userDetails.value = {
                 id: 1,
                 username: import.meta.env.VITE_DEV_USERNAME || 'devuser',
@@ -64,33 +67,37 @@ export const useAuthStore = defineStore('auth', () => {
         return response.data
     }
 
+    let restoring = null
+
     /**
-     * The end of the Google sign-in (decision Q9, M12): the tokens came in
-     * the URL fragment, the user comes from GET /auth/profile. On failure
-     * both tokens are forgotten again.
+     * #149: after a page load (a reload, the Google sign-in's redirect) the
+     * access token comes from the httpOnly refresh cookie. Once per page
+     * load, shared by parallel callers (the router guard, the callback view).
+     * Without a valid cookie the user stays signed out; the guard then loads
+     * the user (loadUser).
      */
-    async function completeGoogleSignIn({ token: newToken, refreshToken }) {
-        // httpClient reads the token from localStorage for the profile request
-        localStorage.setItem('authToken', newToken)
-        if (refreshToken) {
-            localStorage.setItem('refreshToken', refreshToken)
-        } else {
-            // never keep a previous session's refresh token next to this token
-            localStorage.removeItem('refreshToken')
+    function restoreSession() {
+        if (!restoring) {
+            restoring = (async () => {
+                if (isDevMode || token.value) return
+                try {
+                    token.value = await refreshSession()
+                } catch (error) {
+                    // no cookie, or the server refused it: signed out. A network
+                    // error, 429 or 500 ends nothing: the next navigation tries again
+                    if (!error?.sessionEnded) {
+                        restoring = null
+                    }
+                }
+            })()
         }
-        try {
-            const { data: user } = await authApi.getAuthProfile()
-            token.value = newToken
-            userId.value = user.userId ?? user.id
-            userRole.value = user.role || 'student'
-            userDetails.value = user
-            localStorage.setItem('userId', String(user.userId ?? user.id))
-            localStorage.setItem('userRole', String(user.role || 'student'))
-        } catch (error) {
-            localStorage.removeItem('authToken')
-            localStorage.removeItem('refreshToken')
-            throw error
-        }
+        return restoring
+    }
+
+    // the password reset's token (decision Q9): held in memory for the
+    // set-new-password request, never stored; it starts no session (M12)
+    function useResetToken(resetToken) {
+        token.value = resetToken
     }
 
     // M25 (decision Q19): the views reach these API calls through the store
@@ -106,9 +113,8 @@ export const useAuthStore = defineStore('auth', () => {
             current_password: currentPassword,
             new_password: newPassword,
         })
+        // the server set the new refresh cookie (#149)
         token.value = data.token
-        localStorage.setItem('authToken', data.token)
-        localStorage.setItem('refreshToken', data.refreshToken)
     }
     const disableTwoFactor = (code) => authApi.disableTwoFactor(code)
 
@@ -120,7 +126,8 @@ export const useAuthStore = defineStore('auth', () => {
         return userDetails.value
     }
 
-    // stores the tokens and the user of a finished login and connects
+    // keeps the access token and the user of a finished login and connects;
+    // the refresh token arrived as the httpOnly cookie (#149)
     async function startSession(data) {
         const newToken = data.token;
         const user = data.user || data;
@@ -129,17 +136,6 @@ export const useAuthStore = defineStore('auth', () => {
         userId.value = user.user_id ?? user.id ?? null
         userRole.value = user.role ? user.role.toLowerCase() : null
         userDetails.value = user
-
-        localStorage.setItem('authToken', newToken)
-        // T51 (M12): httpClient renews the 15-minute access token with it
-        if (data.refreshToken) {
-            localStorage.setItem('refreshToken', data.refreshToken)
-        } else {
-            // never keep a previous session's refresh token next to this token
-            localStorage.removeItem('refreshToken')
-        }
-        localStorage.setItem('userId', userId.value)
-        localStorage.setItem('userRole', userRole.value || '')
 
         console.log('✅ Stored userRole in authStore:', userRole.value)
 
@@ -156,10 +152,10 @@ export const useAuthStore = defineStore('auth', () => {
 
     async function logout() {
         try {
-            // T123 (M12): revokes only this session; other devices stay signed in
-            const refreshToken = localStorage.getItem('refreshToken')
-            if (!isDevMode && refreshToken) {
-                await authApi.logout(refreshToken)
+            // T123 (M12): revokes only this session (its cookie, #149); other
+            // devices stay signed in
+            if (!isDevMode) {
+                await authApi.logout()
             }
         } catch (error) {
             console.error('Logout failed:', error)
@@ -171,10 +167,6 @@ export const useAuthStore = defineStore('auth', () => {
             userDetails.value = null
             profilePicture.value = null
             pictureLoaded = false
-            localStorage.removeItem('authToken')
-            localStorage.removeItem('refreshToken')
-            localStorage.removeItem('userId')
-            localStorage.removeItem('userRole')
             await router.push({ name: 'Login' })
             const searchStore = useSearchStore()
             searchStore.reset()
@@ -201,7 +193,6 @@ export const useAuthStore = defineStore('auth', () => {
             // the same answer names the picture: no second request (review M27)
             profilePicture.value = user.profile_picture ?? null
             pictureLoaded = true
-            localStorage.setItem('userRole', userRole.value || '')
             console.log('✅ Loaded userRole from profile:', userRole.value)
             connect(token.value);
         } catch (error) {
@@ -263,7 +254,8 @@ export const useAuthStore = defineStore('auth', () => {
         isAdmin,
         login,
         completeTwoFactorLogin,
-        completeGoogleSignIn,
+        restoreSession,
+        useResetToken,
         requestPasswordReset,
         setNewPassword,
         getTwoFactorStatus,
