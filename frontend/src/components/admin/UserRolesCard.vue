@@ -1,7 +1,13 @@
 <script setup>
 import { ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { X } from '@lucide/vue';
+import UiButton from '@/components/ui/UiButton.vue';
+import UiField from '@/components/ui/UiField.vue';
+import './admin-panel.css';
+import '@/components/ui/ui-control.css';
 
-// UC-31: the selected user's roles (Definition of done: out of AdminView)
+// UC-31: the selected user's roles (Definition of done: out of AdminView). #147 FE15
 const CRITICAL_ROLES = ['Superuser', 'Admin'];
 
 const props = defineProps({
@@ -11,10 +17,11 @@ const props = defineProps({
   // all users, for the last-holder rule
   users: { type: Array, required: true },
   busy: { type: Boolean, default: false },
-  // AdminView's @add: resolves to true once the role is assigned
+  // AdminView's add: resolves to true once the role is assigned
   onAdd: { type: Function, required: true },
 });
 const emit = defineEmits(['remove']);
+const { t } = useI18n();
 
 const newRoleId = ref('');
 
@@ -31,37 +38,37 @@ async function add() {
 </script>
 
 <template>
-  <div class="management-card">
-    <h3>🎯 Rollen ({{ user.user_roles?.length || 0 }})</h3>
+  <section class="admin-card">
+    <h3>{{ t('admin.rolesTitle', { n: user.user_roles?.length || 0 }) }}</h3>
+    <ul v-if="user.user_roles?.length" class="admin-card__list">
+      <li v-for="role in user.user_roles" :key="role.role_id" class="admin-card__item">
+        <span class="role-text">
+          <span class="role-name">{{ role.roles?.name }}</span>
+          <small v-if="!canRemove(role)" class="role-hint">{{ t('admin.lastHolder', { name: role.roles?.name }) }}</small>
+        </span>
+        <button type="button" class="admin-card__remove btn-remove" :disabled="busy || !canRemove(role)"
+          :title="canRemove(role) ? t('admin.removeRole', { name: role.roles?.name }) : t('admin.lastHolder', { name: role.roles?.name })"
+          :aria-label="t('admin.removeRole', { name: role.roles?.name })" @click="emit('remove', role.role_id)"><X aria-hidden="true" /></button>
+      </li>
+    </ul>
+    <p v-else class="admin-card__muted no-items">{{ t('admin.noRoles') }}</p>
 
-    <div v-if="user.user_roles && user.user_roles.length > 0" class="roles-list">
-      <div v-for="role in user.user_roles" :key="role.role_id" class="role-item">
-        <span class="role-name">{{ role.roles?.name }}</span>
-        <button
-          @click="emit('remove', role.role_id)"
-          :disabled="busy || !canRemove(role)"
-          class="btn-remove"
-          :title="canRemove(role) ? 'Entfernen' : 'Es muss mindestens 1 ' + role.roles?.name + ' existieren'"
-        >
-          ✕
-        </button>
+    <div class="admin-card__add">
+      <div class="admin-card__row">
+        <UiField v-slot="field" id="role-select" :label="t('admin.addRoleLabel')">
+          <select :id="field.id" v-model="newRoleId" class="ui-control">
+            <option value="">{{ t('admin.pickRole') }}</option>
+            <option v-for="role in roles" :key="role.role_id" :value="role.role_id">{{ role.name }}</option>
+          </select>
+        </UiField>
+        <UiButton class="btn-add" :disabled="!newRoleId || busy" @click="add">{{ t('admin.addRole') }}</UiButton>
       </div>
     </div>
-    <p v-else class="no-items">Noch keine Rollen zugewiesen</p>
-
-    <div class="add-role-section">
-      <label for="role-select">Neue Rolle zuweisen:</label>
-      <select v-model="newRoleId" id="role-select" class="select-field">
-        <option value="">-- Rolle wählen --</option>
-        <option v-for="role in roles" :key="role.role_id" :value="role.role_id">
-          {{ role.name }}
-        </option>
-      </select>
-      <button @click="add" :disabled="!newRoleId || busy" class="btn-add">
-        + Rolle hinzufügen
-      </button>
-    </div>
-  </div>
+  </section>
 </template>
 
-<style scoped src="./admin-card.css"></style>
+<style scoped>
+.admin-card__row > .btn-add { flex: 0 0 auto; }
+.role-text { display: grid; min-width: 0; }
+.role-hint { color: var(--text-muted); font-size: var(--fs-xs); }
+</style>

@@ -1,375 +1,160 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { NotebookPen, Pencil, Plus, Search, Trash2 } from '@lucide/vue';
+import { useNoteStore } from '@/stores/entities/noteStore';
+import { PRIORITIES } from '@/config/priorities';
+import { formatDay } from '@/components/documents/documentFiles';
+import { serverMessage } from '@/utils/serverMessage';
+import PriorityFlag from '@/components/ui/PriorityFlag.vue';
+import UiButton from '@/components/ui/UiButton.vue';
+import UiEmptyState from '@/components/ui/UiEmptyState.vue';
 import NoteForm from '@/components/notes/NoteForm.vue';
 import NoteDeleteDialog from '@/components/notes/NoteDeleteDialog.vue';
-import { useNoteStore } from '@/stores/entities/noteStore';
+import '@/components/ui/ui-control.css';
 
+// The personal notes (T111): cards with title, text and priority, search and
+// a priority filter; create, edit and delete. #147 FE13: both languages, the
+// form and the question as dialogs, an empty state that says how to start.
+const { t, locale } = useI18n();
 const noteStore = useNoteStore();
 
-const selectedNote = ref(null);
-const activeModal = ref(null);
-const searchQuery = ref('');
-const filterPriority = ref('all');
+const query = ref('');
+const priority = ref('');
+const editing = ref(null);
+const deleting = ref(null);
+const saving = ref(false);
+const loading = ref(true);
+const loadFailed = ref(false);
+// errors of the open dialog, shown in it (FE13 review)
+const formError = ref('');
+const deleteError = ref('');
+const removing = ref(false);
 
-const filteredNotes = computed(() => {
-  let result = noteStore.notes;
-
-  if (searchQuery.value) {
-    result = result.filter(n =>
-      n.title.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
-      n.description.toLowerCase().includes(searchQuery.value.toLowerCase())
-    );
-  }
-
-  if (filterPriority.value !== 'all') {
-    result = result.filter(n => n.priority_id === filterPriority.value);
-  }
-
-  return result;
+const shown = computed(() => {
+  const q = query.value.trim().toLowerCase();
+  return (noteStore.notes ?? []).filter((note) => (!priority.value || Number(note.priority_id) === Number(priority.value))
+    && (!q || [note.title, note.description].some((text) => text?.toLowerCase().includes(q))));
 });
+const day = (date) => formatDay(date, locale.value);
 
-const openNoteForm = (note = null) => {
-  selectedNote.value = note ? JSON.parse(JSON.stringify(note)) : null;
-  activeModal.value = 'form';
-};
-
-const openDeleteDialog = (note) => {
-  selectedNote.value = note;
-  activeModal.value = 'delete';
-};
-
-const closeModal = () => {
-  activeModal.value = null;
-  selectedNote.value = null;
-};
-
-const saveNote = async (noteData) => {
+async function load() {
+  loading.value = true;
+  loadFailed.value = false;
   try {
-    if (noteData.note_id) {
-      await noteStore.editNote(noteData.note_id, noteData);
-    } else {
-      await noteStore.addNote(noteData);
-    }
-    closeModal();
+    await noteStore.getNotes();
+  } catch {
+    loadFailed.value = true;
+  } finally {
+    loading.value = false;
+  }
+}
+onMounted(load);
+const open = (note) => { formError.value = ''; editing.value = note; };
+const askDelete = (note) => { deleteError.value = ''; deleting.value = note; };
+
+// `editing`: {} for a new note, the note itself for an existing one
+async function save(data) {
+  saving.value = true;
+  formError.value = '';
+  try {
+    if (editing.value?.note_id) await noteStore.editNote(editing.value.note_id, data);
+    else await noteStore.addNote(data);
+    editing.value = null;
   } catch (error) {
-    console.error('Fehler beim Speichern:', error);
+    formError.value = serverMessage(error) ?? t('notes.saveError');
+  } finally {
+    saving.value = false;
   }
-};
+}
 
-const deleteNote = async () => {
-  if (selectedNote.value) {
-    try {
-      await noteStore.removeNote(selectedNote.value.note_id);
-      closeModal();
-    } catch (error) {
-      console.error('Fehler beim Löschen:', error);
-    }
+// the question stays open until the request is done (FE13 review)
+async function remove() {
+  removing.value = true;
+  deleteError.value = '';
+  try {
+    await noteStore.removeNote(deleting.value.note_id);
+    deleting.value = null;
+  } catch (error) {
+    deleteError.value = serverMessage(error) ?? t('notes.deleteError');
+  } finally {
+    removing.value = false;
   }
-};
-
-const getPriorityColor = (priority) => {
-  switch (priority) {
-    case 'high': return '#dc2626';
-    case 'medium': return '#f59e0b';
-    case 'low': return '#10b981';
-    default: return '#6b7280';
-  }
-};
-
-onMounted(async () => {
-  await noteStore.getNotes();
-});
+}
 </script>
 
 <template>
-  <div class="note-view">
-    <div class="note-header">
-      <h1>Notizen</h1>
-      <button @click="openNoteForm()" class="btn-primary">
-        + Neue Notiz
-      </button>
-    </div>
+  <div class="notes">
+    <header class="notes__head">
+      <h1>{{ t('notes.page') }}</h1>
+      <UiButton variant="primary" data-test="new-note" @click="open({})"><template #icon><Plus aria-hidden="true" /></template>{{ t('notes.new') }}</UiButton>
+    </header>
 
-    <div class="controls">
-      <div class="search-box">
-        <input
-          v-model="searchQuery"
-          type="text"
-          placeholder="Notizensuche..."
-          class="search-input"
-        />
-      </div>
-      <select v-model="filterPriority" class="filter-select">
-        <option value="all">Alle Prioritäten</option>
-        <option value="high">Hoch</option>
-        <option value="medium">Mittel</option>
-        <option value="low">Niedrig</option>
+    <div v-if="noteStore.notes?.length" class="notes__tools">
+      <label class="notes__search">
+        <Search aria-hidden="true" />
+        <span class="visually-hidden">{{ t('notes.search') }}</span>
+        <input id="note-search" v-model="query" type="search" class="ui-control" :placeholder="t('notes.search')" />
+      </label>
+      <label class="visually-hidden" for="note-priority-filter">{{ t('toolbar.priority') }}</label>
+      <select id="note-priority-filter" v-model="priority" class="ui-control notes__filter">
+        <option value="">{{ t('notes.allPriorities') }}</option>
+        <option v-for="p in PRIORITIES" :key="p.id" :value="String(p.id)">{{ p.label }}</option>
       </select>
     </div>
 
-    <div v-if="filteredNotes.length > 0" class="notes-list">
-      <div v-for="note in filteredNotes" :key="note.note_id" class="note-card">
-        <div class="note-card-header">
-          <div class="note-title-section">
-            <h3>{{ note.title }}</h3>
-            <span class="priority-badge" :style="{ backgroundColor: getPriorityColor(note.priority) }">
-              {{ note.priority }}
-            </span>
-          </div>
-          <div class="note-actions">
-            <button @click="openNoteForm(note)" class="btn-icon" title="Bearbeiten">✏️</button>
-            <button @click="openDeleteDialog(note)" class="btn-icon btn-danger" title="Löschen">🗑️</button>
-          </div>
-        </div>
-
-        <div class="note-card-body">
-          <p class="description">{{ note.description }}</p>
-          <div class="note-meta">
-            <span class="author">Erstellt von: {{ note.created_by }}</span>
-            <span class="date">{{ note.created_at }}</span>
-            <span v-if="note.doc_count > 0" class="docs">📎 {{ note.doc_count }} Dokument(e)</span>
-          </div>
-        </div>
-      </div>
+    <p v-if="loading" class="notes__state" role="status">{{ t('notes.loading') }}</p>
+    <div v-else-if="loadFailed" class="notes__message" role="alert">
+      <span>{{ t('notes.loadError') }}</span>
+      <UiButton size="sm" data-test="retry" @click="load">{{ t('common.retry') }}</UiButton>
     </div>
+    <UiEmptyState v-else-if="!noteStore.notes?.length" :icon="NotebookPen" :title="t('notes.emptyTitle')" :text="t('notes.emptyText')">
+      <UiButton variant="primary" @click="open({})">{{ t('notes.first') }}</UiButton>
+    </UiEmptyState>
+    <p v-else-if="!shown.length" class="notes__state">{{ t('notes.noMatch') }}</p>
+    <ul v-else class="notes__list">
+      <li v-for="note in shown" :key="note.note_id" class="note-card">
+        <div class="note-card__head">
+          <h2>{{ note.title }}</h2>
+          <span class="note-card__actions">
+            <button type="button" :title="t('notes.edit')" :aria-label="t('notes.editNamed', { title: note.title })" @click="open(note)"><Pencil aria-hidden="true" /></button>
+            <button type="button" class="is-danger" :title="t('notes.delete')" :aria-label="t('notes.deleteNamed', { title: note.title })" @click="askDelete(note)"><Trash2 aria-hidden="true" /></button>
+          </span>
+        </div>
+        <p class="note-card__text">{{ note.description }}</p>
+        <p class="note-card__meta">
+          <PriorityFlag v-if="note.priority_id" :priority="note.priority_id" />
+          <span class="num">{{ day(note.updated_at || note.created_at) }}</span>
+        </p>
+      </li>
+    </ul>
 
-    <div v-else class="empty-state">
-      <p>Keine Notizen vorhanden.</p>
-      <button @click="openNoteForm()" class="btn-primary">Erste Notiz erstellen</button>
-    </div>
-
-    <NoteForm v-if="activeModal === 'form'" :note="selectedNote" @save="saveNote" @close="closeModal" />
-    <NoteDeleteDialog v-if="activeModal === 'delete'" :note="selectedNote" @delete="deleteNote" @close="closeModal" />
+    <NoteForm v-if="editing" :note="editing.note_id ? editing : null" :saving="saving" :server-error="formError" @save="save" @close="editing = null" />
+    <NoteDeleteDialog v-if="deleting" :note="deleting" :busy="removing" :error="deleteError" @delete="remove" @close="deleting = null" />
   </div>
 </template>
 
 <style scoped>
-.note-view {
-  max-width: 1000px;
-  margin: 0 auto;
-  padding: 20px;
-}
-
-.note-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 24px;
-  padding-bottom: 16px;
-  border-bottom: 2px solid #e5e7eb;
-}
-
-.note-header h1 {
-  margin: 0;
-  color: #1f2937;
-  font-size: 2rem;
-}
-
-.controls {
-  display: flex;
-  gap: 12px;
-  margin-bottom: 20px;
-}
-
-.search-box {
-  flex: 1;
-}
-
-.search-input {
-  width: 100%;
-  padding: 10px;
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
-  font-size: 0.95rem;
-}
-
-.filter-select {
-  padding: 10px;
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
-  background: white;
-  font-size: 0.95rem;
-  cursor: pointer;
-}
-
-.notes-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.note-card {
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  background: white;
-  overflow: hidden;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-  transition: all 0.2s;
-}
-
-.note-card:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  transform: translateY(-2px);
-}
-
-.note-card-header {
-  padding: 12px 16px;
-  background: #f9fafb;
-  border-bottom: 1px solid #e5e7eb;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.note-title-section {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.note-card-header h3 {
-  margin: 0;
-  color: #1f2937;
-  font-size: 1.1rem;
-}
-
-.priority-badge {
-  color: white;
-  padding: 4px 8px;
-  border-radius: 4px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-}
-
-.note-actions {
-  display: flex;
-  gap: 8px;
-}
-
-.btn-icon {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 1.1rem;
-  padding: 4px 8px;
-  border-radius: 4px;
-  transition: background 0.2s;
-}
-
-.btn-icon:hover {
-  background: rgba(0, 0, 0, 0.05);
-}
-
-.btn-icon.btn-danger:hover {
-  background: rgba(229, 62, 62, 0.1);
-}
-
-.note-card-body {
-  padding: 12px 16px;
-}
-
-.description {
-  margin: 0 0 12px;
-  color: #555;
-  line-height: 1.5;
-}
-
-.note-meta {
-  display: flex;
-  gap: 16px;
-  font-size: 0.85rem;
-  color: #999;
-}
-
-.empty-state {
-  text-align: center;
-  padding: 40px 20px;
-  color: #999;
-}
-
-.btn-primary {
-  background-color: #4f46e5;
-  color: white;
-  border: none;
-  padding: 12px 24px;
-  border-radius: 8px;
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
-  box-shadow: 0 2px 4px rgba(79, 70, 229, 0.2);
-}
-
-.btn-primary:hover {
-  background-color: #4338ca;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(79, 70, 229, 0.3);
-}
-
-.btn-primary:active {
-  transform: translateY(0);
-}
-</style>
-
-<style>
-/* ── NoteView Dark Mode ── */
-body.dark-mode .note-view .note-header {
-  border-bottom-color: #3a3d52 !important;
-}
-
-body.dark-mode .note-view .note-header h1 {
-  color: #edf0fa !important;
-}
-
-body.dark-mode .note-view .search-input {
-  background: #1e1e2f !important;
-  border-color: #3a3d52 !important;
-  color: #edf0fa !important;
-}
-
-body.dark-mode .note-view .search-input::placeholder {
-  color: #7a7d96 !important;
-}
-
-body.dark-mode .note-view .filter-select {
-  background: #1e1e2f !important;
-  border-color: #3a3d52 !important;
-  color: #edf0fa !important;
-}
-
-body.dark-mode .note-view .note-card {
-  background: #252536 !important;
-  border-color: #3a3d52 !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4) !important;
-}
-
-body.dark-mode .note-view .note-card:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5) !important;
-}
-
-body.dark-mode .note-view .note-card-header {
-  background: #1e1e2f !important;
-  border-bottom-color: #3a3d52 !important;
-}
-
-body.dark-mode .note-view .note-card-header h3 {
-  color: #edf0fa !important;
-}
-
-body.dark-mode .note-view .btn-icon:hover {
-  background: rgba(255, 255, 255, 0.08) !important;
-}
-
-body.dark-mode .note-view .description {
-  color: #b0b5cc !important;
-}
-
-body.dark-mode .note-view .note-meta {
-  color: #6b6f85 !important;
-}
-
-body.dark-mode .note-view .empty-state {
-  color: #7a7d96 !important;
-}
+.notes { display: grid; gap: var(--sp-4); min-width: 0; color: var(--text); }
+.notes__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.notes__head h1 { margin: 0; font-size: var(--fs-2xl); font-weight: 650; }
+.notes__tools { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.notes__search { position: relative; flex: 1 1 240px; }
+.notes__search svg { position: absolute; top: 50%; left: 12px; width: 16px; height: 16px; color: var(--text-muted); transform: translateY(-50%); pointer-events: none; }
+.notes__search input { padding-left: 36px; }
+.notes__filter { width: auto; flex: 0 1 220px; }
+.notes__message { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-control); background: var(--st-overdue-bg); color: var(--st-overdue); font-weight: 600; }
+.notes__state { margin: 0; color: var(--text-muted); }
+.notes__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--sp-3); margin: 0; padding: 0; list-style: none; }
+.note-card { display: grid; grid-template-rows: auto 1fr auto; gap: var(--sp-2); padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--r-card); background: var(--bg-sheet); }
+.note-card__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-2); }
+.note-card h2 { margin: 0; font-size: var(--fs-md); font-weight: 650; overflow-wrap: anywhere; }
+.note-card__actions { display: flex; flex: none; margin: -6px -6px 0 0; }
+.note-card__actions button { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: var(--r-full); background: none; color: var(--text-muted); cursor: pointer; }
+.note-card__actions button:hover { background: var(--bg-hover); color: var(--text); }
+.note-card__actions button.is-danger:hover { background: var(--st-overdue-bg); color: var(--st-overdue); }
+.note-card__actions button:focus-visible { outline: 2px solid var(--focus-ring); }
+.note-card__actions svg { width: 16px; height: 16px; }
+.note-card__text { display: -webkit-box; margin: 0; overflow: hidden; color: var(--text-2); white-space: pre-wrap; -webkit-line-clamp: 6; -webkit-box-orient: vertical; }
+.note-card__meta { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); margin: 0; color: var(--text-muted); font-size: var(--fs-xs); }
 </style>

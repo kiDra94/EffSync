@@ -160,15 +160,24 @@ export const useTaskStore = defineStore('task', () => {
         })
     }
 
-    async function getTasks() {
-        try {
-            const response = await fetchTasks();
-            tasks.value = response.data || response;
-            initSocketListeners();
-        } catch (error) {
-            console.error('Fehler beim Abrufen der Tasks:', error);
-            throw error;
-        }
+    // #147 FE5: calls that overlap (the shell and the task list) share one
+    // request, so a late answer can't overwrite a task added in between
+    let loading = null;
+
+    function getTasks() {
+        loading ??= (async () => {
+            try {
+                const response = await fetchTasks();
+                tasks.value = response.data || response;
+                initSocketListeners();
+            } catch (error) {
+                console.error('Fehler beim Abrufen der Tasks:', error);
+                throw error;
+            } finally {
+                loading = null;
+            }
+        })();
+        return loading;
     }
 
     async function getTaskById(task_id) {
@@ -200,7 +209,9 @@ export const useTaskStore = defineStore('task', () => {
             console.log('✅ [taskStore] Task aktualisiert vom Backend:', updatedTask);
             const index = tasks.value.findIndex((i) => i.task_id === task_id);
             if (index !== -1) {
-                tasks.value[index] = updatedTask.data || updatedTask;
+                // #147 FE8: the answer lacks the list's relations (counts, tags,
+                // members); keep them until the next load
+                tasks.value[index] = { ...tasks.value[index], ...(updatedTask.data || updatedTask) };
             }
         } catch (error) {
             console.error('❌ [taskStore] Fehler beim Bearbeiten eines Tasks:', error);
@@ -283,9 +294,10 @@ export const useTaskStore = defineStore('task', () => {
     }
 
     async function createTaskWithSubtasks(taskData, subtasks) {
+        let createdParent = null;
         try {
             const parentTask = await createTask(taskData);
-            const createdParent = parentTask.data || parentTask;
+            createdParent = parentTask.data || parentTask;
             tasks.value.push(createdParent);
 
             const createdSubtasks = [];
@@ -305,6 +317,9 @@ export const useTaskStore = defineStore('task', () => {
             };
         } catch (error) {
             console.error('Fehler beim Erstellen von Task mit Subtasks:', error);
+            // #147 FE17 review: the parent exists already; saving again would
+            // create it twice, so the caller learns which one it is
+            if (createdParent && error && typeof error === 'object') error.parentTask = createdParent;
             throw error;
         }
     }

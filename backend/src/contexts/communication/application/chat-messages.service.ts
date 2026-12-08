@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ForbiddenException,
   Injectable,
   Logger,
@@ -7,6 +8,8 @@ import {
 import { Notifier } from "../../notifications/application";
 import { UnitOfWork } from "../../../shared/application/unit-of-work";
 import { chatNotificationText, senderName } from "../domain/chat-notification";
+import { attachedDocumentId } from "../domain/chat-attachment";
+import { AttachmentAccess } from "./ports/attachment-access";
 import { ChatMessageRepository } from "./ports/chat-message.repository";
 
 /** A new message (CreateChatMessageDto satisfies it). */
@@ -15,6 +18,8 @@ interface NewChatMessage {
   user_id: number;
   message: string;
   file_path?: string;
+  // the requester's role (JWT), so the attachment check needs no role lookups
+  role?: string;
 }
 
 /** Messages of a room: only its active members read and write (T96). */
@@ -26,6 +31,7 @@ export class ChatMessagesService {
     private readonly messages: ChatMessageRepository,
     private readonly unitOfWork: UnitOfWork,
     private readonly notifier: Notifier,
+    private readonly attachments: AttachmentAccess,
   ) {}
 
   async createMsg(input: NewChatMessage) {
@@ -41,10 +47,30 @@ export class ChatMessagesService {
       )
         throw new Error("User not in Chatroom!");
 
+      // #147 FE12 (decision K12): an attachment is a document its sender may
+      // read by their own rights, named "document:<id>"; anything else in
+      // file_path is refused. After the membership (FE12 review).
+      let filePath: string | null = null;
+      if (input.file_path) {
+        const documentId = attachedDocumentId(input.file_path);
+        if (documentId === null)
+          throw new BadRequestException("file_path must be document:<id>");
+        if (
+          !(await this.attachments.canRead(
+            documentId,
+            input.user_id,
+            input.role,
+          ))
+        )
+          throw new ForbiddenException("Kein Zugriff auf dieses Dokument");
+        filePath = input.file_path;
+      }
+
       return this.messages.create({
         room_id: input.room_id,
         user_id: input.user_id,
         message: input.message,
+        file_path: filePath,
       });
     });
 

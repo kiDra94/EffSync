@@ -80,7 +80,7 @@ describe('AuditLogView', () => {
   })
 
   it('shows the error instead of the table', async () => {
-    store.error = 'Das Audit-Log ist nur für Administratoren.'
+    store.error = 'audit.forbidden'
     const wrapper = mount(AuditLogView)
     await flushPromises()
 

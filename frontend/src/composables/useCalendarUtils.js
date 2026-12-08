@@ -1,6 +1,3 @@
-/** The weekdays' short names from Monday (review M28: one copy). */
-export const WEEKDAY_NAMES = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
-
 export function getWeekStart(dateInput) {
   const date = new Date(dateInput);
   const day = date.getDay();
@@ -60,7 +57,6 @@ export function getWeekDays(weekStartInput) {
     date.setDate(date.getDate() + index);
 
     return {
-      dayName: WEEKDAY_NAMES[index],
       date,
       dateKey: formatDateKey(date),
       isToday: formatDateKey(date) === formatDateKey(new Date()),

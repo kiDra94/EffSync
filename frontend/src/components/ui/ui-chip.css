@@ -1,0 +1,19 @@
+/* FE3: status and urgency chips (frame 2-2); text/background pairs from the tokens */
+.ui-tone-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--r-chip);
+  font: 600 var(--fs-xs) / 1 var(--font);
+  white-space: nowrap;
+}
+.ui-tone-chip .lucide { width: 14px; height: 14px; stroke-width: 2; }
+.ui-tone-chip.tone-todo { color: var(--st-todo); background: var(--st-todo-bg); }
+.ui-tone-chip.tone-progress { color: var(--st-progress); background: var(--st-progress-bg); }
+.ui-tone-chip.tone-review { color: var(--st-review); background: var(--st-review-bg); }
+.ui-tone-chip.tone-hold { color: var(--st-hold); background: var(--st-hold-bg); }
+.ui-tone-chip.tone-done { color: var(--st-done); background: var(--st-done-bg); }
+.ui-tone-chip.tone-overdue { color: var(--st-overdue); background: var(--st-overdue-bg); }
+.ui-tone-chip.tone-soon { color: var(--st-soon); background: var(--st-soon-bg); }

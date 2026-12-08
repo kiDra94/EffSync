@@ -29,6 +29,14 @@ export abstract class DocumentRepository {
     userId: number,
     studentContext: boolean,
   ): Promise<number>;
+  /**
+   * #147 FE12 (decision K12): how many messages name the document
+   * ("document:<id>") in rooms the user is an active member of.
+   */
+  abstract countSentToRoomsOf(
+    documentId: number,
+    userId: number,
+  ): Promise<number>;
   abstract findAll(
     scope: DocumentScope,
     userId: number,

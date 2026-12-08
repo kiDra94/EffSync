@@ -1,0 +1,150 @@
+/*
+ * EffSync design tokens (#147, FE3), from documents/redesign/mockups/tokens.css.
+ * The only file in src/ that may hold color literals (check:colors, claim T131).
+ * Light by default, dark under [data-theme="dark"] on <html> (settingsStore).
+ */
+
+
+:root {
+  /* brand */
+  --brand-blue: #004aad;
+  --brand-gray: #737373;
+
+  /* surfaces */
+  --bg-canvas: #f3f5f9;
+  --bg-sheet: #ffffff;
+  --bg-subtle: #f6f7fa;
+  --bg-hover: #eceff4;
+  --bg-pressed: #e3e7ee;
+  --bg-overlay: rgb(15 20 30 / 0.32);
+
+  /* lines */
+  --border: #e3e6ec;
+  --border-strong: #cdd2da;
+  --border-input: #8b9099;
+
+  /* text */
+  --text: #1b1f26;
+  --text-2: #454b55;
+  --text-muted: #646a73;
+  --text-on-primary: #ffffff;
+  /* #147 FE16: a QR code stays dark on white in both themes, or apps can't scan it */
+  --qr-bg: #ffffff;
+
+  /* primary */
+  --primary: #004aad;
+  --primary-hover: #003d8f;
+  --primary-pressed: #00326f;
+  --primary-subtle: #e7effb;
+  --primary-text: #004aad;
+  --focus-ring: #004aad;
+  --primary-rgb: 0, 74, 173;
+  --primary-text-rgb: 0, 74, 173;
+
+  /* status (text / background) */
+  --st-todo: #5f6670;      --st-todo-bg: #eef0f3;
+  --st-progress: #004aad;  --st-progress-bg: #e7effb;
+  --st-review: #6b3fc4;    --st-review-bg: #f1ebfc;
+  --st-hold: #8a5300;      --st-hold-bg: #fdf1dc;
+  --st-done: #1d7a3e;      --st-done-bg: #e5f4ea;
+  --st-overdue: #c22b2b;   --st-overdue-bg: #fdeaea;
+  --st-soon: #8a5300;      --st-soon-bg: #fdf1dc;
+  --danger: #c22b2b;       --text-on-danger: #ffffff;
+
+  /* priority traffic light (T20) */
+  --prio-low: #23773f;
+  --prio-mid: #8a6500;
+  --prio-high: #b24e0f;
+  --prio-urgent: #c22b2b;
+
+  /* avatars without a picture: one of six colors, white initials (4.5:1 or more) */
+  --avatar-1: #2b6fd8; --avatar-2: #7a4fd1; --avatar-3: #1d7a3e;
+  --avatar-4: #b24e0f; --avatar-5: #0e7490; --avatar-6: #a3367c;
+
+  /* elevation: tinted with the canvas hue */
+  --shadow-1: 0 1px 2px rgb(20 35 70 / 0.06), 0 1px 3px rgb(20 35 70 / 0.08);
+  --shadow-2: 0 4px 12px rgb(20 35 70 / 0.08), 0 2px 4px rgb(20 35 70 / 0.06);
+  --shadow-3: 0 16px 40px rgb(20 35 70 / 0.16), 0 4px 10px rgb(20 35 70 / 0.08);
+
+  /* type */
+  --font: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fs-xs: 0.75rem;   /* 12 */
+  --fs-sm: 0.8125rem; /* 13 */
+  --fs-md: 0.875rem;  /* 14 body */
+  --fs-lg: 1rem;      /* 16 */
+  --fs-xl: 1.125rem;  /* 18 */
+  --fs-2xl: 1.375rem; /* 22 */
+  --fs-3xl: 1.75rem;  /* 28 */
+  --lh-tight: 1.25;
+  --lh-body: 1.5;
+
+  /* space (4 px grid) */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px;
+  --sp-6: 24px; --sp-8: 32px; --sp-10: 40px; --sp-12: 48px;
+
+  /* shape: sheet 20, card 12, control 10, chip 6, avatar round */
+  --r-sheet: 20px;
+  --r-card: 12px;
+  --r-control: 10px;
+  --r-chip: 6px;
+  --r-full: 999px;
+
+  /* layout */
+  --sidebar-w: 248px;
+  --topbar-h: 64px;
+  --panel-w: 560px;
+
+  /* motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 120ms;
+  --dur: 200ms;
+
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --bg-canvas: #0e1117;
+  --bg-sheet: #161a22;
+  --bg-subtle: #1b2029;
+  --bg-hover: #222833;
+  --bg-pressed: #2a313d;
+  --bg-overlay: rgb(0 0 0 / 0.5);
+
+  --border: #2a303b;
+  --border-strong: #3a4250;
+  --border-input: #6d7584;
+
+  --text: #e7eaf0;
+  --text-2: #c2c7d0;
+  --text-muted: #9198a3;
+  --text-on-primary: #ffffff;
+
+  --primary: #2b6fd8;
+  --primary-hover: #2463c9; /* FE10: darker on hover, white on it 5.7:1 (was 4.1:1) */
+  --primary-pressed: #1f5bbf;
+  --primary-subtle: #1c2a42;
+  --primary-text: #7aa9f2;
+  --focus-ring: #7aa9f2;
+  --primary-rgb: 43, 111, 216;
+  --primary-text-rgb: 122, 169, 242;
+
+  --st-todo: #b3bac4;      --st-todo-bg: #262c36;
+  --st-progress: #8fb6f5;  --st-progress-bg: #1c2a42;
+  --st-review: #c2a6f5;    --st-review-bg: #2a2140;
+  --st-hold: #f0c46b;      --st-hold-bg: #33280f;
+  --st-done: #7fd39a;      --st-done-bg: #15301f;
+  --st-overdue: #f39a9a;   --st-overdue-bg: #3a1a1c;
+  --st-soon: #f0c46b;      --st-soon-bg: #33280f;
+  --danger: #c93a3a;       --text-on-danger: #ffffff;
+
+  --prio-low: #7fd39a;
+  --prio-mid: #e9c46a;
+  --prio-high: #f4a261;
+  --prio-urgent: #f39a9a;
+
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-2: 0 4px 12px rgb(0 0 0 / 0.35);
+  --shadow-3: 0 16px 40px rgb(0 0 0 / 0.5);
+
+  color-scheme: dark;
+}

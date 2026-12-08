@@ -17,7 +17,10 @@ vi.mock('@/stores/entities/taskStore', async () => {
   return { useTaskStore: () => store }
 })
 vi.mock('@/stores/authStore', () => ({ useAuthStore: () => reactive({ userId: 1 }) }))
-const lessonSlotStore = vi.hoisted(() => ({ fetchAll: vi.fn() }))
+const lessonSlotStore = vi.hoisted(() => ({ fetchMine: vi.fn() }))
+// #147 FE16 (decision K15): the calendar's settings from the server
+const settings = vi.hoisted(() => ({ calendar: {} }))
+vi.mock('@/stores/settingsStore', () => ({ useSettingsStore: () => settings }))
 vi.mock('@/stores/entities/lessonSlotStore', () => ({ useLessonSlotStore: () => lessonSlotStore }))
 
 import CalendarView from './CalendarView.vue'
@@ -28,26 +31,32 @@ const TASKS = [
   { task_id: 2, title: 'Englisch-Referat', deadline: '2026-11-20T09:00:00', status: 'IN_PROGRESS', priority_id: 3, created_by: 1 },
   { task_id: 3, title: 'Erledigt', deadline: '2026-11-10T08:00:00', status: 'COMPLETED', priority_id: 1, created_by: 1 },
 ]
+// decision K7: the own lessons with their names; Monday is 1 (the DTO)
 const LESSONS = [
-  { slot_id: 7, day_of_week: 1, start_time: '1970-01-01T08:00:00.000Z', end_time: '1970-01-01T08:50:00.000Z', subject_id: 3, room: { name: 'R101' } },
+  { slot_id: 7, day_of_week: 1, start_time: '1970-01-01T08:00:00.000Z', end_time: '1970-01-01T08:50:00.000Z', subject_name: 'AM', class_name: '3AHIF', room_name: 'R101' },
+  { slot_id: 8, day_of_week: 2, start_time: '1970-01-01T08:55:00.000Z', end_time: '1970-01-01T09:45:00.000Z', subject_name: 'POS', class_name: '4AHIF', room_name: 'R12' },
 ]
-const stubs = { TaskForm: { name: 'TaskForm', props: ['task'], template: '<div class="task-form-stub" />' } }
+const stubs = { TaskForm: { name: 'TaskForm', props: ['task', 'thread', 'serverError'], template: '<div class="task-form-stub" />' } }
 
 const mountCalendar = async () => {
   const wrapper = mount(CalendarView, { global: { stubs }, attachTo: document.body })
   await flushPromises()
   return wrapper
 }
-const show = async (wrapper, mode) => {
-  await wrapper.find('#view-mode-select').setValue(mode)
+const show = async (wrapper, label) => {
+  await wrapper.findAll('[role="radio"]').find((r) => r.text() === label).trigger('click')
   await flushPromises()
 }
+const title = (wrapper) => wrapper.find('.cal-toolbar h1').text()
 const dataTransfer = () => ({ setData: vi.fn(), effectAllowed: '' })
 const dayCell = (wrapper, day) =>
-  wrapper.findAll('.day-cell:not(.is-padding)').find((cell) => cell.find('.day-number').text() === day)
+  wrapper.findAll('.cal-month__cell:not(.is-outside)').find((cell) => cell.find('.cal-month__day').text() === day)
+// decision K6: the completed task at 08:00 shows first, so chips are found by title
+const chip = (scope, text = 'Mathe-Abgabe') => scope.findAll('.cal-chip').find((c) => c.text().includes(text))
+const todayChip = (wrapper) => chip(wrapper.find('.cal-month__cell.is-today'))
 
-// M28 (T60): the smoke test before CalendarView is split, for every view and
-// the drag-and-drop moves
+// M28 (T60) and #147 FE11 (frames 10-2, 13-2): every view, the toolbar, the
+// lessons, the phone agenda and the drag-and-drop moves
 describe('CalendarView', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -57,111 +66,169 @@ describe('CalendarView', () => {
     taskStore.tasks = TASKS.map((task) => ({ ...task }))
     taskStore.getTasks.mockResolvedValue(undefined)
     taskStore.moveDeadline.mockResolvedValue(undefined)
-    lessonSlotStore.fetchAll.mockResolvedValue(LESSONS)
+    lessonSlotStore.fetchMine.mockResolvedValue(LESSONS)
+    settings.calendar = { calendar_hide_completed: false, calendar_only_mine: false, calendar_show_lessons: true, calendar_day_start: 7 }
   })
 
   afterEach(() => {
     vi.useRealTimers()
+    delete window.matchMedia
     document.body.innerHTML = ''
   })
 
-  it('opens on the month with the open tasks on their days', async () => {
+  it('opens on the month with the tasks on their days', async () => {
     const wrapper = await mountCalendar()
 
-    expect(wrapper.find('.cal-header h2').text()).toBe('November 2026')
-    const today = wrapper.find('.day-cell.is-today')
-    expect(today.find('.day-number').text()).toBe('10')
+    expect(title(wrapper)).toBe('November 2026')
+    const today = wrapper.find('.cal-month__cell.is-today')
+    expect(today.find('.cal-month__day').text()).toBe('10')
     expect(today.text()).toContain('Mathe-Abgabe')
-    // completed tasks stay out of the calendar
-    expect(wrapper.text()).not.toContain('Erledigt')
+    // decision K6: a completed task shows, green with a check, and can't be dragged
+    const done = today.findAll('.cal-chip').find((c) => c.text().includes('Erledigt'))
+    expect(done.classes()).toContain('tone-done')
+    expect(done.attributes('draggable')).toBe('false')
+    // the days of the months around it, and the weekend tinted
+    expect(wrapper.findAll('.cal-month__cell')).toHaveLength(42)
+    expect(wrapper.find('.cal-month__cell').classes()).toContain('is-outside')
+    expect(dayCell(wrapper, '14').classes()).toContain('is-weekend')
   })
 
-  it('pages through the months', async () => {
+  it('pages through the months and back to today', async () => {
     const wrapper = await mountCalendar()
 
-    await wrapper.findAll('.cal-header .nav-btn')[1].trigger('click')
-    expect(wrapper.find('.cal-header h2').text()).toBe('Dezember 2026')
-    await wrapper.find('.btn-today').trigger('click')
-    expect(wrapper.find('.cal-header h2').text()).toBe('November 2026')
+    await wrapper.find('[data-test="next"]').trigger('click')
+    expect(title(wrapper)).toBe('Dezember 2026')
+    await wrapper.find('[data-test="today"]').trigger('click')
+    expect(title(wrapper)).toBe('November 2026')
   })
 
+  // T12: Tag, Woche, Monat and Jahr switch the views
   it('shows the year with twelve months and opens one of them', async () => {
     const wrapper = await mountCalendar()
-    await show(wrapper, 'year')
+    await show(wrapper, 'Jahr')
 
-    expect(wrapper.find('.cal-header h2').text()).toBe('2026')
-    const months = wrapper.findAll('.year-month-card')
+    expect(title(wrapper)).toBe('2026')
+    const months = wrapper.findAll('.cal-year__month')
     expect(months).toHaveLength(12)
     expect(months[10].classes()).toContain('is-current')
-    expect(months[10].findAll('.mini-day-cell.has-task')).toHaveLength(2)
+    expect(months[10].findAll('.cal-year__day.has-task')).toHaveLength(2)
 
     await months[2].trigger('click')
-    expect(wrapper.find('#view-mode-select').element.value).toBe('month')
-    expect(wrapper.find('.cal-header h2').text()).toBe('März 2026')
+    expect(wrapper.find('[role="radio"][aria-checked="true"]').text()).toBe('Monat')
+    expect(title(wrapper)).toBe('März 2026')
   })
 
   it('shows the week from Monday with lessons and tasks', async () => {
     const wrapper = await mountCalendar()
-    await show(wrapper, 'week')
+    await show(wrapper, 'Woche')
 
-    expect(wrapper.find('.week-header h2').text()).toBe('9.11.2026 - 15.11.2026')
-    const days = wrapper.findAll('.days-header .day-header-cell')
-    expect(days.map((d) => d.find('.day-date').text())).toEqual(['9', '10', '11', '12', '13', '14', '15'])
-    expect(days[1].classes()).toContain('is-today')
-    expect(wrapper.find('.lesson-card').text()).toContain('R101')
-    expect(wrapper.findAll('.day-tasks')[1].text()).toContain('Mathe-Abgabe')
-  })
-
-  // manual check M28: the tasks sat under the 24-hour grid, out of sight;
-  // now they are in a row under the day headers, above the scrolling grid
-  it('shows the week\'s tasks with their time above the time grid', async () => {
-    const wrapper = await mountCalendar()
-    await show(wrapper, 'week')
-
-    const top = wrapper.find('.timetable-top')
-    expect(top.find('.days-header').exists()).toBe(true)
-    const tuesday = top.findAll('.tasks-row .day-tasks')[1]
-    expect(tuesday.find('.task-time').text()).toBe('14:30')
-    expect(tuesday.find('.task-title').text()).toBe('Mathe-Abgabe')
-    expect(wrapper.find('.timetable-container .tasks-row').exists()).toBe(false)
+    expect(title(wrapper)).toBe('9.–15. November 2026')
+    const heads = wrapper.findAll('.cal-week__head')
+    expect(heads.map((d) => d.find('.cal-week__date').text())).toEqual(['9', '10', '11', '12', '13', '14', '15'])
+    expect(heads[1].classes()).toContain('is-today')
+    const columns = wrapper.findAll('.cal-grid__day')
+    expect(columns[0].find('.cal-lesson').text()).toContain('AM')
+    expect(columns[0].find('.cal-lesson').text()).toContain('R101')
+    expect(columns[1].find('.cal-lesson').text()).toContain('POS')
+    const tuesday = wrapper.findAll('.cal-tasks')[1]
+    expect(chip(tuesday).find('.cal-chip__time').text()).toBe('14:30')
+    expect(tuesday.text()).toContain('Mathe-Abgabe')
   })
 
   // the week view filed a task by the UTC date of its deadline (review M28)
   it('files a task by its local date in every view', async () => {
-    // 12 November, 00:30 local time: on the 11th in UTC wherever the clock is
-    // ahead of UTC (Vienna: 2026-11-11T23:30Z), the case that went wrong
     const deadline = new Date(2026, 10, 12, 0, 30).toISOString()
     taskStore.tasks = [{ task_id: 5, title: 'Mitternacht', deadline, status: 'TODO', priority_id: 2, created_by: 1 }]
     const wrapper = await mountCalendar()
     expect(dayCell(wrapper, '12').text()).toContain('Mitternacht')
 
-    await show(wrapper, 'week')
-    const columns = wrapper.findAll('.day-tasks').map((c) => c.text())
+    await show(wrapper, 'Woche')
+    const columns = wrapper.findAll('.cal-tasks').map((c) => c.text())
     expect(columns[3]).toContain('Mitternacht')
     expect(columns[2]).not.toContain('Mitternacht')
   })
 
   it('shows one day and steps to the next', async () => {
     const wrapper = await mountCalendar()
-    await show(wrapper, 'day')
+    await show(wrapper, 'Tag')
 
-    expect(wrapper.find('.week-header h2').text()).toBe('10.11.2026')
-    expect(wrapper.findAll('.day-header-cell')).toHaveLength(1)
-    // manual check M28: in sight above the grid, with the time
-    const tasks = wrapper.find('.timetable-top .tasks-row')
-    expect(tasks.find('.task-time').text()).toBe('14:30')
-    expect(tasks.find('.task-title').text()).toBe('Mathe-Abgabe')
+    expect(title(wrapper)).toBe('Dienstag, 10. November 2026')
+    expect(wrapper.findAll('.cal-week__head')).toHaveLength(1)
+    expect(chip(wrapper.find('.cal-tasks')).find('.cal-chip__time').text()).toBe('14:30')
+    expect(wrapper.find('.cal-grid__day .cal-lesson').text()).toContain('POS')
 
-    await wrapper.findAll('.week-header .nav-btn')[1].trigger('click')
-    expect(wrapper.find('.week-header h2').text()).toBe('11.11.2026')
+    await wrapper.find('[data-test="next"]').trigger('click')
+    expect(title(wrapper)).toBe('Mittwoch, 11. November 2026')
   })
 
+  // decision K8: the lessons in the month only on today; the toggle hides them
+  it('shows the lessons on today in the month and hides them with the toggle', async () => {
+    const wrapper = await mountCalendar()
+    const toggle = wrapper.find('[data-test="lessons-toggle"]')
+    expect(toggle.attributes('aria-pressed')).toBe('true')
+    expect(wrapper.find('.cal-month__cell.is-today .cal-month__lesson').text()).toBe('08:55 POS 4AHIF')
+    expect(dayCell(wrapper, '17').find('.cal-month__lesson').exists()).toBe(false)
+
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-pressed')).toBe('false')
+    expect(wrapper.find('.cal-month__lesson').exists()).toBe(false)
+    await show(wrapper, 'Woche')
+    expect(wrapper.find('.cal-lesson').exists()).toBe(false)
+  })
+
+  // #147 FE16 (decision K15): the settings decide what the calendar shows
+  describe('with the calendar settings', () => {
+    it('hides completed tasks', async () => {
+      settings.calendar.calendar_hide_completed = true
+      const wrapper = await mountCalendar()
+      expect(chip(wrapper, 'Mathe-Abgabe')).toBeTruthy()
+      expect(chip(wrapper, 'Erledigt')).toBeUndefined()
+    })
+
+    it("shows only the user's own tasks", async () => {
+      taskStore.tasks.push(
+        { task_id: 4, title: 'Fremde Aufgabe', deadline: '2026-11-10T11:00:00', status: 'TODO', priority_id: 2, created_by: 9 },
+        { task_id: 5, title: 'Zugewiesen', deadline: '2026-11-10T12:00:00', status: 'TODO', priority_id: 2, created_by: 9, assigned_to: 1 },
+      )
+      settings.calendar.calendar_only_mine = true
+      const wrapper = await mountCalendar()
+      expect(chip(wrapper, 'Fremde Aufgabe')).toBeUndefined()
+      expect(chip(wrapper, 'Zugewiesen')).toBeTruthy()
+    })
+
+    it('starts with the lessons hidden, and the toggle still shows them', async () => {
+      settings.calendar.calendar_show_lessons = false
+      const wrapper = await mountCalendar()
+      const toggle = wrapper.find('[data-test="lessons-toggle"]')
+      expect(toggle.attributes('aria-pressed')).toBe('false')
+      expect(wrapper.find('.cal-month__lesson').exists()).toBe(false)
+      await toggle.trigger('click')
+      expect(wrapper.find('.cal-month__lesson').exists()).toBe(true)
+    })
+
+    it('opens the time grid at the chosen hour', async () => {
+      settings.calendar.calendar_day_start = 9
+      const wrapper = await mountCalendar()
+      await show(wrapper, 'Woche')
+      expect(wrapper.findComponent({ name: 'CalendarWeekView' }).props('dayStart')).toBe(9)
+    })
+  })
+
+  it('names the priorities in a legend', async () => {
+    const wrapper = await mountCalendar()
+    expect(wrapper.find('.cal-legend').text()).toContain('Dringend')
+    expect(wrapper.find('.cal-legend').text()).toContain('Niedrig')
+  })
+
+  // decision K9: the form with comments and remarks
   it('opens a task in the form on click', async () => {
     const wrapper = await mountCalendar()
 
-    await wrapper.find('.day-cell.is-today .event-box').trigger('click')
+    await todayChip(wrapper).trigger('click')
 
-    expect(wrapper.findComponent({ name: 'TaskForm' }).props('task')).toMatchObject({ task_id: 1 })
+    const form = wrapper.findComponent({ name: 'TaskForm' })
+    expect(form.props('task')).toMatchObject({ task_id: 1 })
+    expect(form.props('thread')).not.toBe(false)
   })
 
   // review M28: the month view follows the store, so a save shows at once
@@ -171,20 +238,20 @@ describe('CalendarView', () => {
       store.tasks = store.tasks.map((t) => (t.task_id === id ? { ...t, ...data } : t))
     })
     const wrapper = await mountCalendar()
-    await wrapper.find('.day-cell.is-today .event-box').trigger('click')
+    await todayChip(wrapper).trigger('click')
 
     wrapper.findComponent({ name: 'TaskForm' }).vm.$emit('save', { task_id: 1, title: 'Mathe-Abgabe (neu)', deadline: '2026-11-12T14:30:00' })
     await flushPromises()
 
     expect(dayCell(wrapper, '12').text()).toContain('Mathe-Abgabe (neu)')
-    expect(wrapper.find('.day-cell.is-today').text()).not.toContain('Mathe-Abgabe')
+    expect(wrapper.find('.cal-month__cell.is-today').text()).not.toContain('Mathe-Abgabe')
   })
 
   it('moves a task to another day in the month, keeping its time', async () => {
     const wrapper = await mountCalendar()
     const target = dayCell(wrapper, '12')
 
-    await wrapper.find('.day-cell.is-today .event-box').trigger('dragstart', { dataTransfer: dataTransfer() })
+    await todayChip(wrapper).trigger('dragstart', { dataTransfer: dataTransfer() })
     await target.trigger('dragover')
     expect(target.classes()).toContain('drag-over')
     await target.trigger('drop')
@@ -196,10 +263,10 @@ describe('CalendarView', () => {
 
   it('moves a task in the week view', async () => {
     const wrapper = await mountCalendar()
-    await show(wrapper, 'week')
+    await show(wrapper, 'Woche')
 
-    await wrapper.findAll('.day-tasks')[1].find('.task-card').trigger('dragstart', { dataTransfer: dataTransfer() })
-    await wrapper.findAll('.day-tasks')[3].trigger('drop')
+    await chip(wrapper.findAll('.cal-tasks')[1]).trigger('dragstart', { dataTransfer: dataTransfer() })
+    await wrapper.findAll('.cal-tasks')[3].trigger('drop')
     await flushPromises()
 
     expect(taskStore.moveDeadline).toHaveBeenCalledWith(1, new Date(2026, 10, 12, 14, 30, 0).toISOString())
@@ -207,10 +274,10 @@ describe('CalendarView', () => {
 
   it('moves a task to the next day by dropping it on the arrow in the day view', async () => {
     const wrapper = await mountCalendar()
-    await show(wrapper, 'day')
+    await show(wrapper, 'Tag')
 
-    await wrapper.find('.tasks-row .task-card').trigger('dragstart', { dataTransfer: dataTransfer() })
-    await wrapper.findAll('.week-header .nav-btn')[1].trigger('drop')
+    await chip(wrapper.find('.cal-tasks')).trigger('dragstart', { dataTransfer: dataTransfer() })
+    await wrapper.find('[data-test="next"]').trigger('drop')
     await flushPromises()
 
     expect(taskStore.moveDeadline).toHaveBeenCalledWith(1, new Date(2026, 10, 11, 14, 30, 0).toISOString())
@@ -221,11 +288,99 @@ describe('CalendarView', () => {
     const wrapper = await mountCalendar()
     const target = dayCell(wrapper, '12')
 
-    await wrapper.find('.day-cell.is-today .event-box').trigger('dragstart', { dataTransfer: dataTransfer() })
+    // FE11 review: the chip can't be dragged at all
+    expect(todayChip(wrapper).attributes('draggable')).toBe('false')
+    await todayChip(wrapper).trigger('dragstart', { dataTransfer: dataTransfer() })
     await target.trigger('drop')
     await flushPromises()
 
     expect(taskStore.moveDeadline).not.toHaveBeenCalled()
-    expect(wrapper.find('.error-banner').text()).toContain('nicht mehr verschieben')
+  })
+
+  // FE11 review: the lessons failing doesn't hide the tasks
+  it('shows the tasks when only the lessons fail', async () => {
+    lessonSlotStore.fetchMine.mockRejectedValueOnce(new Error('403'))
+    const wrapper = await mountCalendar()
+    expect(todayChip(wrapper).exists()).toBe(true)
+    expect(wrapper.find('.cal-error').text()).toContain('Die Stunden konnten nicht geladen werden.')
+  })
+
+  // FE11 review: the creator moves a graded submission even with the id as text
+  it('lets the creator move a graded submission', async () => {
+    taskStore.tasks[0] = { ...taskStore.tasks[0], created_by: '1', is_student_submission_locked: true }
+    const wrapper = await mountCalendar()
+    await todayChip(wrapper).trigger('dragstart', { dataTransfer: dataTransfer() })
+    await dayCell(wrapper, '12').trigger('drop')
+    await flushPromises()
+    expect(taskStore.moveDeadline).toHaveBeenCalled()
+  })
+
+  // FE11 review: a save error shows in the form, not behind it
+  it('shows a save error in the open form', async () => {
+    taskStore.editTask.mockRejectedValueOnce({ response: { data: { message: 'Titel zu kurz' } } })
+    const wrapper = await mountCalendar()
+    await todayChip(wrapper).trigger('click')
+    wrapper.findComponent({ name: 'TaskForm' }).vm.$emit('save', { task_id: 1, title: 'X' })
+    await flushPromises()
+    const form = wrapper.findComponent({ name: 'TaskForm' })
+    expect(form.exists()).toBe(true)
+    expect(form.props('serverError')).toBe('Titel zu kurz')
+  })
+
+  it('says when the calendar could not load and loads again', async () => {
+    taskStore.getTasks.mockRejectedValueOnce(new Error('offline'))
+    const wrapper = await mountCalendar()
+    expect(wrapper.find('.cal-error').text()).toContain('Der Kalender konnte nicht geladen werden.')
+
+    await wrapper.find('.cal-error button').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.cal-error').exists()).toBe(false)
+  })
+
+  // FE11 (frame 10-2 on phones): dots per day and the selected day's agenda
+  describe('on phones', () => {
+    beforeEach(() => {
+      window.matchMedia = vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    })
+
+    it("shows dots in the month and today's tasks and lessons in the agenda", async () => {
+      const wrapper = await mountCalendar()
+
+      expect(wrapper.find('.cal-month--compact').exists()).toBe(true)
+      expect(wrapper.find('.cal-month__cell.is-today').findAll('.cal-month__dot')).toHaveLength(2)
+      const agenda = wrapper.find('.cal-agenda')
+      expect(agenda.find('h2').text()).toBe('Dienstag, 10. November')
+      expect(agenda.text()).toContain('Mathe-Abgabe')
+      expect(agenda.find('.cal-agenda__lesson').text()).toContain('08:55')
+      expect(agenda.find('.cal-agenda__lesson').text()).toContain('POS')
+    })
+
+    it('lists the tasks of the day tapped', async () => {
+      const wrapper = await mountCalendar()
+
+      await dayCell(wrapper, '20').trigger('click')
+      const agenda = wrapper.find('.cal-agenda')
+      expect(agenda.find('h2').text()).toBe('Freitag, 20. November')
+      expect(agenda.text()).toContain('Englisch-Referat')
+      expect(agenda.find('.cal-agenda__lesson').exists()).toBe(false)
+      expect(dayCell(wrapper, '20').attributes('aria-pressed')).toBe('true')
+    })
+
+    // FE11 review: a month opened from the year view brings its agenda along
+    it('shows the agenda of a month opened from the year', async () => {
+      const wrapper = await mountCalendar()
+      await show(wrapper, 'Jahr')
+      await wrapper.findAll('.cal-year__month')[2].trigger('click')
+      expect(wrapper.find('.cal-agenda h2').text()).toBe('Sonntag, 1. März')
+    })
+
+    it('shows the week and the day as agendas', async () => {
+      const wrapper = await mountCalendar()
+      await show(wrapper, 'Woche')
+      expect(wrapper.findAll('.cal-agenda')).toHaveLength(7)
+      await show(wrapper, 'Tag')
+      expect(wrapper.findAll('.cal-agenda')).toHaveLength(1)
+      expect(wrapper.find('.cal-agenda').text()).toContain('Mathe-Abgabe')
+    })
   })
 })

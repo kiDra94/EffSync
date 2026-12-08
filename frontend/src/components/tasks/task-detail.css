@@ -1,0 +1,58 @@
+/* #147 FE9 (frames 6-2, 7-2): the detail panel, 560 px over the dimmed board; full screen on phones */
+.detail-backdrop { position: fixed; inset: 0; z-index: 45; background: var(--bg-overlay); }
+.detail {
+  position: absolute;
+  top: var(--topbar-h);
+  right: var(--sp-4);
+  bottom: var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  width: min(560px, calc(100% - 2 * var(--sp-4)));
+  overflow: hidden;
+  border-radius: var(--r-sheet);
+  background: var(--bg-sheet);
+  color: var(--text);
+  box-shadow: var(--shadow-3);
+}
+.detail:focus { outline: none; }
+.detail__head { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--border); }
+.detail__crumb { flex: 1; min-width: 0; overflow: hidden; color: var(--text-muted); font-size: var(--fs-sm); text-overflow: ellipsis; white-space: nowrap; }
+.detail__head :deep(svg) { width: 18px; height: 18px; }
+.detail__tabs { display: flex; gap: var(--sp-1); padding: 0 var(--sp-4); overflow-x: auto; border-bottom: 1px solid var(--border); }
+.detail__tabs button { flex: none; padding: var(--sp-3); border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text-muted); font: 600 var(--fs-sm) var(--font); cursor: pointer; }
+.detail__tabs button:hover { color: var(--text); }
+.detail__tabs button:first-child { border-bottom-color: var(--primary); color: var(--primary-text); }
+.detail__body { flex: 1; overflow-y: auto; padding: var(--sp-5) var(--sp-6) var(--sp-8); }
+.detail__section { display: grid; gap: var(--sp-4); padding-bottom: var(--sp-6); scroll-margin-top: var(--sp-4); }
+.detail__section > * { min-width: 0; }
+.detail__section h3 { margin: 0; font-size: var(--fs-md); font-weight: 650; }
+.detail__title { margin: 0; font-size: 22px; font-weight: 650; line-height: var(--lh-tight); overflow-wrap: anywhere; }
+.detail__description { margin: 0; color: var(--text-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.detail__missing { margin: 0; padding: var(--sp-8) var(--sp-6); color: var(--text-muted); text-align: center; }
+.detail__message { margin: 0 0 var(--sp-4); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-control); font-size: var(--fs-sm); }
+.detail__message.is-alert { background: var(--st-overdue-bg); color: var(--st-overdue); }
+.detail__message.is-status { background: var(--st-done-bg); color: var(--st-done); }
+.meta { display: grid; gap: var(--sp-2); margin: 0; }
+.meta > div { display: grid; grid-template-columns: 140px minmax(0, 1fr); align-items: center; min-height: 36px; }
+.meta dt { display: flex; align-items: center; gap: var(--sp-2); color: var(--text-2); font-weight: 500; }
+.meta dt svg { width: 16px; height: 16px; color: var(--text-muted); }
+.meta dd { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: 0; }
+.meta__progress .ui-progress { flex: 1; max-width: 200px; }
+.meta__tag { padding: 2px 8px; border-radius: var(--r-chip); background: var(--bg-subtle); color: var(--text-2); font-size: var(--fs-xs); font-weight: 500; }
+@media (max-width: 900px) {
+  .detail { inset: 0; width: 100%; border-radius: 0; }
+  .detail__chat { display: none; }
+  .detail__tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0; }
+  /* #147 follow-up: a label stays on one line ("Teilaufgabe n 1" broke inside the
+     word); when it is too narrow the name shortens, the count stays (review) */
+  .detail__tabs button { display: flex; justify-content: center; min-width: 0; padding: var(--sp-2) var(--sp-1); font-size: var(--fs-xs); line-height: 1.25; white-space: nowrap; }
+  .detail__tab-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .detail__tab-count { flex: none; }
+  .detail__body { padding: var(--sp-4); }
+  .meta > div { grid-template-columns: 120px minmax(0, 1fr); }
+}
+/* #147 follow-up: on phones the four tabs sit in two rows of two, so a name
+   with its count fits (412 to 430 px phones cut the count before; review) */
+@media (max-width: 520px) {
+  .detail__tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

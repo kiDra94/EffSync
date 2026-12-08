@@ -5,13 +5,13 @@ import SearchResults from './SearchResults.vue'
 // T43 (FA-53, M26): the search results grouped by category
 describe('SearchResults', () => {
   const groups = [
-    { key: 'project', label: 'Projekte', items: [{ type: 'project', icon: '📁', label: 'Mathe Projekt', sub: 'TODO', id: 1 }] },
+    { key: 'project', labelKey: 'search.projects', items: [{ type: 'project', label: 'Mathe Projekt', subKey: 'status.todo', id: 1 }] },
     {
       key: 'user',
-      label: 'Benutzer',
+      labelKey: 'search.users',
       items: [
-        { type: 'user', icon: '👤', label: 'Felix Fuchs', sub: '@ffuchs', id: 4 },
-        { type: 'user', icon: '👤', label: 'Anna Lehrer', sub: '@alehrerin', id: 7 },
+        { type: 'user', label: 'Felix Fuchs', sub: '@ffuchs', id: 4 },
+        { type: 'user', label: 'Anna Lehrer', sub: '@alehrerin', id: 7 },
       ],
       more: 2,
     },
@@ -27,6 +27,9 @@ describe('SearchResults', () => {
       'Anna Lehrer',
     ])
     expect(sections[1].find('.result-sub').text()).toBe('@ffuchs')
+    // #147 FE5: a status key is translated, the icon is a Lucide icon per type
+    expect(sections[0].find('.result-sub').text()).toBe('Offen')
+    expect(sections[0].find('.result-icon').classes()).toContain('lucide-folder-kanban')
   })
 
   it('tells which result was chosen', async () => {

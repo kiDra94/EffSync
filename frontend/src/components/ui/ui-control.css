@@ -1,0 +1,20 @@
+/* FE3: the shared look of text inputs, selects and textareas (frame 2-2) */
+.ui-control {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--border-input);
+  border-radius: var(--r-control);
+  background: var(--bg-sheet);
+  color: var(--text);
+  font: 400 var(--fs-md) / var(--lh-body) var(--font);
+  transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
+}
+.ui-control::placeholder { color: var(--text-muted); }
+.ui-control:focus { outline: none; border-color: var(--focus-ring); box-shadow: 0 0 0 3px var(--primary-subtle); }
+.ui-control[aria-invalid="true"] { border-color: var(--st-overdue); }
+.ui-control:disabled { opacity: 0.6; cursor: not-allowed; }
+@media (max-width: 900px) {
+  /* 16px keeps iOS from zooming into the field */
+  .ui-control { font-size: var(--fs-lg); }
+}

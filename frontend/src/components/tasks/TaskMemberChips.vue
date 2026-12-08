@@ -1,101 +1,36 @@
 <script setup>
+import { useI18n } from 'vue-i18n';
+import { X } from '@lucide/vue';
+import UiAvatar from '@/components/ui/UiAvatar.vue';
+import UiIconButton from '@/components/ui/UiIconButton.vue';
+
 // the members chosen for a new task, as chips that can be removed
-// (Definition of done: out of TaskForm)
+// (Definition of done: out of TaskForm). #147 FE17: the shared avatar (same
+// tone and picture as on the cards) and icon button, named after the person
 defineProps({
   members: { type: Array, required: true },
 });
 const emit = defineEmits(['remove']);
+const { t } = useI18n();
 
-const initials = (firstname, lastname) => `${(firstname || 'U')[0]}${(lastname || 'S')[0]}`.toUpperCase();
+const nameOf = (member) => `${member.firstname} ${member.lastname}`;
 </script>
 
 <template>
-  <div class="selected-members-chips">
-    <div
-      v-for="member in members"
-      :key="member.user_id"
-      class="member-chip"
-      :title="`${member.firstname} ${member.lastname} (${member.email})`"
-    >
-      <span class="chip-avatar">{{ initials(member.firstname, member.lastname) }}</span>
-      <span class="chip-name">{{ member.firstname }} {{ member.lastname }}</span>
-      <button type="button" class="chip-remove" @click="emit('remove', member.user_id)" aria-label="Member entfernen">
-        ✕
-      </button>
-    </div>
-  </div>
+  <ul class="selected-members-chips">
+    <li v-for="member in members" :key="member.user_id" class="member-chip" :title="`${nameOf(member)} (${member.email})`">
+      <span class="chip-avatar" aria-hidden="true"><UiAvatar :name="nameOf(member)" :picture="member.profile_picture ?? null" size="sm" /></span>
+      <span class="chip-name">{{ nameOf(member) }}</span>
+      <UiIconButton class="chip-remove" size="sm" :label="t('form.removeMember', { name: nameOf(member) })"
+        @click="emit('remove', member.user_id)"><X aria-hidden="true" /></UiIconButton>
+    </li>
+  </ul>
 </template>
 
 <style scoped>
-.selected-members-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-  padding: 12px;
-  background-color: #f0f9ff;
-  border: 1px dashed #0ea5e9;
-  border-radius: 6px;
-}
-
-.member-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background-color: white;
-  border: 1px solid #0ea5e9;
-  border-radius: 20px;
-  padding: 6px 12px;
-  font-size: 0.875rem;
-  transition: all 0.2s;
-}
-
-.member-chip:hover {
-  background-color: #e0f2fe;
-  box-shadow: 0 2px 4px rgba(6, 182, 212, 0.2);
-}
-
-.chip-avatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  background: linear-gradient(135deg, #0ea5e9, #06b6d4);
-  color: white;
-  border-radius: 50%;
-  font-weight: 600;
-  font-size: 0.75rem;
-  flex-shrink: 0;
-}
-
-.chip-name {
-  color: #0c4a6e;
-  font-weight: 500;
-  max-width: 150px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.chip-remove {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  background: none;
-  border: none;
-  color: #ef4444;
-  cursor: pointer;
-  font-size: 0.875rem;
-  padding: 0;
-  transition: all 0.2s;
-  flex-shrink: 0;
-}
-
-.chip-remove:hover {
-  color: #dc2626;
-  transform: scale(1.2);
-}
+.selected-members-chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: var(--sp-3) 0 0; padding: 0; list-style: none; }
+.member-chip { display: inline-flex; align-items: center; gap: var(--sp-2); max-width: 100%; padding: 2px 2px 2px 4px; border: 1px solid var(--border); border-radius: var(--r-full); background: var(--bg-subtle); font-size: var(--fs-sm); }
+.chip-avatar { display: flex; flex: none; }
+.chip-name { max-width: 160px; overflow: hidden; color: var(--text); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.chip-remove { flex: none; color: var(--text-muted); }
 </style>

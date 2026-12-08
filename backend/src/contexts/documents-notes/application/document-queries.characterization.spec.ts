@@ -181,6 +181,8 @@ describe("DocumentQueriesService (characterization, M1)", () => {
       prisma.documents.count.mockResolvedValue(1);
 
       const result = await queries.findOne("1", 21, "student");
+      // #147 FE12: findOne answers the full view or (through a chat room) a card
+      if (!("uploader" in result)) throw new Error("full view expected");
 
       expect(result).not.toHaveProperty("file_blob");
       expect(result).not.toHaveProperty("document_shares");

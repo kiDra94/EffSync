@@ -14,6 +14,8 @@ describe('TaskMemberChips', () => {
     const chips = wrapper.findAll('.member-chip')
     expect(chips.map((c) => c.find('.chip-avatar').text())).toEqual(['AL', 'FF'])
     expect(chips[1].find('.chip-name').text()).toBe('Felix Fuchs')
+    // #147 FE17: the button is named after the person
+    expect(chips[1].find('.chip-remove').attributes('aria-label')).toBe('Felix Fuchs entfernen')
     await chips[1].find('.chip-remove').trigger('click')
     expect(wrapper.emitted('remove')).toEqual([[4]])
   })

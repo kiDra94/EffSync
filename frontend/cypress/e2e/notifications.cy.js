@@ -1,420 +1,75 @@
-// Helper: mock localStorage with test data
-const setupTestData = () => {
-  const testNotifications = [
-    {
-      id: 1,
-      type: 'change',
-      title: 'Aufgabe aktualisiert',
-      message: 'Die Aufgabe "Test" wurde aktualisiert',
-      read: false,
-      timestamp: new Date(Date.now() - 3600000).toISOString(),
-      relatedId: 1,
-      relatedType: 'task',
-      actionUrl: '/tasks?taskId=1'
-    },
-    {
-      id: 2,
-      type: 'comment',
-      title: 'Neuer Kommentar',
-      message: 'Du hast einen neuen Kommentar erhalten',
-      read: false,
-      timestamp: new Date(Date.now() - 7200000).toISOString(),
-      relatedId: 2,
-      relatedType: 'task',
-      actionUrl: '/tasks?taskId=2'
-    },
-    {
-      id: 3,
-      type: 'urgency',
-      title: 'Fällige Aufgabe',
-      message: 'Aufgabe ist bald fällig',
-      read: false,
-      timestamp: new Date(Date.now() - 86400000).toISOString(),
-      relatedId: 3,
-      relatedType: 'task'
-    },
-    {
-      id: 4,
-      type: 'info',
-      title: 'Systembenachrichtigung',
-      message: 'System wurde aktualisiert',
-      read: true,
-      timestamp: new Date(Date.now() - 172800000).toISOString()
-    }
+// FA-42/FA-43 (T44, T45): notifications from the server, filtered, marked as
+// read and deleted (FE2: rewritten; stubbed, no backend). #147 FE16: the
+// profile's tab in the new design, filtered by the types the backend sends
+describe('Benachrichtigungen', () => {
+  const user = { user_id: 1, id: 1, username: 'alehrerin', firstname: 'Anna', lastname: 'Lehrerin', role: 'teacher' };
+  const hoursAgo = (h) => new Date(Date.now() - h * 3600000).toISOString();
+  const notifications = [
+    { notification_id: 1, type: 'task_status_changed', text: 'Die Aufgabe "Test" wurde aktualisiert', is_read: false, created_at: hoursAgo(1) },
+    { notification_id: 2, type: 'mention', text: 'Du wurdest in einem Kommentar erwähnt', is_read: false, created_at: hoursAgo(2) },
+    { notification_id: 3, type: 'task_deadline', text: 'Aufgabe ist bald fällig', is_read: false, created_at: hoursAgo(24) },
+    { notification_id: 4, type: 'info', text: 'System wurde aktualisiert', is_read: true, created_at: hoursAgo(48) },
   ];
-  
-  return testNotifications;
-};
 
-// Helper: mock the auth session
-const mockAuthSession = () => {
-  cy.window().then((win) => {
-    // Mock localStorage for auth
-    win.localStorage.setItem('effsync_auth', JSON.stringify({
-      accessToken: 'test-token-12345',
-      userId: 1,
-      username: 'testuser',
-      userRole: 'Lehrer',
-      userDetails: {
-        username: 'testuser',
-        firstname: 'Test',
-        lastname: 'User',
-        email: 'test@test.com'
-      }
-    }));
-    
-    // Notification Store Setup
-    const notifications = setupTestData();
-    win.localStorage.setItem('effsync_notifications', JSON.stringify(notifications));
-  });
-};
+  const openTab = (list = notifications) => {
+    cy.intercept('GET', '**/api/notifications/unread-count', { statusCode: 200, body: { unread_count: list.filter((n) => !n.is_read).length } });
+    cy.intercept('GET', /\/api\/notifications(\?.*)?$/, { statusCode: 200, body: { data: list, meta: { total: list.length, page: 1, limit: 50, totalPages: 1 } } }).as('getNotifications');
+    cy.visitAs('/profile/1?tab=notifications', user);
+    cy.wait('@getNotifications');
+  };
+  const filter = (label) => cy.contains('.notifications__filters button', label);
 
-describe('Notifications Feature E2E Tests', () => {
-  beforeEach(() => {
-    // cy.visit with a fallback
-    cy.visit('http://localhost:5173', {
-      onBeforeLoad: () => {
-        mockAuthSession();
-      },
-      onLoad: (win) => {
-        // Make sure the auth store has the data
-        win.localStorage.getItem('effsync_auth');
-      }
-    });
-    
-    // Wait until the dashboard is there
-    cy.get('.app-container', { timeout: 10000 }).should('exist');
-    cy.wait(500);
+  beforeEach(() => cy.isolateFromBackend());
+
+  it('zeigt alle Benachrichtigungen mit Ungelesen-Zähler', () => {
+    openTab();
+    cy.get('.notification-row').should('have.length', 4);
+    cy.get('.notification-row.unread').should('have.length', 3);
+    cy.get('[data-tab="notifications"] .ui-tabs__count').should('have.text', '3');
   });
 
-  describe('Notifications Tab in Profile', () => {
-    it('sollte zum Profil navigieren und Benachrichtigungen-Tab öffnen', () => {
-      // Navigate to the profile through the avatar menu
-      cy.get('.avatar', { timeout: 5000 }).should('be.visible').click();
-      cy.wait(300);
-      
-      // Click the "Mein Profil" link
-      cy.contains('👤 Mein Profil').should('be.visible').click();
-      cy.wait(500);
-      
-      // The URL should contain /profile
-      cy.url().should('include', '/profile');
-      
-      // The notifications tab must be shown (clickable)
-      cy.contains('📬 Benachrichtigungen').should('be.visible');
-      cy.contains('📬 Benachrichtigungen').click();
-      cy.wait(300);
-      
-      // The notifications container should be active
-      cy.get('.notifications-container', { timeout: 3000 }).should('be.visible');
-    });
-
-    it('sollte Filter-Tabs anzeigen und funktionieren', () => {
-      // Navigate to the profile
-      cy.get('.avatar').click();
-      cy.contains('👤 Mein Profil').click();
-      cy.wait(300);
-      
-      // Open the notifications tab
-      cy.contains('📬 Benachrichtigungen').click();
-      cy.wait(300);
-      
-      // The filter tabs should exist
-      cy.get('.filter-tab').should('have.length', 4);
-      
-      // Check the tab labels
-      cy.contains('button', 'Alle').should('be.visible');
-      cy.contains('button', 'Änderungen').should('be.visible');
-      cy.contains('button', 'Kommentare').should('be.visible');
-      cy.contains('button', 'Fällig').should('be.visible');
-      
-      // "Alle" should be active
-      cy.get('.filter-tab.active').first().should('contain', 'Alle');
-      
-      // Click "Änderungen"
-      cy.contains('button.filter-tab', 'Änderungen').click();
-      cy.wait(200);
-      
-      // "Änderungen" should be active now
-      cy.get('.filter-tab.active').should('contain', 'Änderungen');
-    });
-
-    it('sollte "Alle lesen" Button anzeigen wenn unread Notifications existieren', () => {
-      // Go to the profile directly by URL
-      cy.visit('http://localhost:5173/profile/1', {
-        onBeforeLoad: () => {
-          mockAuthSession();
-        }
-      });
-      
-      cy.wait(500);
-      
-      // Click the notifications tab
-      cy.contains('📬 Benachrichtigungen').click();
-      cy.wait(300);
-      
-      // The "Alle lesen" button should be visible (at least 2 unread notifications)
-      cy.contains('button', '✓ Alle lesen').should('be.visible');
-    });
-
-    it('sollte Notifications-Badge mit unread Count anzeigen', () => {
-      // The badge is shown in the profile tab
-      cy.get('.avatar', { timeout: 5000 }).should('be.visible');
-      cy.get('.avatar').click();
-      cy.wait(300);
-      
-      // Open "Mein Profil"
-      cy.contains('👤 Mein Profil').click();
-      cy.wait(500);
-      
-      // The tab badge should show the unread count (3 unread notifications)
-      cy.get('.tab-badge', { timeout: 5000 }).should('be.visible');
-      cy.get('.tab-badge').should('have.text', '3');
-    });
-
-    it('sollte Notifications-Reihen mit Daten anzeigen', () => {
-      // Navigate to the profile
-      cy.get('.avatar').click();
-      cy.contains('👤 Mein Profil').click();
-      cy.wait(300);
-      
-      // Notifications tab
-      cy.contains('📬 Benachrichtigungen').click();
-      cy.wait(300);
-      
-      // The notification rows should exist
-      cy.get('.notification-row').should('have.length.greaterThan', 0);
-      
-      // The first notification should have the expected structure
-      cy.get('.notification-row').first().should('be.visible');
-      cy.contains('Aufgabe aktualisiert').should('be.visible');
-    });
-
-    it('sollte unread Notification als gelesen markieren beim Klick', () => {
-      cy.get('.avatar').click();
-      cy.contains('👤 Mein Profil').click();
-      cy.wait(300);
-      
-      cy.contains('📬 Benachrichtigungen').click();
-      cy.wait(300);
-      
-      // Notification rows with the unread class
-      cy.get('.notification-row.unread').should('have.length', 3);
-      
-      // Click the first notification
-      cy.get('.notification-row.unread').first().click();
-      cy.wait(200);
-      
-      // After the click there should be one unread less
-      cy.get('.notification-row.unread').should('have.length.lessThan', 3);
-    });
-
-    it('sollte Notification via Close-Button löschen können', () => {
-      cy.get('.avatar').click();
-      cy.contains('👤 Mein Profil').click();
-      cy.wait(300);
-      
-      cy.contains('📬 Benachrichtigungen').click();
-      cy.wait(300);
-      
-      // Initially there should be 4 notifications
-      cy.get('.notification-row').should('have.length', 4);
-      
-      // Click the close button (X button)
-      cy.get('.notification-row-close').first().click();
-      cy.wait(200);
-      
-      // One less should be shown
-      cy.get('.notification-row').should('have.length', 3);
-    });
-
-    it('sollte "Alle löschen" Button funktionieren', () => {
-      cy.get('.avatar').click();
-      cy.contains('👤 Mein Profil').click();
-      cy.wait(300);
-      
-      cy.contains('📬 Benachrichtigungen').click();
-      cy.wait(300);
-      
-      // Initially there should be 4 notifications
-      cy.get('.notification-row').should('have.length', 4);
-      
-      // Click the "Löschen" button
-      cy.contains('button', '🗑️ Löschen').click();
-      cy.wait(300);
-      
-      // The empty state should be shown
-      cy.get('.empty-state').should('be.visible');
-      cy.contains('✨ Keine Benachrichtigungen').should('exist');
-    });
+  it('filtert nach Bereich', () => {
+    openTab();
+    filter('Fristen').click();
+    cy.get('.notification-row').should('have.length', 1).and('contain', 'bald fällig');
+    filter('Aufgaben').click();
+    cy.get('.notification-row').should('have.length', 2).and('contain', 'erwähnt');
+    filter('Ungelesen').click();
+    cy.get('.notification-row').should('have.length', 3);
+    filter('Alle').click();
+    cy.get('.notification-row').should('have.length', 4);
   });
 
-  describe('Dark Mode Styling', () => {
-    it('sollte im Dark Mode richtig ausgeben', () => {
-      // Find and switch on the dark mode toggle
-      cy.get('.checkbox').first().check({ force: true });
-      cy.wait(500);
-      
-      // Navigate to the profile page
-      cy.get('.avatar').click();
-      cy.contains('👤 Mein Profil').click();
-      cy.wait(300);
-      
-      // Notifications tab
-      cy.contains('📬 Benachrichtigungen').click();
-      cy.wait(300);
-      
-      // Check that the CSS is applied (dark mode class)
-      cy.get('body').should('have.class', 'dark-mode');
-      
-      // The filter tabs should still be readable
-      cy.get('.filter-tab').should('be.visible');
-    });
+  it('markiert eine Benachrichtigung beim Klick als gelesen', () => {
+    openTab();
+    cy.intercept('PATCH', '**/api/notifications/4/read', { statusCode: 200, body: { ...notifications[3], is_read: true } }).as('markRead');
+    cy.intercept('PATCH', '**/api/notifications/1/read', { statusCode: 200, body: { ...notifications[0], is_read: true } }).as('markRead1');
+    // "info" is about nothing in particular: the page stays
+    cy.get('.notification-row').last().find('.notification-row__open').click();
+    cy.wait('@markRead');
+    cy.get('.notification-row.unread').first().find('.notification-row__open').click();
+    cy.wait('@markRead1');
+    cy.location('pathname').should('eq', '/tasks');
   });
 
-  describe('Filter Functionality', () => {
-    it('sollte Notifications nach Typ filtern können', () => {
-      cy.get('.avatar').click();
-      cy.contains('👤 Mein Profil').click();
-      cy.wait(300);
-      
-      cy.contains('📬 Benachrichtigungen').click();
-      cy.wait(300);
-      
-      // All should be shown (4 notifications in total)
-      cy.get('.notification-row').should('have.length', 4);
-      
-      // Filter on "Änderungen" (change type)
-      cy.contains('button.filter-tab', 'Änderungen').click();
-      cy.wait(200);
-      cy.get('.notification-row').should('have.length', 1);
-      cy.contains('Aufgabe aktualisiert').should('be.visible');
-      
-      // Filter on "Kommentare"
-      cy.contains('button.filter-tab', 'Kommentare').click();
-      cy.wait(200);
-      cy.get('.notification-row').should('have.length', 1);
-      cy.contains('Neuer Kommentar').should('be.visible');
-      
-      // Filter on "Fällig"
-      cy.contains('button.filter-tab', 'Fällig').click();
-      cy.wait(200);
-      cy.get('.notification-row').should('have.length', 1);
-      
-      // Back to "Alle"
-      cy.contains('button.filter-tab', 'Alle').click();
-      cy.wait(200);
-      cy.get('.notification-row').should('have.length', 4);
-    });
-
-    it('sollte Filter-Count korrekt anzeigen', () => {
-      cy.get('.avatar').click();
-      cy.contains('👤 Mein Profil').click();
-      cy.wait(300);
-      
-      cy.contains('📬 Benachrichtigungen').click();
-      cy.wait(300);
-      
-      // Check the filter counts
-      // "Alle" = 4, "Änderungen" = 1, "Kommentare" = 1, "Fällig" = 1, (info = 1)
-      cy.get('.filter-tab').contains('Alle').find('.filter-count').should('contain', '4');
-      cy.get('.filter-tab').contains('Änderungen').find('.filter-count').should('contain', '1');
-      cy.get('.filter-tab').contains('Kommentare').find('.filter-count').should('contain', '1');
-      cy.get('.filter-tab').contains('Fällig').find('.filter-count').should('contain', '1');
-    });
+  it('markiert alle als gelesen', () => {
+    openTab();
+    cy.intercept('PATCH', '**/api/notifications/mark-all-read', { statusCode: 200, body: {} }).as('markAll');
+    cy.contains('button', 'Alle als gelesen markieren').click();
+    cy.wait('@markAll');
+    cy.get('.notification-row.unread').should('have.length', 0);
   });
 
-  describe('Mark as Read Functionality', () => {
-    it('sollte "Alle lesen" Button funktionieren', () => {
-      cy.get('.avatar').click();
-      cy.contains('👤 Mein Profil').click();
-      cy.wait(300);
-      
-      cy.contains('📬 Benachrichtigungen').click();
-      cy.wait(300);
-      
-      // Unread notifications should exist (3 unread from setupTestData)
-      cy.get('.notification-row.unread').should('have.length', 3);
-      
-      // Click "Alle lesen"
-      cy.contains('button', '✓ Alle lesen').click();
-      cy.wait(300);
-      
-      // No unread ones left
-      cy.get('.notification-row.unread').should('have.length', 0);
-    });
+  it('löscht eine Benachrichtigung', () => {
+    openTab();
+    cy.intercept('DELETE', '**/api/notifications/1', { statusCode: 200, body: {} }).as('delete');
+    cy.get('.notification-row').first().find('.notification-row__delete').click();
+    cy.wait('@delete');
+    cy.get('.notification-row').should('have.length', 3);
   });
 
-  describe('Empty State', () => {
-    it('sollte Empty State anzeigen wenn keine Notifications existieren', () => {
-      // Set empty notifications
-      cy.window().then((win) => {
-        const emptyAuth = {
-          accessToken: 'test-token-12345',
-          userId: 1,
-          username: 'testuser',
-          userRole: 'Lehrer',
-          userDetails: {
-            username: 'testuser',
-            firstname: 'Test',
-            lastname: 'User',
-            email: 'test@test.com'
-          }
-        };
-        win.localStorage.setItem('effsync_auth', JSON.stringify(emptyAuth));
-        win.localStorage.setItem('effsync_notifications', JSON.stringify([]));
-      });
-      
-      cy.visit('http://localhost:5173/profile/1');
-      cy.wait(500);
-      
-      // Notifications tab
-      cy.contains('📬 Benachrichtigungen').click();
-      cy.wait(300);
-      
-      // The empty state should be shown
-      cy.get('.empty-state').should('be.visible');
-      cy.contains('✨ Keine Benachrichtigungen').should('exist');
-      
-      // The buttons should not exist
-      cy.contains('✓ Alle lesen').should('not.exist');
-      cy.contains('🗑️ Löschen').should('not.exist');
-    });
-  });
-
-  describe('Notification Types Behavior', () => {
-    it('sollte verschiedene Notification Typen korrekt anzeigen', () => {
-      // Refresh the page with fresh data
-      cy.visit('http://localhost:5173', {
-        onBeforeLoad: () => {
-          mockAuthSession();
-        }
-      });
-      
-      cy.wait(1000);
-      
-      cy.get('.avatar').click();
-      cy.contains('👤 Mein Profil').click();
-      cy.wait(500);
-      
-      cy.contains('📬 Benachrichtigungen').click();
-      cy.wait(500);
-      
-      // The notifications container should be visible
-      cy.get('.notifications-container', { timeout: 5000 }).should('be.visible');
-      
-      // Check that the notification rows are there
-      cy.get('.notification-row', { timeout: 5000 }).should('have.length', 4);
-      
-      // Check single notifications through the texts in the headers/rows
-      cy.get('.notification-row').first().within(() => {
-        cy.contains('Aufgabe aktualisiert').should('exist'); // change type
-      });
-      
-      // Check the number of the different types in the filter
-      cy.get('.filter-tab').contains('Änderungen').find('.filter-count').should('contain', '1');
-      cy.get('.filter-tab').contains('Kommentare').find('.filter-count').should('contain', '1');
-      cy.get('.filter-tab').contains('Fällig').find('.filter-count').should('contain', '1');
-    });
+  it('zeigt einen leeren Zustand ohne Benachrichtigungen', () => {
+    openTab([]);
+    cy.get('.ui-empty').should('be.visible').and('contain', 'Keine Benachrichtigungen');
   });
 });

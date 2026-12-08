@@ -1,119 +1,78 @@
 <script setup>
-import { ref, reactive, onMounted, watch } from 'vue'
-import { useRouter } from 'vue-router'
-import { useAuthStore } from '@/stores/authStore'
+import { ref, reactive } from 'vue';
+import { useRouter } from 'vue-router';
+import { useI18n } from 'vue-i18n';
+import { useAuthStore } from '@/stores/authStore';
+import { serverMessage, messageText } from '@/utils/serverMessage';
+import AuthLayout from '@/components/auth/AuthLayout.vue';
+import UiField from '@/components/ui/UiField.vue';
+import UiInput from '@/components/ui/UiInput.vue';
+import UiPasswordInput from '@/components/ui/UiPasswordInput.vue';
+import UiButton from '@/components/ui/UiButton.vue';
 
-const router = useRouter()
-const authStore = useAuthStore()
+// FA-01, UC-01; #147 FE6: the backend's rules (CreateUserDto) as help and
+// as attributes, its own messages when it still rejects something
+const { t } = useI18n();
+const router = useRouter();
+const authStore = useAuthStore();
 
-const form = reactive({
-  firstname: '',
-  lastname: '',
-  username: '',
-  email: '',
-  password: '',
-  password_confirmation: ''
-})
+const form = reactive({ firstname: '', lastname: '', username: '', email: '', password: '', confirm: '' });
+const isLoading = ref(false);
+// a message key, or a text from the server (decision L3)
+const error = ref(null);
 
-const isLoading = ref(false)
-const errorMessage = ref('')
-const isDark = ref(false)
-
-onMounted(() => { isDark.value = document.body.classList.contains('dark-mode') })
-watch(isDark, (val) => document.body.classList.toggle("dark-mode", val))
-
-const handleRegister = async () => {
-  if (form.password !== form.password_confirmation) {
-    errorMessage.value = 'Die Passwörter stimmen nicht überein.'
-    return
+async function handleRegister() {
+  if (form.password !== form.confirm) {
+    error.value = { key: 'auth.error.mismatch' };
+    return;
   }
-  isLoading.value = true
-  errorMessage.value = ''
+  isLoading.value = true;
+  error.value = null;
   try {
-    const payload = {
-        firstname: form.firstname,
-        lastname: form.lastname,
-        username: form.username,
-        email: form.email,
-        password: form.password
-    }
-    await authStore.register(payload)
-    router.push({ name: 'Dashboard' })
-  } catch (error) {
-    if (error.response && error.response.data && error.response.data.errors) {
-        const errors = Object.values(error.response.data.errors).flat()
-        errorMessage.value = errors[0] || 'Registrierung fehlgeschlagen.'
-    } else {
-        errorMessage.value = 'Ein Fehler ist aufgetreten.'
-        console.log('Registrierungsfehler:', error)
-    }
+    const { firstname, lastname, username, email, password } = form;
+    await authStore.register({ firstname, lastname, username, email, password });
+    router.push({ name: 'Dashboard' });
+  } catch (err) {
+    const text = serverMessage(err);
+    error.value = text ? { text } : { key: 'auth.error.generic' };
   } finally {
-    isLoading.value = false
+    isLoading.value = false;
   }
 }
 </script>
 
 <template>
-  <div class="login-wrapper">
-    
-    <div class="top-right-actions">
-        <label class="switch-label">
-            <input type="checkbox" class="checkbox" v-model="isDark" />
-            <span class="slider"></span>
-        </label>
-    </div>
-
-    <div class="login-card">
-      <div class="logo"><strong>EffSync</strong></div>
-      <h2>Registrieren</h2>
-
-      <form @submit.prevent="handleRegister">
-
-        <div class="form-group">
-          <label>Vorname</label>
-          <input type="text" v-model="form.firstname" required placeholder="Vorname eingeben" />
-        </div>
-
-        <div class="form-group">
-          <label>Nachname</label>
-          <input type="text" v-model="form.lastname" required placeholder="Nachnamen eingeben" />
-        </div>
-        
-        <div class="form-group">
-          <label>Benutzername</label>
-          <input type="text" v-model="form.username" required placeholder="Benutzername wählen" />
-        </div>
-
-        <div class="form-group">
-          <label>E-Mail</label>
-          <input type="email" v-model="form.email" required placeholder="beispiel@mail.com" />
-        </div>
-
-        <div class="form-group">
-          <label>Passwort</label>
-          <input type="password" v-model="form.password" required placeholder="Mind. 8 Zeichen" />
-        </div>
-
-        <div class="form-group">
-          <label>Passwort bestätigen</label>
-          <input type="password" v-model="form.password_confirmation" required placeholder="Passwort wiederholen" />
-        </div>
-
-        <div v-if="errorMessage" class="error-msg">{{ errorMessage }}</div>
-
-        <button type="submit" :disabled="isLoading">
-          {{ isLoading ? '...' : 'Konto erstellen' }}
-        </button>
-
-        <div class="login-footer">
-            <span style="color:#666; margin-right:5px">Bereits ein Konto?</span>
-            <router-link :to="{ name: 'Login' }" class="link-text">Anmelden</router-link>
-        </div>
-      </form>
-    </div>
-  </div>
+  <AuthLayout :title="t('auth.register.title')" :lead="t('auth.register.lead')">
+    <form class="auth-form" @submit.prevent="handleRegister">
+      <div class="auth-form__pair">
+        <UiField v-slot="field" :label="t('auth.register.firstname')">
+          <UiInput :id="field.id" v-model="form.firstname" name="firstname" required minlength="3" autocomplete="given-name" />
+        </UiField>
+        <UiField v-slot="field" :label="t('auth.register.lastname')">
+          <UiInput :id="field.id" v-model="form.lastname" name="lastname" required minlength="3" autocomplete="family-name" />
+        </UiField>
+      </div>
+      <UiField v-slot="field" :label="t('auth.register.username')" :help="t('auth.register.rule')">
+        <UiInput :id="field.id" v-model="form.username" :described-by="field.describedBy" name="username" required
+          minlength="7" maxlength="32" autocomplete="username" />
+      </UiField>
+      <UiField v-slot="field" :label="t('auth.register.email')">
+        <UiInput :id="field.id" v-model="form.email" type="email" name="email" required autocomplete="email" />
+      </UiField>
+      <UiField v-slot="field" :label="t('auth.login.password')" :help="t('auth.register.rule')">
+        <UiPasswordInput :id="field.id" v-model="form.password" :described-by="field.describedBy" name="password" required
+          minlength="7" maxlength="32" autocomplete="new-password" />
+      </UiField>
+      <UiField v-slot="field" :label="t('auth.register.confirm')">
+        <UiPasswordInput :id="field.id" v-model="form.confirm" name="confirm" required maxlength="32" autocomplete="new-password" />
+      </UiField>
+      <p v-if="error" class="auth-form__error" role="alert">{{ messageText(error, t) }}</p>
+      <UiButton type="submit" variant="primary" block :loading="isLoading">{{ t('auth.register.submit') }}</UiButton>
+    </form>
+    <template #footer>
+      {{ t('auth.register.haveAccount') }} <router-link :to="{ name: 'Login' }" class="auth-link">{{ t('auth.login.title') }}</router-link>
+    </template>
+  </AuthLayout>
 </template>
 
-<style scoped>
-/* Empty, style.css takes care of it */
-</style>
+<style scoped src="@/components/auth/auth-form.css"></style>

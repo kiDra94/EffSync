@@ -2,6 +2,9 @@ import js from "@eslint/js";
 import globals from "globals";
 import pluginVue from "eslint-plugin-vue";
 import pluginCypress from "eslint-plugin-cypress";
+import vueI18n from "@intlify/eslint-plugin-vue-i18n";
+import { RAW_TEXT_RULE, RAW_TEXT_EXEMPT } from "./scripts/i18n-lint.mjs";
+
 import { defineConfig, globalIgnores } from "eslint/config";
 
 export default defineConfig([
@@ -36,6 +39,19 @@ export default defineConfig([
         message: "Views and components get their data through a store (decision Q19).",
       }],
     },
+  },
+  {
+    // FE4 (decisions L1-L3): every UI text comes from src/locales; FE17: in
+    // every template (the baseline is gone)
+    files: ["src/**/*.vue"],
+    ignores: [...RAW_TEXT_EXEMPT],
+    plugins: { "@intlify/vue-i18n": vueI18n },
+    rules: { "@intlify/vue-i18n/no-raw-text": RAW_TEXT_RULE },
+  },
+  {
+    // FE1: the check and screenshot scripts run in Node
+    files: ["scripts/**/*.mjs"],
+    languageOptions: { globals: globals.node },
   },
   {
     files: ["cypress/**/*.js", "cypress.config.js"],

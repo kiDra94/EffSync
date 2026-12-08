@@ -2,6 +2,7 @@ import { apiClient } from '@/api/httpClient';
 
 const ENDPOINT = '/lesson-slots';
 
+/** @public lesson-slot CRUD for the schedules area, GOALS.md M36 (the calendar reads /mine since #147 FE11) */
 export const fetchAllLessonSlots = async () => {
     try {
         const response = await apiClient.get(ENDPOINT);
@@ -10,6 +11,12 @@ export const fetchAllLessonSlots = async () => {
         console.error('❌ [fetchAllLessonSlots] Fehler:', error.message);
         return [];
     }
+};
+
+/** #147 FE7 (decision K2): the signed-in user's own lessons, with names. */
+export const fetchMyLessonSlots = async () => {
+    const response = await apiClient.get(`${ENDPOINT}/mine`);
+    return response.data?.data ?? response.data ?? [];
 };
 
 /** @public lesson-slot CRUD for the schedules area, GOALS.md M36 */

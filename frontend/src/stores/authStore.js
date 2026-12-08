@@ -112,6 +112,14 @@ export const useAuthStore = defineStore('auth', () => {
     }
     const disableTwoFactor = (code) => authApi.disableTwoFactor(code)
 
+    // #147 FE16 (decisions K13, K17): the own names; the answer joins the
+    // session's user (its role and token fields stay)
+    async function updateOwnProfile(changes) {
+        const { data } = await authApi.updateOwnProfile(changes)
+        userDetails.value = { ...userDetails.value, ...data }
+        return userDetails.value
+    }
+
     // stores the tokens and the user of a finished login and connects
     async function startSession(data) {
         const newToken = data.token;
@@ -246,6 +254,7 @@ export const useAuthStore = defineStore('auth', () => {
         userId,
         userRole,
         userDetails,
+        updateOwnProfile,
         profilePicture,
         loadProfilePicture,
         uploadAvatar,

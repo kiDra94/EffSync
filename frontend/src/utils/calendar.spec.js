@@ -1,0 +1,76 @@
+import { describe, it, expect } from 'vitest'
+import { calendarEvent, monthCells, myLessons, weekdayNames, calendarTitle, lessonsOn } from './calendar'
+
+// #147 FE11: the calendar's chips, grid, lessons and titles (frames 10-2, 13-2)
+describe('calendar helpers', () => {
+  const now = new Date(2026, 10, 17, 10, 0)
+
+  describe('calendarEvent', () => {
+    const task = (extra) => ({ task_id: 4, title: 'Referat', deadline: new Date(2026, 10, 20, 9, 30).toISOString(), status: 'TODO', priority_id: 3, ...extra })
+
+    it('colours an open task by its priority, with its local date and time', () => {
+      expect(calendarEvent(task(), now)).toMatchObject({
+        id: 4, title: 'Referat', dateKey: '2026-11-20', time: '09:30', tone: 'prio-high', icon: 'flag', draggable: true,
+      })
+    })
+
+    // decision K6: completed tasks show, green with a check, and stay put
+    it('marks done, overdue and in-review tasks by their state', () => {
+      expect(calendarEvent(task({ status: 'COMPLETED' }), now)).toMatchObject({ tone: 'done', icon: 'done', draggable: false })
+      const overdue = task({ deadline: new Date(2026, 10, 13, 12, 0).toISOString() })
+      expect(calendarEvent(overdue, now)).toMatchObject({ tone: 'overdue', icon: 'overdue', draggable: true })
+      expect(calendarEvent(task({ status: 'IN_REVIEW' }), now)).toMatchObject({ tone: 'review', icon: 'review' })
+    })
+
+    // FE11 review: a locked task can't be dragged; a graded submission only by its creator
+    it('keeps locked tasks in place, except a graded submission for its creator', () => {
+      expect(calendarEvent(task({ is_locked: true }), now).draggable).toBe(false)
+      const graded = task({ is_student_submission_locked: true, created_by: 5 })
+      expect(calendarEvent(graded, now, 7).draggable).toBe(false)
+      expect(calendarEvent(graded, now, '5').draggable).toBe(true)
+    })
+
+    it('leaves out the time of a deadline at midnight', () => {
+      expect(calendarEvent(task({ deadline: new Date(2026, 10, 20).toISOString() }), now).time).toBe('')
+    })
+  })
+
+  it('builds six weeks from the Monday before the first, with the days around the month', () => {
+    const cells = monthCells(new Date(2026, 10, 5), now)
+    expect(cells).toHaveLength(42)
+    expect(cells[0]).toMatchObject({ dateKey: '2026-10-26', day: 26, outside: true, weekend: false })
+    expect(cells[6]).toMatchObject({ dateKey: '2026-11-01', day: 1, outside: false, weekend: true })
+    expect(cells.find((c) => c.today).dateKey).toBe('2026-11-17')
+    expect(cells[41]).toMatchObject({ dateKey: '2026-12-06', outside: true })
+  })
+
+  // decision K7: the user's own lessons (GET /lesson-slots/mine) with their names
+  it('reads the own lessons, Monday as the first column, sorted by start', () => {
+    const lessons = myLessons([
+      { slot_id: 2, day_of_week: 2, start_time: '1970-01-01T10:00:00.000Z', end_time: '1970-01-01T10:50:00.000Z', subject_name: 'SYP', class_name: '5AHIF', room_name: 'R12' },
+      { slot_id: 1, day_of_week: 2, start_time: '1970-01-01T08:55:00.000Z', end_time: '1970-01-01T09:45:00.000Z', subject_name: 'POS', class_name: '4AHIF', room_name: null },
+      { slot_id: 3, day_of_week: 9, start_time: null, end_time: null },
+    ])
+    expect(lessons).toEqual([
+      { id: 1, dayOfWeek: 1, startTime: '08:55', endTime: '09:45', subject: 'POS', className: '4AHIF', room: null },
+      { id: 2, dayOfWeek: 1, startTime: '10:00', endTime: '10:50', subject: 'SYP', className: '5AHIF', room: 'R12' },
+    ])
+    expect(lessonsOn(lessons, new Date(2026, 10, 17)).map((l) => l.id)).toEqual([1, 2])
+    expect(lessonsOn(lessons, new Date(2026, 10, 18))).toEqual([])
+  })
+
+  it('names the weekdays from Monday in the UI language', () => {
+    expect(weekdayNames('de')).toEqual(['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'])
+    expect(weekdayNames('en')).toEqual(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])
+  })
+
+  it('titles each view in the UI language', () => {
+    const date = new Date(2026, 10, 17)
+    expect(calendarTitle('month', date, 'de')).toBe('November 2026')
+    expect(calendarTitle('month', new Date(2027, 0, 4), 'de')).toBe('Jänner 2027')
+    expect(calendarTitle('year', date, 'de')).toBe('2026')
+    expect(calendarTitle('week', date, 'de')).toBe('16.–22. November 2026')
+    expect(calendarTitle('day', date, 'de')).toBe('Dienstag, 17. November 2026')
+    expect(calendarTitle('day', date, 'en')).toBe('Tuesday, 17 November 2026')
+  })
+})

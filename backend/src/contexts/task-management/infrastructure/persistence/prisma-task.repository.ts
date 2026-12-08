@@ -28,6 +28,8 @@ const TASK_RELATIONS = {
   task_members: { select: { user_id: true } },
   // T59 (M18): the task's tags
   task_tags: { select: { tags: { select: { tag_id: true, name: true } } } },
+  // #147 FE8 (decision K3): the board's comment and file counts per card
+  _count: { select: { comments: true, task_documents: true } },
 } as const;
 
 const relationsIf = (includeRelations: boolean) =>

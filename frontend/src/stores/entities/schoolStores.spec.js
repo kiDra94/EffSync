@@ -80,7 +80,8 @@ describe.each([
 
     api[apiName].remove.mockRejectedValue({ response: { data: { message: 'wird noch verwendet' } } });
     await expect(store.remove(2)).rejects.toBeTruthy();
-    expect(store.error).toBe('wird noch verwendet');
+    // #147 FE14: the backend's text as { text }, a fallback as a message { key }
+    expect(store.error).toEqual({ text: 'wird noch verwendet' });
     expect(store.items).toEqual([{ [idKey]: 2 }]);
   });
 });
@@ -125,6 +126,27 @@ describe('class store', () => {
     const store = useClassStore();
 
     await expect(store.setStudents(1, [7])).rejects.toBeTruthy();
-    expect(store.catalog.error).toBe('Nur Lehrkräfte dieser Klasse');
+    expect(store.catalog.error).toEqual({ text: 'Nur Lehrkräfte dieser Klasse' });
   });
 });
+
+// #147 FE14: without a backend message the error is a message key (both languages)
+describe('school store errors', () => {
+  it('falls back to a message key', async () => {
+    api.classesApi.list.mockRejectedValue(new Error('offline'))
+    const store = useClassStore()
+    await expect(store.catalog.load()).rejects.toBeTruthy()
+    expect(store.catalog.error).toEqual({ key: 'school.error.load' })
+  })
+})
+
+// FE14 review: the write worked even when the reload after it fails, so no second save
+describe('school store writes', () => {
+  it("doesn't reject a saved entry when the reload fails", async () => {
+    api.roomsApi.create.mockResolvedValue({ room_id: 9 })
+    api.roomsApi.list.mockRejectedValue(new Error('offline'))
+    const store = useRoomStore()
+    await expect(store.add({ name: 'Werkstatt' })).resolves.toBeUndefined()
+    expect(store.error).toEqual({ key: 'school.error.load' })
+  })
+})

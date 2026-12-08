@@ -9,7 +9,13 @@ const api = vi.hoisted(() => ({
   deleteNotification: vi.fn(),
 }))
 vi.mock('@/api/notification', () => api)
-vi.mock('socket.io-client', () => ({ io: vi.fn() }))
+// a socket that keeps its handlers, so a test can fire an event
+const socket = vi.hoisted(() => {
+  const handlers = {}
+  const s = { handlers, off: vi.fn(() => s), on: vi.fn((event, handler) => { handlers[event] = handler; return s }) }
+  return s
+})
+vi.mock('socket.io-client', () => ({ io: vi.fn(() => socket) }))
 vi.mock('@/api/socketAuth', () => ({ socketAuth: vi.fn(), reconnectWithFreshToken: vi.fn() }))
 
 import { useNotificationStore } from './notificationStore'
@@ -114,5 +120,54 @@ describe('notificationStore', () => {
 
     expect(store.notifications).toHaveLength(3)
     expect(store.unreadCount).toBe(2)
+  })
+
+  // #147 FE16: a failed delete or read says so instead of failing silently
+  it('keeps the notification and says so when deleting fails', async () => {
+    const store = useNotificationStore()
+    await store.fetchNotifications()
+    api.deleteNotification.mockRejectedValueOnce(new Error('offline'))
+
+    await store.deleteNotification(3)
+
+    expect(store.notifications).toHaveLength(3)
+    expect(store.actionError).toBe('notifications.deleteError')
+    api.deleteNotification.mockResolvedValue({})
+    await store.deleteNotification(3)
+    expect(store.actionError).toBe('')
+    expect(store.notifications).toHaveLength(2)
+  })
+
+  // #147 FE16: the toast decides when it goes (it pauses under the pointer)
+  it('shows a toast for a deadline and keeps it until it is closed', async () => {
+    vi.useFakeTimers()
+    const store = useNotificationStore()
+    store.initSocketListeners()
+    socket.handlers['notification:new']({ notification_id: 9, type: 'task_deadline', text: 'Bald fällig', is_read: false })
+
+    expect(store.activeToasts).toHaveLength(1)
+    vi.advanceTimersByTime(10000)
+    expect(store.activeToasts).toHaveLength(1)
+    store.removeToast(store.activeToasts[0].toastId)
+    expect(store.activeToasts).toHaveLength(0)
+    vi.useRealTimers()
+  })
+
+  it('names a locked task in the UI language', async () => {
+    const store = useNotificationStore()
+    store.initSocketListeners()
+    socket.handlers['task:locked']({ taskTitle: 'Referat' })
+
+    expect(store.notifications[0]).toMatchObject({ type: 'task_locked', textKey: 'toast.locked', params: { title: 'Referat' } })
+    expect(store.notifications[0].text).not.toMatch(/🔒/)
+    store.removeToast(store.activeToasts[0].toastId)
+
+    // it lives here only: reading and deleting it don't ask the server
+    await store.markAsRead(store.notifications[0].notification_id)
+    await store.deleteNotification(store.notifications[0].notification_id)
+    expect(api.markNotificationAsRead).not.toHaveBeenCalled()
+    expect(api.deleteNotification).not.toHaveBeenCalled()
+    expect(store.notifications).toHaveLength(0)
+    expect(store.actionError).toBe('')
   })
 })

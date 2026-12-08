@@ -27,6 +27,10 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: './vitest.setup.js',
+    // #147 FE17: the first test of a file imports and transforms its views
+    // cold; on a busy machine that took 5 to 6 s, past the 5 s default. A
+    // longer limit, same assertions (as cypress.config.js, FE16)
+    testTimeout: 15000,
     coverage: {
       provider: 'v8',
       // every source file is measured, also one no test imports, so a

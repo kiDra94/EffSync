@@ -1,10 +1,14 @@
 import { ref, computed, onMounted } from 'vue';
+import { intlLocale } from '@/i18n';
 
-/** The author's name, or a deleted account's placeholder. */
-export const authorOf = (item) =>
-  item.users ? `${item.users.firstname} ${item.users.lastname}` : 'Gelöschter Benutzer';
+/** The author's name, or a deleted account's placeholder (t: comments.deletedUser). */
+export const authorOf = (item, t) =>
+  item.users ? `${item.users.firstname} ${item.users.lastname}` : t('comments.deletedUser');
 
-export const dateOf = (item) => (item.created_at ? new Date(item.created_at).toLocaleString('de-DE') : '');
+/** The date and time in the UI's language (#147 FE9 review). */
+export const dateOf = (item, language) => (item.created_at
+  ? new Date(item.created_at).toLocaleString(intlLocale(language), { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  : '');
 
 /**
  * A task's list with a form that adds to it: the comments and the grading

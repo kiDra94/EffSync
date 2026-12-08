@@ -39,9 +39,10 @@ export const openClassChat = async (classId) => {
     return normalizeEntity(response.data, ID_KEY);
 };
 
-export const sendMessageRest = async (roomId, content) => {
-    const response = await apiClient.post(MESSAGES_ENDPOINT(roomId), { message: content });
-    return normalizeEntity(response.data, MSG_ID_KEY);
+/** #147 FE12 (decision K12): with an attachment, file_path is "document:<id>". */
+export const sendMessageRest = async (roomId, content, filePath = null) => {
+    const response = await apiClient.post(MESSAGES_ENDPOINT(roomId), filePath ? { message: content, file_path: filePath } : { message: content });
+    return response.data;
 };
 
 export const editMessage = async (messageId, content) => {

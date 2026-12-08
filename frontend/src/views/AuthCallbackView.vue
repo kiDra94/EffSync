@@ -1,5 +1,7 @@
 <script setup>
 import { onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
+import AuthLayout from '@/components/auth/AuthLayout.vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/authStore'
 import { takeTokensFromHash } from '@/utils/tokenFromHash'
@@ -7,6 +9,7 @@ import { takeTokensFromHash } from '@/utils/tokenFromHash'
 const router = useRouter()
 const route = useRoute()
 const authStore = useAuthStore()
+const { t } = useI18n()
 
 // decision Q9: the Google callback sends the tokens in the URL fragment
 // (/auth-callback#token=…&refreshToken=…, M12); the store loads the user
@@ -23,8 +26,8 @@ onMounted(async () => {
   }
 
   if (!token) {
-    console.error('❌ Kein Token in Auth-Callback erhalten')
-    router.push({ name: 'Login' })
+    console.error('Kein Token im Auth-Callback erhalten')
+    router.push({ name: 'Login', query: { error: 'google' } })
     return
   }
 
@@ -32,46 +35,31 @@ onMounted(async () => {
     await authStore.completeGoogleSignIn({ token, refreshToken })
     router.push({ name: 'Dashboard' })
   } catch (error) {
-    console.error('❌ Fehler beim Verarbeiten des Auth-Callbacks:', error)
-    router.push({ name: 'Login' })
+    console.error('Fehler beim Verarbeiten des Auth-Callbacks:', error)
+    // #147 FE6: the login page says that the Google sign-in failed
+    router.push({ name: 'Login', query: { error: 'google' } })
   }
 })
 </script>
 
 <template>
-  <div class="auth-callback">
-    <div class="loader"></div>
-    <p>Authentifizierung wird verarbeitet...</p>
-  </div>
+  <!-- #147 FE6: the loading state; a failure goes back to the login with its message -->
+  <AuthLayout :title="t('auth.callback.title')">
+    <div class="callback" role="status">
+      <span class="callback__spinner" aria-hidden="true"></span>{{ t('auth.callback.busy') }}
+    </div>
+  </AuthLayout>
 </template>
 
 <style scoped>
-.auth-callback {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  height: 100vh;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+.callback { display: grid; justify-items: center; gap: var(--sp-4); margin-top: var(--sp-6); color: var(--text-muted); }
+.callback__spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--border);
+  border-top-color: var(--primary);
+  border-radius: var(--r-full);
+  animation: callback-spin 0.8s linear infinite;
 }
-
-p {
-  color: white;
-  font-size: 1.1rem;
-  margin-top: 20px;
-}
-
-.loader {
-  border: 4px solid rgba(255, 255, 255, 0.3);
-  border-top: 4px solid white;
-  border-radius: 50%;
-  width: 50px;
-  height: 50px;
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
+@keyframes callback-spin { to { transform: rotate(360deg); } }
 </style>

@@ -38,6 +38,20 @@ jobs:
       - name: Unused code (knip)
         run: npm run knip
 
+      # FE1 (decision Q16): no .vue file over 800 lines
+      - name: File size (check:size)
+        run: npm run check:size
+
+      # FE1 (decision Q2, T131): colors only from src/styles/tokens.css
+      # (FE17: strict, no baseline)
+      - name: Colors only from the tokens (check:colors)
+        run: npm run check:colors
+
+      # FE4 (decisions L1-L3): German and English have the same keys, every key
+      # is used; raw text in templates fails the lint step (FE17: no baseline)
+      - name: Both languages complete (check:i18n)
+        run: npm run check:i18n
+
       # M29 (T115, T117): fails when a unit drops below its coverage target
       - name: Run Vitest with coverage thresholds
         run: npm run test:coverage
@@ -125,6 +139,72 @@ jobs:
 
       - name: Run E2E tests (reset and seed the test database first)
         run: npm run test:e2e
+
+  frontend-e2e:
+    # FE2 (decision Q15): the Cypress specs against the Vite dev server and a
+    # backend on the seeded test database. The cypress/browsers image brings
+    # Node, Chrome and the libraries Cypress needs; Cypress's own Electron
+    # browser paints no frames in some headless setups, so the specs run in Chrome.
+    name: Frontend E2E (Cypress)
+    runs-on: ubuntu-latest
+    container:
+      image: cypress/browsers:node-22.21.0-chrome-141.0.7390.107-1-ff-144.0-edge-141.0.3537.92-1
+    services:
+      postgres-test:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: effsync_test
+        options: >-
+          --health-cmd "pg_isready -U postgres -d effsync_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install backend dependencies
+        working-directory: ./backend
+        run: npm ci && npx prisma generate
+
+      - name: Install frontend dependencies
+        working-directory: ./frontend
+        run: npm ci
+
+      - name: Migrate and seed the test database, start the backend
+        working-directory: ./backend
+        # .env.test, but the database is the service container, not localhost:5433
+        run: |
+          set -a && . ./.env.test && set +a
+          export DATABASE_URL="postgresql://postgres:postgres@postgres-test:5432/effsync_test?schema=public"
+          # CORS: the frontend runs on 127.0.0.1 in this job (see "Start the frontend")
+          export FRONTEND_URL="http://127.0.0.1:5173" APP_URL="http://127.0.0.1:5173"
+          npx prisma migrate deploy
+          npx prisma db seed
+          npm run build
+          nohup node dist/src/main.js > ../backend.log 2>&1 &
+          for i in $(seq 1 60); do node -e "fetch('http://localhost:3001/api').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))" && exit 0; sleep 1; done
+          cat ../backend.log; exit 1
+
+      - name: Start the frontend
+        working-directory: ./frontend
+        run: |
+          VITE_API_URL=http://localhost:3001/api VITE_WS_URL=http://localhost:3001 nohup npx vite --host 127.0.0.1 --port 5173 --strictPort > ../vite.log 2>&1 &
+          for i in $(seq 1 60); do node -e "fetch('http://127.0.0.1:5173').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))" && exit 0; sleep 1; done
+          cat ../vite.log; exit 1
+
+      - name: Cypress
+        working-directory: ./frontend
+        env:
+          CYPRESS_apiUrl: http://localhost:3001/api
+          # the address Vite listens on (in this container localhost may resolve to ::1)
+          CYPRESS_baseUrl: http://127.0.0.1:5173
+        run: npx cypress run --browser chrome
+
+      - name: Server logs on failure
+        if: failure()
+        run: tail -n 100 backend.log vite.log || true
 
   restore-drill:
     # M31 (T15, UC-41): back up the seeded test database, restore it into a

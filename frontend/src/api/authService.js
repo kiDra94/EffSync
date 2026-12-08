@@ -37,6 +37,11 @@ export const authApi = {
     return apiClient.post('/auth/register', userData)
   },
   
+  // #147 FE16 (decisions K13, K17): the own first and last name
+  updateOwnProfile(changes) {
+    return apiClient.patch('/users/me', changes)
+  },
+
   changePassword(data) {
     return apiClient.post('/auth/change-password', data)
   },
