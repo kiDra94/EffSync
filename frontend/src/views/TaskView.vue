@@ -1,13 +1,23 @@
 <script setup>
 import { ref, onMounted, computed, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { useI18n } from 'vue-i18n';
+import { LayoutGrid, List, Plus } from '@lucide/vue';
+import { useRoute, useRouter } from 'vue-router';
 import { useTaskStore } from '@/stores/entities/taskStore';
+import { withoutKeys } from '@/utils/withoutKeys';
+import { serverMessage } from '@/utils/serverMessage';
 import { useAuthStore } from '@/stores/authStore';
-import { useTaskFilters } from '@/composables/useTaskFilters';
+import { useTaskFilters, tagNames } from '@/composables/useTaskFilters';
+import { useUserStore } from '@/stores/entities/userStore';
+import { useMediaQuery, PHONE_QUERY } from '@/composables/useMediaQuery';
+import TaskBoard from '@/components/tasks/TaskBoard.vue';
 import TaskList from '@/components/tasks/TaskList.vue';
+import TaskToolbar from '@/components/tasks/TaskToolbar.vue';
+import UiSegmented from '@/components/ui/UiSegmented.vue';
+import UiButton from '@/components/ui/UiButton.vue';
+import UiDialog from '@/components/ui/UiDialog.vue';
 import TaskForm from '@/components/tasks/TaskForm.vue';
 import TaskDeleteDialog from '@/components/tasks/TaskDeleteDialog.vue';
-import TaskFilters from '@/components/tasks/TaskFilters.vue';
 import RuleBuilder from '@/components/tasks/RuleBuilder.vue';
 import GradeModal from '@/components/tasks/GradeModal.vue';
 import { useTaskMemberStore } from '@/stores/entities/taskMemberStore';
@@ -15,14 +25,36 @@ import { useTaskMemberStore } from '@/stores/entities/taskMemberStore';
 // M25 (decision Q19): data through stores, not the api/ layer
 const taskMemberStore = useTaskMemberStore();
 const route = useRoute();
+const router = useRouter();
 const taskStore = useTaskStore();
 const authStore = useAuthStore();
+const userStore = useUserStore();
+const { t } = useI18n();
+const isPhone = useMediaQuery(PHONE_QUERY);
+const role = computed(() => (authStore.userRole || '').toLowerCase() || null);
 
-// Determine whether the user is a teacher
-const isTeacher = computed(() => {
-  const roles = ['teacher', 'admin', 'superuser'];
-  return roles.includes((authStore.userRole || '').toLowerCase());
-});
+// #147 FE8 (decision Q7): board or list, kept in the address (/tasks?ansicht=liste)
+const view = computed(() => (route.query.ansicht === 'liste' ? 'list' : 'board'));
+const views = computed(() => [
+  { value: 'board', label: t('tasks.board'), icon: LayoutGrid },
+  { value: 'list', label: t('tasks.list'), icon: List },
+]);
+function setView(next) {
+  const query = withoutKeys(route.query, 'ansicht');
+  router.replace({ query: next === 'list' ? { ...query, ansicht: 'liste' } : query });
+}
+
+// the members' names for the cards' avatars (the chat's user list)
+const people = ref({});
+async function loadPeople() {
+  try {
+    const answer = await userStore.fetchForSelection();
+    const users = [answer?.data?.data, answer?.data, answer].find(Array.isArray) ?? [];
+    people.value = Object.fromEntries(users.map((u) => [u.user_id, `${u.firstname} ${u.lastname}`]));
+  } catch {
+    // the avatars show the id instead
+  }
+}
 
 const activeModal = ref(null);
 const selectedTask = ref(null);
@@ -34,14 +66,40 @@ const filterStatus = ref('all');
 const sortBy = ref('date');
 const filterPriority = ref('all');
 const filterDue = ref('all');
+const filterMine = ref(false);
+const filterTag = ref('all');
 
 const { filteredAndSorted: filteredAndSortedTasks } = useTaskFilters(
   computed(() => taskStore.tasks),
   searchQuery,
   filterStatus,
   sortBy,
-  { filterPriority, filterDue }
+  { filterPriority, filterDue, filterMine, filterTag, userId: computed(() => authStore.userId) }
 );
+
+// #147 FE8: the toolbar edits all filters as one object
+const filters = computed(() => ({
+  search: searchQuery.value, mine: filterMine.value, priority: filterPriority.value, due: filterDue.value,
+  tag: filterTag.value, sortBy: sortBy.value, status: filterStatus.value,
+}));
+function setFilters(next) {
+  searchQuery.value = next.search;
+  filterMine.value = next.mine;
+  filterPriority.value = next.priority;
+  filterDue.value = next.due;
+  filterTag.value = next.tag;
+  sortBy.value = next.sortBy;
+  filterStatus.value = next.status;
+}
+const tags = computed(() => tagNames(taskStore.tasks));
+
+// the board's and the list's menu actions
+function onAction(id, task) {
+  if (id === 'edit') openTaskForm(task);
+  else if (id === 'delete') openDeleteDialog(task);
+  else if (id === 'rule') openRuleBuilder(task);
+  else if (id === 'grade') openGradeModal(task);
+}
 
 const subtasksForRuleBuilder = computed(() => {
   if (!selectedTask.value) return [];
@@ -52,9 +110,13 @@ const subtasksForRuleBuilder = computed(() => {
 });
 
 onMounted(async () => {
+  // the empty form needs no list: open it before the list arrives (or fails)
+  openNewFromQuery();
+  // the redirect to the detail panel needs no list either (FE9 review)
+  openTaskFromQuery();
+  loadPeople();
   await taskStore.getTasks();
   applyStatusFilter();
-  openTaskFromQuery();
 });
 
 // Watcher for URL changes
@@ -62,15 +124,32 @@ watch(() => route.query.status, () => {
   applyStatusFilter();
 });
 
-// M26 (T42): a search result opens its project or task, /tasks?task=<id>
+// M26 (T42): /tasks?task=<id> still opens a task, now in its detail panel
+// (#147 FE9: /tasks/<id>, decision Q10)
 const openTaskFromQuery = () => {
   const id = Number(route.query.task);
-  const task = id && taskStore.tasks.find((t) => t.task_id === id);
-  if (task) openTaskForm(task);
+  if (!id) return;
+  router.replace({ name: 'TaskDetail', params: { id }, query: withoutKeys(route.query, 'task') });
+};
+
+// a card or row opens the task's detail panel over the board
+const openDetail = (task) => {
+  router.push({ name: 'TaskDetail', params: { id: task.task_id }, query: route.query });
 };
 watch(() => route.query.task, openTaskFromQuery);
 
+// #147 FE5: "Neue Aufgabe" in the shell (P1, UC-10), /tasks?new=1; "new"
+// leaves the address, so a reload doesn't open the form again
+const openNewFromQuery = () => {
+  if (!route.query.new) return;
+  openTaskForm(null);
+  router.replace({ query: withoutKeys(route.query, 'new') });
+};
+watch(() => route.query.new, openNewFromQuery);
+
 const applyStatusFilter = () => {
+  // #147 FE7: the dashboard's "Überfällig" opens /tasks?due=overdue
+  if (route.query.due) filterDue.value = route.query.due;
   const statusParam = route.query.status;
   if (statusParam) {
     filterStatus.value = statusParam;
@@ -80,16 +159,22 @@ const applyStatusFilter = () => {
 };
 
 const openTaskForm = (task = null) => {
+  dialogSession++;
+  dialogError.value = '';
   selectedTask.value = task;
   activeModal.value = 'form';
 };
 
 const openDeleteDialog = (task) => {
+  dialogSession++;
+  dialogError.value = '';
   selectedTask.value = task;
   activeModal.value = 'delete';
 };
 
 const openRuleBuilder = (task) => {
+  dialogSession++;
+  dialogError.value = '';
   selectedTask.value = task;
   activeModal.value = 'rule';
   showRulePrompt.value = false;
@@ -100,7 +185,27 @@ const openGradeModal = (task) => {
   activeModal.value = 'grade';
 };
 
+// the server's message, else the HTTP status text or the error's own
+const errorReason = (error) => serverMessage(error) || error?.response?.statusText || error?.message || t('tasks.unknownError');
+
+// #147 FE17: a failed save, delete or rule shows in its open dialog, a failed
+// move of the list above it (no alert() any more). Each dialog opening is a
+// new session; a request that fails after its dialog closed reports above
+// the list instead, never inside another dialog (FE17 review)
+const dialogError = ref('');
+const listError = ref('');
+let dialogSession = 0;
+const report = (session, key, error) => {
+  const text = t(key, { reason: errorReason(error) });
+  if (session === dialogSession && activeModal.value) dialogError.value = text;
+  else listError.value = text;
+};
+// the list message belongs to what the list showed (FE17 review)
+watch(() => JSON.stringify(route.query), () => { listError.value = ''; });
+
 const closeModal = () => {
+  dialogSession++;
+  dialogError.value = '';
   activeModal.value = null;
   selectedTask.value = null;
   showRulePrompt.value = false;
@@ -108,8 +213,8 @@ const closeModal = () => {
 };
 
 const saveTask = async (task) => {
+  const session = dialogSession;
   try {
-    console.log('💾 [TaskView] Speichere Task:', task);
     const { member_user_ids, ...taskPayload } = task;
     const pendingMemberIds = Array.isArray(member_user_ids)
       ? [...new Set(member_user_ids.map((id) => Number(id)).filter((id) => Number.isFinite(id) && id > 0))]
@@ -117,10 +222,8 @@ const saveTask = async (task) => {
 
     const taskId = taskPayload.task_id || taskPayload.id;
     if (taskId) {
-      console.log('✏️ Editiere Task:', taskId);
       await taskStore.editTask(taskId, taskPayload);
     } else {
-      console.log('✨ Erstelle neuen Task');
       const createdTask = await taskStore.addTask(taskPayload);
       const createdTaskId = createdTask?.task_id || createdTask?.id;
 
@@ -132,20 +235,16 @@ const saveTask = async (task) => {
         );
       }
     }
-    console.log('✅ Task erfolgreich gespeichert!');
     closeModal();
   } catch (error) {
-    console.error('❌ Fehler beim Speichern des Tasks:', error);
-    const errorMessage = error?.response?.data?.message || error?.response?.statusText || error?.message || 'Unbekannter Fehler';
-    const errorDetails = error?.response?.data;
-    console.error('📋 Backend-Fehler Details:', errorDetails);
-    alert(`Fehler beim Speichern: ${errorMessage}`);
+    console.error('Fehler beim Speichern des Tasks:', error);
+    report(session, 'tasks.saveError', error);
   }
 };
 
 const saveTaskWithSubtasks = async ({ taskData, subtasks }) => {
+  const session = dialogSession;
   try {
-    console.log('💾 [TaskView] Speichere Task mit Subtasks:', { taskData, subtasks });
     const { member_user_ids, ...taskPayload } = taskData;
     const pendingMemberIds = Array.isArray(member_user_ids)
       ? [...new Set(member_user_ids.map((id) => Number(id)).filter((id) => Number.isFinite(id) && id > 0))]
@@ -153,11 +252,9 @@ const saveTaskWithSubtasks = async ({ taskData, subtasks }) => {
 
     const taskId = taskPayload.task_id || taskPayload.id;
     if (taskId) {
-      console.log('✏️ Editiere Task mit Subtasks:', taskId);
       await taskStore.editTaskWithSubtasks(taskId, taskPayload, subtasks);
       closeModal();
     } else {
-      console.log('✨ Erstelle neuen Task mit Subtasks');
       const result = await taskStore.createTaskWithSubtasks(taskPayload, subtasks);
 
       const createdTaskId = result?.parentTask?.task_id || result?.parentTask?.id;
@@ -176,13 +273,16 @@ const saveTaskWithSubtasks = async ({ taskData, subtasks }) => {
         showRulePrompt.value = true;
       }
     }
-    console.log('✅ Task mit Subtasks erfolgreich gespeichert!');
   } catch (error) {
-    console.error('❌ Fehler beim Speichern des Tasks mit Subtasks:', error);
-    const errorMessage = error?.response?.data?.message || error?.response?.statusText || error?.message || 'Unbekannter Fehler';
-    const errorDetails = error?.response?.data;
-    console.error('📋 Backend-Fehler Details:', errorDetails);
-    alert(`Fehler beim Speichern: ${errorMessage}`);
+    console.error('Fehler beim Speichern des Tasks mit Subtasks:', error);
+    // the project exists already: the form closes, so saving again can't
+    // create it twice; the list says what is missing (FE17 review)
+    if (error?.parentTask) {
+      closeModal();
+      listError.value = t('tasks.partialError', { title: error.parentTask.title ?? '', reason: errorReason(error) });
+      return;
+    }
+    report(session, 'tasks.saveError', error);
   }
 };
 
@@ -208,227 +308,112 @@ const handleRulePromptNo = () => {
   newlyCreatedTask.value = null;
 };
 
-const handleGradeSaved = () => {
-  // Optionally refresh tasks or show notification
-  console.log('Bewertung gespeichert');
-};
 
 const deleteTask = async () => {
   if (!selectedTask.value) return;
+  const session = dialogSession;
 
   try {
     const taskId = selectedTask.value.task_id || selectedTask.value.id;
     await taskStore.removeTask(taskId);
     closeModal();
+    // the deleted task's panel closes with it
+    if (Number(route.params.id) === Number(taskId)) router.push({ name: 'TaskList', query: route.query });
   } catch (error) {
-    console.error('❌ Fehler beim Löschen des Tasks:', error);
-    const errorMessage = error?.response?.data?.message || error?.response?.statusText || error?.message || 'Unbekannter Fehler';
-    alert(`Fehler beim Löschen: ${errorMessage}`);
+    console.error('Fehler beim Löschen des Tasks:', error);
+    report(session, 'tasks.deleteError', error);
   }
 };
 
-const toggleTaskStatus = async (task) => {
-  const newStatus = task.status === 'COMPLETED' ? 'TODO' : 'COMPLETED';
-  const taskId = task.task_id || task.id;
-  await taskStore.changeStatus(taskId, newStatus);
-};
-
+// the list's moves; the board moves its cards itself (with its messages)
 const handleStatusChange = async (task, newStatus) => {
-  const taskId = task.task_id || task.id;
-  await taskStore.changeStatus(taskId, newStatus);
+  listError.value = '';
+  try {
+    await taskStore.changeStatus(task.task_id, newStatus);
+  } catch (error) {
+    listError.value = t('tasks.moveError', { reason: errorReason(error) });
+  }
 };
 
 const saveRule = async ({ rule, autoComplete }) => {
   if (!selectedTask.value) return;
+  const session = dialogSession;
 
   try {
     const taskId = selectedTask.value.task_id || selectedTask.value.id;
     await taskStore.saveCompletionRule(taskId, rule, autoComplete);
     closeModal();
   } catch (error) {
-    console.error('❌ Fehler beim Speichern der Verknüpfungslogik:', error);
-    const errorMessage = error?.response?.data?.message || error?.response?.statusText || error?.message || 'Unbekannter Fehler';
-    alert(`Fehler beim Speichern der Verknüpfungslogik: ${errorMessage}`);
+    console.error('Fehler beim Speichern der Verknüpfungslogik:', error);
+    report(session, 'tasks.ruleError', error);
   }
 };
 </script>
 
 <template>
-  <div class="task-view">
-    <div class="task-header">
-      <div v-if="isTeacher" class="header-content">
-        <h1>📝 Taskliste</h1>
-        <p class="header-subtitle">Schüler-Submitals überprüfen und bewerten</p>
+  <div class="tasks">
+    <header class="tasks__head">
+      <div class="tasks__title">
+        <h1>{{ t('nav.tasks') }}</h1>
+        <p class="tasks__sub">{{ t('tasks.subtitle') }}</p>
       </div>
-      <div v-else class="header-content">
-        <h1>📋 Meine Aufgaben</h1>
-        <p class="header-subtitle">Deine persönlichen Tasks verwalten</p>
+      <div class="tasks__actions">
+        <UiSegmented :model-value="view" :options="views" :label="t('tasks.view')" :icon-only="isPhone" @update:model-value="setView" />
+        <UiButton variant="primary" class="tasks__new" @click="openTaskForm()"><template #icon><Plus aria-hidden="true" /></template>{{ t('nav.newTask') }}</UiButton>
       </div>
+    </header>
 
-      <button @click="openTaskForm()" class="btn-primary">
-        + Neue Aufgabe
-      </button>
-    </div>
+    <TaskToolbar :filters="filters" :tags="tags" @update:filters="setFilters" />
 
-    <TaskFilters v-model:searchQuery="searchQuery" v-model:filterStatus="filterStatus" v-model:sortBy="sortBy"
-      v-model:filterPriority="filterPriority" v-model:filterDue="filterDue" />
+    <p v-if="listError" class="tasks__error" role="alert">{{ listError }}</p>
 
-    <TaskList :tasks="filteredAndSortedTasks" @edit="openTaskForm" @delete="openDeleteDialog"
-      @toggle-status="toggleTaskStatus" @change-status="handleStatusChange" @edit-rule="openRuleBuilder" @grade="openGradeModal" />
+    <TaskBoard v-if="view === 'board'" :tasks="filteredAndSortedTasks" :user-id="authStore.userId" :role="role"
+      :people="people" @open="openDetail" @action="onAction" @add="openTaskForm({ status: $event })" />
+    <TaskList v-else :tasks="filteredAndSortedTasks" :all-tasks="taskStore.tasks" :user-id="authStore.userId" :role="role"
+      @open="openDetail" @move="handleStatusChange" @action="onAction" />
 
-    <TaskForm v-if="activeModal === 'form'" :task="selectedTask" @save="saveTask"
+    <!-- #147 FE9: the detail panel at /tasks/:id, over the board -->
+    <router-view v-slot="{ Component }">
+      <component :is="Component" v-if="Component" :role="role" :user-id="authStore.userId" :people="people"
+        @edit="openTaskForm" @delete="openDeleteDialog" @rule="openRuleBuilder" />
+    </router-view>
+
+    <TaskForm v-if="activeModal === 'form'" :task="selectedTask" :server-error="dialogError" @save="saveTask"
       @save-with-subtasks="saveTaskWithSubtasks" @close="closeModal" />
 
-    <TaskDeleteDialog v-if="activeModal === 'delete'" :task="selectedTask" @delete="deleteTask" @close="closeModal" />
+    <TaskDeleteDialog v-if="activeModal === 'delete'" :task="selectedTask" :error="dialogError" @delete="deleteTask" @close="closeModal" />
 
-    <div v-if="activeModal === 'rule'" class="modal-overlay" @click.self="closeModal">
-      <div class="modal-content">
-        <RuleBuilder :task-id="selectedTask.task_id || selectedTask.id" :initial-rule="selectedTask.completion_rule"
-          :initial-auto-complete="selectedTask.auto_complete" :subtasks="subtasksForRuleBuilder" @save="saveRule"
-          @close="closeModal" />
-      </div>
-    </div>
+    <!-- #147 FE10: the rule builder is a UiDialog itself -->
+    <RuleBuilder v-if="activeModal === 'rule'" :task-id="selectedTask.task_id || selectedTask.id" :initial-rule="selectedTask.completion_rule"
+      :initial-auto-complete="selectedTask.auto_complete" :subtasks="subtasksForRuleBuilder" :error="dialogError" @save="saveRule" @close="closeModal" />
 
-    <GradeModal v-if="activeModal === 'grade'" :task="selectedTask" @close="closeModal" @saved="handleGradeSaved" />
+    <GradeModal v-if="activeModal === 'grade'" :task="selectedTask" @close="closeModal" />
 
-    <div v-if="showRulePrompt" class="modal-overlay" @click.self="handleRulePromptNo">
-      <div class="prompt-modal">
-        <div class="prompt-icon">🔗</div>
-        <h3>Subtasks erstellt!</h3>
-        <p>Möchtest du jetzt eine Abschlussbedingung für diesen Task definieren?</p>
-        <div class="prompt-actions">
-          <button @click="handleRulePromptNo" class="btn-secondary">
-            Nein, später
-          </button>
-          <button @click="handleRulePromptYes" class="btn-primary">
-            Ja, Regel erstellen
-          </button>
-        </div>
-      </div>
-    </div>
+    <!-- after a project with subtasks: set a completion rule now? (T105) -->
+    <UiDialog :open="showRulePrompt" :title="t('tasks.rulePrompt.title')" size="sm" @update:open="handleRulePromptNo">
+      <p class="tasks__prompt">{{ t('tasks.rulePrompt.text') }}</p>
+      <template #footer>
+        <UiButton @click="handleRulePromptNo">{{ t('tasks.rulePrompt.later') }}</UiButton>
+        <UiButton variant="primary" @click="handleRulePromptYes">{{ t('tasks.rulePrompt.yes') }}</UiButton>
+      </template>
+    </UiDialog>
   </div>
 </template>
 
 <style scoped>
-.task-view {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 20px;
-}
-
-.task-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 24px;
-  padding-bottom: 16px;
-  border-bottom: 2px solid #e5e7eb;
-}
-
-.task-header h1 {
-  margin: 0;
-  color: #1f2937;
-  font-size: 2rem;
-}
-
-.btn-primary {
-  background-color: #4f46e5;
-  color: white;
-  border: none;
-  padding: 12px 24px;
-  border-radius: 8px;
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
-  box-shadow: 0 2px 4px rgba(79, 70, 229, 0.2);
-}
-
-.btn-primary:hover {
-  background-color: #4338ca;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(79, 70, 229, 0.3);
-}
-
-.btn-primary:active {
-  transform: translateY(0);
-}
-
-.btn-primary:focus {
-  outline: 2px solid #4f46e5;
-  outline-offset: 2px;
-}
-
-.btn-secondary {
-  background: #f3f4f6;
-  color: #374151;
-  border: none;
-  padding: 12px 24px;
-  border-radius: 8px;
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.btn-secondary:hover {
-  background: #e5e7eb;
-}
-
-.modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  padding: 20px;
-}
-
-.modal-content {
-  background: white;
-  border-radius: 12px;
-  max-width: 900px;
-  width: 100%;
-  max-height: 90vh;
-  overflow-y: auto;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-}
-
-.prompt-modal {
-  background: white;
-  border-radius: 12px;
-  padding: 2rem;
-  max-width: 500px;
-  width: 100%;
-  text-align: center;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-}
-
-.prompt-icon {
-  font-size: 3rem;
-  margin-bottom: 1rem;
-}
-
-.prompt-modal h3 {
-  margin: 0 0 1rem 0;
-  color: #1f2937;
-  font-size: 1.5rem;
-}
-
-.prompt-modal p {
-  margin: 0 0 2rem 0;
-  color: #6b7280;
-  font-size: 1rem;
-}
-
-.prompt-actions {
-  display: flex;
-  gap: 1rem;
-  justify-content: center;
+.tasks { display: grid; gap: var(--sp-4); min-width: 0; color: var(--text); }
+.tasks__error { margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-control); background: var(--st-overdue-bg); color: var(--st-overdue); font-size: var(--fs-sm); }
+.tasks__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-4); }
+.tasks__title { flex: 1 1 280px; min-width: 0; }
+.tasks__title h1 { margin: 0; font-size: var(--fs-2xl); font-weight: 650; }
+.tasks__sub { margin: 2px 0 0; color: var(--text-muted); }
+.tasks__actions { display: flex; align-items: center; gap: var(--sp-3); }
+.tasks__prompt { margin: 0; color: var(--text-2); }
+/* phones: the floating "+" of the shell creates tasks */
+@media (max-width: 900px) {
+  .tasks__new { display: none; }
+  /* frame 22-2: title and view switch in one row */
+  .tasks__sub { display: none; }
+  .tasks__title { flex: 1 1 auto; }
 }
 </style>

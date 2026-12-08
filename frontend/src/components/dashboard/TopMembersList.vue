@@ -1,19 +1,25 @@
 <script setup>
 import { onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useMetricsStore } from '@/stores/metricsStore';
+import UiPanel from '@/components/ui/UiPanel.vue';
+import UiAvatar from '@/components/ui/UiAvatar.vue';
 
-// M25 (decision Q19): data through the store, not the api/ layer
+// FA-35 (T40): the five members with the most completed tasks.
+// M25: data through the store; #147 FE7: the new design
+const { t } = useI18n();
 const metricsStore = useMetricsStore();
-// FA-35 (T40): the five members with the most completed tasks
 const members = ref([]);
 const loading = ref(true);
-const error = ref('');
+const failed = ref(false);
+
+const nameOf = (member) => `${member.firstname} ${member.lastname}`;
 
 onMounted(async () => {
   try {
     members.value = await metricsStore.getMetric('top-members');
   } catch {
-    error.value = 'Die Rangliste konnte nicht geladen werden.';
+    failed.value = true;
   } finally {
     loading.value = false;
   }
@@ -21,84 +27,28 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="chart-container">
-    <h3>Top 5 Mitglieder</h3>
-    <div v-if="loading" class="muted">Lädt...</div>
-    <p v-else-if="error" class="muted">{{ error }}</p>
-    <p v-else-if="members.length === 0" class="muted">Noch keine abgeschlossenen Tasks.</p>
-    <ol v-else class="member-list">
+  <UiPanel :title="t('dashboard.topMembers')">
+    <template #actions><span class="caption">{{ t('dashboard.completedTasks') }}</span></template>
+    <div v-if="loading" class="panel-loading" aria-hidden="true"></div>
+    <p v-else-if="failed" class="panel-error">{{ t('dashboard.membersError') }}</p>
+    <p v-else-if="members.length === 0" class="panel-empty">{{ t('dashboard.noMembers') }}</p>
+    <ol v-else class="members">
       <li v-for="(member, index) in members" :key="member.user_id" class="member">
-        <span class="rank">{{ index + 1 }}</span>
-        <span class="name">{{ member.firstname }} {{ member.lastname }}</span>
-        <span class="count">{{ member.completed }} erledigt</span>
+        <span class="rank num">{{ index + 1 }}</span>
+        <UiAvatar :name="nameOf(member)" size="sm" aria-hidden="true" />
+        <span class="member__name">{{ nameOf(member) }}</span>
+        <span class="member__count num">{{ member.completed }}</span>
       </li>
     </ol>
-  </div>
+  </UiPanel>
 </template>
 
+<style scoped src="./dashboard-panel.css"></style>
 <style scoped>
-.chart-container {
-  background: white;
-  padding: 20px;
-  border-radius: 12px;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
-}
-
-h3 {
-  margin: 0 0 16px 0;
-  color: #23234c;
-}
-
-.muted {
-  color: #666;
-}
-
-.member-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.member {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 0;
-  border-bottom: 1px solid #f3f4f6;
-}
-
-.rank {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: #4f46e5;
-  color: white;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  font-size: 0.85rem;
-}
-
-.name {
-  flex: 1;
-  font-weight: 600;
-  color: #23234c;
-}
-
-.count {
-  color: #6b7280;
-  font-size: 0.9rem;
-}
-
-:global(body.dark-mode) .chart-container {
-  background: #2c2c3e;
-  border: 1px solid #444;
-  box-shadow: none;
-}
-
-:global(body.dark-mode) h3,
-:global(body.dark-mode) .name {
-  color: #ffffff;
-}
+.caption { color: var(--text-muted); font-size: var(--fs-xs); }
+.members { display: grid; gap: var(--sp-1); margin: 0; padding: 0; list-style: none; }
+.member { display: flex; align-items: center; gap: var(--sp-3); padding: 6px 0; }
+.rank { width: 16px; color: var(--text-muted); font-size: var(--fs-sm); }
+.member__name { flex: 1; min-width: 0; font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.member__count { font-weight: 650; }
 </style>

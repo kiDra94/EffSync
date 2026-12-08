@@ -40,6 +40,17 @@ export class DocumentQueriesService {
     const documentId = Number(id);
     const document = await this.access.getDocument(documentId);
     await this.access.assertAccess(documentId, userId, role);
+    // #147 FE12 review: reached only through a chat room, the file card's data
+    // and nothing more (no grade, feedback, grader or tasks)
+    if ((await this.access.accessLevel(documentId, userId, role)) === "chat") {
+      return {
+        document_id: document.document_id,
+        name: document.name,
+        file_size: document.file_size,
+        mime_type: document.mime_type,
+        created_at: document.created_at,
+      };
+    }
     return toDocumentView(
       document,
       this.access.requester(userId, role),

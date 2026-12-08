@@ -20,7 +20,8 @@ describe("OtplibTotp", () => {
       `otpauth://totp/EffSync:ffuchs?secret=${secret}&period=30&digits=6&algorithm=SHA1&issuer=EffSync`,
     );
     expect(qrCode).toMatch(/^data:image\/png;base64,/);
-  });
+    // #147 FE16: the QR code takes ~4 s on a busy machine; 5 s was too tight
+  }, 15_000);
 
   it("tells the time step of a valid code, one step of drift either way", () => {
     const secret = totp.generateSecret();

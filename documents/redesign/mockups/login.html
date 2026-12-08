@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anmelden – EffSync</title>
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="app.css">
+<style>
+  body { min-height: 100dvh; display: grid; grid-template-rows: auto 1fr auto; }
+  .lhead { display: flex; justify-content: flex-end; padding: var(--sp-4); }
+  .wrap { display: grid; place-items: center; padding: var(--sp-4); }
+  .card { width: 100%; max-width: 420px; background: var(--bg-sheet); border-radius: var(--r-sheet); padding: var(--sp-10) var(--sp-8) var(--sp-8); box-shadow: var(--shadow-2); }
+  .logo { display: grid; justify-items: center; gap: var(--sp-2); margin-bottom: var(--sp-6); }
+  .logo img { width: 168px; height: auto; }
+  .card h1 { font-size: var(--fs-2xl); font-weight: 650; text-align: center; }
+  .card .lead { color: var(--text-muted); text-align: center; margin: 6px 0 var(--sp-6); }
+  form { display: grid; gap: var(--sp-4); }
+  .row { display: flex; justify-content: space-between; align-items: center; font-size: var(--fs-sm); }
+  .pw { position: relative; }
+  .pw .icon-btn { position: absolute; right: 2px; top: 2px; width: 40px; height: 40px; }
+  .or { display: flex; align-items: center; gap: var(--sp-3); color: var(--text-muted); font-size: var(--fs-sm); margin: var(--sp-5) 0; }
+  .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+  .foot { text-align: center; color: var(--text-muted); font-size: var(--fs-sm); margin-top: var(--sp-6); }
+  .legal { text-align: center; font-size: var(--fs-xs); color: var(--text-muted); padding: var(--sp-4); }
+  [data-theme="dark"] .logo img { filter: none; }
+  @media (max-width: 600px) { .card { padding: var(--sp-8) var(--sp-5) var(--sp-6); box-shadow: none; } .wrap { align-items: start; } }
+</style>
+<script src="../../../frontend/node_modules/lucide/dist/umd/lucide.min.js"></script>
+</head>
+<body>
+<div class="lhead"><button class="icon-btn" id="tt" aria-label="Dunkles Design"><i data-lucide="moon"></i></button></div>
+<main class="wrap">
+  <div class="card">
+    <div class="logo"><img id="logo" src="logo-full.svg" alt="EffSync"></div>
+    <h1>Anmelden</h1>
+    <p class="lead">Willkommen zurück bei EffSync</p>
+    <form>
+      <div class="field"><label for="u">Benutzername oder E-Mail</label><input id="u" class="input" autocomplete="username" value="alehrerin"></div>
+      <div class="field"><label for="p">Passwort</label><div class="pw"><input id="p" type="password" class="input" autocomplete="current-password" value="password123"><button type="button" class="icon-btn" aria-label="Passwort anzeigen"><i data-lucide="eye"></i></button></div></div>
+      <div class="row"><span></span><a href="#">Passwort vergessen?</a></div>
+      <button class="btn btn-primary btn-block" style="height:46px">Anmelden</button>
+    </form>
+    <div class="or">oder</div>
+    <button class="btn btn-secondary btn-block" style="height:46px"><i data-lucide="log-in"></i>Mit Google anmelden</button>
+    <p class="foot">Noch kein Konto? <a href="#">Registrieren</a></p>
+  </div>
+</main>
+<p class="legal">EffSync · Diplomarbeit HTL BULME Graz</p>
+<script>
+  if (new URLSearchParams(location.search).get('theme') === 'dark') { document.documentElement.dataset.theme = 'dark'; document.getElementById('tt').innerHTML = '<i data-lucide="sun"></i>'; document.getElementById('tt').setAttribute('aria-label','Helles Design'); }
+  lucide.createIcons();
+</script>
+</body>
+</html>

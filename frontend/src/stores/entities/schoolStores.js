@@ -2,10 +2,14 @@ import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { classesApi, departmentsApi, roomsApi, schedulesApi, subjectsApi } from '@/api/schoolOrganization';
 
-/** The message the backend sent (e.g. 409 "wird noch verwendet"), else a fallback. */
-const errorMessage = (error, fallback = 'Aktion fehlgeschlagen') => {
+/**
+ * The message the backend sent (e.g. 409 "wird noch verwendet") as { text },
+ * else the fallback as a message key { key } (#147 FE14: messageText shows both).
+ */
+const errorMessage = (error, fallbackKey) => {
     const message = error?.response?.data?.message;
-    return Array.isArray(message) ? message.join(', ') : message || fallback;
+    const text = Array.isArray(message) ? message.join(', ') : message;
+    return text ? { text } : { key: fallbackKey };
 };
 
 /**
@@ -32,24 +36,26 @@ const defineCatalogStore = (name, api, idKey) =>
         async function load() {
             loading.value = true;
             try {
-                items.value = await run(() => api.list(), 'Laden fehlgeschlagen');
+                items.value = await run(() => api.list(), 'school.error.load');
             } finally {
                 loading.value = false;
             }
         }
 
+        // a failed reload after a successful write keeps its error but doesn't
+        // fail the write, so nobody saves it twice (FE14 review)
         async function add(data) {
-            await run(() => api.create(data), 'Speichern fehlgeschlagen');
-            await load();
+            await run(() => api.create(data), 'school.error.save');
+            await load().catch(() => {});
         }
 
         async function edit(id, data) {
-            await run(() => api.update(id, data), 'Speichern fehlgeschlagen');
-            await load();
+            await run(() => api.update(id, data), 'school.error.save');
+            await load().catch(() => {});
         }
 
         async function remove(id) {
-            await run(() => api.remove(id), 'Löschen fehlgeschlagen');
+            await run(() => api.remove(id), 'school.error.delete');
             items.value = items.value.filter((item) => item[idKey] !== id);
         }
 
@@ -73,24 +79,24 @@ export const useClassStore = defineStore('classes', () => {
     const assignable = ref({ students: [], teachers: [] });
 
     async function open(id) {
-        current.value = await catalog.run(() => classesApi.get(id), 'Klasse nicht gefunden');
+        current.value = await catalog.run(() => classesApi.get(id), 'school.error.classNotFound');
     }
 
     async function loadAssignable() {
-        assignable.value = await catalog.run(() => classesApi.assignable(), 'Laden fehlgeschlagen');
+        assignable.value = await catalog.run(() => classesApi.assignable(), 'school.error.load');
     }
 
     async function setStudents(id, studentIds) {
         current.value = await catalog.run(
             () => classesApi.replaceStudents(id, studentIds),
-            'Schüler konnten nicht gespeichert werden',
+            'school.error.students',
         );
     }
 
     async function setTeachers(id, teacherIds) {
         current.value = await catalog.run(
             () => classesApi.replaceTeachers(id, teacherIds),
-            'Lehrer konnten nicht gespeichert werden',
+            'school.error.teachers',
         );
     }
 

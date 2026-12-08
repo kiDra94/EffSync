@@ -1,58 +1,41 @@
-<template>
-  <div class="task-list">
-    <TaskCard v-for="task in tasks" :key="task.task_id" :task="task" @edit="editTask" @delete="deleteTask"
-      @toggle-status="toggleStatus" @change-status="changeStatus" @edit-rule="editRule" @grade="gradeTask" />
-    <div v-if="tasks.length === 0" class="empty-state">
-      <p>Keine Aufgaben gefunden 🤷‍♂️</p>
-    </div>
-  </div>
-</template>
-
 <script setup>
-import TaskCard from './TaskCard.vue';
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import TaskListRow from './TaskListRow.vue';
 
-defineProps({
-  tasks: Array
+// #147 FE8 (decision Q7): the compact list view; projects with their
+// subtasks inside (Q8), as on the board
+const props = defineProps({
+  tasks: { type: Array, required: true },
+  allTasks: { type: Array, default: () => [] },
+  userId: { type: [Number, String], default: null },
+  role: { type: String, default: null },
+  now: { type: Date, default: null },
 });
-
-const emit = defineEmits(['edit', 'delete', 'toggle-status', 'change-status', 'edit-rule', 'grade']);
-
-const editTask = (task) => {
-  emit('edit', task);
-};
-
-const deleteTask = (task) => {
-  emit('delete', task);
-};
-
-const toggleStatus = (task) => {
-  emit('toggle-status', task);
-}
-
-const changeStatus = (task, newStatus) => {
-  emit('change-status', task, newStatus);
-}
-
-const editRule = (task) => {
-  emit('edit-rule', task);
-};
-
-const gradeTask = (task) => {
-  emit('grade', task);
-};
+const emit = defineEmits(['open', 'move', 'action']);
+const { t } = useI18n();
+// each project followed by its matching subtasks (indented); a subtask whose
+// project is filtered out stands on its own (FE8 review)
+const rows = computed(() => {
+  const shown = new Set(props.tasks.map((task) => task.task_id));
+  const tops = props.tasks.filter((task) => task.parent_task_id == null || !shown.has(task.parent_task_id));
+  return tops.flatMap((task) => [
+    { task, sub: task.parent_task_id != null },
+    ...props.tasks.filter((child) => child.parent_task_id === task.task_id).map((child) => ({ task: child, sub: true })),
+  ]);
+});
 </script>
 
-<style scoped>
-.task-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
+<template>
+  <ul v-if="rows.length" class="task-rows">
+    <TaskListRow v-for="row in rows" :key="row.task.task_id" :task="row.task" :sub="row.sub" :tasks="allTasks" :role="role" :user-id="userId" :now="now"
+      @open="emit('open', $event)" @move="(task, status) => emit('move', task, status)"
+      @action="(id, task) => emit('action', id, task)" />
+  </ul>
+  <p v-else class="task-rows__empty">{{ t('board.noMatch') }}</p>
+</template>
 
-.empty-state {
-  text-align: center;
-  color: #888;
-  margin-top: 40px;
-  font-size: 1.2rem;
-}
+<style scoped>
+.task-rows { margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--border); border-radius: var(--r-card); list-style: none; }
+.task-rows__empty { margin: 0; padding: var(--sp-8) var(--sp-4); color: var(--text-muted); text-align: center; }
 </style>

@@ -47,3 +47,5 @@ playwright-report/
 html-report/
 .eslintcache
 vitest.config.js.timestamp-*
+# FE1: output of npm run screenshots
+screenshots/

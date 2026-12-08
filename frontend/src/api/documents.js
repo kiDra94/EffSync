@@ -10,6 +10,12 @@ export const fetchDocuments = async () => {
   return normalizeEntities(documents, ID_KEY);
 };
 
+/** #147 FE12: one document's data (name, size), e.g. for a chat attachment's card. */
+export const fetchDocument = async (document_id) => {
+  const response = await apiClient.get(`${ENDPOINT}/${document_id}`);
+  return normalizeEntity(response.data?.data ?? response.data, ID_KEY);
+};
+
 export const uploadDocument = async (file, taskId) => {
   const formData = new FormData();
   formData.append('file', file);

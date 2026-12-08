@@ -190,4 +190,51 @@ describe("School organization (e2e)", () => {
     }).expect(404);
     await call("delete", "/api/lesson-slots/9999", admin).expect(404);
   });
+
+  // #147 FE7 (decision K2): each user's own lessons for the dashboard
+  it("lists a teacher's and a student's own lessons, and none for others", async () => {
+    const slot = (teacher_id: number, lesson_number: number) =>
+      call("post", "/api/lesson-slots", admin, {
+        schedule_id: 1,
+        teacher_id,
+        // the DTO counts Monday as 1 (1 to 7)
+        day_of_week: 1,
+        lesson_number,
+        start_time: `1970-01-01T0${7 + lesson_number}:00:00.000Z`,
+        end_time: `1970-01-01T0${7 + lesson_number}:50:00.000Z`,
+      }).expect(201);
+    const mine = (await slot(2, 1)).body as { slot_id: number };
+    const other = (await slot(3, 2)).body as { slot_id: number };
+
+    const teacherSlots = (
+      await call("get", "/api/lesson-slots/mine", teacher).expect(200)
+    ).body as { slot_id: number; class_name: string | null }[];
+    const ids = teacherSlots.map((s) => s.slot_id);
+    expect(ids).toContain(mine.slot_id);
+    expect(ids).not.toContain(other.slot_id);
+    expect(
+      teacherSlots.find((s) => s.slot_id === mine.slot_id)?.class_name,
+    ).toContain("5AHITM"); // classes sharing the schedule are named too
+
+    // ffuchs is in 5AHITM, whose schedule both slots belong to
+    const studentIds = (
+      (await call("get", "/api/lesson-slots/mine", student).expect(200))
+        .body as { slot_id: number }[]
+    ).map((s) => s.slot_id);
+    expect(studentIds).toEqual(
+      expect.arrayContaining([mine.slot_id, other.slot_id]),
+    );
+
+    // the admin is neither teacher nor student
+    expect(
+      (await call("get", "/api/lesson-slots/mine", admin).expect(200)).body,
+    ).toEqual([]);
+
+    await call("delete", `/api/lesson-slots/${mine.slot_id}`, admin).expect(
+      200,
+    );
+    await call("delete", `/api/lesson-slots/${other.slot_id}`, admin).expect(
+      200,
+    );
+  });
 });

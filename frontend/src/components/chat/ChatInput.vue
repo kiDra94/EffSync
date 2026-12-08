@@ -1,124 +1,120 @@
 <script setup>
-import { ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { Paperclip, SendHorizontal } from '@lucide/vue';
 import { useChat } from '@/composables/useChat';
+import { useDocumentStore } from '@/stores/entities/documentStore';
+import { fileProblem } from '@/components/documents/documentFiles';
+import { serverMessage } from '@/utils/serverMessage';
+import '@/components/ui/ui-control.css';
 
+// #147 FE12 (frame 12-2): the composer: attach, the text and send. Enter
+// sends, Shift+Enter starts a new line. A file is uploaded as a document (the
+// documents page's rules) and sent as "document:<id>" (decision K12).
 const props = defineProps({
-    roomId: { type: [String, Number], required: true },
-    isConnected: { type: Boolean, default: false },
+  roomId: { type: [String, Number], required: true },
+  roomName: { type: String, required: true },
+  // phones: a placeholder without the room's name, so it fits one line
+  short: { type: Boolean, default: false },
 });
-
 const emit = defineEmits(['typing']);
-
+const { t } = useI18n();
 const { sendMessage } = useChat();
+const documentStore = useDocumentStore();
 
 const text = ref('');
+const field = ref(null);
+const picker = ref(null);
+const uploading = ref('');
+// { key } or { text }
+const problem = ref(null);
+const canSend = computed(() => text.value.trim().length > 0);
+const placeholder = computed(() => (props.short ? t('chat.placeholderShort') : t('chat.placeholder', { name: props.roomName })));
 
-const handleSend = () => {
-    const trimmed = text.value.trim();
-    if (!trimmed) return;
-    sendMessage(props.roomId, trimmed);
+function grow() {
+  const el = field.value;
+  if (!el) return;
+  el.style.height = 'auto';
+  el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+}
+
+async function send() {
+  const value = text.value.trim();
+  if (!value) return;
+  problem.value = null;
+  if (await sendMessage(props.roomId, value)) {
     text.value = '';
-};
+    await nextTick();
+    grow();
+  } else {
+    problem.value = { key: 'chat.sendError' };
+  }
+}
 
-const handleKeydown = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        handleSend();
+function onKeydown(event) {
+  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+    event.preventDefault();
+    send();
+  }
+}
+
+async function attach(event) {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file) return;
+  const key = fileProblem(file);
+  if (key) {
+    problem.value = { key };
+    return;
+  }
+  problem.value = null;
+  uploading.value = file.name;
+  try {
+    const document = await documentStore.uploadDocument(file);
+    const id = document.document_id ?? document.id;
+    if (!(await sendMessage(props.roomId, file.name, `document:${id}`))) {
+      problem.value = { key: 'chat.sendError' };
+      // no message names it: the upload goes again (FE12 review)
+      documentStore.deleteDocument(id).catch(() => {});
     }
-};
-
-const handleInput = () => {
-    emit('typing');
-};
+  } catch (error) {
+    problem.value = { text: serverMessage(error) ?? t('chat.uploadError') };
+  } finally {
+    uploading.value = '';
+  }
+}
 </script>
 
 <template>
-    <div class="chat-input">
-        <textarea v-model="text"
-            :placeholder="isConnected ? 'Nachricht schreiben...' : 'Verbindung wird hergestellt...'" rows="1"
-            class="chat-input__textarea" @keydown="handleKeydown" @input="handleInput" />
-        <button @click="handleSend" :disabled="!text.trim()" class="chat-input__btn">
-            Senden
-        </button>
+  <div class="chat-input">
+    <p v-if="uploading" class="chat-input__note" role="status">{{ t('chat.uploading', { name: uploading }) }}</p>
+    <p v-if="problem" class="chat-input__note is-error" role="alert">{{ problem.key ? t(problem.key) : problem.text }}</p>
+    <div class="chat-input__row">
+      <button type="button" class="chat-input__attach" :disabled="Boolean(uploading)" :aria-label="t('chat.attach')" :title="t('chat.attach')" @click="picker.click()">
+        <Paperclip aria-hidden="true" />
+      </button>
+      <input ref="picker" type="file" class="visually-hidden" tabindex="-1" aria-hidden="true" @change="attach" />
+      <textarea ref="field" v-model="text" class="ui-control chat-input__text" rows="1" :placeholder="placeholder"
+        :aria-label="t('chat.placeholder', { name: roomName })" @keydown="onKeydown" @input="grow(); emit('typing')" />
+      <button type="button" class="chat-input__send" :disabled="!canSend" :aria-label="t('chat.send')" :title="t('chat.send')" @click="send">
+        <SendHorizontal aria-hidden="true" />
+      </button>
     </div>
+  </div>
 </template>
 
 <style scoped>
-.chat-input {
-    display: flex;
-    align-items: flex-end;
-    gap: 10px;
-    padding: 16px 20px;
-    border-top: 1px solid #e5e7eb;
-    background: white;
-    position: relative;
-    z-index: 1;
-}
-
-.chat-input__textarea {
-    flex: 1;
-    padding: 10px 14px;
-    border: 1px solid #ccc;
-    border-radius: 8px;
-    font-size: 0.9rem;
-    resize: none;
-    font-family: inherit;
-    max-height: 120px;
-    overflow-y: auto;
-    transition: border 0.2s;
-    pointer-events: all;
-}
-
-.chat-input__textarea:focus {
-    outline: none;
-    border-color: #4f46e5;
-}
-
-.chat-input__textarea:disabled {
-    background: #f3f4f6;
-    color: #9ca3af;
-}
-
-.chat-input__btn {
-    padding: 10px 20px;
-    flex-shrink: 0;
-    width: auto;
-    white-space: nowrap;
-    background-color: #4f46e5;
-    color: white;
-    border: none;
-    border-radius: 8px;
-    cursor: pointer;
-    font-size: 0.9rem;
-    transition: background 0.2s;
-}
-
-.chat-input__btn:hover:not(:disabled) {
-    background-color: #4338ca;
-}
-
-.chat-input__btn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-</style>
-
-<style>
-body.dark-mode .chat-input,
-.app-container.dark-mode .chat-input {
-    background: #25283a !important;
-    border-top: 1px solid #434963 !important;
-}
-
-body.dark-mode .chat-input__textarea,
-.app-container.dark-mode .chat-input__textarea {
-    background: #31364d !important;
-    border: 1px solid #59607d !important;
-    color: #f5f7ff !important;
-}
-
-body.dark-mode .chat-input__textarea::placeholder,
-.app-container.dark-mode .chat-input__textarea::placeholder {
-    color: #b2b9cb !important;
-}
+.chat-input { display: grid; gap: var(--sp-1); padding: var(--sp-2) var(--sp-4) var(--sp-4); }
+.chat-input__note { margin: 0; color: var(--text-muted); font-size: var(--fs-xs); }
+.chat-input__note.is-error { color: var(--st-overdue); font-weight: 600; }
+.chat-input__row { display: flex; align-items: flex-end; gap: var(--sp-2); }
+.chat-input__text { min-height: 44px; max-height: 160px; padding: 10px var(--sp-4); border-color: transparent; border-radius: 22px; background: var(--bg-subtle); resize: none; line-height: 1.45; }
+.chat-input__attach, .chat-input__send { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border: 0; border-radius: var(--r-full); cursor: pointer; }
+.chat-input__attach { background: none; color: var(--text-2); }
+.chat-input__attach:hover { background: var(--bg-hover); }
+.chat-input__send { background: var(--primary); color: var(--text-on-primary); }
+.chat-input__send:hover:not(:disabled) { background: var(--primary-hover); }
+.chat-input__send:disabled { opacity: 0.5; cursor: default; }
+.chat-input__attach:focus-visible, .chat-input__send:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.chat-input svg { width: 20px; height: 20px; }
 </style>

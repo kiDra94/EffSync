@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Designsystem – EffSync</title>
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="app.css">
+<style>
+  body { padding: var(--sp-6); }
+  .ds { max-width: 1360px; margin: 0 auto; background: var(--bg-sheet); border-radius: var(--r-sheet); padding: var(--sp-8); display: grid; gap: var(--sp-8); }
+  .ds-head { display: flex; align-items: center; gap: var(--sp-4); }
+  .ds-head img { height: 40px; }
+  .ds-head h1 { font-size: var(--fs-3xl); font-weight: 650; }
+  .ds-head p { color: var(--text-muted); }
+  .ds h2 { font-size: var(--fs-xl); font-weight: 650; margin-bottom: var(--sp-4); }
+  .ds h3 { font-size: var(--fs-sm); font-weight: 600; color: var(--text-muted); margin: var(--sp-4) 0 var(--sp-2); }
+  .cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-8); }
+  .cols3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-6); }
+  .sw { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--sp-3); }
+  .sw div { border-radius: 10px; border: 1px solid var(--border); overflow: hidden; font-size: var(--fs-xs); }
+  .sw div i { display: block; height: 52px; }
+  .sw div span { display: block; padding: 6px 8px; font-weight: 600; }
+  .sw div small { display: block; padding: 0 8px 6px; color: var(--text-muted); font-family: ui-monospace, monospace; font-size: 11px; }
+  .type-row { display: grid; grid-template-columns: 150px 1fr; gap: var(--sp-4); align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--border); }
+  .type-row:last-child { border-bottom: 0; }
+  .type-row code { font: 500 var(--fs-xs) ui-monospace, monospace; color: var(--text-muted); }
+  .row { display: flex; gap: var(--sp-3); flex-wrap: wrap; align-items: center; }
+  .space { display: flex; gap: var(--sp-4); align-items: flex-end; }
+  .space div { display: grid; justify-items: center; gap: 4px; font-size: var(--fs-xs); color: var(--text-muted); }
+  .space i { display: block; background: var(--primary-subtle); border: 1px dashed var(--primary-text); }
+  .radii { display: flex; gap: var(--sp-4); }
+  .radii div { width: 76px; height: 56px; border: 2px solid var(--border-strong); display: grid; place-items: center; font-size: var(--fs-xs); color: var(--text-muted); font-weight: 600; }
+  .mini-nav { background: var(--bg-canvas); border-radius: var(--r-card); padding: var(--sp-3); display: grid; gap: 2px; }
+  .state-label { font-size: var(--fs-xs); color: var(--text-muted); margin-top: 4px; }
+  .focus-demo { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+</style>
+<script src="../../../frontend/node_modules/lucide/dist/umd/lucide.min.js"></script>
+</head>
+<body>
+<div class="ds">
+  <div class="ds-head"><img src="logo-mark.svg" alt=""><div><h1>EffSync Designsystem</h1><p>Farben, Schrift, Abstände und Bausteine für alle Bildschirme. Hell und dunkel aus denselben Tokens.</p></div></div>
+
+  <section>
+    <h2>Farben</h2>
+    <h3>Marke und Flächen</h3>
+    <div class="sw">
+      <div><i style="background:var(--primary)"></i><span>Primär</span><small>--primary</small></div>
+      <div><i style="background:var(--primary-subtle)"></i><span>Primär hell</span><small>--primary-subtle</small></div>
+      <div><i style="background:var(--bg-canvas)"></i><span>Hintergrund</span><small>--bg-canvas</small></div>
+      <div><i style="background:var(--bg-sheet)"></i><span>Fläche</span><small>--bg-sheet</small></div>
+      <div><i style="background:var(--bg-subtle)"></i><span>Spalte</span><small>--bg-subtle</small></div>
+      <div><i style="background:var(--border-input)"></i><span>Eingabe-Rand</span><small>--border-input</small></div>
+    </div>
+    <h3>Text</h3>
+    <div class="sw">
+      <div><i style="background:var(--text)"></i><span>Text</span><small>--text</small></div>
+      <div><i style="background:var(--text-2)"></i><span>Text 2</span><small>--text-2</small></div>
+      <div><i style="background:var(--text-muted)"></i><span>Gedämpft</span><small>--text-muted</small></div>
+      <div><i style="background:var(--primary-text)"></i><span>Link</span><small>--primary-text</small></div>
+      <div><i style="background:var(--brand-gray)"></i><span>Logo-Grau</span><small>--brand-gray</small></div>
+      <div><i style="background:var(--border)"></i><span>Linie</span><small>--border</small></div>
+    </div>
+    <h3>Status und Priorität</h3>
+    <div class="row">
+      <span class="chip st-todo">Offen</span><span class="chip st-progress">In Arbeit</span><span class="chip st-review">In Prüfung</span><span class="chip st-hold">Pausiert</span><span class="chip st-done">Erledigt</span>
+      <span class="chip st-overdue"><i data-lucide="triangle-alert"></i>Überfällig seit 4 Tagen</span><span class="chip st-soon"><i data-lucide="clock-alert"></i>in 3 Tagen</span>
+      <span style="width:16px"></span>
+      <span class="prio low"><i data-lucide="flag"></i>Niedrig</span><span class="prio mid"><i data-lucide="flag"></i>Mittel</span><span class="prio high"><i data-lucide="flag"></i>Hoch</span><span class="prio urgent"><i data-lucide="flag"></i>Dringend</span>
+    </div>
+  </section>
+
+  <div class="cols2">
+    <section>
+      <h2>Schrift: Inter</h2>
+      <div class="type-row"><code>28 / 650</code><span style="font-size:var(--fs-3xl);font-weight:650;letter-spacing:-0.02em">Guten Morgen, Anna</span></div>
+      <div class="type-row"><code>22 / 650</code><span style="font-size:var(--fs-2xl);font-weight:650">Aufgaben</span></div>
+      <div class="type-row"><code>16 / 650</code><span style="font-size:var(--fs-lg);font-weight:650">Demnächst fällig</span></div>
+      <div class="type-row"><code>15 / 600</code><span style="font-size:.9375rem;font-weight:600">Projekt Wetterstation (Arduino)</span></div>
+      <div class="type-row"><code>14 / 400</code><span>Baut in Vierergruppen eine Wetterstation mit Arduino.</span></div>
+      <div class="type-row"><code>13 / 600</code><span style="font-size:var(--fs-sm);font-weight:600" class="num">Mi, 18.11., 23:59</span></div>
+      <div class="type-row"><code>12 / 500</code><span style="font-size:var(--fs-xs);font-weight:500;color:var(--text-muted)">3/5 Teilaufgaben</span></div>
+    </section>
+    <section>
+      <h2>Abstände und Ecken</h2>
+      <div class="space">
+        <div><i style="width:4px;height:4px"></i>4</div><div><i style="width:8px;height:8px"></i>8</div><div><i style="width:12px;height:12px"></i>12</div><div><i style="width:16px;height:16px"></i>16</div><div><i style="width:24px;height:24px"></i>24</div><div><i style="width:32px;height:32px"></i>32</div><div><i style="width:48px;height:48px"></i>48</div>
+      </div>
+      <h3>Radien: Fläche 20, Karte 12, Bedienelement 10, Chip 6</h3>
+      <div class="radii"><div style="border-radius:20px">20</div><div style="border-radius:12px">12</div><div style="border-radius:10px">10</div><div style="border-radius:6px">6</div><div style="border-radius:999px">rund</div></div>
+      <h3>Schatten</h3>
+      <div class="row"><div class="panel" style="box-shadow:var(--shadow-1);border:0;width:110px;text-align:center">Karte</div><div class="panel" style="box-shadow:var(--shadow-2);border:0;width:110px;text-align:center">Gehoben</div><div class="panel" style="box-shadow:var(--shadow-3);border:0;width:110px;text-align:center">Panel</div></div>
+    </section>
+  </div>
+
+  <div class="cols3">
+    <section>
+      <h2>Buttons</h2>
+      <div class="row"><button class="btn btn-primary"><i data-lucide="plus"></i>Neue Aufgabe</button><button class="btn btn-secondary">Abbrechen</button></div>
+      <div class="row" style="margin-top:var(--sp-3)"><button class="btn btn-tonal">Bewerten</button><button class="btn btn-ghost">Mehr anzeigen</button><button class="btn btn-danger">Löschen</button></div>
+      <div class="row" style="margin-top:var(--sp-3)"><button class="btn btn-primary focus-demo">Fokus</button><button class="btn btn-primary" disabled>Deaktiviert</button><button class="btn btn-primary btn-sm">Klein</button></div>
+      <div class="row" style="margin-top:var(--sp-3)"><div class="segmented"><button class="on"><i data-lucide="columns-3"></i>Board</button><button><i data-lucide="list"></i>Liste</button></div></div>
+      <div class="row" style="margin-top:var(--sp-3)"><button class="filter-chip on"><i data-lucide="user-round-check" class="ic-sm"></i>Meine Aufgaben</button><button class="filter-chip"><i data-lucide="flag" class="ic-sm"></i>Priorität<i data-lucide="chevron-down" class="ic-sm"></i></button></div>
+    </section>
+    <section>
+      <h2>Eingaben</h2>
+      <div style="display:grid;gap:var(--sp-4)">
+        <div class="field"><label for="a">Titel</label><input id="a" class="input" value="Projekt Wetterstation (Arduino)"></div>
+        <div class="field"><label for="b">Fälligkeit</label><input id="b" class="input invalid" value="18.11.2026"><span class="err"><i data-lucide="circle-alert" class="ic-sm"></i>Bitte auch eine Uhrzeit angeben.</span></div>
+        <div class="field"><label for="c">Priorität</label><div class="select-wrap"><select id="c" class="input select"><option>Mittel</option></select><i data-lucide="chevron-down" class="ic-sm"></i></div></div>
+        <div class="row"><span class="toggle on" role="switch" aria-checked="true" aria-label="Privat"></span><span>Private Aufgabe</span></div>
+      </div>
+    </section>
+    <section>
+      <h2>Navigation</h2>
+      <div class="mini-nav">
+        <a class="nav-item active" href="#"><i data-lucide="square-check-big"></i>Aufgaben<span class="count num">12</span></a>
+        <a class="nav-item" href="#"><i data-lucide="calendar-days"></i>Kalender</a>
+        <a class="nav-item" href="#"><i data-lucide="messages-square"></i>Chat<span class="count num">3</span></a>
+        <div class="nav-label">Verwaltung (nur Admin)</div>
+        <a class="nav-item" href="#"><i data-lucide="settings"></i>Benutzer &amp; Rechte</a>
+        <a class="nav-item" href="#"><i data-lucide="scroll-text"></i>Audit-Log</a>
+      </div>
+      <p class="state-label">Das Zahnrad führt wie in der Diplomarbeit (07_…:35) zur Rollen- und Rechteverwaltung.</p>
+    </section>
+  </div>
+
+  <div class="cols2">
+    <section>
+      <h2>Aufgabenkarte</h2>
+      <div style="max-width:300px" id="cardslot"></div>
+    </section>
+    <section>
+      <h2>Icons: Lucide, Strich 1,75</h2>
+      <div class="row" style="gap:var(--sp-5);color:var(--text-2)">
+        <i data-lucide="house"></i><i data-lucide="square-check-big"></i><i data-lucide="calendar-days"></i><i data-lucide="messages-square"></i><i data-lucide="folder-open"></i><i data-lucide="notebook-pen"></i><i data-lucide="copy"></i><i data-lucide="users-round"></i><i data-lucide="clock-3"></i><i data-lucide="graduation-cap"></i><i data-lucide="settings"></i><i data-lucide="scroll-text"></i><i data-lucide="bell"></i><i data-lucide="search"></i><i data-lucide="flag"></i><i data-lucide="paperclip"></i><i data-lucide="git-merge"></i><i data-lucide="lock"></i>
+      </div>
+      <h3>Dunkles Design</h3>
+      <p style="color:var(--text-2);max-width:60ch">Jeder Farbwert ist ein Token. Der Schalter oben rechts tauscht nur die Token-Werte; Komponenten haben keine eigenen Farben. Alle Textfarben erreichen 4,5:1, Ränder von Eingaben 3:1.</p>
+    </section>
+  </div>
+</div>
+<script src="board.js"></script>
+<script>
+  if (new URLSearchParams(location.search).get('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+  document.getElementById('cardslot').innerHTML = card(cols[1].cards[1]);
+  lucide.createIcons();
+</script>
+</body>
+</html>

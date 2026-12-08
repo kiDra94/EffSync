@@ -5,6 +5,7 @@ import { useNoteStore } from '@/stores/entities/noteStore'
 import { useTemplateStore } from '@/stores/entities/templateStore'
 import { useUserStore } from '@/stores/entities/userStore'
 import { useChatStore } from '@/stores/entities/chatStore'
+import { statusOf } from '@/config/taskStatus'
 
 // results per group in the dropdown
 const PER_GROUP = 5
@@ -81,7 +82,8 @@ export const useSearchStore = defineStore('search', () => {
             }
             case 'project':
             case 'task':
-                return { name: 'TaskList', query: { task: result.id } }
+                // #147 FE9: the task's detail panel over the board
+                return { name: 'TaskDetail', params: { id: result.id } }
             case 'note':
                 return { name: 'NoteLists' }
             default:
@@ -96,37 +98,38 @@ export const useSearchStore = defineStore('search', () => {
 
         // by title and description: a status word would match whole lists
         const tasks = (taskStore.tasks || []).filter((t) => matches(q, t.title, t.description))
-        const taskItem = (t) => ({ type: 'task', icon: '📋', label: t.title, sub: t.status ?? 'Task', id: t.task_id })
+        // #147 FE5: labels as message keys (translated in SearchResults);
+        // SearchResults picks the icon by type
+        const taskItem = (t) => ({ type: 'task', label: t.title, subKey: statusOf(t.status).labelKey, id: t.task_id })
         const all = [
             {
                 key: 'project',
-                label: 'Projekte',
-                items: tasks.filter((t) => t.parent_task_id == null)
-                    .map((t) => ({ ...taskItem(t), type: 'project', icon: '📁' })),
+                labelKey: 'search.projects',
+                items: tasks.filter((t) => t.parent_task_id == null).map((t) => ({ ...taskItem(t), type: 'project' })),
             },
             {
                 key: 'task',
-                label: 'Aufgaben',
+                labelKey: 'search.tasks',
                 items: tasks.filter((t) => t.parent_task_id != null).map(taskItem),
             },
             {
                 key: 'user',
-                label: 'Benutzer',
+                labelKey: 'search.users',
                 items: users.value
                     .filter((u) => matches(q, u.username, `${u.firstname} ${u.lastname}`, `${u.lastname} ${u.firstname}`))
-                    .map((u) => ({ type: 'user', icon: '👤', label: `${u.firstname} ${u.lastname}`, sub: `@${u.username}`, id: u.user_id })),
+                    .map((u) => ({ type: 'user', label: `${u.firstname} ${u.lastname}`, sub: `@${u.username}`, id: u.user_id })),
             },
             {
                 key: 'note',
-                label: 'Notizen',
+                labelKey: 'search.notes',
                 items: (noteStore.notes || []).filter((n) => matches(q, n.title, n.description))
-                    .map((n) => ({ type: 'note', icon: '📝', label: n.title, sub: 'Notiz', id: n.note_id })),
+                    .map((n) => ({ type: 'note', label: n.title, subKey: 'search.note', id: n.note_id })),
             },
             {
                 key: 'template',
-                label: 'Vorlagen',
+                labelKey: 'search.templates',
                 items: (templateStore.templates || []).filter((t) => matches(q, t.name, t.description))
-                    .map((t) => ({ type: 'template', icon: '📄', label: t.name, sub: 'Vorlage', id: t.template_id })),
+                    .map((t) => ({ type: 'template', label: t.name, subKey: 'search.template', id: t.template_id })),
             },
         ]
         // `more`: how many matches the group doesn't show

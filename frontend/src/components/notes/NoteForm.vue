@@ -1,262 +1,66 @@
-<template>
-  <div class="modal-overlay" @click.self="close">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h2>{{ note ? 'Notiz bearbeiten' : 'Neue Notiz' }}</h2>
-        <button @click="close" class="close-btn" aria-label="Schließen">×</button>
-      </div>
-
-      <form @submit.prevent="submitForm" class="form">
-
-        <div class="form-group">
-          <label for="title">Titel *</label>
-          <input
-            v-model="formData.title"
-            id="title"
-            type="text"
-            placeholder="z.B. Projektmeeting"
-            required
-          />
-        </div>
-
-        <div class="form-group">
-          <label for="description">Beschreibung</label>
-          <textarea
-            v-model="formData.description"
-            id="description"
-            rows="4"
-            placeholder="Detaillierte Beschreibung der Notiz..."
-          ></textarea>
-        </div>
-
-        <div class="form-group">
-          <label for="priority">Priorität</label>
-          <select v-model="formData.priority" id="priority">
-            <option value="low">Niedrig</option>
-            <option value="medium">Mittel</option>
-            <option value="high">Hoch</option>
-          </select>
-        </div>
-
-        <div class="modal-actions">
-          <button type="submit" class="btn-primary">Speichern</button>
-          <button type="button" @click="close" class="btn-secondary">Abbrechen</button>
-        </div>
-      </form>
-    </div>
-  </div>
-</template>
-
 <script setup>
-import { ref, watch } from 'vue';
+import { computed, reactive } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { PRIORITIES } from '@/config/priorities';
+import UiDialog from '@/components/ui/UiDialog.vue';
+import UiField from '@/components/ui/UiField.vue';
+import UiInput from '@/components/ui/UiInput.vue';
+import UiTextarea from '@/components/ui/UiTextarea.vue';
+import UiButton from '@/components/ui/UiButton.vue';
+import '@/components/ui/ui-control.css';
 
+// T111: a personal note: title, text and priority (the four of T58, as
+// priority_id). #147 FE13: a UiDialog in both languages, checked before saving
 const props = defineProps({
-  note: {
-    type: Object,
-    default: null,
-  },
+  note: { type: Object, default: null },
+  saving: { type: Boolean, default: false },
+  // a save error from the page, shown in the dialog (FE13 review)
+  serverError: { type: String, default: '' },
 });
-
 const emit = defineEmits(['save', 'close']);
+const { t } = useI18n();
 
-const formData = ref({
-  title: '',
-  description: '',
-  priority: 'medium',
+const form = reactive({
+  title: props.note?.title ?? '',
+  description: props.note?.description ?? '',
+  priority_id: Number(props.note?.priority_id) || 2,
 });
+const errors = reactive({ title: '', description: '' });
+const editing = computed(() => Boolean(props.note?.note_id));
 
-watch(
-  () => props.note,
-  (newVal) => {
-    if (newVal) {
-      formData.value = { ...newVal };
-    } else {
-      formData.value = {
-        title: '',
-        description: '',
-        priority: 'medium',
-      };
-    }
-  },
-  { immediate: true }
-);
-
-const submitForm = () => {
-  emit('save', formData.value);
-};
-
-const close = () => {
-  emit('close');
-};
+function save() {
+  errors.title = form.title.trim() ? '' : t('notes.titleNeeded');
+  errors.description = form.description.trim() ? '' : t('notes.textNeeded');
+  if (errors.title || errors.description) return;
+  emit('save', { title: form.title.trim(), description: form.description.trim(), priority_id: form.priority_id });
+}
 </script>
 
+<template>
+  <UiDialog :open="true" :title="editing ? t('notes.editTitle') : t('notes.newTitle')" :close-on-backdrop="false" keep-on-field-escape
+    @update:open="emit('close')">
+    <form id="note-form" class="note-form" novalidate @submit.prevent="save">
+      <UiField v-slot="field" id="note-title" :label="t('notes.title')" :error="errors.title">
+        <UiInput :id="field.id" v-model="form.title" :invalid="field.invalid" :described-by="field.describedBy" maxlength="120" @input="errors.title = ''" />
+      </UiField>
+      <UiField v-slot="field" id="note-description" :label="t('notes.text')" :error="errors.description">
+        <UiTextarea :id="field.id" v-model="form.description" :rows="6" :invalid="field.invalid" :described-by="field.describedBy" @input="errors.description = ''" />
+      </UiField>
+      <UiField v-slot="field" id="note-priority" :label="t('toolbar.priority')">
+        <select :id="field.id" v-model.number="form.priority_id" class="ui-control">
+          <option v-for="priority in PRIORITIES" :key="priority.id" :value="priority.id">{{ priority.label }}</option>
+        </select>
+      </UiField>
+      <p v-if="serverError" class="note-form__error" role="alert">{{ serverError }}</p>
+    </form>
+    <template #footer>
+      <UiButton @click="emit('close')">{{ t('form.cancel') }}</UiButton>
+      <UiButton type="submit" form="note-form" variant="primary" :loading="saving">{{ editing ? t('form.save') : t('notes.create') }}</UiButton>
+    </template>
+  </UiDialog>
+</template>
+
 <style scoped>
-.modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
-
-.modal-content {
-  background: white;
-  border-radius: 8px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
-  max-width: 500px;
-  width: 90%;
-  max-height: 90vh;
-  overflow-y: auto;
-}
-
-.modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 20px;
-  border-bottom: 1px solid #e5e7eb;
-}
-
-.modal-header h2 {
-  margin: 0;
-  font-size: 1.3rem;
-}
-
-.close-btn {
-  background: none;
-  border: none;
-  font-size: 1.5rem;
-  cursor: pointer;
-  color: #6b7280;
-}
-
-.form {
-  padding: 20px;
-}
-
-.form-group {
-  margin-bottom: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.form-group label {
-  font-weight: 600;
-  color: #1f2937;
-  font-size: 0.95rem;
-}
-
-.form-group input,
-.form-group textarea,
-.form-group select {
-  padding: 10px 12px;
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
-  font-size: 1rem;
-  font-family: inherit;
-}
-
-.form-group input:focus,
-.form-group textarea:focus,
-.form-group select:focus {
-  outline: none;
-  border-color: #4f46e5;
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
-}
-
-.modal-actions {
-  display: flex;
-  gap: 12px;
-  justify-content: flex-end;
-  margin-top: 24px;
-}
-
-.btn-primary {
-  background-color: #4f46e5;
-  color: white;
-  border: none;
-  padding: 10px 20px;
-  border-radius: 6px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.btn-primary:hover {
-  background-color: #4338ca;
-}
-
-.btn-secondary {
-  background: #f3f4f6;
-  border: 1px solid #d1d5db;
-  padding: 10px 20px;
-  border-radius: 6px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.btn-secondary:hover {
-  background: #e5e7eb;
-}
-</style>
-
-<style>
-/* ── NoteForm Dark Mode ── */
-body.dark-mode .modal-content {
-  background: #252536 !important;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6) !important;
-  color: #edf0fa;
-}
-
-body.dark-mode .modal-header {
-  border-bottom-color: #3a3d52 !important;
-}
-
-body.dark-mode .modal-header h2 {
-  color: #edf0fa;
-}
-
-body.dark-mode .close-btn {
-  color: #7a7d96;
-}
-
-body.dark-mode .close-btn:hover {
-  color: #edf0fa;
-}
-
-body.dark-mode .form-group label {
-  color: #c8cde0;
-}
-
-body.dark-mode .form-group input,
-body.dark-mode .form-group textarea,
-body.dark-mode .form-group select {
-  background: #1e1e2f !important;
-  border-color: #3a3d52 !important;
-  color: #edf0fa !important;
-}
-
-body.dark-mode .form-group input:focus,
-body.dark-mode .form-group textarea:focus,
-body.dark-mode .form-group select:focus {
-  border-color: #6c63ff !important;
-  box-shadow: 0 0 0 3px rgba(108, 99, 255, 0.2) !important;
-}
-
-body.dark-mode .modal-actions .btn-secondary {
-  background: #2e2e45;
-  border-color: #3a3d52;
-  color: #c8cde0;
-}
-
-body.dark-mode .modal-actions .btn-secondary:hover {
-  background: #3a3d52;
-}
+.note-form { display: grid; gap: var(--sp-4); }
+.note-form__error { margin: 0; color: var(--st-overdue); font-size: var(--fs-sm); font-weight: 600; }
 </style>

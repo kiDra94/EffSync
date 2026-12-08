@@ -23,6 +23,35 @@ export type ChatRoomWithMembers = Prisma.chat_roomsGetPayload<{
     };
   };
 }>;
+/** #147 FE12 (K10): a room in the list, with its newest message. */
+export type ChatRoomListEntry = Prisma.chat_roomsGetPayload<{
+  include: {
+    chat_room_users: {
+      select: {
+        user_id: true;
+        joined_at: true;
+        users: {
+          select: {
+            user_id: true;
+            firstname: true;
+            lastname: true;
+            username: true;
+          };
+        };
+      };
+    };
+    chat_messages: {
+      select: {
+        message_id: true;
+        user_id: true;
+        message: true;
+        file_path: true;
+        created_at: true;
+        users: { select: { firstname: true; lastname: true; username: true } };
+      };
+    };
+  };
+}>;
 export type MembershipRecord = Prisma.chat_room_usersGetPayload<object>;
 export type ChatMessageRecord = Prisma.chat_messagesGetPayload<object>;
 export type ChatMessageWithAuthor = Prisma.chat_messagesGetPayload<{

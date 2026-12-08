@@ -1,27 +1,35 @@
 <script setup>
-import { ref, onMounted, watch } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { useI18n } from 'vue-i18n'
+import AuthLayout from '@/components/auth/AuthLayout.vue'
+import UiField from '@/components/ui/UiField.vue'
+import UiPasswordInput from '@/components/ui/UiPasswordInput.vue'
+import UiButton from '@/components/ui/UiButton.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/authStore'
 import { takeTokenFromHash } from '@/utils/tokenFromHash'
+import { serverMessage, messageText } from '@/utils/serverMessage'
 
 const route = useRoute()
 const router = useRouter()
+const { t } = useI18n()
 const authStore = useAuthStore()
 
 const password = ref('')
 const passwordConfirm = ref('')
 const isLoading = ref(false)
-const message = ref('')
-const errorMessage = ref('')
-const isDark = ref(false)
+// { key } or { text } (decision L3): keys follow a language switch
+const message = ref(null)
+const errorMessage = ref(null)
 const token = ref(null)
+let leaving = null
+onBeforeUnmount(() => clearTimeout(leaving))
 
 onMounted(async () => {
-  isDark.value = document.body.classList.contains('dark-mode')
   // the Google reset callback sends the token in the URL fragment (decision Q9)
   token.value = await takeTokenFromHash(route, router)
   if (!token.value) {
-    errorMessage.value = 'Ungültiger oder abgelaufener Link. Bitte starte den Vorgang erneut.'
+    errorMessage.value = { key: 'auth.reset.badLink' }
   } else {
     // Put the token into the store and localStorage so authApi calls work
     authStore.token = token.value
@@ -30,30 +38,30 @@ onMounted(async () => {
     localStorage.removeItem('refreshToken')
   }
 })
-watch(isDark, (val) => document.body.classList.toggle('dark-mode', val))
 
 const handleSubmit = async () => {
-  errorMessage.value = ''
-  message.value = ''
+  errorMessage.value = null
+  message.value = null
 
   // the same rules as the backend (NewPasswordDto) and the registration
   if (password.value.length < 7 || password.value.length > 32) {
-    errorMessage.value = 'Das Passwort muss 7 bis 32 Zeichen lang sein.'
+    errorMessage.value = { key: 'auth.error.length' }
     return
   }
   if (password.value !== passwordConfirm.value) {
-    errorMessage.value = 'Passwörter stimmen nicht überein.'
+    errorMessage.value = { key: 'auth.error.mismatch' }
     return
   }
 
   isLoading.value = true
   try {
     await authStore.setNewPassword(password.value)
-    message.value = 'Passwort erfolgreich geändert! Du wirst zum Login weitergeleitet...'
-    authStore.logout()
-    setTimeout(() => router.push({ name: 'Login' }), 2500)
+    message.value = { key: 'auth.reset.done' }
+    // the message first; logout ends the reset token's session and opens the login
+    leaving = setTimeout(() => authStore.logout(), 2500)
   } catch (err) {
-    errorMessage.value = err?.response?.data?.message || 'Fehler beim Ändern des Passworts.'
+    const text = serverMessage(err)
+    errorMessage.value = text ? { text } : { key: 'auth.reset.failed' }
   } finally {
     isLoading.value = false
   }
@@ -61,66 +69,25 @@ const handleSubmit = async () => {
 </script>
 
 <template>
-  <div class="login-wrapper">
-    <div class="top-right-actions">
-      <label class="switch-label">
-        <input type="checkbox" class="checkbox" v-model="isDark" />
-        <span class="slider"></span>
-      </label>
-    </div>
-
-    <div class="login-card">
-      <div class="logo"><strong>EffSync</strong></div>
-      <h2>Neues Passwort setzen</h2>
-      <p class="desc">Deine Identität wurde über Google bestätigt. Lege jetzt ein neues Passwort fest.</p>
-
-      <form @submit.prevent="handleSubmit">
-        <div class="form-group">
-          <label>Neues Passwort</label>
-          <input
-            type="password"
-            v-model="password"
-            required
-            placeholder="7 bis 32 Zeichen"
-            :disabled="!token"
-          />
-        </div>
-        <div class="form-group">
-          <label>Passwort bestätigen</label>
-          <input
-            type="password"
-            v-model="passwordConfirm"
-            required
-            placeholder="Passwort wiederholen"
-            :disabled="!token"
-          />
-        </div>
-
-        <div v-if="errorMessage" class="error-msg">{{ errorMessage }}</div>
-        <div v-if="message" class="success-msg">{{ message }}</div>
-
-        <button type="submit" :disabled="isLoading || !token">
-          {{ isLoading ? '...' : 'Passwort speichern' }}
-        </button>
-
-        <div class="mt-3">
-          <router-link :to="{ name: 'Login' }" class="link-text">Zurück zum Login</router-link>
-        </div>
-      </form>
-    </div>
-  </div>
+  <!-- FA-07: the new password after the Google check (decision Q9); #147 FE6 -->
+  <AuthLayout :title="t('auth.reset.title')" :lead="token ? t('auth.reset.lead') : ''">
+    <form class="auth-form" @submit.prevent="handleSubmit">
+      <UiField v-slot="field" :label="t('auth.reset.password')" :help="t('auth.register.rule')">
+        <UiPasswordInput :id="field.id" v-model="password" :described-by="field.describedBy" required maxlength="32"
+          autocomplete="new-password" :disabled="!token" />
+      </UiField>
+      <UiField v-slot="field" :label="t('auth.register.confirm')">
+        <UiPasswordInput :id="field.id" v-model="passwordConfirm" required maxlength="32" autocomplete="new-password"
+          :disabled="!token" />
+      </UiField>
+      <p v-if="errorMessage" class="auth-form__error" role="alert">{{ messageText(errorMessage, t) }}</p>
+      <p v-if="message" class="auth-form__ok" role="status">{{ messageText(message, t) }}</p>
+      <UiButton type="submit" variant="primary" block :loading="isLoading" :disabled="!token">{{ t('auth.reset.submit') }}</UiButton>
+    </form>
+    <template #footer>
+      <router-link :to="{ name: 'Login' }" class="auth-link">{{ t('auth.backToLogin') }}</router-link>
+    </template>
+  </AuthLayout>
 </template>
 
-<style scoped>
-.top-right-actions { position: absolute; top: 20px; right: 20px; z-index: 10; }
-.form-group { margin-bottom: 1.2rem; text-align: left; }
-.desc { font-size: 0.9rem; color: #666; margin-bottom: 1.5rem; }
-:global(body.dark-mode) .desc { color: #aaa; }
-.mt-3 { margin-top: 1rem; }
-.link-text { color: #666; text-decoration: none; font-size: 0.9rem; }
-.link-text:hover { text-decoration: underline; color: #23234c; }
-:global(body.dark-mode) .link-text { color: #aaa; }
-:global(body.dark-mode) .link-text:hover { color: #fff; }
-.success-msg { color: #27ae60; margin-bottom: 1rem; font-size: 0.9rem; }
-.error-msg { color: #e74c3c; margin-bottom: 1rem; font-size: 0.9rem; }
-</style>
+<style scoped src="@/components/auth/auth-form.css"></style>

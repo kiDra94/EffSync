@@ -1,5 +1,6 @@
+// FE2: a stubbed session without a backend (cy.visitAs), with the routes since #144
 const visitAs = ({ role = 'student', userId = 11 } = {}) => {
-  cy.intercept('GET', '**/api/tasks', {
+  cy.intercept('GET', /\/api\/tasks(\?.*)?$/, {
     statusCode: 200,
     body: {
       data: [
@@ -9,30 +10,19 @@ const visitAs = ({ role = 'student', userId = 11 } = {}) => {
     },
   }).as('getTasksForDocuments');
 
-  cy.intercept('GET', '**/api/users/profile', {
-    statusCode: 200,
-    body: {
-      user_id: userId,
-      username: role === 'teacher' ? 'teacher.e2e' : 'student.e2e',
-      firstname: role === 'teacher' ? 'Lea' : 'Susi',
-      lastname: role === 'teacher' ? 'Teacher' : 'Student',
-      role,
-    },
-  }).as('getProfile');
-
-  cy.visit('http://localhost:5173/documents', {
-    onBeforeLoad: (win) => {
-      win.localStorage.setItem('authToken', 'e2e-token');
-      win.localStorage.setItem('userId', String(userId));
-      win.localStorage.setItem('userRole', role);
-    },
+  cy.visitAs('/documents', {
+    user_id: userId,
+    id: userId,
+    username: role === 'teacher' ? 'teacher.e2e' : 'student.e2e',
+    firstname: role === 'teacher' ? 'Lea' : 'Susi',
+    lastname: role === 'teacher' ? 'Teacher' : 'Student',
+    role,
   });
-
-  cy.wait('@getProfile');
-  cy.wait('@getTasksForDocuments');
 };
 
 describe('Documents workflow E2E', () => {
+  beforeEach(() => cy.isolateFromBackend());
+
   it('Student: upload + rename + delete own document, but cannot grade', () => {
     const ownDocument = {
       document_id: 100,
@@ -95,8 +85,8 @@ describe('Documents workflow E2E', () => {
     visitAs({ role: 'student', userId: 11 });
     cy.wait('@getDocuments');
 
-    cy.contains('button', '+ Dokument hochladen').should('be.visible');
-    cy.contains('button[title="Bewerten"]', '📝').should('not.exist');
+    cy.contains('button', 'Dokument hochladen').should('be.visible');
+    cy.get('button[title="Bewerten"]').should('not.exist');
 
     cy.contains('tr', 'mein-dokument.pdf').within(() => {
       cy.get('button[title="Öffnen"]').should('be.visible').click();
@@ -113,7 +103,9 @@ describe('Documents workflow E2E', () => {
     );
 
     cy.wait('@uploadDocument');
-    cy.contains('Dokument erfolgreich hochgeladen.').should('be.visible');
+    // a flash message inside a fade transition: whether it is shown, not its
+    // fade-in, which headless runs without painted frames never finish (FE2)
+    cy.contains('Dokument hochgeladen.').should('exist');
 
     cy.contains('tr', 'abgabe.pdf').within(() => {
       cy.get('button[title="Umbenennen"]').click();
@@ -123,10 +115,11 @@ describe('Documents workflow E2E', () => {
     cy.wait('@renameDocument');
     cy.contains('tr', 'abgabe-renamed.pdf').should('be.visible');
 
-    cy.on('window:confirm', () => true);
+    // #147 FE13: deleting asks in a dialog
     cy.contains('tr', 'abgabe-renamed.pdf').within(() => {
       cy.get('button[title="Löschen"]').click();
     });
+    cy.get('[data-test="confirm-delete"]').click();
 
     cy.wait('@deleteDocument');
     cy.contains('abgabe-renamed.pdf').should('not.exist');
@@ -197,7 +190,11 @@ describe('Documents workflow E2E', () => {
     cy.contains('button', 'Bewertung speichern').click();
 
     cy.wait('@gradeDocument');
-    cy.contains('Bewertung gespeichert. Der Schüler wurde benachrichtigt.').should('be.visible');
-    cy.contains('tr', 'mathe-hausuebung.pdf').should('contain', 'Note: 1').and('contain', 'Sehr gute Arbeit');
+    // a flash message inside a fade transition: whether it is shown, not its
+    // fade-in, which headless runs without painted frames never finish (FE2)
+    cy.contains('Bewertung gespeichert.').should('exist');
+    // since #144 the grade and feedback have their own row under the document (DocumentGradeRow)
+    cy.contains('tr', 'mathe-hausuebung.pdf').should('contain', 'Note: 1')
+      .next('tr.grade-row').should('contain', 'Sehr gute Arbeit');
   });
 });

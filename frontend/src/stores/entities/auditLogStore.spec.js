@@ -34,6 +34,6 @@ describe('auditLogStore', () => {
     await store.load({})
 
     expect(store.entries).toEqual([])
-    expect(store.error).toBe('Das Audit-Log ist nur für Administratoren.')
+    expect(store.error).toBe('audit.forbidden')
   })
 })

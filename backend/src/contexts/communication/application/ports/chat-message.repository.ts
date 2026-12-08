@@ -24,6 +24,7 @@ export abstract class ChatMessageRepository {
     room_id: number;
     user_id: number;
     message: string;
+    file_path?: string | null;
   }): Promise<ChatMessageRecord>;
   abstract findById(messageId: number): Promise<ChatMessageRecord | null>;
   abstract findByRoom(roomId: number): Promise<ChatMessageWithAuthor[]>;

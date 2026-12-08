@@ -4,6 +4,7 @@
 import { PrismaUserRepository } from "../infrastructure/persistence/prisma-user.repository";
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { UsersService } from "./users.service";
+import { GHOST_USER_ID } from "../domain/ghost-user";
 import { PrismaService } from "../../../shared/infrastructure/prisma/prisma.service";
 import { AccountDeletionRegistry } from "./account-deletion";
 import { CommunicationAccountDeletion } from "../../communication/infrastructure/communication-account-deletion";
@@ -172,6 +173,26 @@ describe("UsersService (characterization, M2)", () => {
       where: { user_id: 3 },
       data: { firstname: "Neu" },
     });
+  });
+
+  // #147 FE16 (decision K13): the own names and e-mail, never for the ghost user
+  it("updates the own profile, and refuses the ghost user", async () => {
+    prisma.users.update.mockResolvedValue({
+      user_id: 3,
+      firstname: "Neu",
+      password_hash: "x",
+    });
+    await expect(service.updateOwn(3, { firstname: "Neu" })).resolves.toEqual({
+      user_id: 3,
+      firstname: "Neu",
+    });
+    expect(prisma.users.update).toHaveBeenCalledWith({
+      where: { user_id: 3 },
+      data: { firstname: "Neu" },
+    });
+    await expect(
+      service.updateOwn(GHOST_USER_ID, { firstname: "X" }),
+    ).rejects.toThrow();
   });
 
   // THESIS: T10 (flipped in M14) – account deletion anonymizes: shared content

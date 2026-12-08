@@ -105,22 +105,32 @@ export class ChatGateway {
   @SubscribeMessage("chat:send")
   async handleChatSendMsg(
     client: Socket,
-    payload: { roomId: number; message: string },
+    payload: { roomId: number; message: string; file_path?: string },
   ) {
     try {
-      const userId = this.userIdOf(client);
+      const user = (
+        client.data as { user?: { userId?: number; role?: string } }
+      ).user;
       const chatMessage = await this.chatMessagesService.createMsg({
         room_id: payload.roomId,
-        user_id: userId,
+        user_id: Number(user?.userId),
         message: payload.message,
+        // #147 FE12 (decision K12): an attachment arrives live too
+        file_path: payload.file_path,
+        role: user?.role,
       });
       this.server.to(roomChannel(payload.roomId)).emit("chat:new", chatMessage);
-      this.logger.log(`User ${userId} sent message in room ${payload.roomId}`);
+      this.logger.log(
+        `User ${user?.userId} sent message in room ${payload.roomId}`,
+      );
+      // the acknowledgement: the sender hears whether it worked (FE12 review)
+      return { ok: true, message_id: chatMessage.message_id };
     } catch (error) {
       this.logger.error(
         `chat:send failed for client ${client.id} in room ${payload.roomId}: ${reason(error)}`,
       );
       client.emit("error", { message: "Failed to send message" });
+      return { ok: false, message: reason(error) };
     }
   }
 

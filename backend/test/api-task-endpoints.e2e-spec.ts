@@ -127,6 +127,34 @@ describe("API: task endpoints (e2e)", () => {
       expect(body.data.every((t) => t.status === "TODO")).toBe(true);
     });
 
+    // #147 FE8 (decision K3): comment and file counts for the board's cards
+    it("200: gives each task its comment and file counts with the relations", async () => {
+      const created = (
+        await call("post", "/api/tasks", teacher, {
+          title: "Zählt Kommentare",
+          deadline: "2026-12-01",
+        }).expect(201)
+      ).body as { task_id: number };
+      await call("post", `/api/tasks/${created.task_id}/comments`, teacher, {
+        content: "Erster Kommentar",
+      }).expect(201);
+
+      const res = await call(
+        "get",
+        "/api/tasks?includeRelations=true&limit=100",
+        teacher,
+      ).expect(200);
+      const task = (
+        res.body as {
+          data: {
+            task_id: number;
+            _count: { comments: number; task_documents: number };
+          }[];
+        }
+      ).data.find((t) => t.task_id === created.task_id);
+      expect(task?._count).toEqual({ comments: 1, task_documents: 0 });
+    });
+
     it("400: refuses an unknown status and a page below 1", async () => {
       await call("get", "/api/tasks?status=FERTIG", teacher).expect(400);
       await call("get", "/api/tasks?page=0", teacher).expect(400);

@@ -28,6 +28,14 @@ describe('TaskComments', () => {
     expect(item.find('.mention').text()).toBe('@ffuchs')
   })
 
+  // FE9 review: the deleted author and the date in the UI's language
+  it('names a deleted author and dates the comment in the UI language', async () => {
+    const { authorOf, dateOf } = await import('@/composables/useTaskThread')
+    const t = (key) => ({ 'comments.deletedUser': 'Deleted user' })[key]
+    expect(authorOf({ users: null }, t)).toBe('Deleted user')
+    expect(dateOf({ created_at: '2026-11-18T10:05:00' }, 'en')).toBe('18/11/2026, 10:05')
+  })
+
   it('shows a hint when there are no comments yet', async () => {
     store.fetchComments.mockResolvedValue([])
     const wrapper = mount(TaskComments, { props: { taskId: 7 } })

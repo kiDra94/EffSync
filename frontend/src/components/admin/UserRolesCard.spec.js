@@ -22,7 +22,7 @@ describe('UserRolesCard', () => {
     const wrapper = mount(UserRolesCard, { props: { user: max, roles, users: [max, felix], busy: false } })
 
     expect(wrapper.find('.btn-remove').attributes('disabled')).toBeDefined()
-    expect(wrapper.find('.btn-remove').attributes('title')).toBe('Es muss mindestens 1 Superuser existieren')
+    expect(wrapper.find('.btn-remove').attributes('title')).toBe('Es muss mindestens eine Person mit der Rolle Superuser geben.')
   })
 
   it('adds the chosen role and clears the choice once it is added', async () => {
@@ -48,5 +48,12 @@ describe('UserRolesCard', () => {
     await flushPromises()
 
     expect(wrapper.find('select').element.value).toBe('3')
+  })
+
+  // FE15 review: the reason a role stays is visible, not only in a tooltip
+  it('says visibly why the last holder keeps the role', () => {
+    const user = { user_id: 1, user_roles: [{ role_id: 1, roles: { name: 'Superuser' } }] }
+    const wrapper = mount(UserRolesCard, { props: { user, roles: [], users: [user], onAdd: vi.fn() } })
+    expect(wrapper.find('.role-hint').text()).toBe('Es muss mindestens eine Person mit der Rolle Superuser geben.')
   })
 })

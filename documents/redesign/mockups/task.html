@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projekt Wetterstation – EffSync</title>
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="app.css">
+<style>
+  .sheet { min-height: calc(100dvh - var(--topbar-h) - var(--sp-4)); }
+  @media (max-width: 900px) { .side-panel { position: fixed; inset: 0; width: auto; z-index: 30; border-left: 0; } .scrim { display: none; } .sp-body { padding: var(--sp-4); } .meta { grid-template-columns: 112px 1fr; } }
+  .sub-row { display: flex; align-items: center; gap: var(--sp-3); padding: 8px 4px; border-bottom: 1px solid var(--border); }
+  .sub-row:last-child { border-bottom: 0; }
+  .sub-row .name { flex: 1; font-weight: 500; }
+  .sub-row.done .name { color: var(--text-muted); text-decoration: line-through; }
+  .grade { font-weight: 700; font-size: var(--fs-md); width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; background: var(--st-done-bg); color: var(--st-done); }
+  .compose { display: flex; gap: var(--sp-2); align-items: center; }
+  .compose .input { height: 40px; }
+</style>
+<script src="../../../frontend/node_modules/lucide/dist/umd/lucide.min.js"></script>
+</head>
+<body data-page="tasks" data-role="teacher">
+<div class="app">
+  <div data-slot="topbar"></div>
+  <div data-slot="sidebar"></div>
+  <main class="main">
+    <div class="sheet">
+      <div class="page-head"><div><h1>Aufgaben</h1><p class="sub">Projekte und Aufgaben deiner Klassen und deine privaten Aufgaben</p></div></div>
+      <div class="board" id="board" aria-hidden="true"></div>
+      <div class="scrim"></div>
+      <aside class="side-panel" role="dialog" aria-modal="true" aria-labelledby="t-title">
+        <div class="sp-head">
+          <button class="icon-btn" aria-label="Schließen"><i data-lucide="x"></i></button>
+          <span class="muted crumb" style="font-size:var(--fs-sm)">Projekt · 4AHIF</span>
+          <div style="margin-left:auto;display:flex;gap:4px">
+            <button class="btn btn-secondary btn-sm" aria-label="Chat zur Aufgabe"><i data-lucide="messages-square" class="ic-sm"></i><span class="lbl">Chat zur Aufgabe</span></button>
+            <button class="icon-btn" aria-label="Link kopieren"><i data-lucide="link-2"></i></button>
+            <button class="icon-btn" aria-label="Weitere Aktionen: Bearbeiten, Als Vorlage speichern, Löschen"><i data-lucide="ellipsis-vertical"></i></button>
+          </div>
+        </div>
+        <nav class="tabs" aria-label="Abschnitte">
+          <a class="on" href="#" aria-current="true"><i data-lucide="info"></i>Übersicht</a><a href="#"><i data-lucide="list-checks"></i><span>Teilaufgaben <span class="num">5</span></span></a><a href="#"><i data-lucide="inbox"></i><span>Abgaben <span class="num">4</span></span></a><a href="#"><i data-lucide="message-square"></i><span>Kommentare <span class="num">7</span></span></a>
+        </nav>
+        <div class="sp-body">
+          <div style="display:grid;gap:var(--sp-3)">
+            <h2 class="sp-title" id="t-title">Projekt Wetterstation (Arduino)</h2>
+            <div class="deadline-box" role="status">
+              <i data-lucide="alarm-clock"></i>
+              <div><b>Noch 1 Tag, 9 Std.</b><div class="when num">Abgabe Mi, 18.11.2026, 23:59</div></div>
+            </div>
+          </div>
+          <dl class="meta">
+            <dt><i data-lucide="circle-dot" class="ic-sm"></i>Status</dt>
+            <dd><button class="chip st-progress" style="border:0;cursor:pointer;height:28px">In Arbeit<i data-lucide="chevron-down"></i></button></dd>
+            <dt><i data-lucide="flag" class="ic-sm"></i>Priorität</dt>
+            <dd><span class="prio urgent" style="font-size:var(--fs-md)"><i data-lucide="flag"></i>Dringend</span></dd>
+            <dt><i data-lucide="gauge" class="ic-sm"></i>Fortschritt</dt>
+            <dd style="flex-wrap:nowrap"><div class="bar" style="width:180px"><i style="width:60%"></i></div><span class="num" style="font-weight:600">60 %</span></dd>
+            <dt><i data-lucide="user-round" class="ic-sm"></i>Erstellt von</dt>
+            <dd><span class="avatar sm a2">AL</span>Anna Lehrerin</dd>
+            <dt><i data-lucide="tag" class="ic-sm"></i>Tags</dt>
+            <dd><span class="tag">NVS</span><span class="tag">Projekt</span><button class="btn btn-ghost btn-sm" aria-label="Tag hinzufügen"><i data-lucide="plus" class="ic-sm"></i></button></dd>
+          </dl>
+          <section class="sec">
+            <h3>Beschreibung</h3>
+            <p style="color:var(--text-2);max-width:62ch">Baut in Vierergruppen eine Wetterstation mit Arduino, die Temperatur und Luftfeuchtigkeit misst und die Werte jede Minute an den Schulserver schickt. Abgabe: Quellcode als ZIP und ein kurzes Protokoll (PDF).</p>
+          </section>
+          <section class="sec">
+            <h3>Teilaufgaben <span class="n num">3/5</span><button class="btn btn-ghost btn-sm act"><i data-lucide="plus" class="ic-sm"></i>Teilaufgabe</button></h3>
+            <div class="rule"><i data-lucide="git-merge" class="ic-sm"></i><span>Automatisch erledigt, wenn</span><code>Sensoren UND Server UND (Protokoll ODER Präsentation)</code><a href="#" style="margin-left:auto;font-weight:600">Regel bearbeiten</a></div>
+            <div class="list" style="margin-top:6px">
+              <div class="sub-row done"><span class="check on"><i data-lucide="check"></i></span><span class="name">Sensoren anschließen</span><span class="avatar sm a3">FF</span></div>
+              <div class="sub-row done"><span class="check on"><i data-lucide="check"></i></span><span class="name">Messwerte auslesen</span><span class="avatar sm a4">LW</span></div>
+              <div class="sub-row done"><span class="check on"><i data-lucide="check"></i></span><span class="name">Server-Schnittstelle</span><span class="avatar sm a6">JB</span></div>
+              <div class="sub-row"><span class="check"></span><span class="name">Protokoll schreiben</span><span class="chip st-progress">In Arbeit</span><span class="avatar sm a5">PS</span></div>
+              <div class="sub-row"><span class="check"></span><span class="name">Präsentation</span><span class="chip st-todo">Offen</span><span class="avatar sm a3">FF</span></div>
+            </div>
+          </section>
+          <section class="sec">
+            <h3>Mitglieder <span class="n num">4</span><button class="btn btn-ghost btn-sm act"><i data-lucide="user-plus" class="ic-sm"></i>Hinzufügen</button></h3>
+            <div class="list">
+              <div class="item"><span class="avatar a3">FF</span><div class="grow"><div class="name">Felix Fuchs</div><div class="sub">Schüler · 4AHIF</div></div><span class="rights"><i class="on" title="Lesen">R</i><i class="on" title="Schreiben">W</i><i title="Ausführen">X</i></span></div>
+              <div class="item"><span class="avatar a4">LW</span><div class="grow"><div class="name">Lukas Wagner</div><div class="sub">Schüler · 4AHIF</div></div><span class="rights"><i class="on" title="Lesen">R</i><i class="on" title="Schreiben">W</i><i title="Ausführen">X</i></span></div>
+              <div class="item"><span class="avatar a6">JB</span><div class="grow"><div class="name">Julia Bauer</div><div class="sub">Schülerin · 4AHIF</div></div><span class="rights"><i class="on" title="Lesen">R</i><i title="Schreiben">W</i><i title="Ausführen">X</i></span></div>
+              <div class="item"><span class="avatar a5">PS</span><div class="grow"><div class="name">Peter Schmidt</div><div class="sub">Lehrer · Mitbetreuung</div></div><span class="rights"><i class="on" title="Lesen">R</i><i class="on" title="Schreiben">W</i><i class="on" title="Ausführen">X</i></span></div>
+            </div>
+          </section>
+          <section class="sec">
+            <h3>Abgaben <span class="n num">2/4</span></h3>
+            <div class="list">
+              <div class="item"><span class="avatar a3">FF</span><div class="grow"><div class="name">wetterstation_fuchs.zip</div><div class="sub">Felix Fuchs · 16.11., 21:14 · 2,4 MB</div></div><span class="grade num" aria-label="Note 1">1</span></div>
+              <div class="item"><span class="avatar a4">LW</span><div class="grow"><div class="name">protokoll_wagner.pdf</div><div class="sub">Lukas Wagner · 17.11., 09:02 · 840 KB</div></div><button class="btn btn-tonal btn-sm">Bewerten</button></div>
+              <div class="item"><span class="avatar a6">JB</span><div class="grow"><div class="name muted" style="font-weight:500">Noch keine Abgabe</div><div class="sub">Julia Bauer</div></div></div>
+              <div class="item"><span class="avatar a5">PS</span><div class="grow"><div class="name muted" style="font-weight:500">Noch keine Abgabe</div><div class="sub">Peter Schmidt</div></div></div>
+            </div>
+          </section>
+          <section class="sec">
+            <h3>Kommentare <span class="n num">7</span></h3>
+            <div style="display:grid;gap:var(--sp-4)">
+              <div class="comment"><span class="avatar a4">LW</span><div class="bubble"><div class="who">Lukas Wagner<span>gestern, 18:40</span></div><p>Der DHT22 liefert manchmal NaN. Sollen wir dann den letzten gültigen Wert schicken?</p></div></div>
+              <div class="comment"><span class="avatar a2">AL</span><div class="bubble"><div class="who">Anna Lehrerin<span>heute, 07:55</span></div><p>Ja, und markiert ihn im Protokoll. <span class="mention">@Felix Fuchs</span> bitte die Zeitstempel in UTC speichern.</p></div></div>
+              <div class="compose"><span class="avatar a2">AL</span><input class="input" placeholder="Kommentar schreiben, mit @ erwähnst du jemanden" aria-label="Kommentar schreiben"><button class="btn btn-primary btn-sm" aria-label="Senden"><i data-lucide="send" class="ic-sm"></i></button></div>
+            </div>
+          </section>
+        </div>
+      </aside>
+    </div>
+  </main>
+  <div data-slot="bottombar"></div>
+</div>
+<script src="board.js"></script>
+<script>renderBoard(document.getElementById('board'));</script>
+<script src="shell.js"></script>
+</body>
+</html>

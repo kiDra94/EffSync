@@ -1,0 +1,86 @@
+/*
+ * Base styles of the design system (#147, FE3). Kept small on purpose: only
+ * what every screen shares; Bootstrap's reboot is the reset (FE17: the old
+ * normalize.css and style.css are gone). Colors only through tokens.css.
+ */
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+/* FE17 review: an image never wider than its box (normalize.css did this) */
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: var(--fs-md);
+  line-height: var(--lh-body);
+  color: var(--text);
+  background-color: var(--bg-canvas);
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+}
+
+/* the browser's own surfaces carry the design too */
+::selection {
+  background: var(--primary-subtle);
+  color: var(--text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+* {
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+/* tabular figures for dates, counts and percentages */
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* #147 FE15: the same for .visually-hidden, used by the new components (not only Bootstrap's) */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Lucide icons: one stroke width everywhere (design-system frame 2-2) */
+.lucide {
+  flex: none;
+  stroke-width: 1.75;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

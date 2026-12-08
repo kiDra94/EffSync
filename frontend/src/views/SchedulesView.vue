@@ -1,640 +1,163 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
-import ScheduleForm from '@/components/schedules/ScheduleForm.vue';
-import ScheduleDeleteDialog from '@/components/schedules/ScheduleDeleteDialog.vue';
+import { ArrowLeft, CalendarRange, Pencil, Plus, Search, Trash2 } from '@lucide/vue';
+import { useCrudDialogs } from '@/composables/useCrudDialogs';
+import { formatDateKey } from '@/composables/useCalendarUtils';
+import RowActions from '@/components/school/RowActions.vue';
 import { useAuthStore } from '@/stores/authStore';
-import { useScheduleStore } from '@/stores/entities/schoolStores';
+import { useRoomStore, useScheduleStore, useSubjectStore } from '@/stores/entities/schoolStores';
+import { messageText } from '@/utils/serverMessage';
+import { formatDay } from '@/components/documents/documentFiles';
+import UiButton from '@/components/ui/UiButton.vue';
+import UiEmptyState from '@/components/ui/UiEmptyState.vue';
+import UiNameConfirmDialog from '@/components/ui/UiNameConfirmDialog.vue';
+import ScheduleForm from '@/components/schedules/ScheduleForm.vue';
+import ScheduleWeekGrid from '@/components/schedules/ScheduleWeekGrid.vue';
+import '@/components/ui/ui-control.css';
 
-// GOALS.md M36 (decision D1): schedules from the API, nothing in the browser
-const scheduleStore = useScheduleStore();
-const formatDate = (value) => (value ? String(value).slice(0, 10) : '');
-// the list shape the view shows: the counts come from the API's classes and lesson slots
-const schedules = computed(() =>
-  scheduleStore.items.map((schedule) => ({
-    ...schedule,
-    valid_from: formatDate(schedule.valid_from),
-    valid_to: formatDate(schedule.valid_to),
-    class_count: schedule.classes?.length ?? 0,
-    lesson_count: schedule.lesson_slots?.length ?? 0,
-  }))
-);
-
-const selectedSchedule = ref(null);
-const activeModal = ref(null);
-// the view has a list and a detail; 'week' rendered nothing (M36)
-const activeView = ref('list');
-const searchQuery = ref('');
+// The timetables (GOALS.md M36, decision D1: from the API). Everyone reads
+// them; admins, superusers and directors manage them. #147 FE14: cards, the
+// detail with the week grid of its lessons, both languages, errors in the
+// dialogs, deleting after typing the name. ?today=true opens the current one.
+const { t, locale } = useI18n();
 const authStore = useAuthStore();
 const route = useRoute();
+const scheduleStore = useScheduleStore();
+const subjectStore = useSubjectStore();
+const roomStore = useRoomStore();
 
-const canManageSchedules = computed(() => {
-  const role = (authStore.userRole || '').toLowerCase();
-  return ['admin', 'superuser', 'director'].includes(role);
+const query = ref('');
+const opened = ref(null);
+
+const crud = useCrudDialogs({
+  t,
+  error: () => scheduleStore.error,
+  save: ({ schedule_id, ...data }) => (schedule_id ? scheduleStore.edit(schedule_id, data) : scheduleStore.add(data)),
+  // e.g. 400: the timetable still has lessons
+  remove: (schedule) => scheduleStore.remove(schedule.schedule_id),
+  onRemoved: (schedule) => { if (opened.value === schedule.schedule_id) opened.value = null; },
 });
+const { editing, deleting, busy, formError, deleteError, loadFailed } = crud;
 
-const filteredSchedules = computed(() => {
-  if (!searchQuery.value) return schedules.value;
-  return schedules.value.filter(s =>
-    s.name.toLowerCase().includes(searchQuery.value.toLowerCase())
-  );
+const canManage = computed(() => ['admin', 'superuser', 'director'].includes(String(authStore.userRole || '').toLowerCase()));
+const day = (value) => formatDay(value, locale.value) || '–';
+// today in local time, as the dates are days (FE14 review: not the UTC date)
+const isCurrent = (schedule) => {
+  const today = formatDateKey(new Date());
+  return Boolean(schedule.valid_from && schedule.valid_to) && String(schedule.valid_from).slice(0, 10) <= today && today <= String(schedule.valid_to).slice(0, 10);
+};
+const shown = computed(() => {
+  const q = query.value.trim().toLowerCase();
+  return q ? scheduleStore.items.filter((s) => String(s.name ?? '').toLowerCase().includes(q)) : scheduleStore.items;
 });
+const current = computed(() => (opened.value ? scheduleStore.items.find((s) => s.schedule_id === opened.value) ?? null : null));
 
-const openScheduleForm = (schedule = null) => {
-  if (!canManageSchedules.value) return;
-  selectedSchedule.value = schedule ? JSON.parse(JSON.stringify(schedule)) : null;
-  activeModal.value = 'form';
-};
-
-const openScheduleDetail = (schedule) => {
-  selectedSchedule.value = schedule;
-  activeView.value = 'detail';
-};
-
-const openDeleteDialog = (schedule) => {
-  if (!canManageSchedules.value) return;
-  selectedSchedule.value = schedule;
-  activeModal.value = 'delete';
-};
-
-const closeModal = () => {
-  activeModal.value = null;
-  selectedSchedule.value = null;
-};
-
-const saveSchedule = async ({ schedule_id, name, valid_from, valid_to }) => {
-  if (!canManageSchedules.value) return;
-  const data = { name, valid_from: valid_from || undefined, valid_to: valid_to || undefined };
-  try {
-    if (schedule_id) await scheduleStore.edit(schedule_id, data);
-    else await scheduleStore.add(data);
-    closeModal();
-    activeView.value = 'list';
-  } catch {
-    // the store keeps the message for the page
-  }
-};
-
-const deleteSchedule = async () => {
-  if (!canManageSchedules.value || !selectedSchedule.value) return;
-  try {
-    await scheduleStore.remove(selectedSchedule.value.schedule_id);
-    activeView.value = 'list';
-  } catch {
-    // e.g. 400: the schedule still has lessons
-  }
-  closeModal();
-};
-
-const isActive = (schedule) => {
-  const today = new Date();
-  const from = new Date(schedule.valid_from);
-  const to = new Date(schedule.valid_to);
-  return from <= today && today <= to;
-};
-
-const goBackToList = () => {
-  activeView.value = 'list';
-  selectedSchedule.value = null;
-};
-
+const load = () => crud.load(() => scheduleStore.load());
+async function open(schedule) {
+  opened.value = schedule.schedule_id;
+  // the names of the lessons' subjects and rooms, once; without them the grid says "Unterricht"
+  await Promise.allSettled([subjectStore.items.length || subjectStore.load(), roomStore.items.length || roomStore.load()]);
+}
 onMounted(async () => {
-  await scheduleStore.load().catch(() => {});
-  // Auto-open today's active schedule if navigated with ?today=true
+  await load();
   if (route.query.today === 'true') {
-    const active = schedules.value.find(s => isActive(s));
-    if (active) openScheduleDetail(active);
+    const active = scheduleStore.items.find(isCurrent);
+    if (active) open(active);
   }
 });
 </script>
 
 <template>
-  <div class="schedules-view">
-    <!-- List View -->
-    <div v-if="activeView === 'list'">
-      <div class="schedules-header">
-        <h1>Stundenpläne</h1>
-        <button v-if="canManageSchedules" @click="openScheduleForm()" class="btn-primary">
-          + Neuer Stundenplan
-        </button>
-      </div>
-
-      <p v-if="scheduleStore.error" class="error-message">{{ scheduleStore.error }}</p>
-
-      <div class="controls">
-        <input
-          v-model="searchQuery"
-          type="text"
-          placeholder="Stundenplan durchsuchen..."
-          class="search-input"
-        />
-      </div>
-
-      <div v-if="filteredSchedules.length > 0" class="schedules-list">
-        <div v-for="schedule in filteredSchedules" :key="schedule.schedule_id" class="schedule-card">
-          <div class="schedule-card-header">
-            <div class="schedule-title">
-              <h3>{{ schedule.name }}</h3>
-              <span v-if="isActive(schedule)" class="active-badge">Aktiv</span>
-            </div>
-            <div class="schedule-actions">
-              <button @click="openScheduleDetail(schedule)" class="btn-icon" title="Details anzeigen">👁️</button>
-              <button v-if="canManageSchedules" @click="openScheduleForm(schedule)" class="btn-icon" title="Bearbeiten">✏️</button>
-              <button v-if="canManageSchedules" @click="openDeleteDialog(schedule)" class="btn-icon btn-danger" title="Löschen">🗑️</button>
-            </div>
-          </div>
-
-          <div class="schedule-card-body">
-            <div class="schedule-info-grid">
-              <div class="info-item">
-                <span class="info-label">Gültig von:</span>
-                <span class="info-value">{{ schedule.valid_from }}</span>
-              </div>
-              <div class="info-item">
-                <span class="info-label">Gültig bis:</span>
-                <span class="info-value">{{ schedule.valid_to }}</span>
-              </div>
-              <div class="info-item">
-                <span class="info-label">Klassen:</span>
-                <span class="info-value">{{ schedule.class_count }}</span>
-              </div>
-              <div class="info-item">
-                <span class="info-label">Unterrichtsstunden:</span>
-                <span class="info-value">{{ schedule.lesson_count }}</span>
-              </div>
-            </div>
-          </div>
+  <div class="schedules">
+    <template v-if="current">
+      <button type="button" class="schedules__back" @click="opened = null"><ArrowLeft aria-hidden="true" />{{ t('schedules.title') }}</button>
+      <header class="schedules__head">
+        <div>
+          <h1>{{ current.name }}</h1>
+          <p class="schedules__sub num">{{ t('classes.validRange', { from: day(current.valid_from), to: day(current.valid_to) }) }}
+            <span v-if="isCurrent(current)" class="schedules__badge">{{ t('schedules.current') }}</span></p>
         </div>
-      </div>
+        <span v-if="canManage" class="schedules__actions">
+          <UiButton @click="crud.openForm(current)"><template #icon><Pencil aria-hidden="true" /></template>{{ t('school.edit') }}</UiButton>
+          <UiButton variant="danger" @click="crud.askDelete(current)"><template #icon><Trash2 aria-hidden="true" /></template>{{ t('school.delete') }}</UiButton>
+        </span>
+      </header>
+      <p class="schedules__facts">{{ t('schedules.counts', { classes: current.classes?.length ?? 0, lessons: current.lesson_slots?.length ?? 0 }) }}</p>
+      <ScheduleWeekGrid v-if="current.lesson_slots?.length" :slots="current.lesson_slots" :subjects="subjectStore.items" :rooms="roomStore.items" />
+      <UiEmptyState v-else :icon="CalendarRange" :title="t('schedules.noLessonsTitle')" :text="t('schedules.noLessonsText')" />
+    </template>
 
-      <div v-else class="empty-state">
-        <p>Keine Stundenpläne vorhanden.</p>
-        <button v-if="canManageSchedules" @click="openScheduleForm()" class="btn-primary">Ersten Stundenplan erstellen</button>
-        <p v-else>Du hast nur Leserechte für Stundenpläne.</p>
-      </div>
-    </div>
-
-    <!-- Detail View -->
-    <div v-if="activeView === 'detail' && selectedSchedule" class="schedule-detail">
-      <button @click="goBackToList" class="btn-back">← Zurück zur Liste</button>
-
-      <div class="detail-header">
-        <h1>{{ selectedSchedule.name }}</h1>
-        <div v-if="canManageSchedules" class="detail-actions">
-          <button @click="openScheduleForm(selectedSchedule)" class="btn-secondary">Bearbeiten</button>
-          <button @click="openDeleteDialog(selectedSchedule)" class="btn-danger">Löschen</button>
+    <template v-else>
+      <header class="schedules__head">
+        <div>
+          <h1>{{ t('schedules.title') }}</h1>
+          <p class="schedules__sub">{{ canManage ? t('schedules.subAdmin') : t('schedules.subRead') }}</p>
         </div>
+        <UiButton v-if="canManage" variant="primary" data-test="new-schedule" @click="crud.openForm()"><template #icon><Plus aria-hidden="true" /></template>{{ t('schedules.newTitle') }}</UiButton>
+      </header>
+
+      <div v-if="loadFailed" class="schedules__error" role="alert">
+        <span>{{ messageText(scheduleStore.error, t) || t('school.error.load') }}</span>
+        <UiButton size="sm" data-test="retry" @click="load">{{ t('common.retry') }}</UiButton>
       </div>
 
-      <div class="detail-content">
-        <div class="info-card">
-          <h2>Informationen</h2>
-          <div class="info-grid-2">
-            <div class="info-row">
-              <label>Name:</label>
-              <p>{{ selectedSchedule.name }}</p>
-            </div>
-            <div class="info-row">
-              <label>Gültig von:</label>
-              <p>{{ selectedSchedule.valid_from }}</p>
-            </div>
-            <div class="info-row">
-              <label>Gültig bis:</label>
-              <p>{{ selectedSchedule.valid_to }}</p>
-            </div>
-            <div class="info-row">
-              <label>Anzahl der Klassen:</label>
-              <p>{{ selectedSchedule.class_count }}</p>
-            </div>
-            <div class="info-row">
-              <label>Unterrichtsstunden:</label>
-              <p>{{ selectedSchedule.lesson_count }}</p>
-            </div>
-            <div class="info-row">
-              <label>Status:</label>
-              <p>
-                <span v-if="isActive(selectedSchedule)" class="status-active">🟢 Aktiv</span>
-                <span v-else class="status-inactive">⚪ Inaktiv</span>
-              </p>
-            </div>
-          </div>
-        </div>
+      <label v-if="scheduleStore.items.length" class="schedules__search">
+        <Search aria-hidden="true" />
+        <span class="visually-hidden">{{ t('schedules.search') }}</span>
+        <input v-model="query" type="search" class="ui-control" :placeholder="t('schedules.search')" />
+      </label>
 
-        <div class="content-card">
-          <h2>Stundenplan-Inhalte</h2>
-          <p class="content-message">Die Stundenplan-Inhalte (Stundenkonfigurationen) können nach Implementierung der erweiterten Features bearbeitet werden.</p>
-        </div>
-      </div>
-    </div>
+      <p v-if="scheduleStore.loading && !scheduleStore.items.length" class="schedules__state" role="status">{{ t('school.loading') }}</p>
+      <UiEmptyState v-else-if="!scheduleStore.items.length && !loadFailed" :icon="CalendarRange" :title="t('schedules.emptyTitle')"
+        :text="canManage ? t('schedules.emptyAdmin') : t('schedules.emptyRead')" />
+      <p v-else-if="scheduleStore.items.length && !shown.length" class="schedules__state">{{ t('school.noMatch') }}</p>
+      <ul v-else-if="shown.length" class="schedules__grid">
+        <li v-for="schedule in shown" :key="schedule.schedule_id" class="schedule-card">
+          <button type="button" class="schedule-card__open" @click="open(schedule)">
+            <span class="schedule-card__name">{{ schedule.name }}</span>
+            <span class="schedule-card__range num">{{ day(schedule.valid_from) }} – {{ day(schedule.valid_to) }}</span>
+            <span class="schedule-card__counts">
+              <span v-if="isCurrent(schedule)" class="schedules__badge">{{ t('schedules.current') }}</span>
+              {{ t('schedules.classCount', { n: schedule.classes?.length ?? 0 }, schedule.classes?.length ?? 0) }}
+            </span>
+          </button>
+          <RowActions v-if="canManage" class="schedule-card__actions" :name="schedule.name ?? ''" @edit="crud.openForm(schedule)" @delete="crud.askDelete(schedule)" />
+        </li>
+      </ul>
+    </template>
 
-    <!-- Modals -->
-    <ScheduleForm v-if="activeModal === 'form'" :schedule="selectedSchedule" @save="saveSchedule" @close="closeModal" />
-    <ScheduleDeleteDialog v-if="activeModal === 'delete'" :schedule="selectedSchedule" @delete="deleteSchedule" @close="closeModal" />
+    <ScheduleForm v-if="editing" :schedule="editing.schedule_id ? editing : null" :saving="busy" :server-error="formError" @save="crud.submit" @close="editing = null" />
+    <UiNameConfirmDialog v-if="deleting" :title="t('schedules.deleteTitle')" :text="t('schedules.deleteText')" :name="deleting.name ?? ''"
+      :busy="busy" :error="deleteError" @confirm="crud.confirmDelete" @close="deleting = null" />
   </div>
 </template>
 
 <style scoped>
-.error-message {
-  color: #b91c1c;
-  margin-bottom: 12px;
-}
-
-.schedules-view {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 20px;
-}
-
-.schedules-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 24px;
-  padding-bottom: 16px;
-  border-bottom: 2px solid #e5e7eb;
-}
-
-.schedules-header h1 {
-  margin: 0;
-  color: #1f2937;
-  font-size: 2rem;
-}
-
-.controls {
-  margin-bottom: 20px;
-}
-
-.search-input {
-  width: 100%;
-  max-width: 350px;
-  padding: 10px;
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
-  font-size: 0.95rem;
-}
-
-.schedules-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.schedule-card {
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  background: white;
-  overflow: hidden;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-  transition: all 0.2s;
-}
-
-.schedule-card:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-}
-
-.schedule-card-header {
-  padding: 12px 16px;
-  background: #f9fafb;
-  border-bottom: 1px solid #e5e7eb;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.schedule-title {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.schedule-title h3 {
-  margin: 0;
-  color: #1f2937;
-  font-size: 1.1rem;
-}
-
-.active-badge {
-  background: #10b981;
-  color: white;
-  padding: 4px 12px;
-  border-radius: 4px;
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
-.schedule-actions {
-  display: flex;
-  gap: 8px;
-}
-
-.btn-icon {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 1.1rem;
-  padding: 4px 8px;
-  border-radius: 4px;
-  transition: background 0.2s;
-}
-
-.btn-icon:hover {
-  background: rgba(0, 0, 0, 0.05);
-}
-
-.btn-icon.btn-danger:hover {
-  background: rgba(229, 62, 62, 0.1);
-}
-
-.schedule-card-body {
-  padding: 12px 16px;
-}
-
-.schedule-info-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 12px;
-}
-
-.info-item {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.info-label {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: #6b7280;
-  text-transform: uppercase;
-}
-
-.info-value {
-  color: #1f2937;
-  font-size: 1rem;
-}
-
-.empty-state {
-  text-align: center;
-  padding: 40px 20px;
-  color: #999;
-}
-
-/* Detail View Styles */
-.schedule-detail {
-  padding: 20px 0;
-}
-
-.btn-back {
-  background: #f3f4f6;
-  border: 1px solid #d1d5db;
-  padding: 10px 16px;
-  border-radius: 6px;
-  cursor: pointer;
-  font-weight: 600;
-  margin-bottom: 20px;
-  transition: all 0.2s;
-}
-
-.btn-back:hover {
-  background: #e5e7eb;
-}
-
-.detail-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 24px;
-  padding-bottom: 16px;
-  border-bottom: 2px solid #e5e7eb;
-}
-
-.detail-header h1 {
-  margin: 0;
-  color: #1f2937;
-  font-size: 2rem;
-}
-
-.detail-actions {
-  display: flex;
-  gap: 12px;
-}
-
-.btn-secondary {
-  background: #f3f4f6;
-  border: 1px solid #d1d5db;
-  padding: 10px 16px;
-  border-radius: 6px;
-  cursor: pointer;
-  font-weight: 600;
-  transition: all 0.2s;
-}
-
-.btn-secondary:hover {
-  background: #e5e7eb;
-}
-
-.btn-danger {
-  background: #ef4444;
-  color: white;
-  border: none;
-  padding: 10px 16px;
-  border-radius: 6px;
-  cursor: pointer;
-  font-weight: 600;
-  transition: all 0.2s;
-}
-
-.btn-danger:hover {
-  background: #dc2626;
-}
-
-.detail-content {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
-  gap: 24px;
-}
-
-.info-card {
-  background: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  padding: 20px;
-}
-
-.content-card {
-  background: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  padding: 20px;
-}
-
-.info-card h2,
-.content-card h2 {
-  margin-top: 0;
-  color: #1f2937;
-  font-size: 1.2rem;
-}
-
-.info-grid-2 {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.info-row {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.info-row label {
-  font-weight: 600;
-  color: #6b7280;
-  font-size: 0.85rem;
-}
-
-.info-row p {
-  margin: 0;
-  color: #1f2937;
-  font-size: 1rem;
-}
-
-.status-active {
-  color: #10b981;
-  font-weight: 600;
-}
-
-.status-inactive {
-  color: #6b7280;
-  font-weight: 600;
-}
-
-.content-message {
-  color: #999;
-  font-style: italic;
-}
-
-.btn-primary {
-  background-color: #4f46e5;
-  color: white;
-  border: none;
-  padding: 12px 24px;
-  border-radius: 8px;
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
-  box-shadow: 0 2px 4px rgba(79, 70, 229, 0.2);
-}
-
-.btn-primary:hover {
-  background-color: #4338ca;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(79, 70, 229, 0.3);
-}
-
-.btn-primary:active {
-  transform: translateY(0);
-}
-</style>
-
-<style>
-body.dark-mode .schedules-view,
-.app-container.dark-mode .schedules-view {
-  color: #edf0fa;
-}
-
-body.dark-mode .page-header h1,
-.app-container.dark-mode .page-header h1 {
-  color: #edf0fa !important;
-}
-
-body.dark-mode .search-input,
-.app-container.dark-mode .search-input {
-  background: #31364d !important;
-  border-color: #434963 !important;
-  color: #edf0fa !important;
-}
-
-body.dark-mode .schedule-card,
-.app-container.dark-mode .schedule-card {
-  background: #25283a !important;
-  border-color: #434963 !important;
-}
-
-body.dark-mode .schedule-card-header,
-.app-container.dark-mode .schedule-card-header {
-  background: #2a2f45 !important;
-  border-color: #434963 !important;
-}
-
-body.dark-mode .schedule-title h3,
-.app-container.dark-mode .schedule-title h3 {
-  color: #edf0fa !important;
-}
-
-body.dark-mode .info-label,
-.app-container.dark-mode .info-label {
-  color: #b2b9cb !important;
-}
-
-body.dark-mode .info-value,
-.app-container.dark-mode .info-value,
-body.dark-mode .info-row p,
-.app-container.dark-mode .info-row p {
-  color: #edf0fa !important;
-}
-
-body.dark-mode .info-card,
-body.dark-mode .content-card,
-.app-container.dark-mode .info-card,
-.app-container.dark-mode .content-card {
-  background: #25283a !important;
-  border-color: #434963 !important;
-}
-
-body.dark-mode .info-card h2,
-body.dark-mode .content-card h2,
-body.dark-mode .detail-header h1,
-.app-container.dark-mode .info-card h2,
-.app-container.dark-mode .content-card h2,
-.app-container.dark-mode .detail-header h1 {
-  color: #edf0fa !important;
-}
-
-body.dark-mode .info-row label,
-.app-container.dark-mode .info-row label {
-  color: #b2b9cb !important;
-}
-
-body.dark-mode .detail-header,
-.app-container.dark-mode .detail-header {
-  border-color: #434963 !important;
-}
-
-body.dark-mode .btn-back,
-body.dark-mode .btn-secondary,
-.app-container.dark-mode .btn-back,
-.app-container.dark-mode .btn-secondary {
-  background: #31364d !important;
-  border-color: #434963 !important;
-  color: #edf0fa !important;
-}
-
-body.dark-mode .btn-icon,
-.app-container.dark-mode .btn-icon {
-  color: #b2b9cb !important;
-}
-
-body.dark-mode .btn-icon:hover,
-.app-container.dark-mode .btn-icon:hover {
-  background: rgba(255,255,255,0.08) !important;
-}
-
-body.dark-mode .empty-state,
-.app-container.dark-mode .empty-state,
-body.dark-mode .content-message,
-.app-container.dark-mode .content-message {
-  color: #7a8199 !important;
-}
+.schedules { display: grid; gap: var(--sp-4); min-width: 0; color: var(--text); }
+.schedules__back { display: inline-flex; align-items: center; gap: 6px; justify-self: start; padding: 0; border: 0; background: none; color: var(--text-2); font: 600 var(--fs-sm) var(--font); cursor: pointer; }
+.schedules__back:hover { color: var(--text); }
+.schedules__back:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: 4px; }
+.schedules__back svg { width: 16px; height: 16px; }
+.schedules__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.schedules__head h1 { margin: 0; font-size: var(--fs-2xl); font-weight: 650; }
+.schedules__sub { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: 2px 0 0; color: var(--text-muted); }
+.schedules__actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.schedules__facts { margin: 0; color: var(--text-2); font-size: var(--fs-sm); }
+.schedules__badge { padding: 1px 8px; border-radius: var(--r-full); background: var(--st-done-bg); color: var(--st-done); font-size: var(--fs-xs); font-weight: 650; }
+.schedules__error { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-control); background: var(--st-overdue-bg); color: var(--st-overdue); font-weight: 600; }
+.schedules__search { position: relative; display: block; max-width: 420px; }
+.schedules__search svg { position: absolute; top: 50%; left: 12px; width: 16px; height: 16px; color: var(--text-muted); transform: translateY(-50%); pointer-events: none; }
+.schedules__search input { padding-left: 36px; }
+.schedules__state { margin: 0; color: var(--text-muted); }
+.schedules__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--sp-3); margin: 0; padding: 0; list-style: none; }
+.schedule-card { position: relative; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--bg-sheet); }
+.schedule-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-1); }
+.schedule-card__open { display: grid; gap: 4px; width: 100%; padding: var(--sp-4); padding-right: 88px; border: 0; border-radius: var(--r-card); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.schedule-card__open:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.schedule-card__name { font-size: var(--fs-lg); font-weight: 700; }
+.schedule-card__range { color: var(--text-muted); font-size: var(--fs-sm); }
+.schedule-card__counts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); color: var(--text-2); font-size: var(--fs-sm); }
+.schedule-card__actions { position: absolute; top: var(--sp-2); right: var(--sp-2); }
 </style>

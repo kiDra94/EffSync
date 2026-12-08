@@ -31,6 +31,23 @@ describe('TaskStore', () => {
     });
 
     describe('getTasks', () => {
+        // #147 FE5: the shell and the task list load at the same time
+        it('shares one request between calls that overlap, and loads again afterwards', async () => {
+            const store = useTaskStore();
+            let answer;
+            vi.mocked(tasksApi.fetchTasks).mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
+
+            const first = store.getTasks();
+            const second = store.getTasks();
+            answer([createMockTask()]);
+            await Promise.all([first, second]);
+
+            expect(tasksApi.fetchTasks).toHaveBeenCalledTimes(1);
+            vi.mocked(tasksApi.fetchTasks).mockResolvedValueOnce([]);
+            await store.getTasks();
+            expect(tasksApi.fetchTasks).toHaveBeenCalledTimes(2);
+        });
+
         it('loads tasks successfully', async () => {
             const store = useTaskStore();
             const mockTasks = [createMockTask(), createMockTask({ task_id: '2' })];
@@ -85,6 +102,17 @@ describe('TaskStore', () => {
     });
 
     describe('editTask', () => {
+        // #147 FE8 review: the board's counts, tags and members come with the list only
+        it('keeps the relations that the update answer lacks', async () => {
+            const store = useTaskStore();
+            store.tasks = [createMockTask({ _count: { comments: 3, task_documents: 2 }, task_tags: [{ tags: { name: 'NVS' } }], task_members: [{ user_id: 4 }] })];
+            vi.mocked(tasksApi.updateTask).mockResolvedValue(createMockTask({ title: 'Neu' }));
+
+            await store.editTask('1', { title: 'Neu' });
+
+            expect(store.tasks[0]).toMatchObject({ title: 'Neu', _count: { comments: 3, task_documents: 2 }, task_tags: [{ tags: { name: 'NVS' } }], task_members: [{ user_id: 4 }] });
+        });
+
         it('updates existing task', async () => {
             const store = useTaskStore();
             const original = createMockTask({ task_id: '1' });
@@ -235,6 +263,21 @@ describe('TaskStore', () => {
             vi.mocked(tasksApi.createTask).mockRejectedValue(new Error('Failed'));
 
             await expect(store.createTaskWithSubtasks({}, [])).rejects.toThrow('Failed');
+        });
+
+        // #147 FE17 review: a failed subtask must not invite a second parent
+        it('names the parent it already created when a subtask fails', async () => {
+            const store = useTaskStore();
+            const parent = createMockTask({ task_id: '10' });
+            vi.mocked(tasksApi.createTask)
+                .mockResolvedValueOnce(parent)
+                .mockRejectedValueOnce(new Error('403'));
+
+            const error = await store.createTaskWithSubtasks({ title: 'Parent' }, [{ title: 'Sub' }]).catch((e) => e);
+
+            expect(error.message).toBe('403');
+            expect(error.parentTask.task_id).toBe('10');
+            expect(store.tasks.map((t) => t.task_id)).toContain('10');
         });
     });
 

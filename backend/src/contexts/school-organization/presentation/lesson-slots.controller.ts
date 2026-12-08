@@ -15,8 +15,10 @@ import {
   Param,
   Delete,
   ParseIntPipe,
+  Req,
   UseGuards,
 } from "@nestjs/common";
+import type { AuthenticatedRequest } from "../../../shared/presentation/security";
 import { LessonSlotService } from "../application/lesson-slots.service";
 import { CreateLessonSlotDto } from "./dto/create-lesson-slots.dto";
 import { UpdateLessonSlotDto } from "./dto/update-lesson-slots.dto";
@@ -47,6 +49,17 @@ export class LessonSlotController {
   @Permissions("view_schedules")
   findAll() {
     return this.lessonSlotService.findAll();
+  }
+
+  // #147 FE7 (decision K2); before ":id", which would read "mine" as an id
+  @ApiOperation({
+    summary:
+      "The signed-in user's lessons: taught (teacher) or through the class schedule (student), with subject, room and class names",
+  })
+  @Get("mine")
+  @Permissions("view_schedules")
+  findMine(@Req() req: AuthenticatedRequest) {
+    return this.lessonSlotService.findMine(req.user.userId);
   }
 
   @ApiOperation({ summary: "One lesson slot" })

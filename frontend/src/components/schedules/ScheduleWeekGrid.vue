@@ -1,0 +1,73 @@
+<script setup>
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { timeOfDay } from '@/components/calendar/timetable';
+import { weekdayNames } from '@/utils/calendar';
+
+// #147 FE14: a timetable's lessons as a week (Monday to Friday, the weekend
+// only when it has lessons): time, subject and room, read-only. day_of_week
+// counts Monday as 1 (the DTO).
+const props = defineProps({
+  slots: { type: Array, default: () => [] },
+  subjects: { type: Array, default: () => [] },
+  rooms: { type: Array, default: () => [] },
+});
+const { t, locale } = useI18n();
+
+// one lookup per slot (FE14 review)
+const subjectById = computed(() => new Map(props.subjects.map((s) => [s.subject_id, s])));
+const roomById = computed(() => new Map(props.rooms.map((r) => [r.room_id, r])));
+const subjectOf = (id) => subjectById.value.get(id);
+const roomOf = (id) => roomById.value.get(id);
+// Monday to Friday, up to Sunday when the weekend has lessons (day_of_week 1–7)
+const days = computed(() => {
+  const names = weekdayNames(locale.value, 'long');
+  const count = Math.max(5, ...props.slots.map((slot) => Math.min(7, Number(slot.day_of_week) || 0)));
+  return Array.from({ length: count }, (_, i) => ({
+    name: names[i],
+    lessons: props.slots
+      .filter((slot) => slot.day_of_week === i + 1)
+      .map((slot) => {
+        const subject = subjectOf(slot.subject_id);
+        return {
+          id: slot.slot_id,
+          start: timeOfDay(slot.start_time, '–'),
+          end: timeOfDay(slot.end_time, '–'),
+          subject: subject?.short_name || subject?.name || t('calendar.lesson'),
+          subjectName: subject?.name ?? '',
+          room: roomOf(slot.room_id)?.name ?? '',
+        };
+      })
+      .sort((a, b) => a.start.localeCompare(b.start)),
+  }));
+});
+</script>
+
+<template>
+  <div class="week-grid" :style="{ '--days': days.length }">
+    <section v-for="day in days" :key="day.name" class="week-grid__day" :aria-label="day.name">
+      <h3>{{ day.name }}</h3>
+      <ul v-if="day.lessons.length">
+        <li v-for="lesson in day.lessons" :key="lesson.id" class="week-grid__lesson" :title="lesson.subjectName">
+          <span class="week-grid__time num">{{ lesson.start }}–{{ lesson.end }}</span>
+          <span class="week-grid__subject">{{ lesson.subject }}</span>
+          <span v-if="lesson.room" class="week-grid__room">{{ lesson.room }}</span>
+        </li>
+      </ul>
+      <p v-else class="week-grid__free">{{ t('schedules.free') }}</p>
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.week-grid { display: grid; grid-template-columns: repeat(var(--days), minmax(0, 1fr)); gap: var(--sp-2); }
+.week-grid__day { display: grid; align-content: start; gap: var(--sp-2); min-width: 0; padding: var(--sp-3); border-radius: var(--r-card); background: var(--bg-subtle); }
+.week-grid__day h3 { margin: 0; font-size: var(--fs-sm); font-weight: 650; }
+.week-grid__day ul { display: grid; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.week-grid__lesson { display: grid; gap: 1px; padding: var(--sp-2); border-left: 3px solid var(--primary); border-radius: 6px; background: var(--bg-sheet); font-size: var(--fs-xs); }
+.week-grid__time { color: var(--text-muted); }
+.week-grid__subject { color: var(--text); font-size: var(--fs-sm); font-weight: 650; overflow-wrap: anywhere; }
+.week-grid__room { color: var(--text-2); }
+.week-grid__free { margin: 0; color: var(--text-muted); font-size: var(--fs-xs); }
+@media (max-width: 760px) { .week-grid { grid-template-columns: minmax(0, 1fr); } }
+</style>

@@ -97,7 +97,7 @@ describe('TaskMembersList.vue', () => {
     await new Promise(resolve => setTimeout(resolve, 100));
 
     expect(wrapper.find('.task-members-section').exists()).toBe(true);
-    expect(wrapper.find('.section-title').text()).toContain('👥 Task-Mitglieder');
+    expect(wrapper.find('.section-title').text()).toContain('Mitglieder');
   });
 
   it('loads and displays members on mount', async () => {
@@ -288,7 +288,7 @@ describe('TaskMembersList.vue', () => {
 
     const badges = wrapper.findAll('.badge-creator');
     expect(badges.length).toBeGreaterThan(0);
-    expect(badges[0].text()).toContain('👑 Creator');
+    expect(badges[0].text()).toContain('Ersteller');
   });
 
   it('filters available users (excludes current members)', async () => {
@@ -487,7 +487,7 @@ describe('TaskMembersList.vue', () => {
 
     const assignedBadges = wrapper.findAll('.badge-assigned');
     expect(assignedBadges.length).toBeGreaterThan(0);
-    expect(assignedBadges[0].text()).toContain('✓ Assigned');
+    expect(assignedBadges[0].text()).toContain('Zugewiesen');
   });
 
   it('shows empty state when no members', async () => {
@@ -505,7 +505,7 @@ describe('TaskMembersList.vue', () => {
     await new Promise(resolve => setTimeout(resolve, 100));
 
     expect(wrapper.find('.empty-state').exists()).toBe(true);
-    expect(wrapper.find('.empty-state').text()).toContain('Keine Mitglieder');
+    expect(wrapper.find('.empty-state').text()).toContain('Noch keine weiteren Mitglieder');
   });
 
   it('disables add button when no user selected', async () => {
@@ -537,6 +537,7 @@ describe('TaskMembersList.vue', () => {
 
     expect(wrapper.vm.getInitials('John', 'Doe')).toBe('JD');
     expect(wrapper.vm.getInitials('Jane', 'Smith')).toBe('JS');
-    expect(wrapper.vm.getInitials('', 'Doe')).toBe('UD');
+    // FE3 review: one shared rule (utils/initials); no made-up letter for a missing name
+    expect(wrapper.vm.getInitials('', 'Doe')).toBe('D');
   });
 });

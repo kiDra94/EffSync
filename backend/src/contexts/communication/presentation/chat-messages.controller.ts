@@ -55,6 +55,7 @@ export class ChatMessagesController {
       user_id: req.user.userId,
       message,
       file_path: body?.file_path,
+      role: req.user.role,
     });
   }
 

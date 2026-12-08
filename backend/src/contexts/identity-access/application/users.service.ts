@@ -83,6 +83,18 @@ export class UsersService {
   }
 
   /**
+   * #147 FE16 (decisions K13, K17): the signed-in user changes their own
+   * first and last name; the e-mail stays with the administration.
+   */
+  async updateOwn(
+    userId: number,
+    changes: { firstname?: string; lastname?: string },
+  ) {
+    this.assertNotGhost(userId);
+    return withoutPasswordHash(await this.users.update(userId, changes));
+  }
+
+  /**
    * Deletes an account by anonymizing it (T10, decision H1): its chats and
    * task work stay under the ghost user, the personal record is deleted.
    * Lock, checks and deletion run in one unit of work.

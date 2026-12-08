@@ -1,0 +1,15 @@
+/* #147 FE6: the forms inside AuthLayout (login, registration, password pages) */
+.auth-form { display: grid; gap: var(--sp-4); }
+.auth-form__forgot { justify-self: end; margin-top: calc(-1 * var(--sp-2)); font-size: var(--fs-sm); }
+.auth-form__back { justify-self: center; font-size: var(--fs-sm); }
+.auth-form__code { font-size: var(--fs-xl); letter-spacing: 0.3em; text-align: center; font-variant-numeric: tabular-nums; }
+.auth-form__error, .auth-form__ok { margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-control); font-size: var(--fs-sm); }
+.auth-form__error { background: var(--st-overdue-bg); color: var(--st-overdue); }
+.auth-form__ok { background: var(--st-done-bg); color: var(--st-done); }
+.auth-form__pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
+.auth-link { padding: 0; border: 0; background: none; color: var(--primary-text); font: inherit; font-weight: 500; text-decoration: none; cursor: pointer; }
+.auth-link:hover { text-decoration: underline; }
+.auth-or { display: flex; align-items: center; gap: var(--sp-3); margin: var(--sp-5) 0; color: var(--text-muted); font-size: var(--fs-sm); }
+.auth-or::before, .auth-or::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.auth-text { margin: 0; color: var(--text-2); text-align: center; }
+@media (max-width: 400px) { .auth-form__pair { grid-template-columns: 1fr; } }

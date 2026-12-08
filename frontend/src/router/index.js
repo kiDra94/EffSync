@@ -41,11 +41,21 @@ const routes = [
                 path: 'dashboard',
                 name: 'Dashboard',
                 component: () => import('@/views/DashboardView.vue'),
+                // #147 FE7: the greeting has "Neue Aufgabe", no floating "+" (frame 4-2)
+                meta: { fab: false },
             },
             {
                 path: 'tasks',
                 name: 'TaskList',
                 component: () => import('@/views/TaskView.vue'),
+                // #147 FE9 (decision Q10): the detail panel over the board, with its own address
+                children: [
+                    {
+                        path: ':id',
+                        name: 'TaskDetail',
+                        component: () => import('@/components/tasks/TaskDetailPanel.vue'),
+                    },
+                ],
             },
             {
                 path: 'notes',
@@ -138,6 +148,9 @@ const routes = [
                 path: 'chat',
                 name: 'Chat',
                 component: () => import('@/views/ChatView.vue'),
+                // #147 FE5: room list and messages scroll inside the screen;
+                // FE12: no task button over the composer on phones
+                meta: { fill: true, fab: false },
             },
             {
                 path: 'settings',
@@ -146,6 +159,13 @@ const routes = [
             },
         ]
     },
+    // FE3: every base component in every state, for screenshots against the
+    // design-system frame; only in development, the build drops it
+    ...(import.meta.env.DEV ? [{
+        path: '/ui-katalog',
+        name: 'UiCatalog',
+        component: () => import('@/views/UiCatalogView.vue'),
+    }] : []),
     {
         path: '/:pathMatch(.*)*',
         name: 'NotFound',

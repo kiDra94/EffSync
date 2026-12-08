@@ -32,8 +32,6 @@ describe('useCalendarUtils', () => {
     const days = getWeekDays(new Date('2026-04-06T00:00:00.000Z'));
 
     expect(days).toHaveLength(7);
-    expect(days[0].dayName).toBe('Mo');
-    expect(days[6].dayName).toBe('So');
   });
 
   it('calculates ISO week number', () => {

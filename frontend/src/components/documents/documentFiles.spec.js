@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import {
-  validateFile,
+  documentList,
+  submissionsOf,
+  fileProblem,
   isPreviewable,
   simpleType,
   formatBytes,
@@ -8,17 +10,19 @@ import {
   gradeSummary,
   fileNameFromResponse,
   openBlob,
+  filterDocuments,
 } from './documentFiles'
 
 const file = (name, size = 1000) => ({ name, size })
 
 // the documents page's file rules and labels (Definition of done: out of DocumentView)
 describe('documentFiles', () => {
+  // T08 (25 MB, the formats); #147 FE13: message keys, translated where shown
   it('accepts the allowed formats up to 25 MB', () => {
-    expect(validateFile(file('abgabe.PDF'))).toBe('')
-    expect(validateFile(null)).toBe('Bitte wähle eine Datei aus.')
-    expect(validateFile(file('riesig.pdf', 25 * 1024 * 1024 + 1))).toBe('Datei überschreitet das Limit von 25 MB.')
-    expect(validateFile(file('skript.exe'))).toMatch(/^Erlaubte Formate:/)
+    expect(fileProblem(file('abgabe.PDF'))).toBe('')
+    expect(fileProblem(null)).toBe('upload.chooseFile')
+    expect(fileProblem(file('riesig.pdf', 25 * 1024 * 1024 + 1))).toBe('upload.tooLarge')
+    expect(fileProblem(file('skript.exe'))).toBe('upload.badType')
   })
 
   it('opens images, text and PDFs in the browser', () => {
@@ -27,12 +31,12 @@ describe('documentFiles', () => {
     expect(isPreviewable('application/vnd.ms-excel')).toBe(false)
   })
 
-  it('names the file type', () => {
-    expect(simpleType('application/pdf')).toBe('PDF')
-    expect(simpleType('application/vnd.openxmlformats-officedocument.wordprocessingml.document')).toBe('Dokument')
-    expect(simpleType('text/csv')).toBe('Tabelle')
-    expect(simpleType('image/png')).toBe('Bild')
-    expect(simpleType('')).toBe('Datei')
+  it('names the file type as a message key', () => {
+    expect(simpleType('application/pdf')).toBe('documents.kind.pdf')
+    expect(simpleType('application/vnd.openxmlformats-officedocument.wordprocessingml.document')).toBe('documents.kind.text')
+    expect(simpleType('text/csv')).toBe('documents.kind.sheet')
+    expect(simpleType('image/png')).toBe('documents.kind.image')
+    expect(simpleType('')).toBe('documents.kind.file')
   })
 
   it('formats sizes', () => {
@@ -41,13 +45,13 @@ describe('documentFiles', () => {
     expect(formatBytes(1894)).toBe('1.85 KB')
   })
 
-  it('names the uploader role and the grade', () => {
-    expect(uploaderRole({ uploader: { role: 'Teacher' } })).toBe('Lehrer')
-    expect(uploaderRole({})).toBe('Benutzer')
-    expect(gradeSummary({ grade: '2' })).toBe('Note: 2')
-    expect(gradeSummary({ feedback: 'gut' })).toBe('Feedback vorhanden')
-    expect(gradeSummary({ is_gradeable: true })).toBe('Noch offen')
-    expect(gradeSummary({})).toBe('Keine Bewertung')
+  it('names the uploader role and the grade as message keys', () => {
+    expect(uploaderRole({ uploader: { role: 'Teacher' } })).toBe('role.teacher')
+    expect(uploaderRole({})).toBe('documents.someone')
+    expect(gradeSummary({ grade: '2' })).toEqual({ key: 'documents.grade.value', params: { grade: '2' }, tone: 'done' })
+    expect(gradeSummary({ feedback: 'gut' })).toEqual({ key: 'documents.grade.feedback', params: {}, tone: 'done' })
+    expect(gradeSummary({ is_gradeable: true })).toEqual({ key: 'documents.grade.open', params: {}, tone: 'soon' })
+    expect(gradeSummary({})).toEqual({ key: 'documents.grade.none', params: {}, tone: 'todo' })
   })
 
   it('takes the file name from the download headers', () => {
@@ -88,5 +92,56 @@ describe('documentFiles', () => {
 
       expect(click).toHaveBeenCalledTimes(1)
     })
+  })
+
+  // #147 FE9: the same check as a message key, for screens in both languages
+  it('names the problem as a message key', async () => {
+    const { fileProblem } = await import('./documentFiles')
+    expect(fileProblem(null)).toBe('upload.chooseFile')
+    expect(fileProblem(file('riesig.pdf', 25 * 1024 * 1024 + 1))).toBe('upload.tooLarge')
+    expect(fileProblem(file('virus.exe', 10))).toBe('upload.badType')
+    expect(fileProblem(file('abgabe.pdf', 10))).toBe('')
+  })
+})
+
+// #147 FE10 review: one place for the answer's shape and the filter by task
+describe('documentList and submissionsOf', () => {
+  it('reads every answer shape and filters by the linked task', () => {
+    const docs = [{ document_id: 1, linked_task_ids: [7] }, { document_id: 2, linked_task_ids: [8] }, { document_id: 3 }]
+    for (const answer of [docs, { data: docs }, { data: { data: docs } }]) expect(documentList(answer)).toBe(docs)
+    expect(documentList(null)).toEqual([])
+    expect(submissionsOf(docs, 7).map((d) => d.document_id)).toEqual([1])
+  })
+})
+
+// #147 follow-up: the documents page filters and sorts in the browser
+describe('filterDocuments', () => {
+  const docs = [
+    { document_id: 1, name: 'Referat.pdf', created_at: '2026-11-10T08:00:00Z', file_size: 300, linked_task_ids: [4], is_gradeable: true, grade: '2' },
+    { document_id: 2, name: 'abgabe.docx', created_at: '2026-11-12T08:00:00Z', file_size: 100, linked_task_ids: [4], is_gradeable: true },
+    { document_id: 3, name: 'Notizen.txt', created_at: '2026-11-11T08:00:00Z', file_size: 200, linked_task_ids: [] },
+  ]
+  const ids = (list) => list.map((d) => d.document_id)
+  const all = { query: '', task: 'all', grade: 'all', sort: 'newest' }
+
+  it('sorts newest first by default, and by age, name or size', () => {
+    expect(ids(filterDocuments(docs, all))).toEqual([2, 3, 1])
+    expect(ids(filterDocuments(docs, { ...all, sort: 'oldest' }))).toEqual([1, 3, 2])
+    expect(ids(filterDocuments(docs, { ...all, sort: 'name' }))).toEqual([2, 3, 1])
+    expect(ids(filterDocuments(docs, { ...all, sort: 'size' }))).toEqual([1, 3, 2])
+  })
+
+  it('finds by name, ignoring case', () => {
+    expect(ids(filterDocuments(docs, { ...all, query: 'REFER' }))).toEqual([1])
+  })
+
+  it('filters by task, or documents without one', () => {
+    expect(ids(filterDocuments(docs, { ...all, task: 4 }))).toEqual([2, 1])
+    expect(ids(filterDocuments(docs, { ...all, task: 'none' }))).toEqual([3])
+  })
+
+  it('filters graded and still open submissions', () => {
+    expect(ids(filterDocuments(docs, { ...all, grade: 'graded' }))).toEqual([1])
+    expect(ids(filterDocuments(docs, { ...all, grade: 'open' }))).toEqual([2])
   })
 })

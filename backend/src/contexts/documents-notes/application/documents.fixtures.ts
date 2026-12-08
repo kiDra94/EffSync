@@ -52,6 +52,9 @@ export function createPrismaMock() {
     },
     note_documents: { deleteMany: jest.fn() },
     document_shares: { deleteMany: jest.fn() },
+    // #147 FE12 (K12): no chat message names the document unless a test says so
+    chat_messages: { count: jest.fn().mockResolvedValue(0) },
+    chat_room_users: { findMany: jest.fn().mockResolvedValue([]) },
     $transaction: jest.fn(),
   };
   prisma.$transaction.mockImplementation(

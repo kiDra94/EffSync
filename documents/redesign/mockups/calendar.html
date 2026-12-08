@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalender – EffSync</title>
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="app.css">
+<style>
+  .cal-bar { display: flex; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-4); flex-wrap: wrap; }
+  .cal-bar h1 { font-size: var(--fs-2xl); font-weight: 650; margin: 0 var(--sp-3); }
+  .cal-bar .right { margin-left: auto; display: flex; gap: var(--sp-2); align-items: center; }
+  .month { display: grid; grid-template-columns: repeat(7, 1fr); border: 1px solid var(--border); border-radius: var(--r-card); overflow: hidden; }
+  .month .dow { padding: 8px 10px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-muted); border-bottom: 1px solid var(--border); background: var(--bg-subtle); }
+  .day { min-height: 118px; padding: 6px 6px 8px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); display: grid; gap: 3px; align-content: start; }
+  .day:nth-child(7n) { border-right: 0; }
+  .day .n { font-size: var(--fs-sm); font-weight: 600; width: 26px; height: 26px; display: grid; place-items: center; border-radius: var(--r-full); margin-bottom: 2px; }
+  .day.out .n { color: var(--text-muted); font-weight: 500; }
+  .day.today .n { background: var(--primary); color: var(--text-on-primary); }
+  .day.we { background: var(--bg-subtle); }
+  .ev { display: flex; align-items: center; gap: 5px; font-size: var(--fs-xs); font-weight: 600; padding: 2px 6px; border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ev svg.lucide { width: 12px; height: 12px; stroke-width: 2.25; }
+  .ev.lesson { color: var(--text-2); background: transparent; font-weight: 500; padding-left: 4px; }
+  .ev.lesson::before { content: ""; width: 6px; height: 6px; border-radius: 2px; background: var(--border-input); flex: none; }
+  .more { font-size: var(--fs-xs); color: var(--text-muted); font-weight: 600; padding-left: 6px; }
+  .cal-legend { display: flex; gap: var(--sp-4); margin-top: var(--sp-3); font-size: var(--fs-xs); color: var(--text-muted); flex-wrap: wrap; align-items: center; }
+  .agenda { display: none; }
+  @media (max-width: 900px) {
+    .month .day { min-height: 54px; padding: 4px; }
+    .month .day .ev { display: none; }
+    .month .day .dots { display: flex; gap: 3px; justify-content: center; }
+    .month .day .n { margin: 0 auto 2px; }
+    .month .dow { text-align: center; padding: 6px 0; }
+    .cal-bar h1 { font-size: var(--fs-xl); margin: 0; }
+    .cal-bar .right .hide-m, .cal-legend { display: none; }
+    .agenda { display: grid; margin-top: var(--sp-4); }
+  }
+  .dots { display: none; }
+  .dots i { width: 5px; height: 5px; border-radius: 50%; display: block; }
+</style>
+<script src="../../../frontend/node_modules/lucide/dist/umd/lucide.min.js"></script>
+</head>
+<body data-page="calendar" data-role="teacher">
+<div class="app">
+  <div data-slot="topbar"></div>
+  <div data-slot="sidebar"></div>
+  <main class="main">
+    <div class="sheet">
+      <div class="cal-bar">
+        <button class="btn btn-secondary btn-sm">Heute</button>
+        <button class="icon-btn" aria-label="Vorheriger Monat"><i data-lucide="chevron-left"></i></button>
+        <button class="icon-btn" aria-label="Nächster Monat"><i data-lucide="chevron-right"></i></button>
+        <h1>November 2026</h1>
+        <div class="right">
+          <button class="filter-chip on hide-m"><i data-lucide="clock-3" class="ic-sm"></i>Stunden einblenden</button>
+          <div class="segmented" role="tablist" aria-label="Ansicht"><button role="tab" aria-selected="false">Tag</button><button role="tab" aria-selected="false">Woche</button><button class="on" role="tab" aria-selected="true">Monat</button><button role="tab" aria-selected="false">Jahr</button></div>
+        </div>
+      </div>
+      <div class="month" id="month"></div>
+      <div class="cal-legend"><span class="prio urgent"><i data-lucide="flag"></i>Dringend</span><span class="prio high"><i data-lucide="flag"></i>Hoch</span><span class="prio mid"><i data-lucide="flag"></i>Mittel</span><span class="prio low"><i data-lucide="flag"></i>Niedrig</span><span>Aufgaben per Ziehen auf einen anderen Tag verschieben</span></div>
+      <section class="agenda panel" aria-label="Dienstag, 17. November">
+        <div class="panel-head"><h2>Di, 17. November</h2></div>
+        <div class="list">
+          <div class="item"><span class="prio urgent"><i data-lucide="flag"></i></span><div class="grow"><div class="name">Projekt Wetterstation (Arduino)</div><div class="sub">fällig morgen, 23:59</div></div></div>
+          <div class="item"><span class="muted"><i data-lucide="clock-3" class="ic-sm"></i></span><div class="grow"><div class="name">POS · 4AHIF</div><div class="sub">08:55 bis 09:45 · EDV 3</div></div></div>
+          <div class="item"><span class="muted"><i data-lucide="clock-3" class="ic-sm"></i></span><div class="grow"><div class="name">SYP · 5AHIF</div><div class="sub">10:00 bis 10:50 · Raum 1.07</div></div></div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <div data-slot="bottombar"></div>
+</div>
+<button class="fab" aria-label="Neue Aufgabe"><i data-lucide="plus"></i></button>
+<script>
+  const ev = {
+    2: [['done','Lernzielkontrolle SQL']], 6: [['done','Referat: Netzwerktopologien']],
+    13: [['overdue','SYP: Pflichtenheft']], 16: [['review','Laborprotokoll Messtechnik']],
+    17: [['lesson','08:55 POS 4AHIF'],['lesson','10:00 SYP 5AHIF']],
+    18: [['urgent','Projekt Wetterstation']], 20: [['high','POS: Unit-Tests']],
+    23: [['mid','Erörterung Social Media']], 24: [['mid','Mathe Hausübung 7']], 26: [['low','DBI: ER-Diagramm']],
+  };
+  const cls = { done: 'st-done', overdue: 'st-overdue', review: 'st-review', urgent: 'st-overdue', high: 'st-soon', mid: 'st-progress', low: 'st-todo', lesson: 'lesson' };
+  const icon = { done: 'circle-check', overdue: 'triangle-alert', review: 'eye', urgent: 'flag', high: 'flag', mid: 'flag', low: 'flag' };
+  const dot = { done: 'var(--st-done)', overdue: 'var(--st-overdue)', review: 'var(--st-review)', urgent: 'var(--prio-urgent)', high: 'var(--prio-high)', mid: 'var(--prio-mid)', low: 'var(--prio-low)', lesson: 'var(--border-input)' };
+  let h = ['Mo','Di','Mi','Do','Fr','Sa','So'].map(d => `<div class="dow">${d}</div>`).join('');
+  // November 2026 starts on a Sunday: show Oct 26 to Dec 6
+  for (let i = 0; i < 42; i++) {
+    const d = i - 5, out = d < 1 || d > 30, n = out ? (d < 1 ? 31 + d : d - 30) : d;
+    const list = out ? [] : (ev[d] || []);
+    const we = i % 7 >= 5;
+    h += `<div class="day${out ? ' out' : ''}${d === 17 ? ' today' : ''}${we ? ' we' : ''}"><span class="n num">${n}</span>${list.slice(0, 3).map(e => `<span class="ev ${cls[e[0]]}">${icon[e[0]] ? `<i data-lucide="${icon[e[0]]}"></i>` : ''}${e[1]}</span>`).join('')}<span class="dots">${list.map(e => `<i style="background:${dot[e[0]]}"></i>`).join('')}</span></div>`;
+  }
+  document.getElementById('month').innerHTML = h;
+</script>
+<script src="shell.js"></script>
+</body>
+</html>

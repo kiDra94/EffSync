@@ -1,15 +1,22 @@
 <script setup>
 import { reactive, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useAdminStore } from '@/stores/entities/adminStore';
+import { serverMessage } from '@/utils/serverMessage';
+import UiDialog from '@/components/ui/UiDialog.vue';
+import UiField from '@/components/ui/UiField.vue';
+import UiInput from '@/components/ui/UiInput.vue';
+import UiPasswordInput from '@/components/ui/UiPasswordInput.vue';
+import UiButton from '@/components/ui/UiButton.vue';
 
 // T75, UC-30, decision Q17 (M35): an admin creates an account or edits its
 // names and e-mail; the password is set only at creation (the user changes
-// it in the profile, T47)
+// it in the profile, T47). #147 FE15: a UiDialog in both languages
 const props = defineProps({
   user: { type: Object, default: null },
 });
 const emit = defineEmits(['saved', 'cancel']);
-
+const { t } = useI18n();
 const adminStore = useAdminStore();
 const isNew = !props.user;
 const fields = reactive({
@@ -35,13 +42,10 @@ async function save() {
   saving.value = true;
   error.value = '';
   try {
-    const saved = isNew
-      ? await adminStore.createUser({ ...fields })
-      : await adminStore.updateUser(props.user.user_id, changes());
+    const saved = isNew ? await adminStore.createUser({ ...fields }) : await adminStore.updateUser(props.user.user_id, changes());
     emit('saved', saved);
   } catch (e) {
-    const message = e?.response?.data?.message;
-    error.value = (Array.isArray(message) ? message.join(' ') : message) || 'Das Konto konnte nicht gespeichert werden.';
+    error.value = serverMessage(e) ?? t('admin.saveError');
   } finally {
     saving.value = false;
   }
@@ -49,42 +53,39 @@ async function save() {
 </script>
 
 <template>
-  <form class="account-form" @submit.prevent="save">
-    <h3>{{ isNew ? '➕ Neues Konto' : '✏️ Konto bearbeiten' }}</h3>
-    <div class="account-fields">
-      <label>Vorname <input v-model="fields.firstname" name="firstname" required minlength="3" /></label>
-      <label>Nachname <input v-model="fields.lastname" name="lastname" required minlength="3" /></label>
-      <label>Benutzername <input v-model="fields.username" name="username" required minlength="7" maxlength="32" /></label>
-      <label>E-Mail <input v-model="fields.email" name="email" type="email" required /></label>
-      <label v-if="isNew">
-        Passwort
-        <input v-model="fields.password" name="password" type="password" required minlength="7" maxlength="32"
-          autocomplete="new-password" />
-      </label>
-    </div>
-    <p v-if="error" class="form-error" role="alert">{{ error }}</p>
-    <div class="account-actions">
-      <button type="submit" class="btn-add" :disabled="saving">{{ isNew ? 'Anlegen' : 'Speichern' }}</button>
-      <button type="button" class="btn-cancel" @click="emit('cancel')">Abbrechen</button>
-    </div>
-  </form>
+  <UiDialog :open="true" :title="isNew ? t('admin.newAccount') : t('admin.editAccount')" :close-on-backdrop="false" keep-on-field-escape
+    @update:open="emit('cancel')">
+    <form id="account-form" class="account-form" @submit.prevent="save">
+      <div class="account-form__pair">
+        <UiField v-slot="field" id="account-firstname" :label="t('admin.firstname')">
+          <UiInput :id="field.id" v-model="fields.firstname" name="firstname" required minlength="3" />
+        </UiField>
+        <UiField v-slot="field" id="account-lastname" :label="t('admin.lastname')">
+          <UiInput :id="field.id" v-model="fields.lastname" name="lastname" required minlength="3" />
+        </UiField>
+      </div>
+      <UiField v-slot="field" id="account-username" :label="t('admin.username')" :help="t('admin.usernameHint')">
+        <UiInput :id="field.id" v-model="fields.username" name="username" required minlength="7" maxlength="32" :described-by="field.describedBy" />
+      </UiField>
+      <UiField v-slot="field" id="account-email" :label="t('admin.email')">
+        <UiInput :id="field.id" v-model="fields.email" name="email" type="email" required />
+      </UiField>
+      <UiField v-if="isNew" v-slot="field" id="account-password" :label="t('admin.password')" :help="t('admin.passwordHint')">
+        <UiPasswordInput :id="field.id" v-model="fields.password" name="password" required minlength="7" maxlength="32"
+          autocomplete="new-password" :described-by="field.describedBy" />
+      </UiField>
+      <p v-if="error" class="form-error" role="alert">{{ error }}</p>
+    </form>
+    <template #footer>
+      <UiButton class="btn-cancel" @click="emit('cancel')">{{ t('form.cancel') }}</UiButton>
+      <UiButton type="submit" form="account-form" variant="primary" class="btn-add" :loading="saving">{{ isNew ? t('form.create') : t('form.save') }}</UiButton>
+    </template>
+  </UiDialog>
 </template>
 
 <style scoped>
-.account-form { background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
-.account-form h3 { margin-top: 0; font-size: 1.1rem; }
-.account-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
-.account-fields label { display: flex; flex-direction: column; font-size: 0.85rem; gap: 4px; }
-.account-fields input { padding: 6px 8px; border: 1px solid #ced4da; border-radius: 4px; }
-.account-actions { display: flex; gap: 8px; margin-top: 12px; }
-.btn-add { background: #28a745; color: white; border: none; padding: 6px 14px; border-radius: 4px; cursor: pointer; }
-.btn-add:disabled { opacity: 0.6; cursor: default; }
-.btn-cancel { background: #6c757d; color: white; border: none; padding: 6px 14px; border-radius: 4px; cursor: pointer; }
-.form-error { color: #b91c1c; margin: 8px 0 0; }
-</style>
-
-<style>
-/* not scoped (see SearchResults.vue, review M26) */
-body.dark-mode .account-form { background: #2c2c3e; border-color: #444; }
-body.dark-mode .account-form input { background: #1e1e2e; color: #ddd; border-color: #444; }
+.account-form { display: grid; gap: var(--sp-4); }
+.account-form__pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+.form-error { margin: 0; color: var(--st-overdue); font-size: var(--fs-sm); font-weight: 600; }
+@media (max-width: 480px) { .account-form__pair { grid-template-columns: minmax(0, 1fr); } }
 </style>

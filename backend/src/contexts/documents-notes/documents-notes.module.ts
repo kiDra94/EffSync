@@ -1,4 +1,4 @@
-import { Module } from "@nestjs/common";
+import { Global, Module } from "@nestjs/common";
 import { PrismaModule } from "../../shared/infrastructure/prisma/prisma.module";
 import { DocumentAccessService } from "./application/document-access.service";
 import { DocumentGradingService } from "./application/document-grading.service";
@@ -23,6 +23,8 @@ import { NotesController } from "./presentation/notes.controller";
  * TaskCompletionService and TaskResubmissionService from task-management,
  * the account deletion registry from identity-access (all global).
  */
+// global since #147 FE12: communication checks chat attachments with its access rules (K12)
+@Global()
 @Module({
   imports: [PrismaModule],
   controllers: [DocumentsController, NotesController],
@@ -38,5 +40,7 @@ import { NotesController } from "./presentation/notes.controller";
     { provide: DocumentStorage, useClass: LocalDocumentStorage },
     { provide: FileInspector, useClass: MagicByteFileInspector },
   ],
+  // communication checks a chat attachment's sender with it (#147 FE12, K12)
+  exports: [DocumentAccessService],
 })
 export class DocumentsNotesModule {}

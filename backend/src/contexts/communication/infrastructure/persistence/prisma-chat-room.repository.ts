@@ -59,6 +59,21 @@ export class PrismaChatRoomRepository extends ChatRoomRepository {
             },
           },
         },
+        // #147 FE12 (decision K10): the newest message for the room list
+        chat_messages: {
+          orderBy: { created_at: "desc" },
+          take: 1,
+          select: {
+            message_id: true,
+            user_id: true,
+            message: true,
+            file_path: true,
+            created_at: true,
+            users: {
+              select: { firstname: true, lastname: true, username: true },
+            },
+          },
+        },
       },
       orderBy: { created_at: "desc" },
     });

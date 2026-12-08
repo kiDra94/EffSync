@@ -18,7 +18,7 @@ const users = [
 ]
 const stubs = {
   UserAccountForm: { name: 'UserAccountForm', props: ['user'], emits: ['saved', 'cancel'], template: '<div class="account-form-stub" />' },
-  SystemConfiguration: { name: 'SystemConfiguration', template: '<div class="system-config-stub" />' },
+  SystemConfiguration: { name: 'SystemConfiguration', props: ['roles', 'permissions', 'loadFailed'], template: '<div class="system-config-stub" />' },
 }
 const mountView = async () => {
   const wrapper = mount(AdminView, { global: { stubs } })
@@ -26,6 +26,8 @@ const mountView = async () => {
   return wrapper
 }
 const card = (wrapper, name) => wrapper.findAll('.user-card').find((c) => c.text().includes(name))
+// #147 FE15: the tabs Konten, Rollen & Rechte and (Superuser) Systemkonfiguration
+const tab = (wrapper, label) => wrapper.findAll('[role="tab"]').find((b) => b.text() === label).trigger('click')
 
 // T75 (UC-30, decision Q17) and T77 (UC-40, decision Q18), M35
 describe('AdminView', () => {
@@ -98,6 +100,7 @@ describe('AdminView', () => {
     it('starts the next user with an empty role choice', async () => {
       admin.fetchRoles.mockResolvedValue([{ role_id: 2, name: 'Student' }])
       const wrapper = await mountView()
+      await tab(wrapper, 'Rollen & Rechte')
       await card(wrapper, 'Felix').trigger('click')
       await wrapper.find('#role-select').setValue('2')
 
@@ -115,6 +118,30 @@ describe('AdminView', () => {
     })
   })
 
+  // #147 FE15: the account on one tab, roles and permissions on the next
+  it('shows the account on Konten and roles and permissions on Rollen & Rechte', async () => {
+    const wrapper = await mountView()
+    expect(wrapper.find('[role="tab"][aria-selected="true"]').text()).toBe('Konten')
+    await card(wrapper, 'Felix').trigger('click')
+    expect(wrapper.find('.btn-edit-user').exists()).toBe(true)
+    expect(wrapper.find('#role-select').exists()).toBe(false)
+    await tab(wrapper, 'Rollen & Rechte')
+    expect(wrapper.find('#role-select').exists()).toBe(true)
+    expect(wrapper.find('#permission-select').exists()).toBe(true)
+    expect(wrapper.find('.btn-edit-user').exists()).toBe(false)
+    // the selected user stays across the tabs
+    expect(wrapper.find('.details-section h2').text()).toContain('Felix Fuchs')
+  })
+
+  it('says when the users could not be loaded and loads again', async () => {
+    admin.fetchUsers.mockRejectedValueOnce(new Error('offline'))
+    const wrapper = await mountView()
+    expect(wrapper.find('[role="alert"]').text()).toContain('Die Benutzer konnten nicht geladen werden.')
+    await wrapper.find('[data-test="retry"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.findAll('.user-card')).toHaveLength(2)
+  })
+
   describe('Systemkonfiguration', () => {
     it('is a tab for the Superuser only', async () => {
       const asAdmin = await mountView()
@@ -128,5 +155,38 @@ describe('AdminView', () => {
       expect(asSuperuser.findComponent({ name: 'SystemConfiguration' }).exists()).toBe(true)
       expect(asSuperuser.find('.users-section').exists()).toBe(false)
     })
+
+    // follow-up review: the configuration's data doesn't hang on the user list
+    it('gets the roles even when the user list fails, and loads again on retry', async () => {
+      admin.fetchMyRoles.mockResolvedValue(['Superuser'])
+      admin.fetchUsers.mockRejectedValue(new Error('offline'))
+      admin.fetchRoles.mockResolvedValue([{ role_id: 2, name: 'Student' }])
+      const wrapper = await mountView()
+      await wrapper.find('[data-tab="system"]').trigger('click')
+      const config = wrapper.findComponent({ name: 'SystemConfiguration' })
+      expect(config.props('roles')).toEqual([{ role_id: 2, name: 'Student' }])
+      expect(config.props('loadFailed')).toBe(false)
+
+      admin.fetchRoles.mockRejectedValueOnce(new Error('offline'))
+      config.vm.$emit('retry')
+      await flushPromises()
+      expect(admin.fetchRoles).toHaveBeenCalledTimes(2)
+      expect(wrapper.findComponent({ name: 'SystemConfiguration' }).props('loadFailed')).toBe(true)
+    })
+  })
+
+  // FE15 review: a change that worked stays a success when only the reload fails
+  it('reports a role that was assigned even when the list fails to reload', async () => {
+    admin.fetchRoles.mockResolvedValue([{ role_id: 2, name: 'Student' }])
+    admin.assignRole.mockResolvedValue({})
+    const wrapper = await mountView()
+    await tab(wrapper, 'Rollen & Rechte')
+    await card(wrapper, 'Felix').trigger('click')
+    admin.fetchUsers.mockRejectedValue(new Error('offline'))
+    await wrapper.find('#role-select').setValue('2')
+    await wrapper.find('.btn-add').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[role="alert"]').text()).toBe('Gespeichert, die Liste konnte aber nicht neu geladen werden.')
+    expect(wrapper.find('#role-select').element.value).toBe('')
   })
 })

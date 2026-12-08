@@ -13,6 +13,13 @@ describe('router', () => {
     expect(resolved).toBeTruthy();
   });
 
+  // #147 FE9 (decision Q10): the task detail is a child of the task list, the board stays behind it
+  it('opens a task at /tasks/:id inside the task list', () => {
+    const resolved = router.resolve({ name: 'TaskDetail', params: { id: 12 } })
+    expect(resolved.path).toBe('/tasks/12')
+    expect(resolved.matched.map((record) => record.name)).toContain('TaskList')
+  });
+
   it('finds the routes', () => {
     expect(records.length).toBeGreaterThan(0);
   });

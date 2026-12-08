@@ -17,6 +17,7 @@ const authApi = vi.hoisted(() => ({
   register: vi.fn(),
   uploadAvatar: vi.fn(),
   deleteAvatar: vi.fn(),
+  updateOwnProfile: vi.fn(),
 }))
 const socket = vi.hoisted(() => ({ connect: vi.fn(), disconnect: vi.fn() }))
 const search = vi.hoisted(() => ({ ensureLoaded: vi.fn(), reset: vi.fn() }))
@@ -80,7 +81,7 @@ describe('authStore sessions', () => {
 
   // T68, decision Q8f (M25): the theme follows the user, not the browser
   it('restores the theme from /users/me/settings after login', async () => {
-    document.body.classList.remove('dark-mode')
+    delete document.documentElement.dataset.theme
     settingsApi.getSettings.mockResolvedValue({ data: { theme: 'dark' } })
     authApi.login.mockResolvedValue({ data: { token: 'access', refreshToken: 'r', user_id: 3, role: 'Teacher' } })
     const store = await loadStore()
@@ -88,7 +89,7 @@ describe('authStore sessions', () => {
     await store.login({ identifier: 'alehrerin', password: 'pw' })
 
     expect(settingsApi.getSettings).toHaveBeenCalledTimes(1)
-    expect(document.body.classList.contains('dark-mode')).toBe(true)
+    expect(document.documentElement.dataset.theme).toBe('dark')
     expect(localStorage.getItem('theme')).toBeNull()
   })
 
@@ -150,11 +151,23 @@ describe('authStore sessions', () => {
     authApi.login.mockResolvedValue({ data: { token: 'access', user_id: 3, role: 'Teacher' } })
     const store = await loadStore()
     await store.login({ identifier: 'alehrerin', password: 'pw' })
-    expect(document.body.classList.contains('dark-mode')).toBe(true)
+    expect(document.documentElement.dataset.theme).toBe('dark')
 
     await store.logout()
 
-    expect(document.body.classList.contains('dark-mode')).toBe(false)
+    expect(document.documentElement.dataset.theme).toBe('light')
+  })
+
+  // #147 FE16 (decisions K13, K17): the own names, kept with the session's user
+  it('saves the own profile and keeps the answer as the user', async () => {
+    authApi.updateOwnProfile.mockResolvedValue({ data: { user_id: 3, firstname: 'Anna-Lena', lastname: 'Lehrerin', email: 'a@htl.at' } })
+    const store = await loadStore()
+    store.userDetails = { user_id: 3, firstname: 'Anna', lastname: 'Lehrerin', username: 'alehrerin', role: 'teacher' }
+
+    await store.updateOwnProfile({ firstname: 'Anna-Lena' })
+
+    expect(authApi.updateOwnProfile).toHaveBeenCalledWith({ firstname: 'Anna-Lena' })
+    expect(store.userDetails).toMatchObject({ firstname: 'Anna-Lena', username: 'alehrerin', role: 'teacher', email: 'a@htl.at' })
   })
 
   // T47 (M27): the change ends the other sessions, this one gets new tokens

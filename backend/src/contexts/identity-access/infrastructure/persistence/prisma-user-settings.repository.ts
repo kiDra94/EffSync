@@ -1,12 +1,40 @@
 import { Injectable } from "@nestjs/common";
 import { PrismaUnitOfWork } from "../../../../shared/infrastructure/prisma/prisma-unit-of-work";
 import { UserSettingsRepository } from "../../application/ports/user-settings.repository";
-import { THEMES, type Theme } from "../../domain/user-settings";
+import {
+  LANGUAGES,
+  THEMES,
+  type Language,
+  type Theme,
+  type UserSettings,
+} from "../../domain/user-settings";
 
 const isTheme = (value: string): value is Theme =>
   (THEMES as readonly string[]).includes(value);
+const isLanguage = (value: string | null): value is Language =>
+  value !== null && (LANGUAGES as readonly string[]).includes(value);
 
-/** The users' settings on Prisma (table user_settings, decision Q8f, M25). */
+// a value the app doesn't know (edited by hand) counts as none
+function toSettings(row: {
+  theme: string;
+  language: string | null;
+  calendar_hide_completed: boolean;
+  calendar_only_mine: boolean;
+  calendar_show_lessons: boolean;
+  calendar_day_start: number;
+}): Partial<UserSettings> {
+  const settings: Partial<UserSettings> = {
+    calendar_hide_completed: row.calendar_hide_completed,
+    calendar_only_mine: row.calendar_only_mine,
+    calendar_show_lessons: row.calendar_show_lessons,
+    calendar_day_start: row.calendar_day_start,
+  };
+  if (isTheme(row.theme)) settings.theme = row.theme;
+  if (isLanguage(row.language)) settings.language = row.language;
+  return settings;
+}
+
+/** The users' settings on Prisma (table user_settings, decision Q8f, M25; language #147 FE4). */
 @Injectable()
 export class PrismaUserSettingsRepository extends UserSettingsRepository {
   constructor(private readonly unitOfWork: PrismaUnitOfWork) {
@@ -17,15 +45,15 @@ export class PrismaUserSettingsRepository extends UserSettingsRepository {
     const row = await this.unitOfWork
       .client()
       .user_settings.findUnique({ where: { user_id: userId } });
-    // a value the app doesn't know (edited by hand) counts as none
-    return row && isTheme(row.theme) ? { theme: row.theme } : null;
+    return row ? toSettings(row) : null;
   }
 
-  async save(userId: number, theme: Theme) {
-    await this.unitOfWork.client().user_settings.upsert({
+  async save(userId: number, changes: Partial<UserSettings>) {
+    const row = await this.unitOfWork.client().user_settings.upsert({
       where: { user_id: userId },
-      create: { user_id: userId, theme },
-      update: { theme },
+      create: { user_id: userId, ...changes },
+      update: changes,
     });
+    return toSettings(row);
   }
 }
