@@ -124,3 +124,37 @@ Log for issue #153 (plan: [TEACHER_DOCS_ROLES_GOALS.md](TEACHER_DOCS_ROLES_GOALS
 
 **Failed / open:**
 - Nothing for FG3.
+
+## 2026-12-09 – FG4: Docs, thesis and final verification
+
+**Done:**
+- Fix `ddadf67` (`#153: fix: the task filter test leaves no notifications behind`): `act` found that `document-task-filter.e2e-spec.ts` left Laura's "Du wurdest zur Aufgabe … hinzugefügt" notification behind. `task-rules.e2e-spec.ts` reads that user's first such notification, so it failed whenever the filter suite ran first. This was also the unexplained single failure in FG2. The test now deletes its notifications (by a stamp in the task titles, and the uploads' "(Task #id)") as well as its documents and tasks; afterwards the test database holds none of them.
+- Docs commit (`#153: docs: the teacher names, the document filter and the roles in the thesis alignment`):
+  - `THESIS_ALIGNMENT.md`: T26 (FG1), T27 (FG3), T74 (FG2) name the new evidence and tests.
+  - `FOLLOW_UP_PLAN.md`: G4, G5 and G6 marked done with commits and decisions; struck through in the suggested order.
+  - `README.md` / `README.de.md`: checked; they don't describe these reads, so nothing changed.
+  - `TEACHER_DOCS_ROLES_GOALS.md`: every box of the Definition of done ticked except your manual check.
+
+**Verified:**
+- **S5:** `act`, all four jobs green:
+  - backend-tests 757
+  - backend-e2e 234 (green after the fix; the first run had the failure above)
+  - frontend-tests (1093)
+  - frontend-e2e (Cypress, Chrome) 101 of 101
+- **S1–S3** as in FG3; since then only the e2e test's cleanup changed.
+- **S6:**
+  - T26: `school-organization.e2e-spec.ts`, `SchedulesView.spec.js`
+  - T27: `admin-management.e2e-spec.ts`, `UserProfileView.spec.js`
+  - T74: `document-task-filter.e2e-spec.ts`, `TaskSubmissions.spec.js`, `GradeModal.spec.js`
+
+**Learned:**
+- An `act` job that fails leaves its containers running; one of them holds port 5433, so the normal test database can't start until they are removed.
+- An e2e test on the shared database has to remove every row it causes, notifications included, not only the ones it created itself.
+
+**Failed / open:**
+- **Your manual check:**
+  - the week grid ("Stundenpläne") and the dashboard's "Heute" panel name the teacher
+  - a task's submissions as a student (only the own) and as a teacher (all)
+  - another person's profile as admin shows their roles
+
+  It is the last open box of the Definition of done and of FG4.

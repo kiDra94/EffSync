@@ -65,16 +65,16 @@ No schema change, no migration, no new dependency.
 
 ## 2. Definition of done
 
-- [ ] `GET /lesson-slots/mine`, `GET /schedules` and `GET /schedules/:id` have `teacher_name` on every slot ("Vorname Nachname", `null` without a teacher) (backend e2e, repository unit tests).
-- [ ] The week grid, the "Heute" panel and the calendar's lessons show the teacher beside the room; a teacher's own lessons don't show their own name (component tests).
-- [ ] `GET /documents?task_id=<id>` answers only that task's documents, for a student only their own and shared ones, for a teacher the same as today; an invalid `task_id` is a 400 (backend e2e).
-- [ ] `GET /documents` without `task_id` answers as before (backend e2e).
-- [ ] The task panel loads its submissions with `task_id` (component and store tests).
-- [ ] `GET /users/:id` has `roles`, still only with `manage_users` (backend e2e); the read-only profile shows them as chips (component test).
-- [ ] Swagger names the new fields and the `task_id` filter (proposal P3).
-- [ ] CI is green: backend lint, build, unit and e2e tests; the frontend jobs and Cypress, run locally with `act`.
-- [ ] `THESIS_ALIGNMENT.md`: T26, T74 and T27 name the new tests.
-- [ ] G4, G5 and G6 in `FOLLOW_UP_PLAN.md` are marked done.
+- [x] `GET /lesson-slots/mine`, `GET /schedules` and `GET /schedules/:id` have `teacher_name` on every slot ("Vorname Nachname", `null` without a teacher) (backend e2e, repository unit tests).
+- [x] The week grid, the "Heute" panel and the calendar's lessons show the teacher beside the room; a teacher's own lessons don't show their own name (component tests).
+- [x] `GET /documents?task_id=<id>` answers only that task's documents, for a student only their own and shared ones, for a teacher the same as today; an invalid `task_id` is a 400 (backend e2e).
+- [x] `GET /documents` without `task_id` answers as before (backend e2e).
+- [x] The task panel loads its submissions with `task_id` (component and store tests).
+- [x] `GET /users/:id` has `roles`, still only with `manage_users` (backend e2e); the read-only profile shows them as chips (component test).
+- [x] Swagger names the new fields and the `task_id` filter (proposal P3).
+- [x] CI is green: backend lint, build, unit and e2e tests; the frontend jobs and Cypress, run locally with `act`.
+- [x] `THESIS_ALIGNMENT.md`: T26, T74 and T27 name the new tests.
+- [x] G4, G5 and G6 in `FOLLOW_UP_PLAN.md` are marked done.
 - [ ] Your manual check: the week grid and the dashboard with a teacher, a task's submissions as student and teacher, another person's profile as admin.
 
 ## 3. Constraints
