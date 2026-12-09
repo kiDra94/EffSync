@@ -50,10 +50,10 @@ Status: **decisions O1 and Q15 taken by the user on 2026-12-09; the user asked f
 
 ## 2. Definition of done
 
-- [ ] `frontend-e2e` builds the frontend and runs Cypress against `vite preview`; all specs pass. (`act`)
+- [x] `frontend-e2e` builds the frontend and runs Cypress against `vite preview`; all specs pass. (`act`)
 - [ ] The job runs in Chrome and in Edge as a matrix, both green. (`act`, then GitHub)
-- [ ] The Cypress timeouts are lower than 15 s / 20 s for the preview run and hold over three runs in a row; the time per spec is logged against the baseline.
-- [ ] `npm run test:e2e:dev` runs Cypress against the dev server with the long timeouts; `test:e2e` and `test:e2e:open` still work.
+- [x] The Cypress timeouts are lower than 15 s / 20 s for the preview run and hold over three runs in a row; the time per spec is logged against the baseline.
+- [x] `npm run test:e2e:dev` runs Cypress against the dev server with the long timeouts; `test:e2e` and `test:e2e:open` still work.
 - [ ] Vitest's timeout is measured again and lowered where it holds, or kept with the reason in the log.
 - [ ] CI is green: the frontend jobs and both Cypress runs locally with `act`; the backend jobs are untouched.
 - [ ] `THESIS_ALIGNMENT.md` T71 is Implemented; `FOLLOW_UP_PLAN.md` marks G8 and G11 done and fixes the order (G12 was done in #149); the READMEs describe the preview run and the new script.
@@ -77,7 +77,7 @@ Status: **decisions O1 and Q15 taken by the user on 2026-12-09; the user asked f
 
 ### Milestones
 
-- [ ] **EP1: Cypress against a preview build** (proposals P1, P2)
+- [x] **EP1: Cypress against a preview build** (proposals P1, P2)
   - CI: `vite build` with the API addresses, then `vite preview --host 127.0.0.1 --port 5173 --strictPort`; the wait loop and the log on failure as before.
   - `cypress.config.js`: lower timeouts for the preview run; the comment names #158.
   - `package.json`: `test:e2e:dev` (and `test:e2e:open`) with the long timeouts through `--config`.

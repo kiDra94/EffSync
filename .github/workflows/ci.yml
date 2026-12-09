@@ -141,10 +141,11 @@ jobs:
         run: npm run test:e2e
 
   frontend-e2e:
-    # FE2 (decision Q15): the Cypress specs against the Vite dev server and a
-    # backend on the seeded test database. The cypress/browsers image brings
-    # Node, Chrome and the libraries Cypress needs; Cypress's own Electron
-    # browser paints no frames in some headless setups, so the specs run in Chrome.
+    # FE2: the Cypress specs against the frontend and a backend on the seeded
+    # test database; #158 (G11): a preview build instead of the dev server.
+    # The cypress/browsers image brings Node, Chrome and the libraries Cypress
+    # needs; Cypress's own Electron browser paints no frames in some headless
+    # setups, so the specs run in Chrome.
     name: Frontend E2E (Cypress)
     runs-on: ubuntu-latest
     container:
@@ -187,12 +188,16 @@ jobs:
           for i in $(seq 1 60); do node -e "fetch('http://localhost:3001/api').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))" && exit 0; sleep 1; done
           cat ../backend.log; exit 1
 
-      - name: Start the frontend
+      - name: Build and serve the frontend
         working-directory: ./frontend
         run: |
           # #149: the API on the same host as the page (127.0.0.1), so the
-          # SameSite=Strict refresh cookie counts as same-site and goes along
-          VITE_API_URL=http://127.0.0.1:3001/api VITE_WS_URL=http://127.0.0.1:3001 nohup npx vite --host 127.0.0.1 --port 5173 --strictPort > ../vite.log 2>&1 &
+          # SameSite=Strict refresh cookie counts as same-site and goes along.
+          # #158 (G11): the addresses are baked in by the build; the preview
+          # server loads a page in well under a second, the cold dev server
+          # took up to 18 s for a spec's first visit
+          VITE_API_URL=http://127.0.0.1:3001/api VITE_WS_URL=http://127.0.0.1:3001 npx vite build
+          nohup npx vite preview --host 127.0.0.1 --port 5173 --strictPort > ../vite.log 2>&1 &
           for i in $(seq 1 60); do node -e "fetch('http://127.0.0.1:5173').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))" && exit 0; sleep 1; done
           cat ../vite.log; exit 1
 
@@ -200,7 +205,7 @@ jobs:
         working-directory: ./frontend
         env:
           CYPRESS_apiUrl: http://127.0.0.1:3001/api
-          # the address Vite listens on (in this container localhost may resolve to ::1)
+          # the address the preview server listens on (in this container localhost may resolve to ::1)
           CYPRESS_baseUrl: http://127.0.0.1:5173
         run: npx cypress run --browser chrome
 
