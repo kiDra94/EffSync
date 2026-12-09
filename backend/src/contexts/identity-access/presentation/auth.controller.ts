@@ -44,6 +44,7 @@ import { frontendUrl } from "../../../shared/application/frontend-url";
 import {
   assertFrontendOrigin,
   clearRefreshCookie,
+  rejectForeignOrigin,
   refreshCookieOf,
   setRefreshCookie,
 } from "./security/refresh-cookie";
@@ -77,10 +78,12 @@ export class AuthController {
   })
   @Post("login")
   async login(
-    @Req() req: { user: UserWithRoles },
+    @Req() req: Pick<Request, "headers"> & { user: UserWithRoles },
     @Body() _credentials: LoginDto,
     @Res({ passthrough: true }) res: Response,
   ) {
+    // login CSRF (decision C6): no other site signs this browser in
+    rejectForeignOrigin(req);
     // UC-01b (M32): with 2FA on, the tokens wait for the code
     if (await this.twoFactor.isEnabled(req.user.user_id)) {
       return {
@@ -243,10 +246,12 @@ export class AuthController {
   })
   @Post("change-password")
   async changePassword(
-    @Req() req: AuthenticatedRequest,
+    @Req() req: AuthenticatedRequest & Pick<Request, "headers">,
     @Body() body: ChangePasswordDto,
     @Res({ passthrough: true }) res: Response,
   ) {
+    // decision C6: the answer sets the session cookie
+    rejectForeignOrigin(req);
     const userId = req.user.userId;
     await this.passwordReset.changeOwnPassword(
       userId,

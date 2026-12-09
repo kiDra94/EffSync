@@ -22,8 +22,11 @@ import { TwoFactorService } from "../application/two-factor.service";
 import { TwoFactorCodeDto, VerifyTwoFactorDto } from "./dto/two-factor.dto";
 import type { AuthenticatedRequest } from "./security/authenticated-request";
 import { JwtAuthGuard } from "./security/jwt-auth.guard";
-import { setRefreshCookie } from "./security/refresh-cookie";
-import type { Response } from "express";
+import {
+  rejectForeignOrigin,
+  setRefreshCookie,
+} from "./security/refresh-cookie";
+import type { Request, Response } from "express";
 
 /**
  * Two-factor authentication (T31, FA-06, UC-01b, decision Q8d, M32): the
@@ -97,9 +100,12 @@ export class TwoFactorController {
   @Post("verify")
   @HttpCode(HttpStatus.OK)
   async verify(
+    @Req() req: Request,
     @Body() body: VerifyTwoFactorDto,
     @Res({ passthrough: true }) res: Response,
   ) {
+    // login CSRF (decision C6): the answer sets the session cookie
+    rejectForeignOrigin(req);
     const userId = await this.twoFactor.verifyLogin(
       body.challenge_token,
       body.code,

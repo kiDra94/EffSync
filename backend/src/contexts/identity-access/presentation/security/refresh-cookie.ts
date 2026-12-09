@@ -46,10 +46,33 @@ export function refreshCookieOf(req: Request): string | undefined {
  * browsers send Origin with every script POST, so only the frontend itself
  * passes. SameSite=Strict already keeps the cookie off cross-site requests.
  */
-export function assertFrontendOrigin(req: Request): void {
-  // the origin part only: a trailing slash or default port in FRONTEND_URL
-  // must not lock out the real frontend
-  if (req.headers.origin !== new URL(frontendUrl()).origin) {
+export function assertFrontendOrigin(req: Pick<Request, "headers">): void {
+  if (!isFrontendOrigin(req)) {
     throw new ForbiddenException("Anfrage von fremder Herkunft abgelehnt");
   }
+}
+
+/**
+ * Login CSRF (security review of #149, decision C6): the routes that set the
+ * cookie (login, 2FA step, password change) refuse another site's request,
+ * e.g. a form POST that would sign the victim's browser in to the attacker's
+ * account. Browsers send Origin with every POST; a client without a browser
+ * (curl, the tests) sends none and can't be made to act for a user. Where an
+ * extension strips Origin, the browser's Sec-Fetch-Site still tells a
+ * cross-site request apart (CK5 review).
+ */
+export function rejectForeignOrigin(req: Pick<Request, "headers">): void {
+  const foreign =
+    req.headers.origin !== undefined
+      ? !isFrontendOrigin(req)
+      : req.headers["sec-fetch-site"] === "cross-site";
+  if (foreign) {
+    throw new ForbiddenException("Anfrage von fremder Herkunft abgelehnt");
+  }
+}
+
+function isFrontendOrigin(req: Pick<Request, "headers">): boolean {
+  // the origin part only: a trailing slash or default port in FRONTEND_URL
+  // must not lock out the real frontend
+  return req.headers.origin === new URL(frontendUrl()).origin;
 }

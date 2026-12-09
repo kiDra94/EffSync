@@ -4,6 +4,7 @@ import {
   REFRESH_COOKIE,
   assertFrontendOrigin,
   clearRefreshCookie,
+  rejectForeignOrigin,
   refreshCookieOf,
   setRefreshCookie,
 } from "./refresh-cookie";
@@ -74,6 +75,26 @@ describe("refresh cookie", () => {
       assertFrontendOrigin(request({ origin: "https://evil.example" })),
     ).toThrow(ForbiddenException);
     expect(() => assertFrontendOrigin(request({}))).toThrow(ForbiddenException);
+  });
+
+  // security review of #149: the routes that set the cookie refuse another
+  // site's form POST (login CSRF); tools without a browser send no Origin
+  it("refuses only a foreign Origin where tools may call without one", () => {
+    process.env.FRONTEND_URL = "https://effsync.example";
+    expect(() =>
+      rejectForeignOrigin(request({ origin: "https://evil.example" })),
+    ).toThrow(ForbiddenException);
+    expect(() =>
+      rejectForeignOrigin(request({ origin: "https://effsync.example" })),
+    ).not.toThrow();
+    expect(() => rejectForeignOrigin(request({}))).not.toThrow();
+    // CK5 review: without Origin, the browser's Sec-Fetch-Site still decides
+    expect(() =>
+      rejectForeignOrigin(request({ "sec-fetch-site": "cross-site" })),
+    ).toThrow(ForbiddenException);
+    expect(() =>
+      rejectForeignOrigin(request({ "sec-fetch-site": "same-origin" })),
+    ).not.toThrow();
   });
 
   it("compares origins, not the spelling of FRONTEND_URL", () => {

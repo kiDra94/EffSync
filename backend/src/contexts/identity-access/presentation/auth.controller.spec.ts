@@ -1,4 +1,4 @@
-import { Logger } from "@nestjs/common";
+import { ForbiddenException, Logger } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
 import { AuthController } from "./auth.controller";
 import { AuthService } from "../application/auth.service";
@@ -18,6 +18,7 @@ describe("AuthController", () => {
     requestReset: jest.fn(),
     changePassword: jest.fn(),
     tokenFor: jest.fn(),
+    changeOwnPassword: jest.fn(),
   };
   const mockSessions = {
     start: jest.fn(),
@@ -81,7 +82,11 @@ describe("AuthController", () => {
     mockSessions.start.mockResolvedValue("refresh.token");
 
     const res = { cookie: jest.fn() };
-    const result = await controller.login({ user } as never, dto, res as never);
+    const result = await controller.login(
+      { user, headers: {} } as never,
+      dto,
+      res as never,
+    );
 
     expect(mockAuthService.issueToken).toHaveBeenCalledWith(user);
     expect(mockSessions.start).toHaveBeenCalledWith(1);
@@ -94,6 +99,32 @@ describe("AuthController", () => {
     );
   });
 
+  // decision C6 (login CSRF): another site's request starts no session
+  it("refuses a login and a password change from another site", async () => {
+    process.env.FRONTEND_URL = "http://localhost:5173";
+    const res = { cookie: jest.fn() };
+    const foreign = { headers: { origin: "https://evil.example" } };
+
+    await expect(
+      controller.login(
+        { ...foreign, user: { user_id: 1 } } as never,
+        { identifier: "x", password: "y" },
+        res as never,
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(
+      controller.changePassword(
+        { ...foreign, user: { userId: 1 } } as never,
+        { current_password: "a", new_password: "b" } as never,
+        res as never,
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+
+    expect(mockSessions.start).not.toHaveBeenCalled();
+    expect(mockPasswordReset.changeOwnPassword).not.toHaveBeenCalled();
+    expect(res.cookie).not.toHaveBeenCalled();
+  });
+
   // UC-01b (M32): with 2FA on, the password alone gives no tokens
   it("answers a 2FA challenge instead of tokens when 2FA is on", async () => {
     mockTwoFactor.isEnabled.mockResolvedValue(true);
@@ -101,7 +132,7 @@ describe("AuthController", () => {
 
     await expect(
       controller.login(
-        { user: { user_id: 4 } } as never,
+        { user: { user_id: 4 }, headers: {} } as never,
         { identifier: "ffuchs", password: "password123" },
         { cookie: jest.fn() } as never,
       ),
