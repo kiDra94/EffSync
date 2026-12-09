@@ -17,7 +17,6 @@ import {
   Res,
   HttpCode,
   HttpStatus,
-  Logger,
   UnauthorizedException,
 } from "@nestjs/common";
 import { AuthService, GoogleUser } from "../application/auth.service";
@@ -59,8 +58,6 @@ import {
 @ApiTags("auth")
 @Controller("auth")
 export class AuthController {
-  private readonly logger = new Logger(AuthController.name);
-
   constructor(
     private readonly authService: AuthService,
     private readonly sessions: SessionService,
@@ -202,14 +199,8 @@ export class AuthController {
       res.redirect(`${frontendUrl()}/auth-callback#challenge=${challenge}`);
     } else {
       // M12: a sign-in starts a session like the local login; a failure
-      // goes back to the login with its message (#147 FE6), not to a JSON page
-      try {
-        setRefreshCookie(res, await this.sessions.start(req.user.userId));
-      } catch (error) {
-        this.logger.error("Google-Anmeldung: Sitzung nicht gestartet", error);
-        res.redirect(`${frontendUrl()}/login?error=google`);
-        return;
-      }
+      // reaches GoogleCallbackFilter, which sends it back to the login (#152)
+      setRefreshCookie(res, await this.sessions.start(req.user.userId));
       res.redirect(`${frontendUrl()}/auth-callback`);
     }
   }

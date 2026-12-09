@@ -214,6 +214,22 @@ describe('LoginView (Google OAuth)', () => {
     expect(replaceMock).toHaveBeenCalledWith({ query: {} })
   })
 
+  // #152 decision C4: an account conflict says why trying again won't help
+  it('explains a Google account that matches no free account', async () => {
+    route.query = { error: 'google-account' }
+    const wrapper = await mountLogin()
+    const alert = wrapper.find('[role="alert"]').text()
+    expect(alert).toContain('Dieses Google-Konto passt zu keinem freien Konto.')
+    expect(alert).not.toContain('versuche es noch einmal')
+    expect(replaceMock).toHaveBeenCalledWith({ query: {} })
+  })
+
+  it.each(['something', 'constructor'])('ignores the unknown error %s in the address', async (name) => {
+    route.query = { error: name }
+    const wrapper = await mountLogin()
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+  })
+
   it('says the server is not reachable instead of showing a raw network error', async () => {
     loginMock.mockRejectedValue(new Error('Network Error'))
     const wrapper = await signInWithPassword()

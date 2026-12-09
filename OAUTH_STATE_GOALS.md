@@ -65,7 +65,7 @@ The frontend starts the flow with a top-level navigation: `LoginView.vue:96` and
 - **R1 The reset path has the same hole.** Since `state=reset-password` is a fixed value in the URL, an attacker can also send a victim a callback URL with their own code and `state=reset-password`. The victim then sets a new password for the attacker's account. That's low impact, but the same fix closes it: the mode comes from the cookie, which only our start route sets.
 - **R2 A cancel at Google shows JSON.** If the user cancels on Google's page, Google calls the callback with `?error=access_denied`. Passport fails, and the browser shows a JSON 401 instead of the login page. This is older than #152; proposal C3 fixes it in OS2.
 - **R3 The e2e tests replace `GoogleAuthGuard`.** `auth.e2e-spec.ts` overrides the guard, so a check inside it would never run in the tests. That's why the `state` check is its own guard, in front of `GoogleAuthGuard` (proposal C2).
-- **R4 Two sign-ins in parallel.** If someone starts the Google sign-in in two tabs, the second start replaces the first tab's cookie, and the first tab's callback fails with `?error=google`. Signing in again works. Accepted.
+- **R4 Two sign-ins in parallel.** If someone starts the Google sign-in in two tabs, the second start replaces the first tab's cookie, and the first tab's callback fails with `?error=google`. Signing in again works. The same happens when a sign-in stays at Google for more than the cookie's 10 minutes. Accepted (confirmed again by the OS2 review).
 
 ## 2. Definition of done
 
@@ -75,7 +75,7 @@ The frontend starts the flow with a top-level navigation: `LoginView.vue:96` and
 - [ ] The cookie has these flags: `HttpOnly`, `SameSite=Lax`, `Path=/api/auth/google`, `Max-Age` 10 minutes, `Secure` in production. A matching callback clears it; a wrong `state` leaves it, so a forged link can't cancel a running sign-in (backend e2e, OS1 review).
 - [ ] The mode comes only from the cookie: `?state=reset-password` from an attacker's URL doesn't start a reset (backend e2e).
 - [ ] Sign-in, 2FA and the reset path still work with a valid `state` (backend e2e, and your manual check).
-- [ ] (OS2, if C3 is approved) A cancel at Google and a failed code exchange redirect to `/login?error=google` instead of answering 401 (backend e2e).
+- [x] (OS2, if C3 is approved) A cancel at Google and a failed code exchange redirect to `/login?error=google` instead of answering 401 (backend e2e).
 - [ ] CI is green: backend lint, build, unit and e2e tests; the frontend jobs and Cypress, run locally with `act`.
 - [ ] `THESIS_ALIGNMENT.md`: T13 names the new tests; the Google exception is gone.
 - [ ] `README.md` and `README.de.md` ("Authentication and CSRF") describe the `state` check; `documents/GOOGLE_OAUTH_SETUP.md` is checked.
@@ -117,11 +117,11 @@ The frontend starts the flow with a top-level navigation: `LoginView.vue:96` and
     5. A failed check throws an exception that a filter on the callback turns into a redirect to `/login?error=google`.
   - Done when: S1, S3, S6, and the e2e tests above pass.
 
-- [ ] **OS2: Every failed callback goes to the login page** (only if C3 is approved)
+- [x] **OS2: Every failed callback goes to the login page** (only if C3 is approved)
   - Why: R2. A cancel at Google or an expired code shows JSON today.
   - Tests first: e2e for `?error=access_denied` and for a failing code exchange (guard throws), both redirect to `/login?error=google` and set no cookie.
-  - Steps: the filter from OS1 also catches the `UnauthorizedException` from `GoogleAuthGuard` on the callback and logs it (Nest `Logger`, no token in the log).
-  - Done when: S1, S3, S6 pass.
+  - Steps: the filter from OS1 also catches the `UnauthorizedException` from `GoogleAuthGuard` on the callback and logs it (Nest `Logger`, no token in the log). The two 409 conflicts go to `?error=google-account` with their own message on the login page (decision C4).
+  - Done when: S1, S2, S3, S6 pass.
 
 - [ ] **OS3: Docs, thesis and final verification**
   - Steps:
@@ -159,6 +159,8 @@ Run with the `loop` skill, one milestone after the other:
 ## Decisions log
 
 - **D0 Issue and branch** (2026-12-09): issue #152 on the new branch `152-oauth-state-google-sign-in`, created from `development` (`c7d2da6`) after pulling `development`. The merged branch `149-sign-in-with-cookies` was deleted locally; GitHub had already deleted the remote branch.
+
+- **C4 Own message for the account conflicts** (2026-12-09, asked during OS2): the two 409 cases of the Google sign-in ("Dieses Konto ist mit einem anderen Google-Konto verknüpft", "Diese E-Mail-Adresse gehört bereits zu einem Konto") redirect to `/login?error=google-account`. The login page shows its own text in German and English that trying again won't help: sign in with username and password, or ask the administrator. Every other failure stays `?error=google`. This adds a small frontend change to OS2 (S2 applies).
 
 ## Open questions
 
