@@ -101,7 +101,7 @@ The thesis says nothing about where the browser keeps the tokens, so the change 
 - [x] A refresh or logout from a foreign or missing `Origin` is refused with 403 (backend e2e).
 - [x] The cookie has these flags: `HttpOnly`, `SameSite=Strict`, `Path=/api/auth`, `Max-Age` of 7 days, and `Secure` in production (backend e2e).
 - [x] No answer contains the refresh token: neither JSON nor a redirect URL (backend e2e).
-- [ ] 2FA, the Google sign-in (callback tested in e2e and checked once by hand), the password reset and the password change still work.
+- [x] 2FA, the Google sign-in (callback tested in e2e and checked once by hand), the password reset and the password change still work.
 - [x] An expired access token is refreshed exactly once for parallel requests, also across two tabs (unit tests).
 - [x] CI is green:
   - backend lint, build, unit and e2e tests
@@ -245,7 +245,7 @@ Every milestone ends with the checks that apply to the code it touched:
     - the migration revokes active tokens and leaves revoked ones as they are
   - Done when: S1, S3 (the frontend against the new backend), S5 (`backend-tests` and the frontend jobs) and S6 pass.
 
-- [ ] **CK5: Docs, thesis and final verification**
+- [x] **CK5: Docs, thesis and final verification**
   - Why: the Definition of done.
   - Steps:
     1. `README.md` and `README.de.md`, section "Authentication and CSRF":

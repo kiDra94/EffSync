@@ -327,6 +327,10 @@ Each work session adds one entry at the bottom (newest last) with:
 - Browsers keep even a `SameSite=Strict` cookie that the answer to a cross-site top-level form POST sets. "SameSite" protects which requests carry the cookie, not which responses may set it. A route that sets the session cookie needs its own CSRF check.
 - Nest's Express adapter parses urlencoded bodies by default, so a plain HTML form reaches the JSON login.
 
+**Manual Google sign-in check** (2026-12-09, by the user, dev DB with the revoke migration applied, backend on 3000, Vite on 5173):
+- Without 2FA: Google sign-in lands on the dashboard; a reload keeps the session; Local and Session Storage stay empty; `effsync_rt` is `HttpOnly`, `Strict`, `/api/auth`; logout goes to the login page and removes the cookie.
+- With 2FA: the login page asks for the code after the Google sign-in, the code leads to the dashboard, a reload keeps the session, the storage stays empty.
+- Result: everything works. The last box of the Definition of done and CK5 are ticked.
+
 **Failed / open:**
-- **The manual Google sign-in check** (with and without 2FA) needs a real Google account and OAuth credentials. CI can't run it. It is the last open box of the Definition of done and of CK5.
 - G14 (OAuth `state`) and the tab that switches users through another tab's login (from CK2).
