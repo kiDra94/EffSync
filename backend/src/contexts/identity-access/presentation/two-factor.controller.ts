@@ -91,7 +91,8 @@ export class TwoFactorController {
     description: "Falscher Code oder abgelaufene Anmeldung (UC-01b)",
   })
   @ApiOperation({
-    summary: "The login's second step: the code for access and refresh token",
+    summary:
+      "The login's second step: the code for the access token and the refresh cookie",
   })
   @Post("verify")
   @HttpCode(HttpStatus.OK)
@@ -103,11 +104,10 @@ export class TwoFactorController {
       body.challenge_token,
       body.code,
     );
-    // #149: the refresh token also goes into the httpOnly cookie; the access
-    // token first, so a failure leaves no session and no cookie behind
+    // #149: the refresh token only as the httpOnly cookie; the access token
+    // first, so a failure leaves no session and no cookie behind
     const access = await this.auth.issueTokenFor(userId);
-    const refreshToken = await this.sessions.start(userId);
-    setRefreshCookie(res, refreshToken);
-    return { ...access, refreshToken };
+    setRefreshCookie(res, await this.sessions.start(userId));
+    return access;
   }
 }

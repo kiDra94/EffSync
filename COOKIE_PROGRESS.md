@@ -200,3 +200,61 @@ Each work session adds one entry at the bottom (newest last) with:
 - A strict cookie isn't sent on the redirect back from Google (a cross-site navigation), so the callback can't read or revoke an earlier session; it can only clear the cookie.
 
 **Failed / open:** the tab that switches users through another tab's login (from CK2) stays open.
+
+## 2026-12-09 – CK4: Backend stops sending tokens in answers and URLs
+
+**Done** (commit `#149: feat: refresh token only in the cookie, old sessions revoked`):
+- **Answers:**
+  - `login`, `2fa/verify` and `change-password` return the access token and the user; the refresh token goes only into the cookie.
+  - `refresh` answers `{ token }`.
+- **Google callback:**
+  - It sets the cookie and redirects to `/auth-callback` without a fragment (only `#challenge=…` for 2FA users).
+  - A failure starting the session now redirects to `/login?error=google` instead of answering with a JSON 500 page (an older code-review finding).
+  - `AuthService.generateJwtFromGoogleUser` is no longer needed and is gone, with its test.
+- **`refresh` and `logout`** read only the cookie. Neither route takes a body, so a token sent there is ignored; `RefreshTokenDto` is deleted.
+- **Swagger:**
+  - The new scheme `refresh-cookie` (`effsync_rt`, `@ApiCookieAuth`) is on both routes, with 401/403 answers.
+  - The bearer description says every other route authenticates only with the header.
+  - The texts say the two cookie routes can't be tried from Swagger UI.
+- **Migration `20261209100000_revoke_sessions_for_cookie`** (decision P4, data only): sets `revoked_at` on every active refresh token, so copies in old browsers' `localStorage` are useless after the deploy.
+- **Tests:**
+  - The e2e specs read the refresh token from the cookie and send it with the frontend's `Origin`, through the new helpers `sessionOf` and `withRefreshCookie` in `test/setup/refresh-cookie.ts`.
+  - New e2e checks: no answer and no redirect carries a refresh token (login, 2FA, password change, refresh, Google); a token in the refresh body is ignored while the same session still works through its cookie.
+  - New `revoke-sessions-migration.e2e-spec.ts` runs the migration's SQL: an active session is revoked, an already revoked one keeps its time.
+- **Frontend:** `takeTokensFromHash` no longer reads `refreshToken`; the test data of API answers lost its `refreshToken`.
+
+**Verified:**
+- **Tests first:** the changed e2e specs failed 7 of 32 against the CK3 controller (refresh tokens in JSON and the URL).
+- **S1:**
+  - `lint:check` clean, `tsc` clean
+  - unit tests 722 of 722 (one removed with `generateJwtFromGoogleUser`, one added for the callback failure)
+  - `test:e2e` on `effsync_test`: 39 suites, 208 of 208
+- **S2:** `lint`, `knip`, `check:i18n` and `build` pass; `test:coverage` passes.
+- **S3:** after the backend was rebuilt and the test DB reset and seeded (migrations including the new one), Cypress 101 of 101.
+- **S5:**
+  - `act -j backend-tests` 722
+  - `act -j backend-e2e` 208
+  - `act -j frontend-tests` 1081
+  - `act -j frontend-e2e` 101
+
+  All green.
+- **S6:**
+  - T13: `auth.e2e-spec.ts` (the only cookie; CORS) and `refresh-cookie.e2e-spec.ts` (`Origin`)
+  - T49: `auth.e2e-spec.ts`
+  - T51: `session.e2e-spec.ts` (15 minutes, rotation, expiry kept)
+  - T123: `session.e2e-spec.ts` and `api-auth-endpoints.e2e-spec.ts`
+  - UC-01b: `two-factor.e2e-spec.ts`
+- **Browser check:** login, reload, two tabs and logout as in CK2, now with both storages empty at every step; `document.cookie` shows only `effsync_lang=de`.
+- **Code review** (`code-review`, medium): no blocking finding; 5 findings.
+  - Fixed:
+    - The Google callback answered a failed session start with a JSON 500 page (older finding). It now redirects to the login with the Google message; unit test; logged through Nest's `Logger`.
+    - The plan said "a body is rejected by the whitelist validation", but the routes take no body, so it is ignored. CK4 step 3 now says so, as the code and the e2e test do.
+    - The migration test revokes every active session in the test DB, which only works because the e2e suites run one at a time. A comment says so.
+    - The Swagger texts now say the two cookie routes can't be tried from Swagger UI.
+  - Kept: a logout from a foreign `Origin` gets 403 and leaves the cookie, as decision C2 says. With one domain (P1) the frontend's `Origin` always matches.
+
+**Learned:**
+- In the session spec, a refresh rotates the shared `firstSession`; a later test has to use the rotated token.
+- A route without a `@Body()` parameter never runs the global `ValidationPipe` on the body, so `forbidNonWhitelisted` doesn't apply there.
+
+**Failed / open:** the tab that switches users through another tab's login (from CK2).

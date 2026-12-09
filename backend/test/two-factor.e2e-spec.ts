@@ -117,13 +117,13 @@ describe("Two-factor authentication (e2e)", () => {
       .expect(200);
     const signedIn = response.body as {
       token: string;
-      refreshToken: string;
+      refreshToken?: string;
       user_id: number;
     };
     expect(signedIn.user_id).toBe(userId);
-    expect(signedIn.refreshToken).toEqual(expect.any(String));
-    // #149 CK1: the session's refresh token also arrives as the cookie
-    expect(refreshCookieValue(response)).toBe(signedIn.refreshToken);
+    // #149: the refresh token arrives only as the httpOnly cookie
+    expect(signedIn.refreshToken).toBeUndefined();
+    expect(refreshCookieValue(response)).toMatch(/^[\w-]{43}$/);
     await asUser("get", "/api/auth/profile", signedIn.token).expect(200);
   });
 

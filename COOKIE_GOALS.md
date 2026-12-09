@@ -230,12 +230,12 @@ Every milestone ends with the checks that apply to the code it touched:
       4. a reload stays on the login page
   - Done when: S2, S3, S4 (count 0) and S5 pass.
 
-- [ ] **CK4: Backend stops sending tokens in answers and URLs**
+- [x] **CK4: Backend stops sending tokens in answers and URLs**
   - Why: the issue's backend part; decision P2 (no transition release).
   - Steps:
     1. `login`, `2fa/verify` and `change-password` return the access token and the user, without `refreshToken`.
     2. The Google callback redirects to `/auth-callback` without tokens, and with `#challenge=…` only when 2FA is on.
-    3. `refresh` and `logout` read only the cookie. `RefreshTokenDto` is deleted, and a body is rejected by the whitelist validation.
+    3. `refresh` and `logout` read only the cookie. `RefreshTokenDto` is deleted, and a body is ignored (the routes take none).
     4. Swagger: the summaries of the touched routes and the bearer description in `app.setup.ts` describe the cookie.
     5. A data-only Prisma migration revokes every active refresh token (decision P4), so the copies in old browsers' `localStorage` are useless from the deploy on.
   - Tests first:

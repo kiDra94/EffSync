@@ -4,6 +4,7 @@ import request from "supertest";
 import { App } from "supertest/types";
 import { AppModule } from "../src/app.module";
 import { createTestApp } from "./setup/create-test-app";
+import { sessionOf, withRefreshCookie } from "./setup/refresh-cookie";
 
 /**
  * GOALS.md M29 (T121, T123, 08_…:102, :112-138): the auth endpoints of the
@@ -68,9 +69,9 @@ describe("API: auth endpoints (e2e)", () => {
         identifier: "ffuchs",
         password: "password123",
       }).expect(201);
-      const body = res.body as { token: string; refreshToken: string };
-      expect(body.token).toEqual(expect.any(String));
-      refreshToken = body.refreshToken;
+      // #149: the access token in the body, the refresh token only as the cookie
+      expect(res.body).not.toHaveProperty("refreshToken");
+      refreshToken = sessionOf(res).refreshToken;
     });
 
     it("401: refuses a wrong password and missing fields", async () => {
@@ -82,10 +83,12 @@ describe("API: auth endpoints (e2e)", () => {
     });
 
     it("204: ends the session, after which the refresh token is useless", async () => {
-      await post("/api/auth/logout", { refreshToken }).expect(204);
-      await post("/api/auth/refresh", { refreshToken }).expect(401);
+      const withCookie = (url: string, token: string) =>
+        withRefreshCookie(request(app.getHttpServer()).post(url), token);
+      await withCookie("/api/auth/logout", refreshToken).expect(204);
+      await withCookie("/api/auth/refresh", refreshToken).expect(401);
       // idempotent for an unknown token
-      await post("/api/auth/logout", { refreshToken: "unbekannt" }).expect(204);
+      await withCookie("/api/auth/logout", "unbekannt").expect(204);
     });
 
     // #149 CK1: without a token there is no session to end; the cookie is

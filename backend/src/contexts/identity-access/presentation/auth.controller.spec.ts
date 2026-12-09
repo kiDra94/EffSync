@@ -1,3 +1,4 @@
+import { Logger } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
 import { AuthController } from "./auth.controller";
 import { AuthService } from "../application/auth.service";
@@ -12,7 +13,6 @@ describe("AuthController", () => {
     register: jest.fn(),
     login: jest.fn(),
     issueToken: jest.fn(),
-    generateJwtFromGoogleUser: jest.fn(),
   };
   const mockPasswordReset = {
     requestReset: jest.fn(),
@@ -85,12 +85,8 @@ describe("AuthController", () => {
 
     expect(mockAuthService.issueToken).toHaveBeenCalledWith(user);
     expect(mockSessions.start).toHaveBeenCalledWith(1);
-    expect(result).toEqual({
-      token: "jwt.token",
-      user_id: 1,
-      refreshToken: "refresh.token",
-    });
-    // #149: the same refresh token goes into the httpOnly cookie
+    // #149 CK4: the refresh token only in the httpOnly cookie
+    expect(result).toEqual({ token: "jwt.token", user_id: 1 });
     expect(res.cookie).toHaveBeenCalledWith(
       "effsync_rt",
       "refresh.token",
@@ -117,19 +113,20 @@ describe("AuthController", () => {
     expect(mockSessions.start).not.toHaveBeenCalled();
   });
 
-  it("passes refresh and logout to the SessionService", async () => {
+  it("passes refresh and logout with the cookie to the SessionService", async () => {
+    process.env.FRONTEND_URL = "http://localhost:5173";
     mockSessions.refresh.mockResolvedValue({ token: "a", refreshToken: "b" });
     const res = { cookie: jest.fn(), clearCookie: jest.fn() };
-    const req = { headers: {}, cookies: {} };
+    const request = (cookie: string) => ({
+      headers: { origin: "http://localhost:5173" },
+      cookies: { effsync_rt: cookie },
+    });
 
+    // #149 CK4: the rotated refresh token only as the cookie
     await expect(
-      controller.refresh(req as never, { refreshToken: "old" }, res as never),
-    ).resolves.toEqual({ token: "a", refreshToken: "b" });
-    await controller.logout(
-      req as never,
-      { refreshToken: "current" },
-      res as never,
-    );
+      controller.refresh(request("old") as never, res as never),
+    ).resolves.toEqual({ token: "a" });
+    await controller.logout(request("current") as never, res as never);
 
     expect(mockSessions.refresh).toHaveBeenCalledWith("old");
     expect(mockSessions.logout).toHaveBeenCalledWith("current");
@@ -157,23 +154,41 @@ describe("AuthController", () => {
     const redirect = jest.fn();
     const res = { redirect, cookie: jest.fn() };
 
-    mockAuthService.generateJwtFromGoogleUser.mockReturnValue(
-      "google.jwt.token",
-    );
     mockSessions.start.mockResolvedValue("google.refresh");
 
     await controller.googleAuthCallback(req as never, res as never);
 
-    expect(mockAuthService.generateJwtFromGoogleUser).toHaveBeenCalledWith(
-      req.user,
-    );
     expect(redirect).toHaveBeenCalledTimes(1);
     expect(mockSessions.start).toHaveBeenCalledWith(20);
-    // decision Q9 (M9): tokens in the fragment, no query parameters, no user object;
-    // M12: the refresh token travels the same way
-    const redirectUrl = (redirect.mock.calls as unknown[][])[0][0] as string;
-    expect(redirectUrl).toBe(
-      "http://localhost:5173/auth-callback#token=google.jwt.token&refreshToken=google.refresh",
+    // decision Q9 (M9), #149 CK4: no token, query or user object in the URL;
+    // the session travels only as the httpOnly cookie
+    expect(res.cookie).toHaveBeenCalledWith(
+      "effsync_rt",
+      "google.refresh",
+      expect.objectContaining({ httpOnly: true }),
+    );
+    expect(redirect).toHaveBeenCalledWith(
+      "http://localhost:5173/auth-callback",
+    );
+  });
+
+  // CK4 review: a failure goes back to the login with its message (#147 FE6),
+  // not to a JSON error page on the API
+  it("sends the user to the login page when the Google session can't start", async () => {
+    process.env.FRONTEND_URL = "http://localhost:5173";
+    const redirect = jest.fn();
+    const cookie = jest.fn();
+    mockSessions.start.mockRejectedValue(new Error("db down"));
+    jest.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+
+    await controller.googleAuthCallback(
+      { user: { userId: 20, username: "u", role: "student" } } as never,
+      { redirect, cookie } as never,
+    );
+
+    expect(cookie).not.toHaveBeenCalled();
+    expect(redirect).toHaveBeenCalledWith(
+      "http://localhost:5173/login?error=google",
     );
   });
 
@@ -192,7 +207,6 @@ describe("AuthController", () => {
 
     expect(mockSessions.start).not.toHaveBeenCalled();
     expect(mockPasswordReset.tokenFor).toHaveBeenCalledWith(20);
-    expect(mockAuthService.generateJwtFromGoogleUser).not.toHaveBeenCalled();
     expect(redirect).toHaveBeenCalledWith(
       "http://localhost:5173/reset-password#token=reset.jwt",
     );
@@ -216,7 +230,6 @@ describe("AuthController", () => {
 
     expect(mockTwoFactor.isEnabled).toHaveBeenCalledWith(20);
     expect(mockSessions.start).not.toHaveBeenCalled();
-    expect(mockAuthService.generateJwtFromGoogleUser).not.toHaveBeenCalled();
     expect(redirect).toHaveBeenCalledWith(
       "http://localhost:5173/auth-callback#challenge=challenge.jwt",
     );

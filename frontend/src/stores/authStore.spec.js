@@ -53,7 +53,7 @@ describe('authStore sessions', () => {
 
   it('keeps the session of a login in memory only', async () => {
     authApi.login.mockResolvedValue({
-      data: { token: 'access', refreshToken: 'refresh', user_id: 3, role: 'Teacher' },
+      data: { token: 'access', user_id: 3, role: 'Teacher' },
     })
     const store = await loadStore()
 
@@ -228,7 +228,7 @@ describe('authStore sessions', () => {
   // T47 (M27): the change ends the other sessions; this one gets a new access
   // token, and the server sets the new refresh cookie (#149)
   it('changes the password and keeps this session with the new access token', async () => {
-    authApi.changePassword.mockResolvedValue({ data: { token: 'new.access', refreshToken: 'new.refresh' } })
+    authApi.changePassword.mockResolvedValue({ data: { token: 'new.access' } })
     const store = await loadStore()
 
     await store.changePassword('altes-passwort', 'neues-passwort')
@@ -330,7 +330,7 @@ describe('authStore sessions', () => {
 
   it('completes the 2FA login with the code and keeps the session in memory', async () => {
     authApi.verifyTwoFactor.mockResolvedValue({
-      data: { token: 'access', refreshToken: 'refresh', user_id: 9, role: 'Student' },
+      data: { token: 'access', user_id: 9, role: 'Student' },
     })
     const store = await loadStore()
 

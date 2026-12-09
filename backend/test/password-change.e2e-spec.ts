@@ -6,7 +6,11 @@ import { App } from "supertest/types";
 import { AppModule } from "../src/app.module";
 import { PrismaService } from "../src/shared/infrastructure/prisma/prisma.service";
 import { createTestApp } from "./setup/create-test-app";
-import { refreshCookieValue } from "./setup/refresh-cookie";
+import {
+  refreshCookieValue,
+  sessionOf,
+  withRefreshCookie,
+} from "./setup/refresh-cookie";
 
 // GOALS.md M27 (T47): the password change in the profile, with the current
 // password; it ends the other sessions and keeps this one signed in
@@ -39,10 +43,7 @@ describe("Password change (e2e)", () => {
         user_roles: { create: { role_id: 2 } },
       },
     });
-    const session = (await login("altes-passwort").expect(201)).body as {
-      token: string;
-      refreshToken: string;
-    };
+    const session = sessionOf(await login("altes-passwort").expect(201));
     token = session.token;
     refreshToken = session.refreshToken;
   });
@@ -63,8 +64,9 @@ describe("Password change (e2e)", () => {
       current_password: "altes-passwort",
       new_password: "neues-passwort",
     }).expect(201);
-    const changed = response.body as { token: string; refreshToken: string };
-    // #149 CK1: this session's new refresh token also arrives as the cookie
+    const changed = sessionOf(response);
+    // #149: this session's new refresh token arrives only as the cookie
+    expect(response.body).not.toHaveProperty("refreshToken");
     expect(refreshCookieValue(response)).toBe(changed.refreshToken);
 
     await http()
@@ -72,11 +74,14 @@ describe("Password change (e2e)", () => {
       .set("Authorization", `Bearer ${changed.token}`)
       .expect(200);
     // the session from before the change is over
-    await http().post("/api/auth/refresh").send({ refreshToken }).expect(401);
-    await http()
-      .post("/api/auth/refresh")
-      .send({ refreshToken: changed.refreshToken })
-      .expect(201);
+    await withRefreshCookie(
+      http().post("/api/auth/refresh"),
+      refreshToken,
+    ).expect(401);
+    await withRefreshCookie(
+      http().post("/api/auth/refresh"),
+      changed.refreshToken,
+    ).expect(201);
     await login("altes-passwort").expect(401);
     await login("neues-passwort").expect(201);
   });

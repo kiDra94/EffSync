@@ -181,15 +181,6 @@ export class AuthService {
     };
   }
 
-  generateJwtFromGoogleUser(googleUser: GoogleUser) {
-    const payload: JwtPayload = {
-      sub: googleUser.userId,
-      username: googleUser.username,
-      role: googleUser.role,
-    };
-    return this.jwtService.sign(payload);
-  }
-
   async validateUser(userId: number) {
     return await this.users.findById(userId);
   }
