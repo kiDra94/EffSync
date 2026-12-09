@@ -95,22 +95,22 @@ The thesis says nothing about where the browser keeps the tokens, so the change 
 
 ## 2. Definition of done
 
-- [ ] After login, reload and logout, `localStorage` and `sessionStorage` hold nothing. A unit test and a Cypress spec check this.
-- [ ] A reload keeps the user signed in through the cookie (unit test and Cypress).
-- [ ] Logout ends the session; afterwards `/auth/refresh` fails with 401 (backend e2e).
-- [ ] A refresh or logout from a foreign or missing `Origin` is refused with 403 (backend e2e).
-- [ ] The cookie has these flags: `HttpOnly`, `SameSite=Strict`, `Path=/api/auth`, `Max-Age` of 7 days, and `Secure` in production (backend e2e).
-- [ ] No answer contains the refresh token: neither JSON nor a redirect URL (backend e2e).
+- [x] After login, reload and logout, `localStorage` and `sessionStorage` hold nothing. A unit test and a Cypress spec check this.
+- [x] A reload keeps the user signed in through the cookie (unit test and Cypress).
+- [x] Logout ends the session; afterwards `/auth/refresh` fails with 401 (backend e2e).
+- [x] A refresh or logout from a foreign or missing `Origin` is refused with 403 (backend e2e).
+- [x] The cookie has these flags: `HttpOnly`, `SameSite=Strict`, `Path=/api/auth`, `Max-Age` of 7 days, and `Secure` in production (backend e2e).
+- [x] No answer contains the refresh token: neither JSON nor a redirect URL (backend e2e).
 - [ ] 2FA, the Google sign-in (callback tested in e2e and checked once by hand), the password reset and the password change still work.
-- [ ] An expired access token is refreshed exactly once for parallel requests, also across two tabs (unit tests).
-- [ ] CI is green:
+- [x] An expired access token is refreshed exactly once for parallel requests, also across two tabs (unit tests).
+- [x] CI is green:
   - backend lint, build, unit and e2e tests
   - frontend lint, knip, `check:size`, `check:colors`, `check:i18n`, `test:coverage` and build
   - all Cypress specs, including the accessibility spec
   - run locally with `act`, since nothing is pushed
-- [ ] `THESIS_ALIGNMENT.md`: T13, T51 and T123 name the new tests and the new evidence.
-- [ ] The section "Authentication and CSRF" describes the cookie solution in `README.md` and `README.de.md`, and the screenshot section describes the new script login in `frontend/README.md` and `frontend/README.de.md`. The Swagger text in `app.setup.ts` matches.
-- [ ] G12 in `FOLLOW_UP_PLAN.md` is marked done.
+- [x] `THESIS_ALIGNMENT.md`: T13, T51 and T123 name the new tests and the new evidence.
+- [x] The section "Authentication and CSRF" describes the cookie solution in `README.md` and `README.de.md`, and the screenshot section describes the new script login in `frontend/README.md` and `frontend/README.de.md`. The Swagger text in `app.setup.ts` matches.
+- [x] G12 in `FOLLOW_UP_PLAN.md` is marked done.
 
 ## 3. Constraints
 
@@ -310,6 +310,12 @@ Run with the `loop` skill, one milestone after the other:
   - Browsers always send `Origin` on a `POST` from script.
   - Together with `SameSite=Strict`, this is the CSRF protection for T13.
   - All other routes ignore the cookie (Bearer only), so their protection by design stays.
+- **C6 Login CSRF** (2026-12-09, found by the security review in CK5):
+  - Since the login sets the session cookie, another site could POST a plain form to `/auth/login` with the attacker's credentials, and the victim's browser would keep the attacker's session.
+  - The routes that set the cookie (`login`, `2fa/verify`, `change-password`) refuse a request whose `Origin` is not `FRONTEND_URL` (403).
+  - A request without `Origin` passes: browsers send it with every POST, and a client without a browser (curl, the e2e tests) can't be made to act for a user.
+  - `refresh` and `logout` keep the strict check of C2 (`Origin` required).
+  - The Google callback is reached by Google's redirect and has no frontend `Origin`; it stays as it was.
 - **C3 Refresh across tabs** (approved 2026-12-08): `refreshSession()` runs under the Web Lock `effsync-refresh`, so only one tab rotates at a time. A tab waiting behind it then sends the already rotated cookie. Supported in Chrome, Edge and Firefox (NFA-15). Without Web Locks, a plain call.
 - **C4 Saved sessions in tests** (approved 2026-12-08): every page load rotates the cookie, so Cypress and the screenshot script keep the newest cookie per role (`cy.task` and an in-script map) instead of a fixed `cy.session` or storage state. This stays within the login's 3-a-minute limit without a backend change.
 - **C5 Language cookie** (approved 2026-12-08): `effsync_lang` with these attributes:

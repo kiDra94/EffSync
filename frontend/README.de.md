@@ -58,11 +58,15 @@ Daten fließen **View/Komponente → Store → `api/` → Backend**. Views und K
 ## Tests
 
 - **Komponenten- und Store-Tests** (Vitest, `*.spec.js` neben dem Code). CI verlangt mindestens 90 % Coverage für `authStore.js`, `taskStore.js` und `httpClient.js` und 75 % für die Router-Guards.
-- **Cypress** (`cypress/e2e/`): Aufgabe erstellen, Dokumente, Benachrichtigungen, E-Mail-Einstellungen und der Google-Login-Callback. Sie laufen in CI (Job `frontend-e2e`) gegen den Vite-Dev-Server und ein Backend auf der befüllten Testdatenbank.
-  - `create-task.cy.js` meldet sich wirklich an (`cy.login(role)` mit einem Seed-Benutzer) und spricht mit diesem Backend.
+- **Cypress** (`cypress/e2e/`): Aufgabe erstellen, Dokumente, Benachrichtigungen, E-Mail-Einstellungen, der Google-Login-Callback und die Sitzung ohne Browser-Speicher. Sie laufen in CI (Job `frontend-e2e`) gegen den Vite-Dev-Server und ein Backend auf der befüllten Testdatenbank.
+  - `create-task.cy.js` und `session-storage.cy.js` melden sich wirklich an und sprechen mit diesem Backend.
+    - `cy.loginAs(role)` meldet jeden Seed-Benutzer einmal pro Lauf an; der Login erlaubt 3 Versuche pro Minute.
+    - Die Sitzung ist das httpOnly-Refresh-Cookie, das jeder Seitenaufruf rotiert (#149). Deshalb merkt sich der Befehl pro Rolle das neueste Cookie (`cy.task`, nach jedem Test) und setzt es für den nächsten wieder ein.
+  - `session-storage.cy.js` (#149) prüft, dass ein Reload angemeldet bleibt und der Logout die Sitzung beendet, wobei `localStorage` und `sessionStorage` immer leer sind. Außerdem prüft es, dass die auf der Login-Seite gewählte Sprache im Cookie `effsync_lang` landet.
   - `accessibility.cy.js` (Issue #47) öffnet jede Route gegen dieses Backend, hell und dunkel am Laptop und hell am Telefon, und prüft sie mit axe-core nach WCAG 2.0/2.1 A und AA (`cy.checkA11y(label)`). Jeder Verstoß lässt den Job scheitern, und das Log nennt die Regel und die Elemente.
-  - Die anderen Specs sind vollständig gestubbt: `cy.isolateFromBackend()` macht aus jedem nicht gestubbten `/api`-Aufruf einen Netzwerkfehler, und `cy.visitAs(path, user)` öffnet eine Seite mit einer erfundenen Sitzung.
+  - Die anderen Specs sind vollständig gestubbt: `cy.isolateFromBackend()` macht aus jedem nicht gestubbten `/api`-Aufruf einen Netzwerkfehler, und `cy.visitAs(path, user)` öffnet eine Seite mit einer erfundenen Sitzung (ein gestubbtes `POST /auth/refresh`).
   - Lokal: Backend auf der Testdatenbank und Frontend wie unten unter „Screenshots“ starten, dann `npx cypress run --browser chromium`. Cypress' eingebauter Electron-Browser zeichnet in Headless-Umgebungen manchmal keinen Text.
+  - Seite und API müssen auf demselben Host laufen: hier `localhost`, in CI `127.0.0.1`. Nur dort gilt das `SameSite=Strict`-Cookie als same-site; Ports spielen keine Rolle. Andere Adressen: `CYPRESS_baseUrl`, `CYPRESS_apiUrl`; `FRONTEND_URL` im Backend muss genau der Origin von `CYPRESS_baseUrl` sein, sonst antworten die Cookie-Routen mit 403.
 
 ## Prüfungen für das Redesign (#147)
 
@@ -77,7 +81,9 @@ Alle laufen in CI außer den Screenshots, die ein laufendes Backend brauchen.
 
 ### Screenshots
 
-Das Skript meldet sich über das Login-Formular als die Seed-Benutzer an (`adminadmin`, `alehrerin`, `ffuchs`) und ändert deren Theme-Einstellung. Es muss deshalb gegen die **wegwerfbare Testdatenbank** laufen, nie gegen die Entwicklungsdatenbank:
+Das Skript meldet sich über das Login-Formular als die Seed-Benutzer an (`adminadmin`, `alehrerin`, `ffuchs`) und ändert deren Theme-Einstellung. Es muss deshalb gegen die **wegwerfbare Testdatenbank** laufen, nie gegen die Entwicklungsdatenbank.
+
+Es meldet sich pro Rolle einmal an. Jeder Seitenaufruf rotiert das httpOnly-Refresh-Cookie (#149), deshalb merkt sich das Skript pro Rolle das neueste Cookie für die nächste Seite; seine API-Aufrufe holen den Access-Token wie die App über `POST /auth/refresh`.
 
 ```bash
 # 1. die Testdatenbank (bei jedem Start leer) mit Schema und Seed
@@ -95,7 +101,7 @@ VITE_API_URL=http://localhost:3001/api VITE_WS_URL=http://localhost:3001 npx vit
 npm run screenshots -- --routes /login,/dashboard,student:/tasks --out screenshots/my-run
 ```
 
-Optionen: `--routes` (ein Pfad oder `rolle:pfad` mit den Rollen `superuser`, `admin`, `teacher`, `student`, oder `public` für einen beliebigen Pfad ohne Anmeldung; Standard ist `teacher`), `--widths`, `--themes`, `--lang de|en`, `--browser firefox`, `--full` (ganze Seite), `--strict` (Exit-Code 1 bei Überlauf, axe-Verstößen oder Fokus-Stopps ohne sichtbaren Stil). Der Ausgabeordner `screenshots/` wird nicht committet.
+Optionen: `--base` und `--api` (die Adresse von Frontend und API, standardmäßig `http://localhost:5173` und `http://localhost:3001/api`; auf demselben Host, siehe Cypress oben; `FRONTEND_URL` im Backend muss genau der Origin von `--base` sein, sonst bekommt der Login 403), `--routes` (ein Pfad oder `rolle:pfad` mit den Rollen `superuser`, `admin`, `teacher`, `student`, oder `public` für einen beliebigen Pfad ohne Anmeldung; Standard ist `teacher`), `--widths`, `--themes`, `--lang de|en`, `--browser firefox`, `--full` (ganze Seite), `--strict` (Exit-Code 1 bei Überlauf, axe-Verstößen oder Fokus-Stopps ohne sichtbaren Stil). Der Ausgabeordner `screenshots/` wird nicht committet.
 
 ## Lizenz
 

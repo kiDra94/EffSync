@@ -170,6 +170,15 @@ Effort: **S** about half a day, **M** one to two days, **L** three days or more,
 
 ### G12 Refresh token in an httpOnly cookie — backend and frontend, M–L
 
+**Done in #149** (branch `149-sign-in-with-cookies`, commits `1941f4b`, `bfd3768`, `f1c8aee`, `9ce4af5`, `867c855` and the docs commit; plan in [COOKIE_GOALS.md](COOKIE_GOALS.md), log in [COOKIE_PROGRESS.md](COOKIE_PROGRESS.md)). Decided:
+- the access token in memory
+- one domain in production (P1)
+- no transition release (P2)
+- G7 stays separate (P3)
+- a migration revokes the sessions from before (P4)
+
+The section below is the original proposal.
+
 **Issue:** #149. It goes further than this item: no `localStorage` at all, including the language before login (then a readable cookie).
 
 **Problem.**
@@ -242,6 +251,21 @@ Effort: **S** about half a day, **M** one to two days, **L** three days or more,
 - Note what is announced, what is missing and what is confusing.
 - Findings become fixes; the result goes into FRONTEND_PROGRESS.md and the issue.
 
+### G14 OAuth `state` for the Google sign-in — backend, S–M
+
+**Found** by the code review of #149 (CK5). It is older than #149: before, the callback's tokens in the URL fragment had the same effect.
+
+**Problem.**
+- `GoogleAuthGuard` starts the OAuth flow without a `state`, and the callback doesn't check one.
+- An attacker can start a Google sign-in with their own account, stop at `/api/auth/google/callback?code=…`, and send a victim to that URL.
+- The callback then sets the attacker's session cookie in the victim's browser (login CSRF). Whatever the victim then uploads or writes lands in the attacker's account.
+- Decision C6 of #149 closes this for the password login, the 2FA step and the password change, but not for the callback.
+
+**Proposal.**
+- A random `state` per sign-in, kept in a short-lived httpOnly cookie (`SameSite=Lax`, because the redirect back from Google is a cross-site top-level navigation) and compared in the callback.
+- Alternatively passport's `state: true` with a session store, which the API doesn't have yet.
+- **Tests:** e2e: a callback without a `state`, or with the wrong one, sets no cookie and redirects to `/login?error=google`.
+
 ## 3. Suggested order
 
 1. **G4, G6, G5** (each S, backend reads only, no schema change): quick wins that remove visible gaps.
@@ -249,6 +273,7 @@ Effort: **S** about half a day, **M** one to two days, **L** three days or more,
 3. **G1** chat read tracking (schema change; F12).
 4. **G2** comment mails, then the digest (F13).
 5. **G7** sessions together with **G12** refresh token in an httpOnly cookie (both change the auth routes and `refresh_tokens`).
-6. **G11, G8, G10, G13** whenever CI, devices or a screen reader are at hand; **G9** only if real data from before FE10 exists.
+6. **G14** OAuth `state` soon, as it closes the last login-CSRF path.
+7. **G11, G8, G10, G13** whenever CI, devices or a screen reader are at hand; **G9** only if real data from before FE10 exists.
 
 Each item runs like a redesign milestone: an issue, tests first, the code review, an entry in FRONTEND_PROGRESS.md (or a new PROGRESS file), a local commit, and the THESIS_ALIGNMENT.md row (F12, F13, T71) updated when it closes a claim.

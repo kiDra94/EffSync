@@ -258,3 +258,75 @@ Each work session adds one entry at the bottom (newest last) with:
 - A route without a `@Body()` parameter never runs the global `ValidationPipe` on the body, so `forbidNonWhitelisted` doesn't apply there.
 
 **Failed / open:** the tab that switches users through another tab's login (from CK2).
+
+## 2026-12-09 – CK5: Docs, thesis and final verification
+
+**Done:**
+- **`867c855` `#149: fix: refuse a login from another site (login CSRF)`** (decision C6, found by the security review):
+  - Since the login sets the session cookie, another site's plain form POST to `/auth/login` with the attacker's credentials would have left the attacker's session in the victim's browser. Before the fix the e2e test showed it: the urlencoded form from `https://evil.example` was accepted.
+  - `rejectForeignOrigin` in `refresh-cookie.ts` refuses a foreign `Origin` (or, when `Origin` is missing, `Sec-Fetch-Site: cross-site`) with 403 on `login`, `2fa/verify` and `change-password`. Clients without a browser send neither header and still sign in.
+  - Tests: new `test/login-csrf.e2e-spec.ts` (a foreign form login gets 403 and no cookie; the frontend's and a tool's login work; the password change and the 2FA step refuse a foreign `Origin`); helper and controller unit tests.
+- **Docs commit `#149: docs: the sign-in cookie in the READMEs and the thesis alignment`:**
+  - **`README.md` / `README.de.md`, "Authentication and CSRF":**
+    - the cookie, its flags and routes; the access token in memory; no browser storage
+    - CSRF: Bearer-only routes, `SameSite=Strict`, the `Origin` checks (C2, C6) and their one exception, the Google callback (G14)
+    - one domain in production (P1)
+    - the language cookie and consent
+    - the revoke migration (P4)
+  - The 2FA section no longer says the verify step returns a refresh token.
+  - **`frontend/README.md` / `.de.md`:**
+    - `cy.loginAs` keeps each role's newest cookie
+    - `session-storage.cy.js`; `cy.visitAs` stubs the refresh
+    - page and API on one host, `FRONTEND_URL` equal to the base origin
+    - the screenshot script's login and its `--base` and `--api` options
+  - **`THESIS_ALIGNMENT.md`:** T13 (new evidence, C2, C6, and the G14 gap), T51 and T123 name the new tests.
+  - **`FOLLOW_UP_PLAN.md`:**
+    - G12 is marked done with the commits and decisions.
+    - New G14: an OAuth `state` for the Google sign-in. Login CSRF through the callback is older than #149, since before the fragment's tokens did the same; G14 is placed in the suggested order.
+  - **`COOKIE_GOALS.md`:**
+    - decision C6
+    - CK4 step 3 corrected (the body is ignored)
+    - the Definition of done ticked except the manual Google check
+
+**Verified** (final run, with the backend rebuilt and the test DB reset and seeded):
+- **S1:**
+  - `lint:check` clean, `tsc` clean, `knip` clean, depcruise clean
+  - `test:coverage` 724 of 724
+  - `build` passes
+  - `test:e2e` 40 suites, 211 of 211
+- **S2:** `lint`, `knip`, `check:size`, `check:colors`, `check:i18n`, `test:coverage` (1081) and `build` pass. No frontend code changed in CK5.
+- **S3:** Cypress 101 of 101.
+- **S4:** 0.
+- **S5:** `act` all four jobs green:
+  - backend-tests 724
+  - backend-e2e 211
+  - frontend-tests 1081
+  - frontend-e2e 101
+
+  The two backend jobs ran again after the last review fixes.
+- **S6:**
+  - T13: `refresh-cookie.e2e-spec.ts`, `login-csrf.e2e-spec.ts`, `auth.e2e-spec.ts`, `refresh-cookie.spec.ts`
+  - T49: `auth.e2e-spec.ts`
+  - T51: `session.e2e-spec.ts`, `httpClient.spec.js`, `authStore.spec.js`, `session-storage.cy.js`
+  - T123: `session.e2e-spec.ts`, `api-auth-endpoints.e2e-spec.ts`, `session-storage.cy.js`
+  - UC-01b: `two-factor.e2e-spec.ts`
+- **Screenshot script:** 20 shots (teacher, student, admin, public; 375 and 1440 px; light and dark), 0 overflow, 0 axe violations, one login per role.
+- **Browser check:** login, reload, two tabs, logout, back and reload; both storages empty at every step, the refresh cookie `HttpOnly`/`Strict`/`/api/auth`, `document.cookie` only `effsync_lang`.
+- **`security-review`** over the branch: one finding, the login CSRF above (medium, confidence 8/10), fixed as C6.
+- **Code review** (`code-review`, medium), 7 findings:
+  - Fixed:
+    - the stale 2FA text in both READMEs
+    - the `Sec-Fetch-Site` fallback when `Origin` is missing
+    - the e2e test sends a wrong current password, so a regression can't change the seed user
+    - unit tests for the 403 per handler
+    - the `FRONTEND_URL`-equals-base note in the frontend READMEs
+    - the Google callback's login CSRF is named in README and T13 and planned as G14
+  - Kept: the `Origin` check runs in the handler, after the login throttle. A foreign POST still uses one of the 3 login attempts a minute. That is a rate-limit concern, not a way in, and moving it into a guard before the throttler is a separate change.
+
+**Learned:**
+- Browsers keep even a `SameSite=Strict` cookie that the answer to a cross-site top-level form POST sets. "SameSite" protects which requests carry the cookie, not which responses may set it. A route that sets the session cookie needs its own CSRF check.
+- Nest's Express adapter parses urlencoded bodies by default, so a plain HTML form reaches the JSON login.
+
+**Failed / open:**
+- **The manual Google sign-in check** (with and without 2FA) needs a real Google account and OAuth credentials. CI can't run it. It is the last open box of the Definition of done and of CK5.
+- G14 (OAuth `state`) and the tab that switches users through another tab's login (from CK2).
