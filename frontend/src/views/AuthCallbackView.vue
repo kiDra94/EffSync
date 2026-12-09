@@ -18,10 +18,17 @@ onMounted(async () => {
   // no token may stay in the address bar or the browser history
   const { challenge } = await takeTokensFromHash(route, router)
 
-  // M32: with 2FA on, the login page asks for the code first
+  // M32: with 2FA on, the login page asks for the code first; the challenge
+  // goes there in the store's memory (#149 CK3)
   if (challenge) {
-    sessionStorage.setItem('twoFactorChallenge', challenge)
-    router.push({ name: 'Login' })
+    authStore.keepTwoFactorChallenge(challenge)
+    // another user's session still in this browser ends first, or the
+    // login page would send this one to that user's dashboard (CK2 review)
+    if (authStore.isAuthenticated) {
+      await authStore.logout()
+    } else {
+      router.push({ name: 'Login' })
+    }
     return
   }
 

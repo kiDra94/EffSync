@@ -59,10 +59,9 @@ describe('OAuth Callback E2E', () => {
     cy.url({ timeout: 10000 }).should('include', '/dashboard');
     cy.url().should('not.contain', 'test.oauth.jwt');
 
-    // nothing of the session is stored in the browser
+    // nothing is stored in the browser (#149)
     cy.window().then((win) => {
-      expect(win.localStorage.getItem('authToken')).to.eq(null);
-      expect(win.localStorage.getItem('userId')).to.eq(null);
+      expect(win.localStorage.length).to.eq(0);
       expect(win.sessionStorage.length).to.eq(0);
     });
 

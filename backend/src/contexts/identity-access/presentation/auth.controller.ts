@@ -173,6 +173,10 @@ export class AuthController {
     } else if (await this.twoFactor.isEnabled(req.user.userId)) {
       // UC-01b (review M32): with 2FA on, Google sign-in asks for the code too
       const challenge = this.twoFactor.challenge(req.user.userId);
+      // #149: another user's session cookie in this browser must not come
+      // back while this one is at the code step (the cross-site redirect from
+      // Google doesn't carry the strict cookie, so it can only be cleared)
+      clearRefreshCookie(res);
       res.redirect(`${frontendUrl()}/auth-callback#challenge=${challenge}`);
     } else {
       // M12: a sign-in starts a session like the local login

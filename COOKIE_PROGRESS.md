@@ -154,3 +154,49 @@ Each work session adds one entry at the bottom (newest last) with:
 **Failed / open:**
 - The two old findings above.
 - The fragment tokens and `takeTokensFromHash`'s `refreshToken` stay until CK4.
+
+## 2026-12-09 – CK3: No browser storage left
+
+**Done** (commit `#149: feat: no browser storage, language in a cookie`):
+- **`settingsStore.js`:**
+  - The language before login is the readable cookie `effsync_lang` (decision C5: `Path=/`, `SameSite=Lax`, `Max-Age` of one year); after login the server setting wins as before (L2).
+  - `takeLegacyTheme`, `LEGACY_KEYS` and the unused `THEMES` are gone.
+- **The Google 2FA challenge** goes from `AuthCallbackView` to `LoginView` in the auth store's memory (`keepTwoFactorChallenge` / `takeTwoFactorChallenge`, read once), not through `sessionStorage`. It is dropped when a session starts.
+- **Another user's session in the browser** (the CK2 review's older finding):
+  - The callback logs it out before the code step.
+  - The backend's Google callback clears `effsync_rt` when it redirects with a challenge. The cross-site redirect from Google doesn't carry the strict cookie, so it can only be cleared, not revoked.
+- **New Cypress spec `session-storage.cy.js`,** against the real backend:
+  - Signed in: storage is empty and the cookie is `httpOnly`.
+  - A reload stays signed in with empty storage.
+  - Logout through the account menu removes the cookie, and storage stays empty.
+  - A reload then stays on the login page.
+  - English on the login page sets `effsync_lang=en`, and survives a reload with empty storage.
+- **`oauth-callback.cy.js`** checks that both storages are empty.
+- **The screenshot script** sets the public pages' language with the cookie.
+- **`CalendarSettings.vue`:** a comment no longer names `localStorage`.
+
+**Verified:**
+- **Tests first:** the new language tests in `settingsStore.spec.js` failed 4 of 31 against the CK2 store.
+- **S2:**
+  - `lint`, `knip`, `check:size`, `check:colors` and `check:i18n` pass
+  - `test:coverage` 1081 of 1081, thresholds held
+  - `build` passes
+- **Backend:** `lint:check` clean, 722 unit tests pass (the controller test for the challenge redirect clears the cookie), `build` passes.
+- **S3:** Cypress 101 of 101 locally (the new spec 2, oauth-callback 2, the rest unchanged).
+- **S4: 0.** `grep -rnE "localStorage|sessionStorage" frontend/src --include=*.js --include=*.vue | grep -v '\.spec\.'` finds nothing.
+- **S5:** `act -j frontend-tests` green; `act -j frontend-e2e` 101 of 101.
+- **Screenshot script:** `/login` and `/register` in English via the cookie: 0 overflow, 0 axe violations.
+- **Code review** (`code-review`, medium), 5 findings:
+  - Fixed:
+    - The challenge path depended on the guard's refresh. After a transient failure, the old user's cookie could come back on the way to the login and send the 2FA user to the old user's dashboard. The backend now clears the cookie on the challenge redirect, so there is nothing to come back.
+    - A failed logout request left the old cookie valid in the browser. Same fix.
+    - A left-over challenge could reopen the code step later. `startSession` drops it.
+    - The `document.cookie` assertion proved nothing (the cookie's path is `/api/auth`). It is gone; the `httpOnly` check stays.
+  - Kept:
+    - A language picked before #149 lives in the old `localStorage` key, which the app no longer reads. Such users see German on the login page until they sign in, and their server setting applies again. A one-time migration would need `localStorage` code, and P4 keeps the old entries untouched.
+
+**Learned:**
+- `logout()` resets the settings, search and avatar stores. A view spec that triggers it needs those stores mocked with `reset`, or Vitest reports an unhandled rejection and `test:coverage` exits 1 although every test passed.
+- A strict cookie isn't sent on the redirect back from Google (a cross-site navigation), so the callback can't read or revoke an earlier session; it can only clear the cookie.
+
+**Failed / open:** the tab that switches users through another tab's login (from CK2) stays open.

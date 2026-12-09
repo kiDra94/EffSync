@@ -214,7 +214,7 @@ Every milestone ends with the checks that apply to the code it touched:
     - `socketAuth.spec.js` and the view specs: the token and `userId` come from the store
   - Done when: S2, S3, S4 (count lower than CK1's) and S5 (`frontend-tests`, and the Cypress job) pass, and a manual check in the browser passes: sign in, reload, still signed in; logout, back, signed out.
 
-- [ ] **CK3: No browser storage left**
+- [x] **CK3: No browser storage left**
   - Why: the issue's goal "the app stores nothing in `localStorage`".
   - Steps:
     1. The language before login moves to the cookie `effsync_lang` (decision C5), written and read in `settingsStore.js`. After login, the server setting wins, as before (L2).
@@ -237,10 +237,12 @@ Every milestone ends with the checks that apply to the code it touched:
     2. The Google callback redirects to `/auth-callback` without tokens, and with `#challenge=…` only when 2FA is on.
     3. `refresh` and `logout` read only the cookie. `RefreshTokenDto` is deleted, and a body is rejected by the whitelist validation.
     4. Swagger: the summaries of the touched routes and the bearer description in `app.setup.ts` describe the cookie.
+    5. A data-only Prisma migration revokes every active refresh token (decision P4), so the copies in old browsers' `localStorage` are useless from the deploy on.
   - Tests first:
     - every e2e spec that used `refreshToken` from the body switches to the cookie
     - new: no answer and no redirect contains a refresh token
     - new: the refresh body is ignored or rejected
+    - the migration revokes active tokens and leaves revoked ones as they are
   - Done when: S1, S3 (the frontend against the new backend), S5 (`backend-tests` and the frontend jobs) and S6 pass.
 
 - [ ] **CK5: Docs, thesis and final verification**
@@ -295,6 +297,7 @@ Run with the `loop` skill, one milestone after the other:
   - Anyone signed in before the update signs in once more.
   - The frontend doesn't exchange an old `localStorage` token.
 - **P3 G7 separately** (2026-12-08): sessions with devices (G7) get their own issue after #149. No schema change here.
+- **P4 Old tokens in browsers** (2026-12-09, asked during CK3): browsers that used the app before #149 still hold `refreshToken` (and the other old keys) in `localStorage`. With a curl request such a token would still work as a cookie until it expires. CK4 adds a data-only migration that revokes every active refresh token at the deploy; everyone signs in again (as P2 already expects). The app doesn't clean up the old entries, so the S4 count stays 0.
 - **C1 Cookie** (approved 2026-12-08): name `effsync_rt`, with these attributes:
   - `HttpOnly`
   - `SameSite=Strict`

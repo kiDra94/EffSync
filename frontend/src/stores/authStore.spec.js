@@ -166,6 +166,30 @@ describe('authStore sessions', () => {
     expect(authApi.disableTwoFactor).toHaveBeenCalledWith('654321')
   })
 
+  // #149 CK3: the Google callback hands a 2FA challenge to the login page in
+  // memory (the same page load), no longer through sessionStorage
+  it('hands the Google 2FA challenge over once, in memory', async () => {
+    const store = await loadStore()
+
+    store.keepTwoFactorChallenge('google.challenge')
+
+    expect(store.takeTwoFactorChallenge()).toBe('google.challenge')
+    expect(store.takeTwoFactorChallenge()).toBeNull()
+    storageIsEmpty()
+  })
+
+  // CK3 review: a challenge left over from a Google sign-in never reopens the
+  // code step once a session started
+  it('drops a left-over 2FA challenge when a session starts', async () => {
+    authApi.login.mockResolvedValue({ data: { token: 'access', user_id: 3, role: 'Teacher' } })
+    const store = await loadStore()
+    store.keepTwoFactorChallenge('old.challenge')
+
+    await store.login({ identifier: 'alehrerin', password: 'pw' })
+
+    expect(store.takeTwoFactorChallenge()).toBeNull()
+  })
+
   // #149: the password reset's token is held in memory, never stored
   it('keeps the reset token of a password reset in memory', async () => {
     const store = await loadStore()

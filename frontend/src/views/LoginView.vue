@@ -30,9 +30,9 @@ const code = ref('');
 
 onMounted(() => {
   // M32: a 2FA user coming back from the Google sign-in enters the code here
-  const fromGoogle = sessionStorage.getItem('twoFactorChallenge');
+  // (#149 CK3: handed over in the auth store's memory)
+  const fromGoogle = authStore.takeTwoFactorChallenge();
   if (fromGoogle) {
-    sessionStorage.removeItem('twoFactorChallenge');
     challengeToken.value = fromGoogle;
   }
   // #147 FE6: the callback sends a failed Google sign-in back here; the

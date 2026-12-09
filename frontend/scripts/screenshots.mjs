@@ -257,8 +257,9 @@ try {
       if (role !== 'public') await setTheme(theme, role);
       for (const width of widths) {
         const context = await browser.newContext({ viewport: { width, height: width < 600 ? 812 : 900 }, storageState: role === 'public' ? undefined : await stateOf(role) });
-        // before login the language is this browser's last choice (FE4)
-        if (role === 'public') await context.addInitScript((lang) => localStorage.setItem('language', lang), opts.lang);
+        // before login the language is this browser's last choice (FE4), kept
+        // in the cookie effsync_lang (#149, decision C5)
+        if (role === 'public') await context.addCookies([{ name: 'effsync_lang', value: opts.lang, url: opts.base }]);
         const page = await context.newPage();
         // the page rotates the cookie on load: keep the newest one even when a
         // step below fails, so the settings can still be put back (CK2 review)

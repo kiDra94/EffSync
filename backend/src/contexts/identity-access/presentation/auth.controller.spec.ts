@@ -201,13 +201,18 @@ describe("AuthController", () => {
   // review M32: Google sign-in asks for the code too when 2FA is on
   it("sends a 2FA user from the Google callback to the code step, without tokens", async () => {
     const redirect = jest.fn();
+    const clearCookie = jest.fn();
     mockTwoFactor.isEnabled.mockResolvedValue(true);
     mockTwoFactor.challenge.mockReturnValue("challenge.jwt");
 
     await controller.googleAuthCallback(
       { user: { userId: 20, username: "u", role: "student" } } as never,
-      { redirect } as never,
+      { redirect, clearCookie } as never,
     );
+
+    // #149 CK3 review: an earlier user's session cookie in this browser goes,
+    // so it can't come back while this user is at the code step
+    expect(clearCookie).toHaveBeenCalledWith("effsync_rt", expect.any(Object));
 
     expect(mockTwoFactor.isEnabled).toHaveBeenCalledWith(20);
     expect(mockSessions.start).not.toHaveBeenCalled();

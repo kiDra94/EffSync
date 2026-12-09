@@ -94,6 +94,18 @@ export const useAuthStore = defineStore('auth', () => {
         return restoring
     }
 
+    // M32, #149 CK3: a 2FA user's Google challenge, from the callback to the
+    // login page within one page load; memory only, read once
+    let twoFactorChallenge = null
+    function keepTwoFactorChallenge(challenge) {
+        twoFactorChallenge = challenge
+    }
+    function takeTwoFactorChallenge() {
+        const challenge = twoFactorChallenge
+        twoFactorChallenge = null
+        return challenge
+    }
+
     // the password reset's token (decision Q9): held in memory for the
     // set-new-password request, never stored; it starts no session (M12)
     function useResetToken(resetToken) {
@@ -133,6 +145,8 @@ export const useAuthStore = defineStore('auth', () => {
         const user = data.user || data;
 
         token.value = newToken
+        // a Google challenge left over in this page load is void now (CK3 review)
+        twoFactorChallenge = null
         userId.value = user.user_id ?? user.id ?? null
         userRole.value = user.role ? user.role.toLowerCase() : null
         userDetails.value = user
@@ -256,6 +270,8 @@ export const useAuthStore = defineStore('auth', () => {
         completeTwoFactorLogin,
         restoreSession,
         useResetToken,
+        keepTwoFactorChallenge,
+        takeTwoFactorChallenge,
         requestPasswordReset,
         setNewPassword,
         getTwoFactorStatus,

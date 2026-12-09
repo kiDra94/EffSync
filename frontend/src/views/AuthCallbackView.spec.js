@@ -21,11 +21,14 @@ vi.mock('vue-router', () => ({
 
 // M25: the real store (the view reaches the API through it), on a mocked API
 vi.mock('@/stores/authStore', async () => vi.importActual('@/stores/authStore'))
-vi.mock('@/router', () => ({ default: { push: vi.fn() } }))
+const appRouter = vi.hoisted(() => ({ push: vi.fn() }))
+vi.mock('@/router', () => ({ default: appRouter }))
 vi.mock('@/stores/useSocket', () => ({ useSocket: () => ({ connect: vi.fn(), disconnect: vi.fn() }) }))
 vi.mock('@/stores/searchStore', () => ({ useSearchStore: () => ({ ensureLoaded: vi.fn(), reset: vi.fn() }) }))
-vi.mock('@/stores/settingsStore', () => ({ useSettingsStore: () => ({ load: vi.fn() }) }))
-vi.mock('@/api/authService', () => ({ authApi: {} }))
+vi.mock('@/stores/settingsStore', () => ({ useSettingsStore: () => ({ load: vi.fn(), reset: vi.fn() }) }))
+vi.mock('@/stores/entities/avatarStore', () => ({ useAvatarStore: () => ({ reset: vi.fn() }) }))
+const logoutApi = vi.fn()
+vi.mock('@/api/authService', () => ({ authApi: { logout: (...args) => logoutApi(...args) } }))
 vi.mock('@/api/httpClient', () => ({ refreshSession: (...args) => refreshSession(...args) }))
 
 let authStoreMock
@@ -95,10 +98,27 @@ describe('AuthCallbackView', () => {
 
     await mountView()
 
-    expect(sessionStorage.getItem('twoFactorChallenge')).toBe('google.challenge')
+    // #149 CK3: in the store's memory, not sessionStorage
+    expect(authStoreMock.takeTwoFactorChallenge()).toBe('google.challenge')
+    expect(sessionStorage.length).toBe(0)
     expect(refreshSession).not.toHaveBeenCalled()
     expect(authStoreMock.token).toBeNull()
     expect(pushMock).toHaveBeenCalledWith({ name: 'Login' })
+  })
+
+  // CK2 review: another user's session still in this browser (its cookie)
+  // must not swallow the code step: it ends, then the login asks for the code
+  it('ends an earlier session before the 2FA code step', async () => {
+    routeMock.hash = '#challenge=google.challenge'
+    authStoreMock.token = 'old.session'
+    logoutApi.mockResolvedValue({})
+
+    await mountView()
+
+    expect(logoutApi).toHaveBeenCalledTimes(1)
+    expect(authStoreMock.token).toBeNull()
+    expect(appRouter.push).toHaveBeenCalledWith({ name: 'Login' })
+    expect(authStoreMock.takeTwoFactorChallenge()).toBe('google.challenge')
   })
 
   // #147 FE6: the loading state while the sign-in completes
