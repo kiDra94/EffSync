@@ -136,10 +136,12 @@ Log for issue #152 (plan: [OAUTH_STATE_GOALS.md](OAUTH_STATE_GOALS.md)). One ent
 **Learned:**
 - Passport also exchanges a `code` on the start routes (`/auth/google?code=…`), since a `code` switches it to the exchange branch. The handlers there do nothing with the result: no cookie, no token. This was the same before #152.
 
-**Failed / open:**
-- **Your manual Google check:**
-  - sign-in with and without 2FA
-  - the reset path ("Mit Google zurücksetzen")
-  - a cancel at Google
+**Manual Google check** (2026-12-09, dev DB, app on `localhost:5173`), passed:
+- sign-in without and with 2FA
+- the reset path ("Mit Google zurücksetzen") lands on the new-password page
+- a cancel at Google goes back to the login page with its message
 
-  It is the last open box of the Definition of done and of OS3.
+Google showed no account window when the browser was already signed in and had agreed before; the strategy sets no `prompt`, as before #152.
+
+**Failed / open:**
+- Nothing for OS3. Every box of the plan is ticked.

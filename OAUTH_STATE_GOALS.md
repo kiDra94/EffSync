@@ -74,7 +74,7 @@ The frontend starts the flow with a top-level navigation: `LoginView.vue:96` and
 - [x] `GET /auth/google` and `GET /auth/google/reset-password` set the `state` cookie and send the same `state` to Google (backend e2e with the real guard).
 - [x] The cookie has these flags: `HttpOnly`, `SameSite=Lax`, `Path=/api/auth/google`, `Max-Age` 10 minutes, `Secure` in production. A matching callback clears it; a wrong `state` leaves it, so a forged link can't cancel a running sign-in (backend e2e, OS1 review).
 - [x] The mode comes only from the cookie: `?state=reset-password` from an attacker's URL doesn't start a reset (backend e2e).
-- [ ] Sign-in, 2FA and the reset path still work with a valid `state` (backend e2e, and your manual check).
+- [x] Sign-in, 2FA and the reset path still work with a valid `state` (backend e2e, and your manual check).
 - [x] (OS2, if C3 is approved) A cancel at Google and a failed code exchange redirect to `/login?error=google` instead of answering 401 (backend e2e).
 - [x] CI is green: backend lint, build, unit and e2e tests; the frontend jobs and Cypress, run locally with `act`.
 - [x] `THESIS_ALIGNMENT.md`: T13 names the new tests; the Google exception is gone.
@@ -123,7 +123,7 @@ The frontend starts the flow with a top-level navigation: `LoginView.vue:96` and
   - Steps: the filter from OS1 also catches the `UnauthorizedException` from `GoogleAuthGuard` on the callback and logs it (Nest `Logger`, no token in the log). The two 409 conflicts go to `?error=google-account` with their own message on the login page (decision C4).
   - Done when: S1, S2, S3, S6 pass.
 
-- [ ] **OS3: Docs, thesis and final verification**
+- [x] **OS3: Docs, thesis and final verification**
   - Steps:
     1. `README.md` and `README.de.md`, "Authentication and CSRF": the `state` check, the exception sentence for Google removed.
     2. `documents/GOOGLE_OAUTH_SETUP.md`: checked; the callback URL stays the same.
