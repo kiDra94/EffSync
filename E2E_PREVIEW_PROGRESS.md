@@ -33,3 +33,29 @@ Log of issue #158; the plan is [E2E_PREVIEW_GOALS.md](E2E_PREVIEW_GOALS.md).
 
 **Decided alone** (the plan left it open):
 - The preview defaults are exactly Cypress's defaults (4 s and 5 s). No value in between was needed, as three runs, one under load, passed.
+
+## 2026-12-10 – EP2: Edge in a browser matrix
+
+**Done:**
+- `frontend-e2e` has `strategy.matrix.browser: [chrome, edge]` with `fail-fast: false`.
+- The job is named `Frontend E2E (Cypress, <browser>)` and runs `npx cypress run --browser ${{ matrix.browser }}`.
+- Nothing else changed; the image `cypress/browsers:…-edge-141.0.3537.92-1` already had Edge.
+
+**Verified:**
+- **S3:** `act -j frontend-e2e`, one matrix entry at a time:
+
+  | Browser | Total | `accessibility` | Other specs | Whole job |
+  |---|---|---|---|---|
+  | Edge 141 (headless) | 02:44 | 02:16 | 00:01–00:06 each | 322 s |
+  | Chrome 141 | 02:25 | 02:01 | 00:01–00:05 each | 293 s |
+
+  Both passed 102 of 102; Cypress reports "Browser: Edge 141 (headless)".
+- **Review:** `code-review` on the diff of EP2 and EP3 found nothing.
+
+**Learned:**
+- Edge runs about 20 s slower than Chrome over the whole run, almost all of it in `accessibility.cy.js`.
+- On GitHub both entries run in parallel, so the pipeline takes as long as its slowest job, not longer.
+
+**Decided alone:**
+- `fail-fast: false`, so a failure in one browser doesn't cancel the other's run and both results stay visible.
+- The browser is in the job's name. No branch protection requires the old name `Frontend E2E (Cypress)`; checked with `gh api …/branches/development/protection` (404, not protected).

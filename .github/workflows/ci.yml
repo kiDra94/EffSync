@@ -145,9 +145,15 @@ jobs:
     # test database; #158 (G11): a preview build instead of the dev server.
     # The cypress/browsers image brings Node, Chrome and the libraries Cypress
     # needs; Cypress's own Electron browser paints no frames in some headless
-    # setups, so the specs run in Chrome.
-    name: Frontend E2E (Cypress)
+    # setups, so the specs run in Chrome. #158 (G8, T71): and in Edge, which
+    # the same image brings; fail-fast off, so one browser's failure still
+    # shows the other's result.
+    name: Frontend E2E (Cypress, ${{ matrix.browser }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, edge]
     container:
       image: cypress/browsers:node-22.21.0-chrome-141.0.7390.107-1-ff-144.0-edge-141.0.3537.92-1
     services:
@@ -207,7 +213,7 @@ jobs:
           CYPRESS_apiUrl: http://127.0.0.1:3001/api
           # the address the preview server listens on (in this container localhost may resolve to ::1)
           CYPRESS_baseUrl: http://127.0.0.1:5173
-        run: npx cypress run --browser chrome
+        run: npx cypress run --browser ${{ matrix.browser }}
 
       - name: Server logs on failure
         if: failure()

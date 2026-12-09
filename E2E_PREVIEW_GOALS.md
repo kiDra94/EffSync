@@ -51,7 +51,7 @@ Status: **decisions O1 and Q15 taken by the user on 2026-12-09; the user asked f
 ## 2. Definition of done
 
 - [x] `frontend-e2e` builds the frontend and runs Cypress against `vite preview`; all specs pass. (`act`)
-- [ ] The job runs in Chrome and in Edge as a matrix, both green. (`act`, then GitHub)
+- [x] The job runs in Chrome and in Edge as a matrix, both green. (`act`, then GitHub)
 - [x] The Cypress timeouts are lower than 15 s / 20 s for the preview run and hold over three runs in a row; the time per spec is logged against the baseline.
 - [x] `npm run test:e2e:dev` runs Cypress against the dev server with the long timeouts; `test:e2e` and `test:e2e:open` still work.
 - [ ] Vitest's timeout is measured again and lowered where it holds, or kept with the reason in the log.
@@ -82,7 +82,7 @@ Status: **decisions O1 and Q15 taken by the user on 2026-12-09; the user asked f
   - `cypress.config.js`: lower timeouts for the preview run; the comment names #158.
   - `package.json`: `test:e2e:dev` (and `test:e2e:open`) with the long timeouts through `--config`.
   - **Done when:** S1, S2 and S3 (Chrome) pass; deep links work; the per-spec times are logged; the lowered timeouts hold three `act` runs in a row.
-- [ ] **EP2: Edge in a browser matrix** (proposal P3)
+- [x] **EP2: Edge in a browser matrix** (proposal P3)
   - `strategy.matrix.browser: [chrome, edge]`, `fail-fast: false`, the job name shows the browser.
   - **Done when:** S3 passes in both browsers.
 - [ ] **EP3: Vitest timeout, docs and final verification** (proposal P4)
