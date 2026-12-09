@@ -29,7 +29,9 @@ export class CreateLessonSlotDto {
   @Max(7)
   day_of_week!: number;
 
+  // #156 LE1: the 1st lesson is the first
   @IsInt()
+  @Min(1)
   lesson_number!: number;
 
   @IsDateString()

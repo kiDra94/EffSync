@@ -30,7 +30,7 @@ export const fetchLessonSlotById = async (id) => {
     }
 };
 
-/** @public lesson-slot CRUD for the schedules area, GOALS.md M36 */
+/** Lesson-slot CRUD for the schedules area (GOALS.md M36), used by the lesson editor (#156 LE2). */
 export const createLessonSlot = async (slotData) => {
     try {
         const response = await apiClient.post(ENDPOINT, slotData);
@@ -41,7 +41,7 @@ export const createLessonSlot = async (slotData) => {
     }
 };
 
-/** @public lesson-slot CRUD for the schedules area, GOALS.md M36 */
+/** Lesson-slot CRUD for the schedules area (GOALS.md M36), used by the lesson editor (#156 LE2). */
 export const updateLessonSlot = async (id, slotData) => {
     try {
         const response = await apiClient.patch(`${ENDPOINT}/${id}`, slotData);
@@ -52,7 +52,7 @@ export const updateLessonSlot = async (id, slotData) => {
     }
 };
 
-/** @public lesson-slot CRUD for the schedules area, GOALS.md M36 */
+/** Lesson-slot CRUD for the schedules area (GOALS.md M36), used by the lesson editor (#156 LE2). */
 export const deleteLessonSlot = async (id) => {
     try {
         await apiClient.delete(`${ENDPOINT}/${id}`);

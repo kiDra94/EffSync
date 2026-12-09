@@ -6,14 +6,18 @@ vi.mock('@/stores/entities/schoolStores', async () => {
   const schedules = reactive({ items: [], loading: false, error: null, load: vi.fn(), add: vi.fn(), edit: vi.fn(), remove: vi.fn() })
   const subjects = reactive({ items: [{ subject_id: 3, name: 'Programmieren', short_name: 'POS' }], load: vi.fn() })
   const rooms = reactive({ items: [{ room_id: 5, name: 'EDV 2' }], load: vi.fn() })
-  return { useScheduleStore: () => schedules, useSubjectStore: () => subjects, useRoomStore: () => rooms }
+  // #156 LE2 (decision P3): the teachers for the lesson dialog
+  const classes = reactive({ assignable: { students: [], teachers: [{ user_id: 2, firstname: 'Anna', lastname: 'Lehrerin' }] }, loadAssignable: vi.fn(async () => {}) })
+  return { useScheduleStore: () => schedules, useSubjectStore: () => subjects, useRoomStore: () => rooms, useClassStore: () => classes }
 })
+const slotStore = vi.hoisted(() => ({ add: vi.fn(), edit: vi.fn(), remove: vi.fn() }))
+vi.mock('@/stores/entities/lessonSlotStore', () => ({ useLessonSlotStore: () => slotStore }))
 const auth = vi.hoisted(() => ({ userRole: 'admin' }))
 vi.mock('@/stores/authStore', () => ({ useAuthStore: () => auth }))
 vi.mock('vue-router', () => ({ useRoute: () => ({ query: {} }) }))
 
 import SchedulesView from './SchedulesView.vue'
-import { useScheduleStore } from '@/stores/entities/schoolStores'
+import { useClassStore, useScheduleStore } from '@/stores/entities/schoolStores'
 
 config.global.stubs = { ...config.global.stubs, teleport: true }
 
@@ -126,5 +130,100 @@ describe('SchedulesView', () => {
     finish()
     await flushPromises()
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+  })
+
+  // #156 LE2 (decisions P2–P5): the lesson editor
+  describe('edit mode', () => {
+    const openFirst = async (items) => {
+      const wrapper = await mountIt(items)
+      await wrapper.find('.schedule-card__open').trigger('click')
+      await flushPromises()
+      return wrapper
+    }
+
+    it('is offered to managers only', async () => {
+      expect((await openFirst()).find('[data-test="edit-lessons"]').exists()).toBe(true)
+      auth.userRole = 'teacher'
+      const reader = await openFirst()
+      expect(reader.find('[data-test="edit-lessons"]').exists()).toBe(false)
+      expect(reader.find('.week-grid__lesson button').exists()).toBe(false)
+    })
+
+    it('adds a lesson and shows the reloaded timetable', async () => {
+      const wrapper = await openFirst()
+      await wrapper.find('[data-test="edit-lessons"]').trigger('click')
+      await flushPromises()
+      expect(useClassStore().loadAssignable).toHaveBeenCalledTimes(1)
+      expect(wrapper.find('[data-test="edit-lessons"]').text()).toBe('Fertig')
+
+      const added = { ...SCHEDULES[0].lesson_slots[0], slot_id: 2, lesson_number: 2, start_time: '1970-01-01T08:50:00.000Z', end_time: '1970-01-01T09:40:00.000Z', teacher_name: null }
+      slotStore.add.mockResolvedValue({ slot_id: 2 })
+      store.load.mockImplementation(async () => { store.items = [{ ...SCHEDULES[0], lesson_slots: [SCHEDULES[0].lesson_slots[0], added] }] })
+      await wrapper.findAll('[data-test="add-lesson"]')[1].trigger('click')
+      expect(wrapper.find('#lesson-teacher').text()).toContain('Anna Lehrerin')
+      await wrapper.find('#lesson-form').trigger('submit')
+      await flushPromises()
+
+      expect(slotStore.add).toHaveBeenCalledWith(expect.objectContaining({ schedule_id: 1, day_of_week: 2, lesson_number: 2 }))
+      expect(store.load).toHaveBeenCalled()
+      expect(wrapper.find('#lesson-form').exists()).toBe(false)
+      expect(wrapper.findAll('.week-grid__day')[1].findAll('.week-grid__lesson')).toHaveLength(2)
+    })
+
+    it('opens a lesson of the grid in the dialog', async () => {
+      const wrapper = await openFirst()
+      await wrapper.find('[data-test="edit-lessons"]').trigger('click')
+      await wrapper.find('.week-grid__lesson button').trigger('click')
+      expect(wrapper.find('[role="dialog"]').text()).toContain('Stunde bearbeiten')
+      expect(wrapper.find('#lesson-start').element.value).toBe('08:00')
+    })
+
+    it('offers the first lesson in an empty timetable', async () => {
+      const wrapper = await openFirst([SCHEDULES[1]])
+      expect(wrapper.find('.ui-empty').text()).toContain('Stunden bearbeiten')
+      await wrapper.find('.ui-empty [data-test="edit-lessons"]').trigger('click')
+      await flushPromises()
+      expect(wrapper.findAll('[data-test="add-lesson"]')).toHaveLength(5)
+
+      auth.userRole = 'student'
+      const reader = await openFirst([SCHEDULES[1]])
+      expect(reader.find('.ui-empty').text()).toContain('In diesem Plan sind noch keine Stunden eingetragen.')
+    })
+
+    // LE3 review: failures say so
+    it('says when the timetable can\'t be reloaded after a write, and retries', async () => {
+      const wrapper = await openFirst()
+      await wrapper.find('[data-test="edit-lessons"]').trigger('click')
+      slotStore.remove.mockResolvedValue(true)
+      store.load.mockRejectedValueOnce(new Error('offline'))
+      await wrapper.find('.week-grid__lesson button').trigger('click')
+      await wrapper.find('[data-test="delete-lesson"]').trigger('click')
+      await wrapper.find('[data-test="confirm-delete-lesson"]').trigger('click')
+      await flushPromises()
+      expect(wrapper.find('[role="alert"]').text()).toContain('Der Stundenplan konnte nach dem Speichern nicht neu geladen werden.')
+
+      store.load.mockResolvedValueOnce(undefined)
+      await wrapper.find('[data-test="reload-lessons"]').trigger('click')
+      await flushPromises()
+      expect(wrapper.find('[data-test="reload-lessons"]').exists()).toBe(false)
+    })
+
+    it('tells the dialog when the teachers can\'t be loaded', async () => {
+      useClassStore().loadAssignable.mockRejectedValueOnce(new Error('403'))
+      const wrapper = await openFirst()
+      await wrapper.find('[data-test="edit-lessons"]').trigger('click')
+      await flushPromises()
+      await wrapper.findAll('[data-test="add-lesson"]')[0].trigger('click')
+      expect(wrapper.text()).toContain('Die Lehrkräfte konnten nicht geladen werden.')
+    })
+
+    it('leaves edit mode when the timetable is closed', async () => {
+      const wrapper = await openFirst()
+      await wrapper.find('[data-test="edit-lessons"]').trigger('click')
+      await wrapper.find('.schedules__back').trigger('click')
+      await wrapper.find('.schedule-card__open').trigger('click')
+      await flushPromises()
+      expect(wrapper.find('[data-test="add-lesson"]').exists()).toBe(false)
+    })
   })
 })

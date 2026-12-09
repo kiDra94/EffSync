@@ -37,7 +37,12 @@ import {
 export class LessonSlotController {
   constructor(private readonly lessonSlotService: LessonSlotService) {}
 
-  @ApiOperation({ summary: "Create a lesson slot" })
+  @ApiOperation({
+    summary: "Create a lesson slot",
+    // #156 LE1 (decision P1): the checks before the write
+    description:
+      "409 when another lesson of the timetable has the same lesson number or overlapping times on that weekday (lessons may touch); 400 when the end isn't after the start, or the timetable, subject, room or teacher doesn't exist.",
+  })
   @Post()
   @Permissions("manage_classes", PermissionFlag.WRITE)
   create(@Body() createLessonSlotDto: CreateLessonSlotDto) {
@@ -72,7 +77,12 @@ export class LessonSlotController {
     return this.lessonSlotService.findOne(id);
   }
 
-  @ApiOperation({ summary: "Change a lesson slot" })
+  @ApiOperation({
+    summary: "Change a lesson slot",
+    // the change is checked together with the stored lesson
+    description:
+      "409 when another lesson of the timetable has the same lesson number or overlapping times on that weekday (lessons may touch); 400 when the end isn't after the start, or the timetable, subject, room or teacher doesn't exist.",
+  })
   @Patch(":id")
   @Permissions("manage_classes", PermissionFlag.WRITE)
   update(
