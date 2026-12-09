@@ -176,7 +176,24 @@ The frontend runs at `http://localhost:5173`. After seeding you can log in, for 
 
 ### Authentication and CSRF
 
-The API authenticates with a JWT that the frontend sends in the `Authorization: Bearer …` header. No endpoint sets an auth cookie, so a request from another site can't carry the user's credentials; this is the CSRF protection (by design, no CSRF tokens needed). CORS only allows the origin in `FRONTEND_URL`. Login accepts the username or the e-mail address. After Google sign-in, the token arrives in the URL fragment (`/auth-callback#token=…`), which browsers never send to a server; the frontend removes it from the address bar and loads the user from `GET /api/auth/profile`.
+The API authenticates every request with a short-lived access token (a JWT, 15 minutes) that the frontend sends in the `Authorization: Bearer …` header. The 7-day refresh token lives only in the httpOnly cookie `effsync_rt` (`SameSite=Strict`, `Path=/api/auth`, `Secure` in production), so no script in the page can read it, and no answer or URL contains it.
+- **Setting the cookie:** login, the two-factor step, the password change and the Google sign-in set it.
+- **Refresh:** `POST /api/auth/refresh` rotates the cookie and returns a new access token.
+- **Logout:** `POST /api/auth/logout` revokes the session and clears the cookie.
+- **Frontend:** the access token lives in memory only. After a reload the frontend gets a new one through the cookie; the browser's storage (`localStorage`, `sessionStorage`) holds nothing.
+
+**CSRF:**
+- Every route except refresh and logout accepts only the header, which another site can't make the browser send.
+- The two cookie routes are protected by `SameSite=Strict`. They also accept the cookie only from the origin in `FRONTEND_URL` (the `Origin` header; 403 otherwise).
+- The routes that set the cookie (login, the two-factor step, the password change) refuse a request from another origin, so another site can't sign a browser in to an account of its choosing (login CSRF). The Google callback is the exception: it is reached by Google's redirect, and the Google sign-in doesn't check an OAuth `state` yet (open item G14 in `FOLLOW_UP_PLAN.md`).
+- CORS only allows `FRONTEND_URL` as well.
+- So **frontend and API must run on one domain** in production: the reverse proxy below serves both, and the frontend calls `/api` on its own origin. On another site the browser would never send the cookie.
+
+Login accepts the username or the e-mail address. After the Google sign-in, the callback sets the cookie and redirects to `/auth-callback` without any token in the URL; for a user with two-factor authentication, the URL fragment carries only the challenge for the code step.
+
+The only other cookie is `effsync_lang`, the language picked before login (readable by the page, no token, `SameSite=Lax`, one year). Neither cookie needs consent: the sign-in cookie is strictly necessary, and the language cookie is functional; a privacy policy should mention it.
+
+Deploying the cookie (issue #149) revokes all existing sessions (migration `20261209100000_revoke_sessions_for_cookie`), so everyone signs in once more.
 
 ### Production: HTTPS behind a reverse proxy
 
@@ -205,7 +222,7 @@ It writes `effsync-<UTC time>.dump` (by default to `backend/backups`, which git 
 
 ### Two-factor authentication
 
-Users turn 2FA on in their profile (Security tab): the backend makes a TOTP secret and shows it as a QR code for an authenticator app (e.g. Google Authenticator); the first 6-digit code turns it on. From then on, `POST /api/auth/login` answers a correct password with `{ two_factor_required: true, challenge_token }` instead of tokens, and `POST /api/auth/2fa/verify` with the challenge and the current code returns the access and refresh token; a wrong code is a `401`, and after 5 minutes the challenge expires (sign in again). Each code works once, and after five wrong codes in a row the check locks for 15 minutes. Sign-in with Google asks for the code the same way. Turning 2FA on ends the user's other sessions.
+Users turn 2FA on in their profile (Security tab): the backend makes a TOTP secret and shows it as a QR code for an authenticator app (e.g. Google Authenticator); the first 6-digit code turns it on. From then on, `POST /api/auth/login` answers a correct password with `{ two_factor_required: true, challenge_token }` instead of tokens, and `POST /api/auth/2fa/verify` with the challenge and the current code returns the access token and sets the refresh cookie; a wrong code is a `401`, and after 5 minutes the challenge expires (sign in again). Each code works once, and after five wrong codes in a row the check locks for 15 minutes. Sign-in with Google asks for the code the same way. Turning 2FA on ends the user's other sessions.
 
 The secrets are stored encrypted (AES-256-GCM) with `TWO_FACTOR_ENCRYPTION_KEY`. Back the key up apart from the database dumps: without it, the 2FA of a restored database can't be read, and every user has to have it reset.
 

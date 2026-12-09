@@ -7,13 +7,17 @@ import { App } from "supertest/types";
 import { AppModule } from "../src/app.module";
 import { PrismaService } from "../src/shared/infrastructure/prisma/prisma.service";
 import { createTestApp } from "./setup/create-test-app";
+import {
+  Session,
+  refreshCookieValue,
+  sessionOf,
+  withRefreshCookie,
+} from "./setup/refresh-cookie";
 
 // Token model (GOALS.md M12, T51, T123, decision Q8b): a 15-minute access
-// token, a 7-day refresh token that rotates, and logout per session.
-interface Tokens {
-  token: string;
-  refreshToken: string;
-}
+// token, a 7-day refresh token that rotates, and logout per session. Since
+// #149 (CK4) the refresh token travels only in the httpOnly cookie.
+type Tokens = Session;
 
 describe("Sessions: access token, refresh, logout (e2e)", () => {
   let app: INestApplication<App>;
@@ -32,17 +36,23 @@ describe("Sessions: access token, refresh, logout (e2e)", () => {
   });
 
   // three logins per app instance: the login throttle allows 3 per minute
-  const login = async (): Promise<Tokens> => {
-    const response = await request(app.getHttpServer())
-      .post("/api/auth/login")
-      .send({ identifier: "alehrerin", password: "password123" })
-      .expect(201);
-    return response.body as Tokens;
-  };
+  const login = async (): Promise<Tokens> =>
+    sessionOf(
+      await request(app.getHttpServer())
+        .post("/api/auth/login")
+        .send({ identifier: "alehrerin", password: "password123" })
+        .expect(201),
+    );
   const refresh = (refreshToken: string) =>
-    request(app.getHttpServer())
-      .post("/api/auth/refresh")
-      .send({ refreshToken });
+    withRefreshCookie(
+      request(app.getHttpServer()).post("/api/auth/refresh"),
+      refreshToken,
+    );
+  const logout = (refreshToken: string) =>
+    withRefreshCookie(
+      request(app.getHttpServer()).post("/api/auth/logout"),
+      refreshToken,
+    );
   const profile = (token: string) =>
     request(app.getHttpServer())
       .get("/api/auth/profile")
@@ -62,7 +72,9 @@ describe("Sessions: access token, refresh, logout (e2e)", () => {
     const first = await login();
 
     const refreshed = await refresh(first.refreshToken).expect(201);
-    const rotated = refreshed.body as Tokens;
+    const rotated = sessionOf(refreshed);
+    // #149 CK4: the answer carries only the access token
+    expect(Object.keys(refreshed.body as object)).toEqual(["token"]);
     expect(rotated.refreshToken).not.toBe(first.refreshToken);
     // T51: rotation keeps the login's expiry, the session ends 7 days after login
     const expiryOf = async (refreshToken: string) =>
@@ -81,13 +93,9 @@ describe("Sessions: access token, refresh, logout (e2e)", () => {
     // a refresh token that was already rotated can't be used again
     await refresh(first.refreshToken).expect(401);
 
-    const loggedOut = await request(app.getHttpServer())
-      .post("/api/auth/logout")
-      .send({ refreshToken: rotated.refreshToken })
-      .expect(204);
-    // THESIS: T13 – refresh and logout set no cookie either
-    expect(refreshed.headers["set-cookie"]).toBeUndefined();
-    expect(loggedOut.headers["set-cookie"]).toBeUndefined();
+    const loggedOut = await logout(rotated.refreshToken).expect(204);
+    // #149: logout clears the cookie
+    expect(refreshCookieValue(loggedOut)).toBe("");
     // a revoked refresh token gets 401
     await refresh(rotated.refreshToken).expect(401);
   });
@@ -95,16 +103,16 @@ describe("Sessions: access token, refresh, logout (e2e)", () => {
   it("logout on one session leaves another session working", async () => {
     const otherDevice = await login();
 
-    await request(app.getHttpServer())
-      .post("/api/auth/logout")
-      .send({ refreshToken: otherDevice.refreshToken })
-      .expect(204);
+    await logout(otherDevice.refreshToken).expect(204);
     await refresh(otherDevice.refreshToken).expect(401);
 
     // the first test's session is untouched
-    const stillValid = (await refresh(firstSession.refreshToken).expect(201))
-      .body as Tokens;
+    const stillValid = sessionOf(
+      await refresh(firstSession.refreshToken).expect(201),
+    );
     await profile(stillValid.token).expect(200);
+    // the refresh rotated it: later tests use the new one
+    firstSession = stillValid;
   });
 
   it("answers an expired access token with 401", async () => {
@@ -117,11 +125,23 @@ describe("Sessions: access token, refresh, logout (e2e)", () => {
     await profile(expired).expect(401);
   });
 
-  it("answers an unknown refresh token with 401 and a missing one with 400", async () => {
+  it("answers an unknown or missing refresh token with 401", async () => {
     await refresh("not-a-real-token").expect(401);
     await request(app.getHttpServer())
       .post("/api/auth/refresh")
-      .send({})
-      .expect(400);
+      .set("Origin", process.env.FRONTEND_URL as string)
+      .expect(401);
+  });
+
+  // #149 CK4 (decision P2): the body route is gone; a token in the body is
+  // ignored, also one of a valid session
+  it("ignores a refresh token in the body", async () => {
+    await request(app.getHttpServer())
+      .post("/api/auth/refresh")
+      .set("Origin", process.env.FRONTEND_URL as string)
+      .send({ refreshToken: firstSession.refreshToken })
+      .expect(401);
+    // that session still works through its cookie
+    await refresh(firstSession.refreshToken).expect(201);
   });
 });

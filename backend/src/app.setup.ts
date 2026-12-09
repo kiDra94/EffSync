@@ -1,6 +1,7 @@
 import { ValidationPipe } from "@nestjs/common";
 import { NestExpressApplication } from "@nestjs/platform-express";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
+import cookieParser from "cookie-parser";
 import * as fs from "fs";
 import helmet from "helmet";
 import { join } from "path";
@@ -19,6 +20,8 @@ export function configureApp(app: NestExpressApplication) {
     app.use(httpsOnly(process.env.PUBLIC_URL ?? ""));
   }
   app.use(helmet());
+  // #149: only /auth/refresh and /auth/logout read a cookie (the refresh token)
+  app.use(cookieParser());
 
   app.enableCors({
     // a list, so the header is only sent for a matching origin (T13): with a
@@ -83,11 +86,22 @@ function setupSwagger(app: NestExpressApplication) {
         type: "http",
         scheme: "bearer",
         bearerFormat: "JWT",
-        // CSRF by design (T13, decision Q3)
+        // CSRF (T13): decision Q3, and C2 of #149 for the refresh cookie
         description:
-          "Send the JWT in the Authorization header. The API sets no auth cookies, so cross-site requests can't carry credentials (CSRF protection by design), and CORS only allows FRONTEND_URL.",
+          "Send the access token in the Authorization header; every route except /auth/refresh and /auth/logout authenticates only this way, so a cross-site request can't carry credentials. CORS only allows FRONTEND_URL.",
       },
       "bearer",
+    )
+    // #149: the refresh token lives only in this httpOnly cookie
+    .addCookieAuth(
+      "effsync_rt",
+      {
+        type: "apiKey",
+        in: "cookie",
+        description:
+          "The httpOnly refresh cookie (SameSite=Strict, Path=/api/auth) that login, 2FA, the password change and the Google sign-in set. Only /auth/refresh and /auth/logout read it, and only from FRONTEND_URL (Origin check, 403 otherwise). The browser keeps it from scripts, so these two routes can't be tried from Swagger UI; the frontend calls them.",
+      },
+      "refresh-cookie",
     )
     .build();
   // listed here, so Swagger UI shows the groups in this order with a text

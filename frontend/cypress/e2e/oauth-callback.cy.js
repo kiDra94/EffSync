@@ -1,5 +1,6 @@
-// decision Q9 (M9): the token arrives in the URL fragment and the user is
-// loaded from GET /auth/profile
+// decision Q9 (M9), #149: the Google callback sets the httpOnly refresh cookie
+// and redirects without tokens; the page takes the session from the cookie
+// (POST /auth/refresh, stubbed here) and loads the user from /users/profile
 describe('OAuth Callback E2E', () => {
   const user = {
     userId: 20,
@@ -14,7 +15,8 @@ describe('OAuth Callback E2E', () => {
   beforeEach(() => {
     // FE2: no backend; a stray call to a real one would answer 401 and end the session
     cy.isolateFromBackend();
-    cy.intercept('GET', '**/api/auth/profile', { statusCode: 200, body: user }).as('authProfile');
+    cy.intercept('GET', '**/api/users/profile', { statusCode: 200, body: user }).as('usersProfile');
+    cy.intercept('GET', '**/api/users/me/settings', { statusCode: 200, body: { theme: 'light' } });
 
     cy.intercept('GET', '**/api/metrics/status-distribution', {
       statusCode: 200,
@@ -48,24 +50,30 @@ describe('OAuth Callback E2E', () => {
   it('verarbeitet OAuth Callback und leitet auf Dashboard weiter', () => {
     // no real socket either (cy.intercept can't stop WebSockets)
     cy.on('window:before:load', (win) => { win.WebSocket = class extends win.EventTarget { send() {} close() {} }; });
+    cy.intercept('POST', '**/api/auth/refresh', { statusCode: 201, body: { token: 'cookie.access' } }).as('refresh');
+    // an old-style token in the fragment is never used, only removed
     cy.visit('/auth-callback#token=test.oauth.jwt');
 
-    cy.wait('@authProfile');
+    cy.wait('@refresh');
+    cy.wait('@usersProfile').its('request.headers.authorization').should('eq', 'Bearer cookie.access');
     cy.url({ timeout: 10000 }).should('include', '/dashboard');
     cy.url().should('not.contain', 'test.oauth.jwt');
 
+    // nothing is stored in the browser (#149)
     cy.window().then((win) => {
-      expect(win.localStorage.getItem('authToken')).to.eq('test.oauth.jwt');
-      expect(win.localStorage.getItem('userId')).to.eq('20');
-      expect(win.localStorage.getItem('userRole')).to.eq('student');
+      expect(win.localStorage.length).to.eq(0);
+      expect(win.sessionStorage.length).to.eq(0);
     });
 
     // #147 FE7: the dashboard greets the user by first name
     cy.get('h1').should('be.visible').and('contain', 'OAuth');
   });
 
-  it('leitet ohne Token auf Login um', () => {
+  it('leitet ohne Sitzungs-Cookie auf Login um', () => {
+    cy.intercept('POST', '**/api/auth/refresh', { statusCode: 401, body: {} });
     cy.visit('/auth-callback');
     cy.url({ timeout: 10000 }).should('include', '/login');
+    // the login page shows the failure and drops ?error=google from the address
+    cy.get('[role="alert"]').should('contain', 'Google');
   });
 });

@@ -8,6 +8,7 @@ import { App } from "supertest/types";
 import { AppModule } from "../src/app.module";
 import { PrismaService } from "../src/shared/infrastructure/prisma/prisma.service";
 import { createTestApp } from "./setup/create-test-app";
+import { sessionOf, withRefreshCookie } from "./setup/refresh-cookie";
 
 // Password reset by e-mail (GOALS.md M13, T52, decision Q8a): the link carries
 // a 30-minute JWT signed with JWT_SECRET plus the current password hash, so it
@@ -84,9 +85,7 @@ describe("Password reset by e-mail (e2e)", () => {
   });
 
   it("mails a reset link; the link sets a new password once, and old sessions end", async () => {
-    const before = (await login("password123").expect(201)).body as {
-      refreshToken: string;
-    };
+    const before = sessionOf(await login("password123").expect(201));
 
     // the address is matched case-insensitively
     await forgot("Tobias@Student.HTL.at").expect(204);
@@ -109,10 +108,10 @@ describe("Password reset by e-mail (e2e)", () => {
     // the same link again: the password hash in its key has changed
     await setPassword(token, "noch-ein-passwort").expect(401);
     // a session from before the change can't refresh any more
-    await request(app.getHttpServer())
-      .post("/api/auth/refresh")
-      .send({ refreshToken: before.refreshToken })
-      .expect(401);
+    await withRefreshCookie(
+      request(app.getHttpServer()).post("/api/auth/refresh"),
+      before.refreshToken,
+    ).expect(401);
 
     // review M27: a session's access token sets no password without the
     // current one (that is /auth/change-password); the Google reset path

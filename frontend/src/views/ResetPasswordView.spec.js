@@ -11,13 +11,14 @@ vi.mock('vue-router', () => ({
 
 const setNewPassword = vi.hoisted(() => vi.fn())
 const logout = vi.hoisted(() => vi.fn())
+const useResetToken = vi.hoisted(() => vi.fn())
 // M25: the view sets the password through the store
 vi.mock('@/stores/authStore', () => ({
-  useAuthStore: () => ({ token: null, setNewPassword, logout }),
+  useAuthStore: () => ({ token: null, setNewPassword, logout, useResetToken }),
 }))
 
-// M12: the Google reset callback sends only an access token and starts no
-// session, so a previous session's refresh token must not stay next to it
+// M12, #149: the reset link carries a reset token, which starts no session and
+// is held in memory only
 describe('ResetPasswordView', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -25,15 +26,13 @@ describe('ResetPasswordView', () => {
     route.hash = '#token=reset.jwt'
   })
 
-  it('stores the reset token and drops an old refresh token', async () => {
-    localStorage.setItem('refreshToken', 'previous.user')
-
+  it('hands the reset token to the store and stores nothing', async () => {
     const { default: ResetPasswordView } = await import('./ResetPasswordView.vue')
     mount(ResetPasswordView, { global: { stubs: { RouterLink: true } } })
     await flushPromises()
 
-    expect(localStorage.getItem('authToken')).toBe('reset.jwt')
-    expect(localStorage.getItem('refreshToken')).toBeNull()
+    expect(useResetToken).toHaveBeenCalledWith('reset.jwt')
+    expect(localStorage.length).toBe(0)
   })
 
   // M13: the same rules as the backend and the registration, 7 to 32 characters

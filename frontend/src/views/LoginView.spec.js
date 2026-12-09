@@ -13,10 +13,16 @@ vi.mock('vue-router', () => ({
   useRoute: () => route,
 }))
 
+const pendingChallenge = { value: null }
 vi.mock('@/stores/authStore', () => ({
   useAuthStore: () => ({
     login: loginMock,
     completeTwoFactorLogin: completeMock,
+    takeTwoFactorChallenge: () => {
+      const challenge = pendingChallenge.value
+      pendingChallenge.value = null
+      return challenge
+    },
   }),
 }))
 
@@ -126,13 +132,15 @@ describe('LoginView (Google OAuth)', () => {
 
   // review M32: the Google callback hands a 2FA user's challenge over
   it('opens at the code step with a challenge from the Google callback', async () => {
-    sessionStorage.setItem('twoFactorChallenge', 'google.challenge')
+    // #149 CK3: through the auth store's memory, not sessionStorage
+    pendingChallenge.value = 'google.challenge'
     completeMock.mockResolvedValue({})
     const { default: LoginView } = await import('./LoginView.vue')
     const wrapper = mount(LoginView, { global: { stubs: { RouterLink: true } } })
     await flushPromises()
 
-    expect(sessionStorage.getItem('twoFactorChallenge')).toBeNull()
+    expect(pendingChallenge.value).toBeNull()
+    expect(sessionStorage.length).toBe(0)
     await wrapper.find('input[autocomplete="one-time-code"]').setValue('123456')
     await wrapper.find('form').trigger('submit')
     await flushPromises()

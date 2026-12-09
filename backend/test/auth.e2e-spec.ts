@@ -5,6 +5,7 @@ import { App } from "supertest/types";
 import { AppModule } from "../src/app.module";
 import { GoogleAuthGuard } from "../src/contexts/identity-access/presentation/security/google-auth.guard";
 import { createTestApp } from "./setup/create-test-app";
+import { refreshCookieValue } from "./setup/refresh-cookie";
 
 // Login, OAuth redirect and CSRF-by-design (GOALS.md M9, T49, T116, Q9, T13).
 // Seed user Felix: username "ffuchs", e-mail "felix@student.htl.at".
@@ -50,15 +51,23 @@ describe("Authentication (e2e)", () => {
     expect((response.body as { username: string }).username).toBe("ffuchs");
   });
 
-  // THESIS: T13 – authentication uses only the bearer header, never a cookie
-  it("sends no Set-Cookie on login", async () => {
+  // THESIS: T13 – the API authenticates with the bearer header; the only
+  // cookie is the refresh token's, for /auth only (#149, decision C2)
+  it("sets no cookie on login but the refresh token's, which no answer repeats", async () => {
     const response = await login("ffuchs").expect(201);
-    expect(response.headers["set-cookie"]).toBeUndefined();
+    const cookies = response.headers["set-cookie"] as unknown as string[];
+    expect(cookies).toHaveLength(1);
+    expect(refreshCookieValue(response)).toMatch(/^[\w-]{43}$/);
+    // #149 CK4: only the httpOnly cookie carries it
+    expect(response.body).not.toHaveProperty("refreshToken");
+    expect(JSON.stringify(response.body)).not.toContain(
+      refreshCookieValue(response),
+    );
   });
 
-  // decision Q9: tokens in the URL fragment, no query parameters, no user object;
-  // M12: the refresh token travels the same way
-  it("redirects the Google callback with the tokens in the fragment and no query", async () => {
+  // decision Q9, #149 CK4: the callback sets the session as the httpOnly
+  // cookie and redirects without any token, query or user object
+  it("redirects the Google callback without tokens and sets the session cookie", async () => {
     const response = await request(app.getHttpServer())
       .get("/api/auth/google/callback")
       .expect(302);
@@ -66,11 +75,8 @@ describe("Authentication (e2e)", () => {
     const location = new URL(response.headers.location);
     expect(location.pathname).toBe("/auth-callback");
     expect(location.search).toBe("");
-    expect(location.hash).toMatch(
-      /^#token=[\w-]+\.[\w-]+\.[\w-]+&refreshToken=[\w-]{43}$/,
-    );
-    // THESIS: T13
-    expect(response.headers["set-cookie"]).toBeUndefined();
+    expect(location.hash).toBe("");
+    expect(refreshCookieValue(response)).toMatch(/^[\w-]{43}$/);
   });
 
   // THESIS: T13 – CORS is limited to FRONTEND_URL

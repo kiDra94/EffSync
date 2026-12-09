@@ -6,6 +6,7 @@ import {
   HttpStatus,
   Post,
   Req,
+  Res,
   UseGuards,
 } from "@nestjs/common";
 import { Throttle } from "@nestjs/throttler";
@@ -21,6 +22,11 @@ import { TwoFactorService } from "../application/two-factor.service";
 import { TwoFactorCodeDto, VerifyTwoFactorDto } from "./dto/two-factor.dto";
 import type { AuthenticatedRequest } from "./security/authenticated-request";
 import { JwtAuthGuard } from "./security/jwt-auth.guard";
+import {
+  rejectForeignOrigin,
+  setRefreshCookie,
+} from "./security/refresh-cookie";
+import type { Request, Response } from "express";
 
 /**
  * Two-factor authentication (T31, FA-06, UC-01b, decision Q8d, M32): the
@@ -88,18 +94,26 @@ export class TwoFactorController {
     description: "Falscher Code oder abgelaufene Anmeldung (UC-01b)",
   })
   @ApiOperation({
-    summary: "The login's second step: the code for access and refresh token",
+    summary:
+      "The login's second step: the code for the access token and the refresh cookie",
   })
   @Post("verify")
   @HttpCode(HttpStatus.OK)
-  async verify(@Body() body: VerifyTwoFactorDto) {
+  async verify(
+    @Req() req: Request,
+    @Body() body: VerifyTwoFactorDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    // login CSRF (decision C6): the answer sets the session cookie
+    rejectForeignOrigin(req);
     const userId = await this.twoFactor.verifyLogin(
       body.challenge_token,
       body.code,
     );
-    return {
-      ...(await this.auth.issueTokenFor(userId)),
-      refreshToken: await this.sessions.start(userId),
-    };
+    // #149: the refresh token only as the httpOnly cookie; the access token
+    // first, so a failure leaves no session and no cookie behind
+    const access = await this.auth.issueTokenFor(userId);
+    setRefreshCookie(res, await this.sessions.start(userId));
+    return access;
   }
 }

@@ -10,6 +10,9 @@ import { taskMembersApi } from '@/api/taskMembers';
 import { usersApi } from '@/api/usersService';
 
 // Mock APIs
+// #149: the signed-in user comes from the auth store, not from storage
+const authState = vi.hoisted(() => ({ userId: null }));
+vi.mock('@/stores/authStore', () => ({ useAuthStore: () => authState }));
 vi.mock('@/api/taskMembers');
 vi.mock('@/api/usersService');
 
@@ -211,11 +214,11 @@ describe('TaskMembersList.vue', () => {
 
     // second review of M38: the controls only where the backend allows them
     it('offers no editor on the own card (nobody changes their own flags)', async () => {
-      localStorage.setItem('userId', '3');
+      authState.userId = 3;
       const wrapper = await mountList({ has_read: true, has_write: true, has_execute: true });
 
       expect(card(wrapper, 'Jane').find('.flag-editor').exists()).toBe(false);
-      localStorage.removeItem('userId');
+      authState.userId = null;
     });
 
     it('offers no remove for a member with EXECUTE to someone without it', async () => {

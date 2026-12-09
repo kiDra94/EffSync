@@ -1,12 +1,12 @@
-import { refreshSession } from './httpClient';
+import { currentToken, refreshSession } from './httpClient';
 
 /**
  * Socket.io `auth` option that reads the access token at every (re)connect:
- * it is renewed every 15 minutes (T51, M12). `fallback` covers the dev-mode
- * token, which isn't in localStorage.
+ * it is renewed every 15 minutes (T51, M12) and lives in memory (#149).
+ * `fallback` is the token the connection was opened with.
  */
 export function socketAuth(fallback = null) {
-    return (send) => send({ token: localStorage.getItem('authToken') || fallback });
+    return (send) => send({ token: currentToken() || fallback });
 }
 
 const RETRY_INTERVAL_MS = 60 * 1000;

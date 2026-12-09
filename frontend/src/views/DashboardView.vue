@@ -39,7 +39,7 @@ const stripCounts = computed(() => ({
 
 onMounted(async () => {
   const [loaded] = await Promise.all([
-    metricsStore.loadDashboardCounts({ userId: authStore.userId ?? localStorage.getItem('userId'), role: authStore.userRole }),
+    metricsStore.loadDashboardCounts({ userId: authStore.userId, role: authStore.userRole }),
     noteStore.getNotes().catch(() => {}),
     taskStore.getTasks().catch(() => {}),
   ]);

@@ -176,7 +176,24 @@ Das Frontend läuft unter `http://localhost:5173`. Nach dem Seed kann man sich z
 
 ### Authentifizierung und CSRF
 
-Die API authentifiziert mit einem JWT, den das Frontend im Header `Authorization: Bearer …` mitschickt. Kein Endpunkt setzt ein Auth-Cookie, daher kann eine Anfrage von einer fremden Seite die Zugangsdaten des Users nicht mitsenden; das ist der CSRF-Schutz (by design, CSRF-Tokens sind nicht nötig). CORS lässt nur den Origin aus `FRONTEND_URL` zu. Der Login akzeptiert den Benutzernamen oder die E-Mail-Adresse. Nach dem Google-Login kommt der Token im URL-Fragment an (`/auth-callback#token=…`), das Browser nie an einen Server schicken; das Frontend entfernt ihn aus der Adressleiste und lädt den User über `GET /api/auth/profile`.
+Die API authentifiziert jede Anfrage mit einem kurzlebigen Access-Token (ein JWT, 15 Minuten), den das Frontend im Header `Authorization: Bearer …` mitschickt. Der Refresh-Token (7 Tage) liegt nur im httpOnly-Cookie `effsync_rt` (`SameSite=Strict`, `Path=/api/auth`, in Produktion `Secure`). Kein Skript der Seite kann ihn lesen, und keine Antwort und keine URL enthält ihn.
+- **Setzen:** Login, der Zwei-Faktor-Schritt, die Passwortänderung und der Google-Login setzen das Cookie.
+- **Refresh:** `POST /api/auth/refresh` rotiert es und liefert einen neuen Access-Token.
+- **Logout:** `POST /api/auth/logout` widerruft die Sitzung und löscht das Cookie.
+- **Frontend:** Der Access-Token liegt nur im Speicher. Nach einem Reload holt das Frontend über das Cookie einen neuen; der Speicher des Browsers (`localStorage`, `sessionStorage`) enthält nichts.
+
+**CSRF:**
+- Alle Routen außer Refresh und Logout akzeptieren nur den Header, und den kann eine fremde Seite den Browser nicht mitschicken lassen.
+- Die beiden Cookie-Routen schützt `SameSite=Strict`. Zusätzlich nehmen sie das Cookie nur vom Origin aus `FRONTEND_URL` an (Header `Origin`, sonst 403).
+- Die Routen, die das Cookie setzen (Login, Zwei-Faktor-Schritt, Passwortänderung), lehnen Anfragen von einem fremden Origin ab. So kann keine fremde Seite einen Browser mit einem Konto ihrer Wahl anmelden (Login-CSRF). Die Ausnahme ist der Google-Callback: Ihn erreicht die Weiterleitung von Google, und der Google-Login prüft noch keinen OAuth-`state` (offener Punkt G14 in `FOLLOW_UP_PLAN.md`).
+- CORS lässt ebenfalls nur `FRONTEND_URL` zu.
+- Deshalb müssen **Frontend und API in Produktion auf einer Domain laufen**: Der Reverse Proxy unten liefert beides aus, und das Frontend ruft `/api` auf seinem eigenen Origin auf. Auf einer anderen Site würde der Browser das Cookie nie mitschicken.
+
+Der Login akzeptiert den Benutzernamen oder die E-Mail-Adresse. Nach dem Google-Login setzt der Callback das Cookie und leitet ohne Token in der URL auf `/auth-callback` weiter; bei Usern mit Zwei-Faktor-Authentifizierung enthält das URL-Fragment nur die Challenge für den Code-Schritt.
+
+Das einzige andere Cookie ist `effsync_lang`, die vor dem Login gewählte Sprache (für die Seite lesbar, kein Token, `SameSite=Lax`, ein Jahr). Keines der beiden braucht eine Einwilligung: Das Anmelde-Cookie ist technisch notwendig, das Sprach-Cookie funktional; eine Datenschutzerklärung sollte es erwähnen.
+
+Das Ausrollen des Cookies (Issue #149) widerruft alle bestehenden Sitzungen (Migration `20261209100000_revoke_sessions_for_cookie`); alle melden sich einmal neu an.
 
 ### Produktion: HTTPS hinter einem Reverse Proxy
 
@@ -205,7 +222,7 @@ Es schreibt `effsync-<UTC-Zeit>.dump` (standardmäßig nach `backend/backups`, d
 
 ### Zwei-Faktor-Authentifizierung
 
-Benutzer schalten 2FA in ihrem Profil (Reiter Sicherheit) ein: Das Backend erzeugt ein TOTP-Geheimnis und zeigt es als QR-Code für eine Authenticator-App (z. B. Google Authenticator); der erste 6-stellige Code schaltet es ein. Danach beantwortet `POST /api/auth/login` ein richtiges Passwort mit `{ two_factor_required: true, challenge_token }` statt mit Tokens, und `POST /api/auth/2fa/verify` mit der Challenge und dem aktuellen Code liefert Access- und Refresh-Token; ein falscher Code ergibt `401`, nach 5 Minuten verfällt die Challenge (neu anmelden). Jeder Code gilt einmal, und nach fünf falschen Codes hintereinander ist die Prüfung 15 Minuten gesperrt. Die Anmeldung mit Google fragt den Code genauso ab. Das Einschalten von 2FA beendet die anderen Sitzungen des Benutzers.
+Benutzer schalten 2FA in ihrem Profil (Reiter Sicherheit) ein: Das Backend erzeugt ein TOTP-Geheimnis und zeigt es als QR-Code für eine Authenticator-App (z. B. Google Authenticator); der erste 6-stellige Code schaltet es ein. Danach beantwortet `POST /api/auth/login` ein richtiges Passwort mit `{ two_factor_required: true, challenge_token }` statt mit Tokens, und `POST /api/auth/2fa/verify` mit der Challenge und dem aktuellen Code liefert den Access-Token und setzt das Refresh-Cookie; ein falscher Code ergibt `401`, nach 5 Minuten verfällt die Challenge (neu anmelden). Jeder Code gilt einmal, und nach fünf falschen Codes hintereinander ist die Prüfung 15 Minuten gesperrt. Die Anmeldung mit Google fragt den Code genauso ab. Das Einschalten von 2FA beendet die anderen Sitzungen des Benutzers.
 
 Die Geheimnisse werden mit `TWO_FACTOR_ENCRYPTION_KEY` verschlüsselt gespeichert (AES-256-GCM). Den Schlüssel getrennt von den Datenbank-Dumps sichern: Ohne ihn lässt sich die 2FA einer wiederhergestellten Datenbank nicht lesen, und jeder Benutzer muss sie zurücksetzen lassen.
 

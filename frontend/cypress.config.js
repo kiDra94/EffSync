@@ -1,5 +1,8 @@
 import { defineConfig } from 'cypress';
 
+// #149 (decision C4): the newest refresh cookie per role for the whole run
+const sessionCookies = new Map();
+
 export default defineConfig({
   e2e: {
     baseUrl: 'http://localhost:5173',
@@ -20,7 +23,15 @@ export default defineConfig({
     defaultCommandTimeout: 15000,
     requestTimeout: 20000,
     setupNodeEvents(on, config) {
-      // implement node event listeners here
+      on('task', {
+        saveSessionCookie({ role, value }) {
+          sessionCookies.set(role, value);
+          return null;
+        },
+        sessionCookie(role) {
+          return sessionCookies.get(role) ?? null;
+        },
+      });
       return config;
     },
   },

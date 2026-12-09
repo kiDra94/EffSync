@@ -190,14 +190,16 @@ jobs:
       - name: Start the frontend
         working-directory: ./frontend
         run: |
-          VITE_API_URL=http://localhost:3001/api VITE_WS_URL=http://localhost:3001 nohup npx vite --host 127.0.0.1 --port 5173 --strictPort > ../vite.log 2>&1 &
+          # #149: the API on the same host as the page (127.0.0.1), so the
+          # SameSite=Strict refresh cookie counts as same-site and goes along
+          VITE_API_URL=http://127.0.0.1:3001/api VITE_WS_URL=http://127.0.0.1:3001 nohup npx vite --host 127.0.0.1 --port 5173 --strictPort > ../vite.log 2>&1 &
           for i in $(seq 1 60); do node -e "fetch('http://127.0.0.1:5173').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))" && exit 0; sleep 1; done
           cat ../vite.log; exit 1
 
       - name: Cypress
         working-directory: ./frontend
         env:
-          CYPRESS_apiUrl: http://localhost:3001/api
+          CYPRESS_apiUrl: http://127.0.0.1:3001/api
           # the address Vite listens on (in this container localhost may resolve to ::1)
           CYPRESS_baseUrl: http://127.0.0.1:5173
         run: npx cypress run --browser chrome

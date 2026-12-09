@@ -5,9 +5,9 @@ export const authApi = {
     return apiClient.post('/auth/login', credentials)
   },
 
-  // revokes the session of this refresh token (T123, M12)
-  logout(refreshToken) {
-    return apiClient.post('/auth/logout', { refreshToken })
+  // revokes this session: its refresh token travels in the httpOnly cookie (T123, M12, #149)
+  logout() {
+    return apiClient.post('/auth/logout')
   },
 
   getUserProfile() {
@@ -25,11 +25,6 @@ export const authApi = {
 
   deleteAvatar() {
     return apiClient.delete('/users/me/avatar')
-  },
-
-  // the user behind the token, e.g. after the Google callback (decision Q9)
-  getAuthProfile() {
-    return apiClient.get('/auth/profile')
   },
 
   register(userData) {

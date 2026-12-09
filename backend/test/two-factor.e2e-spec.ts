@@ -7,6 +7,7 @@ import { App } from "supertest/types";
 import { AppModule } from "../src/app.module";
 import { PrismaService } from "../src/shared/infrastructure/prisma/prisma.service";
 import { createTestApp } from "./setup/create-test-app";
+import { refreshCookieValue } from "./setup/refresh-cookie";
 
 // GOALS.md M32 (T31, FA-06, UC-01b, decision Q8d): enable 2FA, sign in with
 // the code, a wrong code is a 401, and the admin reset
@@ -110,14 +111,19 @@ describe("Two-factor authentication (e2e)", () => {
       .expect(401);
 
     // the next step's code: the enable step used this one's (one use each)
-    const signedIn = (
-      await http()
-        .post("/api/auth/2fa/verify")
-        .send({ challenge_token: challenge, code: codeIn(1) })
-        .expect(200)
-    ).body as { token: string; refreshToken: string; user_id: number };
+    const response = await http()
+      .post("/api/auth/2fa/verify")
+      .send({ challenge_token: challenge, code: codeIn(1) })
+      .expect(200);
+    const signedIn = response.body as {
+      token: string;
+      refreshToken?: string;
+      user_id: number;
+    };
     expect(signedIn.user_id).toBe(userId);
-    expect(signedIn.refreshToken).toEqual(expect.any(String));
+    // #149: the refresh token arrives only as the httpOnly cookie
+    expect(signedIn.refreshToken).toBeUndefined();
+    expect(refreshCookieValue(response)).toMatch(/^[\w-]{43}$/);
     await asUser("get", "/api/auth/profile", signedIn.token).expect(200);
   });
 

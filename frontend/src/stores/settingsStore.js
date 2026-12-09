@@ -18,17 +18,16 @@ const calendarPart = (data) =>
             .filter((key) => data?.[key] !== undefined && data[key] !== null)
             .map((key) => [key, data[key]]),
     );
-const THEMES = ['light', 'dark', 'system'];
-// where the theme lived before M25: LayoutView ('theme') and the settings ('darkMode')
-const LEGACY_KEYS = ['darkMode', 'theme'];
-
 // #147 FE4 (decision L2): this browser's last language, used before login only
-// (a per-browser UI convenience, decision D1); after login the server's wins
-const LANGUAGE_KEY = 'language';
+// (a per-browser UI convenience, decision D1); after login the server's wins.
+// #149 (decision C5): kept in a readable cookie, not in web storage
+const LANGUAGE_COOKIE = 'effsync_lang';
+const ONE_YEAR_S = 365 * 24 * 60 * 60;
 
 function readBrowserLanguage() {
     try {
-        const stored = localStorage.getItem(LANGUAGE_KEY);
+        const entry = document.cookie.split('; ').find((cookie) => cookie.startsWith(`${LANGUAGE_COOKIE}=`));
+        const stored = entry?.slice(LANGUAGE_COOKIE.length + 1);
         return LANGUAGES.includes(stored) ? stored : null;
     } catch {
         return null;
@@ -37,20 +36,9 @@ function readBrowserLanguage() {
 
 function rememberBrowserLanguage(language) {
     try {
-        localStorage.setItem(LANGUAGE_KEY, language);
+        document.cookie = `${LANGUAGE_COOKIE}=${language}; Path=/; Max-Age=${ONE_YEAR_S}; SameSite=Lax`;
     } catch {
-        // private mode: the choice lasts for this page only
-    }
-}
-
-/** This browser's theme from before M25, once, and gone afterwards. */
-function takeLegacyTheme() {
-    try {
-        const found = LEGACY_KEYS.map((key) => localStorage.getItem(key)).find((value) => THEMES.includes(value));
-        LEGACY_KEYS.forEach((key) => localStorage.removeItem(key));
-        return found ?? null;
-    } catch {
-        return null;
+        // cookies blocked: the choice lasts for this page only
     }
 }
 
@@ -147,12 +135,6 @@ export const useSettingsStore = defineStore('settings', () => {
         if (changesSinceLoad !== changesBefore) return;
         if (stored !== null) theme.value = stored;
         apply();
-        // the choice this browser kept before M25 goes to the server once,
-        // unless the user already chose there
-        const legacy = takeLegacyTheme();
-        if (legacy && stored === DEFAULT_THEME && legacy !== DEFAULT_THEME) {
-            await setTheme(legacy);
-        }
     }
 
     /** Loads unless this session did already (the layout after a reload). */

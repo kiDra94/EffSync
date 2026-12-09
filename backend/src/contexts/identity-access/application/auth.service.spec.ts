@@ -208,23 +208,4 @@ describe("AuthService", () => {
       expect(result).toBeNull();
     });
   });
-
-  describe("generateJwtFromGoogleUser", () => {
-    it("sollte aus Google-Userdaten einen JWT erstellen", () => {
-      const googleUser = {
-        userId: 20,
-        username: "oauth.user@gmail.com",
-        role: "student",
-      };
-
-      const token = service.generateJwtFromGoogleUser(googleUser);
-
-      expect(mockJwtService.sign).toHaveBeenCalledWith({
-        sub: 20,
-        username: "oauth.user@gmail.com",
-        role: "student",
-      });
-      expect(token).toBe("mock.jwt.token");
-    });
-  });
 });

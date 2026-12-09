@@ -70,7 +70,12 @@ async function runSteps(page, steps) {
 const hash = (text) => [...text].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
 const slug = (role, path) => `${role}${path.replace(/[^a-zA-Z0-9]+/g, '-').replace(/-$/, '') || '-root'}`;
 
-/** Logs in through the form, as a user would, and returns the storage state. */
+// #149: the session is the httpOnly refresh cookie; each page load takes its
+// access token from it and rotates it (decision C4: keep the newest per role)
+const COOKIE = 'effsync_rt';
+const sessions = {};
+
+/** Logs in through the form, as a user would, and returns the refresh cookie. */
 async function login(browser, role, attempt = 1) {
   const context = await browser.newContext();
   const page = await context.newPage();
@@ -97,16 +102,48 @@ async function login(browser, role, attempt = 1) {
     throw new Error(`login as ${USERS[role]} asks for a 2FA code; use a seed user without 2FA`);
   }
   await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 15000 });
-  const state = await context.storageState();
+  const cookie = (await context.cookies()).find((c) => c.name === COOKIE);
   await context.close();
-  if (!token(state)) throw new Error(`login as ${USERS[role]} left no access token`);
-  // without the refresh token no page can rotate it: refresh tokens rotate, so
-  // one page's refresh would log out every later page that reuses this state
-  for (const origin of state.origins) origin.localStorage = origin.localStorage.filter((e) => e.name !== 'refreshToken');
-  return state;
+  if (!cookie) throw new Error(`login as ${USERS[role]} left no refresh cookie`);
+  return cookie;
 }
 
-const token = (state) => state.origins.flatMap((o) => o.localStorage).find((e) => e.name === 'authToken')?.value;
+/** The role's newest refresh cookie; one login per role for the whole run. */
+async function cookieOf(role) {
+  sessions[role] ??= await login(browser, role);
+  return sessions[role];
+}
+
+/** A browser state that holds only the role's session cookie. */
+const stateOf = async (role) => ({ cookies: [await cookieOf(role)], origins: [] });
+
+/** Keeps the cookie a page or request rotated, for the next one. */
+async function keepCookie(role, cookies) {
+  const rotated = cookies.find((c) => c.name === COOKIE);
+  if (rotated) sessions[role] = rotated;
+}
+
+/**
+ * An access token for API calls, through the refresh route like the app. A
+ * cookie the server refuses (expired, or rotated by a page that failed) means
+ * one new login.
+ */
+async function accessToken(role, retried = false) {
+  // the cookie is accepted only from the frontend's origin (decision C2)
+  const api = await request.newContext({ storageState: await stateOf(role), extraHTTPHeaders: { Origin: new URL(opts.base).origin } });
+  try {
+    const res = await api.post(`${opts.api}/auth/refresh`);
+    if (res.status() === 401 && !retried) {
+      delete sessions[role];
+      return accessToken(role, true);
+    }
+    if (!res.ok()) throw new Error(`POST /auth/refresh as ${USERS[role]} failed: HTTP ${res.status()}`);
+    await keepCookie(role, (await api.storageState()).cookies);
+    return (await res.json()).token;
+  } finally {
+    await api.dispose();
+  }
+}
 
 /**
  * Theme and language the real way: the user's settings on the server (T68, L2).
@@ -115,8 +152,8 @@ const token = (state) => state.origins.flatMap((o) => o.localStorage).find((e) =
  * expects them in German).
  */
 const originalSettings = new Map();
-async function setTheme(state, theme, role) {
-  const api = await request.newContext({ extraHTTPHeaders: { Authorization: `Bearer ${token(state)}` } });
+async function setTheme(theme, role) {
+  const api = await request.newContext({ extraHTTPHeaders: { Authorization: `Bearer ${await accessToken(role)}` } });
   try {
     if (role && !originalSettings.has(role)) {
       const before = await api.get(`${opts.api}/users/me/settings`);
@@ -211,53 +248,52 @@ async function focusWalk(page, steps = 40) {
 
 const browser = await engine.launch(process.env.SCREENSHOT_CHROMIUM && opts.browser !== 'firefox' ? { executablePath: process.env.SCREENSHOT_CHROMIUM } : {});
 mkdirSync(opts.out, { recursive: true });
-const states = {};
 const results = [];
 // the users' settings go back even when a step or a check fails (FE10 review)
 try {
   for (const spec of opts.routes.split(',')) {
     const { role, path, steps, label } = parseRoute(spec);
-    // access tokens last 15 minutes and the reused state has no refresh token,
-    // so a role's login is renewed when it is 8 minutes old (checked before every
-    // page); logging in more often would hit the throttle of 3 a minute
-    const session = async () => {
-      if (!(states[role] && Date.now() - states[role].at < 8 * 60 * 1000)) {
-        states[role] = { state: await login(browser, role), at: Date.now() };
-      }
-      return states[role].state;
-    };
     for (const theme of themes) {
-      if (role !== 'public') await setTheme(await session(), theme, role);
+      if (role !== 'public') await setTheme(theme, role);
       for (const width of widths) {
-        const context = await browser.newContext({ viewport: { width, height: width < 600 ? 812 : 900 }, storageState: role === 'public' ? undefined : await session() });
-        // before login the language is this browser's last choice (FE4)
-        if (role === 'public') await context.addInitScript((lang) => localStorage.setItem('language', lang), opts.lang);
+        const context = await browser.newContext({ viewport: { width, height: width < 600 ? 812 : 900 }, storageState: role === 'public' ? undefined : await stateOf(role) });
+        // before login the language is this browser's last choice (FE4), kept
+        // in the cookie effsync_lang (#149, decision C5)
+        if (role === 'public') await context.addCookies([{ name: 'effsync_lang', value: opts.lang, url: opts.base }]);
         const page = await context.newPage();
-        // the live socket keeps the network busy, so wait for the load and a
-        // short quiet phase instead of networkidle
-        await page.goto(`${opts.base}${path}`, { waitUntil: 'load' });
-        await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
-        if (role === 'public') await applyPublicTheme(page, theme);
-        await runSteps(page, steps);
-        await page.evaluate(() => document.fonts.ready);
-        await page.waitForTimeout(400);
-        const file = `${slug(role, path)}${label ? `-${label}` : steps.length ? `-step${steps.length}-${hash(steps.join('|'))}` : ''}${opts.lang === 'de' ? '' : `-${opts.lang}`}-${theme}-${width}.png`;
-        await page.screenshot({ path: join(opts.out, file), fullPage: opts.full });
-        const result = { route: path, role, theme, width, file, overflow: await overflow(page), axe: null, focus: null };
-        if (axeWidths.includes(width)) {
-          const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
-          result.axe = axe.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length, targets: v.nodes.slice(0, 3).map((n) => n.target.join(' ')) }));
+        // the page rotates the cookie on load: keep the newest one even when a
+        // step below fails, so the settings can still be put back (CK2 review)
+        try {
+          // the live socket keeps the network busy, so wait for the load and a
+          // short quiet phase instead of networkidle
+          await page.goto(`${opts.base}${path}`, { waitUntil: 'load' });
+          await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
+          if (role !== 'public' && new URL(page.url()).pathname.startsWith('/login')) {
+            throw new Error(`${role} ${path}: the session cookie was refused, the page shows the login`);
+          }
+          if (role === 'public') await applyPublicTheme(page, theme);
+          await runSteps(page, steps);
+          await page.evaluate(() => document.fonts.ready);
+          await page.waitForTimeout(400);
+          const file = `${slug(role, path)}${label ? `-${label}` : steps.length ? `-step${steps.length}-${hash(steps.join('|'))}` : ''}${opts.lang === 'de' ? '' : `-${opts.lang}`}-${theme}-${width}.png`;
+          await page.screenshot({ path: join(opts.out, file), fullPage: opts.full });
+          const result = { route: path, role, theme, width, file, overflow: await overflow(page), axe: null, focus: null };
+          if (axeWidths.includes(width)) {
+            const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+            result.axe = axe.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length, targets: v.nodes.slice(0, 3).map((n) => n.target.join(' ')) }));
+          }
+          if (width === Math.max(...widths) && theme === themes[0]) result.focus = await focusWalk(page);
+          results.push(result);
+        } finally {
+          if (role !== 'public') await keepCookie(role, await context.cookies());
+          await context.close();
         }
-        if (width === Math.max(...widths) && theme === themes[0]) result.focus = await focusWalk(page);
-        results.push(result);
-        await context.close();
       }
     }
   }
 } finally {
   for (const role of originalSettings.keys()) {
-    if (Date.now() - states[role].at > 8 * 60 * 1000) states[role] = { state: await login(browser, role), at: Date.now() };
-    await setTheme(states[role].state, null, role);
+    await setTheme(null, role);
   }
 }
 await browser.close();

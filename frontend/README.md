@@ -58,11 +58,15 @@ Data flows **view/component → store → `api/` → backend**. Views and compon
 ## Tests
 
 - **Component and store tests** (Vitest, `*.spec.js` next to the code). CI enforces at least 90 % coverage for `authStore.js`, `taskStore.js` and `httpClient.js`, and 75 % for the router guards.
-- **Cypress** (`cypress/e2e/`): task creation, documents, notifications, e-mail preferences and the Google sign-in callback. They run in CI (job `frontend-e2e`) against the Vite dev server and a backend on the seeded test database.
-  - `create-task.cy.js` logs in for real (`cy.login(role)` with a seed user) and talks to that backend.
+- **Cypress** (`cypress/e2e/`): task creation, documents, notifications, e-mail preferences, the Google sign-in callback and the session without browser storage. They run in CI (job `frontend-e2e`) against the Vite dev server and a backend on the seeded test database.
+  - `create-task.cy.js` and `session-storage.cy.js` sign in for real and talk to that backend.
+    - `cy.loginAs(role)` logs in once per seed user and run; the login allows 3 attempts a minute.
+    - The session is the httpOnly refresh cookie, which every page load rotates (#149). So the command keeps each role's newest cookie (`cy.task`, after every test) and puts it back for the next one.
+  - `session-storage.cy.js` (#149) checks that a reload keeps the user signed in and that logout ends the session, with `localStorage` and `sessionStorage` empty throughout. It also checks that the language picked on the login page lands in the cookie `effsync_lang`.
   - `accessibility.cy.js` (issue #47) visits every route against that backend, light and dark on a laptop and light on a phone, and runs axe-core with the WCAG 2.0/2.1 A and AA rules (`cy.checkA11y(label)`). Any violation fails the job, and the log names the rule and the elements.
-  - The other specs are fully stubbed: `cy.isolateFromBackend()` turns every unstubbed `/api` call into a network error, and `cy.visitAs(path, user)` opens a page with a fake session.
+  - The other specs are fully stubbed: `cy.isolateFromBackend()` turns every unstubbed `/api` call into a network error, and `cy.visitAs(path, user)` opens a page with a fake session (a stubbed `POST /auth/refresh`).
   - Locally: start the backend on the test database and the frontend as in "Screenshots" below, then `npx cypress run --browser chromium`. Cypress's built-in Electron browser may paint no text in headless setups.
+  - Page and API must be on the same host: `localhost` here, `127.0.0.1` in CI. The `SameSite=Strict` cookie counts only as same-site there; ports don't matter. Other addresses: `CYPRESS_baseUrl`, `CYPRESS_apiUrl`; the backend's `FRONTEND_URL` must be the `CYPRESS_baseUrl` origin exactly, or the cookie routes answer 403.
 
 ## Checks for the redesign (#147)
 
@@ -77,7 +81,9 @@ All of them run in CI except the screenshots, which need a running backend.
 
 ### Screenshots
 
-The script logs in through the login form as the seed users (`adminadmin`, `alehrerin`, `ffuchs`) and changes their theme setting, so it must run against the **disposable test database**, never the development one:
+The script logs in through the login form as the seed users (`adminadmin`, `alehrerin`, `ffuchs`) and changes their theme setting, so it must run against the **disposable test database**, never the development one.
+
+It logs in once per role. Every page load rotates the httpOnly refresh cookie (#149), so the script keeps each role's newest cookie for the next page; its API calls get their access token through `POST /auth/refresh`, as the app does.
 
 ```bash
 # 1. the test database (empty on every start) with the schema and the seed
@@ -95,7 +101,7 @@ VITE_API_URL=http://localhost:3001/api VITE_WS_URL=http://localhost:3001 npx vit
 npm run screenshots -- --routes /login,/dashboard,student:/tasks --out screenshots/my-run
 ```
 
-Options: `--routes` (a path, or `role:path` with the roles `superuser`, `admin`, `teacher`, `student`, or `public` for any path without a login; the default role is `teacher`; `role:path|selector|selector:=text!label` clicks or fills after the load, e.g. to open a dialog, and names the shot; selectors cannot contain `,`, `|` or `!`; the seed users' theme and language are put back afterwards), `--widths`, `--themes`, `--lang de|en`, `--browser firefox`, `--full` (whole page), `--strict` (exit code 1 on overflow, axe violations or focus stops without a visible style). The output folder `screenshots/` is not committed.
+Options: `--base` and `--api` (the frontend's and the API's address, by default `http://localhost:5173` and `http://localhost:3001/api`; on the same host, see Cypress above; the backend's `FRONTEND_URL` must be the `--base` origin exactly, or the login gets 403), `--routes` (a path, or `role:path` with the roles `superuser`, `admin`, `teacher`, `student`, or `public` for any path without a login; the default role is `teacher`; `role:path|selector|selector:=text!label` clicks or fills after the load, e.g. to open a dialog, and names the shot; selectors cannot contain `,`, `|` or `!`; the seed users' theme and language are put back afterwards), `--widths`, `--themes`, `--lang de|en`, `--browser firefox`, `--full` (whole page), `--strict` (exit code 1 on overflow, axe violations or focus stops without a visible style). The output folder `screenshots/` is not committed.
 
 ## License
 

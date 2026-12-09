@@ -22,6 +22,9 @@ const routes = [
         path: '/reset-password',
         name: 'ResetPassword',
         component: () => import('@/views/ResetPasswordView.vue'),
+        // M12, #149: the reset token starts no session; an earlier session's
+        // cookie must not come back under it (it would replace the token)
+        meta: { restoreSession: false },
     },
     {
         path: '/auth-callback',

@@ -1,5 +1,7 @@
 import {
   ApiBearerAuth,
+  ApiCookieAuth,
+  ApiForbiddenResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -14,6 +16,8 @@ import {
   Res,
   HttpCode,
   HttpStatus,
+  Logger,
+  UnauthorizedException,
 } from "@nestjs/common";
 import { AuthService, GoogleUser } from "../application/auth.service";
 import { SessionService } from "../application/session.service";
@@ -24,7 +28,6 @@ import type { AuthenticatedRequest } from "./security/authenticated-request";
 import type { Request, Response } from "express";
 import { CreateUserDto } from "./dto/create-user.dto";
 import { LoginDto } from "./dto/login.dto";
-import { RefreshTokenDto } from "./dto/refresh-token.dto";
 import { ForgotPasswordDto } from "./dto/forgot-password.dto";
 import { NewPasswordDto } from "./dto/new-password.dto";
 import { ChangePasswordDto } from "./dto/change-password.dto";
@@ -38,10 +41,19 @@ import { GoogleAuthGuard } from "./security/google-auth.guard";
 import { GoogleResetAuthGuard } from "./security/google-reset-auth.guard";
 import { Throttle } from "@nestjs/throttler";
 import { frontendUrl } from "../../../shared/application/frontend-url";
+import {
+  assertFrontendOrigin,
+  clearRefreshCookie,
+  rejectForeignOrigin,
+  refreshCookieOf,
+  setRefreshCookie,
+} from "./security/refresh-cookie";
 
 @ApiTags("auth")
 @Controller("auth")
 export class AuthController {
+  private readonly logger = new Logger(AuthController.name);
+
   constructor(
     private readonly authService: AuthService,
     private readonly sessions: SessionService,
@@ -62,13 +74,16 @@ export class AuthController {
   @UseGuards(LocalAuthGuard)
   @ApiOperation({
     summary:
-      "Sign in with username or e-mail; returns access and refresh token, or a 2FA challenge",
+      "Sign in with username or e-mail; returns the access token and sets the refresh cookie, or a 2FA challenge",
   })
   @Post("login")
   async login(
-    @Req() req: { user: UserWithRoles },
+    @Req() req: Pick<Request, "headers"> & { user: UserWithRoles },
     @Body() _credentials: LoginDto,
+    @Res({ passthrough: true }) res: Response,
   ) {
+    // login CSRF (decision C6): no other site signs this browser in
+    rejectForeignOrigin(req);
     // UC-01b (M32): with 2FA on, the tokens wait for the code
     if (await this.twoFactor.isEnabled(req.user.user_id)) {
       return {
@@ -76,28 +91,63 @@ export class AuthController {
         challenge_token: this.twoFactor.challenge(req.user.user_id),
       };
     }
-    // T51: a 15-minute access token plus a 7-day refresh token
-    return {
-      ...this.authService.issueToken(req.user),
-      refreshToken: await this.sessions.start(req.user.user_id),
-    };
+    // T51: a 15-minute access token; the 7-day refresh token goes only into
+    // the httpOnly cookie (#149), never into an answer
+    const refreshToken = await this.sessions.start(req.user.user_id);
+    setRefreshCookie(res, refreshToken);
+    return this.authService.issueToken(req.user);
   }
 
-  // T51, decision Q8b: rotates the refresh token; an old one gets 401
+  // T51, decision Q8b: rotates the refresh token; an old one gets 401.
+  // #149: only the cookie, only from FRONTEND_URL (decision C2); a body is
+  // ignored (decision P2). A refused token leaves the cookie alone: a parallel
+  // refresh may have just set the rotated one, and a server error must not
+  // end the session
+  @ApiCookieAuth("refresh-cookie")
+  @ApiUnauthorizedResponse({
+    description: "Kein oder ungültiges Refresh-Cookie",
+  })
+  @ApiForbiddenResponse({ description: "Origin ist nicht FRONTEND_URL" })
   @ApiOperation({
-    summary: "Renew the access token with a refresh token (rotates it)",
+    summary:
+      "Renew the access token with the refresh cookie (rotates the cookie)",
   })
   @Post("refresh")
-  refresh(@Body() body: RefreshTokenDto) {
-    return this.sessions.refresh(body.refreshToken);
+  async refresh(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const refreshToken = this.refreshTokenOf(req);
+    if (!refreshToken) {
+      throw new UnauthorizedException();
+    }
+    const { token, refreshToken: rotated } =
+      await this.sessions.refresh(refreshToken);
+    setRefreshCookie(res, rotated);
+    return { token };
   }
 
-  // T123: revokes the current session only
-  @ApiOperation({ summary: "End the session of this refresh token" })
+  // T123: revokes the current session only and clears its cookie
+  @ApiCookieAuth("refresh-cookie")
+  @ApiForbiddenResponse({ description: "Origin ist nicht FRONTEND_URL" })
+  @ApiOperation({ summary: "End the session of the refresh cookie" })
   @Post("logout")
   @HttpCode(HttpStatus.NO_CONTENT)
-  async logout(@Body() body: RefreshTokenDto) {
-    await this.sessions.logout(body.refreshToken);
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const refreshToken = this.refreshTokenOf(req);
+    if (refreshToken) {
+      await this.sessions.logout(refreshToken);
+    }
+    clearRefreshCookie(res);
+  }
+
+  /** The cookie's refresh token, accepted only from the frontend (T13). */
+  private refreshTokenOf(req: Request) {
+    const fromCookie = refreshCookieOf(req);
+    if (fromCookie) {
+      assertFrontendOrigin(req);
+    }
+    return fromCookie;
   }
 
   @UseGuards(GoogleAuthGuard)
@@ -116,7 +166,8 @@ export class AuthController {
 
   @UseGuards(GoogleAuthGuard)
   @ApiOperation({
-    summary: "Google sign-in callback; redirects to the frontend",
+    summary:
+      "Google sign-in callback; sets the refresh cookie and redirects to the frontend",
   })
   @Get("google/callback")
   async googleAuthCallback(
@@ -125,8 +176,9 @@ export class AuthController {
   ) {
     const state = req.query?.state;
 
-    // decision Q9: the tokens travel in the URL fragment, which never reaches a
-    // server or proxy log; the frontend loads the user from GET /auth/profile
+    // decision Q9: a reset token or 2FA challenge travels in the URL fragment,
+    // which never reaches a server or proxy log. #149: a session travels only
+    // as the httpOnly cookie; the frontend takes its access token from it
     if (state === "reset-password") {
       // only for setting a new password: a reset token, no session (review M32)
       const token = await this.passwordReset.tokenFor(req.user.userId);
@@ -134,14 +186,22 @@ export class AuthController {
     } else if (await this.twoFactor.isEnabled(req.user.userId)) {
       // UC-01b (review M32): with 2FA on, Google sign-in asks for the code too
       const challenge = this.twoFactor.challenge(req.user.userId);
+      // #149: another user's session cookie in this browser must not come
+      // back while this one is at the code step (the cross-site redirect from
+      // Google doesn't carry the strict cookie, so it can only be cleared)
+      clearRefreshCookie(res);
       res.redirect(`${frontendUrl()}/auth-callback#challenge=${challenge}`);
     } else {
-      // M12: a sign-in starts a session like the local login
-      const token = this.authService.generateJwtFromGoogleUser(req.user);
-      const refreshToken = await this.sessions.start(req.user.userId);
-      res.redirect(
-        `${frontendUrl()}/auth-callback#token=${token}&refreshToken=${refreshToken}`,
-      );
+      // M12: a sign-in starts a session like the local login; a failure
+      // goes back to the login with its message (#147 FE6), not to a JSON page
+      try {
+        setRefreshCookie(res, await this.sessions.start(req.user.userId));
+      } catch (error) {
+        this.logger.error("Google-Anmeldung: Sitzung nicht gestartet", error);
+        res.redirect(`${frontendUrl()}/login?error=google`);
+        return;
+      }
+      res.redirect(`${frontendUrl()}/auth-callback`);
     }
   }
 
@@ -182,23 +242,26 @@ export class AuthController {
   @ApiOperation({
     summary: "Change the own password with the current one",
     description:
-      "400 for a wrong current password; ends all sessions and returns new tokens for this one.",
+      "400 for a wrong current password; ends all sessions, returns a new access token and sets a new refresh cookie for this one.",
   })
   @Post("change-password")
   async changePassword(
-    @Req() req: AuthenticatedRequest,
+    @Req() req: AuthenticatedRequest & Pick<Request, "headers">,
     @Body() body: ChangePasswordDto,
+    @Res({ passthrough: true }) res: Response,
   ) {
+    // decision C6: the answer sets the session cookie
+    rejectForeignOrigin(req);
     const userId = req.user.userId;
     await this.passwordReset.changeOwnPassword(
       userId,
       body.current_password,
       body.new_password,
     );
-    return {
-      ...(await this.authService.issueTokenFor(userId)),
-      refreshToken: await this.sessions.start(userId),
-    };
+    // the access token first: if it fails, no session and no cookie are left
+    const access = await this.authService.issueTokenFor(userId);
+    setRefreshCookie(res, await this.sessions.start(userId));
+    return access;
   }
 
   @ApiBearerAuth()
