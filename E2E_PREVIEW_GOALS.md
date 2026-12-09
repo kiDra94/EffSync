@@ -54,9 +54,9 @@ Status: **decisions O1 and Q15 taken by the user on 2026-12-09; the user asked f
 - [x] The job runs in Chrome and in Edge as a matrix, both green. (`act`, then GitHub)
 - [x] The Cypress timeouts are lower than 15 s / 20 s for the preview run and hold over three runs in a row; the time per spec is logged against the baseline.
 - [x] `npm run test:e2e:dev` runs Cypress against the dev server with the long timeouts; `test:e2e` and `test:e2e:open` still work.
-- [ ] Vitest's timeout is measured again and lowered where it holds, or kept with the reason in the log.
-- [ ] CI is green: the frontend jobs and both Cypress runs locally with `act`; the backend jobs are untouched.
-- [ ] `THESIS_ALIGNMENT.md` T71 is Implemented; `FOLLOW_UP_PLAN.md` marks G8 and G11 done and fixes the order (G12 was done in #149); the READMEs describe the preview run and the new script.
+- [x] Vitest's timeout is measured again and lowered where it holds, or kept with the reason in the log.
+- [x] CI is green: the frontend jobs and both Cypress runs locally with `act`; the backend jobs are untouched.
+- [x] `THESIS_ALIGNMENT.md` T71 is Implemented; `FOLLOW_UP_PLAN.md` marks G8 and G11 done and fixes the order (G12 was done in #149); the READMEs describe the preview run and the new script.
 - [ ] Pushed and a PR opened to `development` (allowed by the user for this issue); the GitHub run is green in both browsers.
 
 ## 3. Constraints

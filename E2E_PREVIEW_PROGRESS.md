@@ -59,3 +59,38 @@ Log of issue #158; the plan is [E2E_PREVIEW_GOALS.md](E2E_PREVIEW_GOALS.md).
 **Decided alone:**
 - `fail-fast: false`, so a failure in one browser doesn't cancel the other's run and both results stay visible.
 - The browser is in the job's name. No branch protection requires the old name `Frontend E2E (Cypress)`; checked with `gh api …/branches/development/protection` (404, not protected).
+
+## 2026-12-10 – EP3: Vitest timeout, docs and final verification
+
+**Done:**
+- `vite.config.js`: `testTimeout` 15 000 → 10 000, with the measurement in the comment.
+- `THESIS_ALIGNMENT.md`: T71 Implemented (evidence: the matrix job, EP2). The summary has 125 Implemented and 0 Partial.
+- `FOLLOW_UP_PLAN.md`:
+  - G8 and G11 are marked done.
+  - The order no longer pairs G7 with G12 (done in #149).
+  - Item 7 strikes G11 and G8.
+- READMEs:
+  - The frontend READMEs (en, de) list `test:e2e` (preview build, default timeouts) and `test:e2e:dev` / `test:e2e:open` (dev server, 15 s).
+  - They describe the CI run in Chrome and Edge against a preview build, and the local runs.
+  - The root READMEs' test line uses `test:e2e:dev`, as it runs against the dev server.
+
+**Verified:**
+- **Vitest timings** (JSON reporter, 1123 tests):
+
+  | Run | Slowest | Next | Over 2 s | Over 5 s |
+  |---|---|---|---|---|
+  | During an `act` Cypress run (coverage) | 3.2 s | 2.6 s (`router.spec.js`) | 2 | 0 |
+  | Idle | 3.2 s | 0.9 s | 1 | 0 |
+
+  The 3.2 s test (`TaskMembers.integration.spec.js`, "should clear messages after timeout") waits 3.1 s on purpose.
+- **S1:** `test:coverage` 1123 of 1123 with the 10 s limit; `lint`, `knip`, `check:*` and `build` as in EP1 (no source change since).
+- **S3:**
+  - `act -j frontend-tests`: 1123 passed, job succeeded.
+  - `frontend-e2e` in both browsers: see EP2.
+  - The backend jobs are untouched by this issue and were not run again.
+- **Review:** see EP2 (one review over both milestones).
+
+**Decided alone:**
+- **10 s, not the 5 s default:** 10 s gives a threefold margin over the slowest test under load. 5 s would leave only 1.5×, close to what FE17 once saw (5 to 6 s).
+- **No `deps.optimizer` or `server.deps.inline`:** with the slowest test at 3.2 s there was nothing left to warm. A new optimizer setup would have been a change without a measured need.
+- **The root READMEs point to `test:e2e:dev`:** their test line is the local quick start, which runs the dev server.
