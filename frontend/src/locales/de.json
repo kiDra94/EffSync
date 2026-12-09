@@ -199,6 +199,7 @@
       "later": "Etwas ist schiefgelaufen. Bitte versuche es später noch einmal.",
       "mismatch": "Die Passwörter stimmen nicht überein.",
       "google": "Die Anmeldung mit Google hat nicht geklappt. Bitte versuche es noch einmal.",
+      "googleAccount": "Dieses Google-Konto passt zu keinem freien Konto. Melde dich mit Benutzername und Passwort an oder wende dich an die Administration.",
       "offline": "Der Server ist gerade nicht erreichbar. Bitte prüfe deine Verbindung.",
       "length": "Das Passwort muss 7 bis 32 Zeichen lang sein."
     }

@@ -185,11 +185,12 @@ The API authenticates every request with a short-lived access token (a JWT, 15 m
 **CSRF:**
 - Every route except refresh and logout accepts only the header, which another site can't make the browser send.
 - The two cookie routes are protected by `SameSite=Strict`. They also accept the cookie only from the origin in `FRONTEND_URL` (the `Origin` header; 403 otherwise).
-- The routes that set the cookie (login, the two-factor step, the password change) refuse a request from another origin, so another site can't sign a browser in to an account of its choosing (login CSRF). The Google callback is the exception: it is reached by Google's redirect, and the Google sign-in doesn't check an OAuth `state` yet (open item G14 in `FOLLOW_UP_PLAN.md`).
+- The routes that set the cookie (login, the two-factor step, the password change) refuse a request from another origin, so another site can't sign a browser in to an account of its choosing (login CSRF).
+- The Google callback is reached by Google's redirect, so it can't check the `Origin`. Instead, each start of the Google sign-in keeps a random OAuth `state` in the short-lived httpOnly cookie `effsync_oauth` (`SameSite=Lax`, so it survives the redirect back from Google; `Path=/api/auth/google`, 10 minutes) and sends it to Google. The callback goes on only when Google brings back the same value, checked before the code is exchanged; so another person's callback URL can't sign a browser in. Whether the start was a sign-in or a password reset also comes from that cookie, never from the URL.
 - CORS only allows `FRONTEND_URL` as well.
 - So **frontend and API must run on one domain** in production: the reverse proxy below serves both, and the frontend calls `/api` on its own origin. On another site the browser would never send the cookie.
 
-Login accepts the username or the e-mail address. After the Google sign-in, the callback sets the cookie and redirects to `/auth-callback` without any token in the URL; for a user with two-factor authentication, the URL fragment carries only the challenge for the code step.
+Login accepts the username or the e-mail address. After the Google sign-in, the callback sets the cookie and redirects to `/auth-callback` without any token in the URL; for a user with two-factor authentication, the URL fragment carries only the challenge for the code step. A failed Google sign-in (a wrong `state`, a cancel at Google, a failed code exchange) goes back to the login page with a message; an account that is linked to another Google account or whose e-mail address belongs to another account gets its own message.
 
 The only other cookie is `effsync_lang`, the language picked before login (readable by the page, no token, `SameSite=Lax`, one year). Neither cookie needs consent: the sign-in cookie is strictly necessary, and the language cookie is functional; a privacy policy should mention it.
 

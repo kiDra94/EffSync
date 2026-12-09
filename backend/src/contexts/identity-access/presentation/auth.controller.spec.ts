@@ -1,4 +1,4 @@
-import { ForbiddenException, Logger } from "@nestjs/common";
+import { ForbiddenException } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
 import { AuthController } from "./auth.controller";
 import { AuthService } from "../application/auth.service";
@@ -203,24 +203,22 @@ describe("AuthController", () => {
     );
   });
 
-  // CK4 review: a failure goes back to the login with its message (#147 FE6),
-  // not to a JSON error page on the API
-  it("sends the user to the login page when the Google session can't start", async () => {
-    process.env.FRONTEND_URL = "http://localhost:5173";
+  // #152 OS2 review: a failure reaches GoogleCallbackFilter, which sends it
+  // back to the login page (google-callback.filter.spec.ts, e2e)
+  it("sets no cookie and no redirect when the Google session can't start", async () => {
     const redirect = jest.fn();
     const cookie = jest.fn();
     mockSessions.start.mockRejectedValue(new Error("db down"));
-    jest.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
 
-    await controller.googleAuthCallback(
-      { user: { userId: 20, username: "u", role: "student" } } as never,
-      { redirect, cookie } as never,
-    );
+    await expect(
+      controller.googleAuthCallback(
+        { user: { userId: 20, username: "u", role: "student" } } as never,
+        { redirect, cookie } as never,
+      ),
+    ).rejects.toThrow("db down");
 
     expect(cookie).not.toHaveBeenCalled();
-    expect(redirect).toHaveBeenCalledWith(
-      "http://localhost:5173/login?error=google",
-    );
+    expect(redirect).not.toHaveBeenCalled();
   });
 
   it("starts no session for the Google reset-password callback", async () => {
@@ -231,7 +229,8 @@ describe("AuthController", () => {
     await controller.googleAuthCallback(
       {
         user: { userId: 20, username: "u", role: "student" },
-        query: { state: "reset-password" },
+        // #152: the mode comes from the state cookie (GoogleStateGuard)
+        oauthMode: "reset",
       } as never,
       { redirect } as never,
     );
@@ -241,6 +240,24 @@ describe("AuthController", () => {
     expect(redirect).toHaveBeenCalledWith(
       "http://localhost:5173/reset-password#token=reset.jwt",
     );
+  });
+
+  // #152 risk R1: a reset only follows the reset start, never the URL
+  it("ignores ?state=reset-password when the state cookie says sign-in", async () => {
+    const redirect = jest.fn();
+    mockSessions.start.mockResolvedValue("google.refresh");
+
+    await controller.googleAuthCallback(
+      {
+        user: { userId: 20, username: "u", role: "student" },
+        query: { state: "reset-password" },
+        oauthMode: "signin",
+      } as never,
+      { redirect, cookie: jest.fn() } as never,
+    );
+
+    expect(mockPasswordReset.tokenFor).not.toHaveBeenCalled();
+    expect(mockSessions.start).toHaveBeenCalledWith(20);
   });
 
   // review M32: Google sign-in asks for the code too when 2FA is on

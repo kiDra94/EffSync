@@ -253,6 +253,14 @@ The section below is the original proposal.
 
 ### G14 OAuth `state` for the Google sign-in — backend, S–M
 
+**Done in #152** (branch `152-oauth-state-google-sign-in`, commits `7568b67`, `32b096b` and the docs commit; plan in [OAUTH_STATE_GOALS.md](OAUTH_STATE_GOALS.md), log in [OAUTH_STATE_PROGRESS.md](OAUTH_STATE_PROGRESS.md)). Decided:
+- the state in the cookie `effsync_oauth`, no session store (C1)
+- its own guard in front of passport, so a wrong state never reaches Google (C2)
+- every failed callback goes to the login page (C3); an account conflict gets its own message (C4)
+- the mode (sign-in or reset) comes from the cookie, which also closes the same hole in the Google reset path
+
+The text below is the original plan.
+
 **Found** by the code review of #149 (CK5). It is older than #149: before, the callback's tokens in the URL fragment had the same effect.
 
 **Problem.**
@@ -273,7 +281,7 @@ The section below is the original proposal.
 3. **G1** chat read tracking (schema change; F12).
 4. **G2** comment mails, then the digest (F13).
 5. **G7** sessions together with **G12** refresh token in an httpOnly cookie (both change the auth routes and `refresh_tokens`).
-6. **G14** OAuth `state` soon, as it closes the last login-CSRF path.
+6. ~~**G14** OAuth `state` soon, as it closes the last login-CSRF path.~~ Done in #152.
 7. **G11, G8, G10, G13** whenever CI, devices or a screen reader are at hand; **G9** only if real data from before FE10 exists.
 
 Each item runs like a redesign milestone: an issue, tests first, the code review, an entry in FRONTEND_PROGRESS.md (or a new PROGRESS file), a local commit, and the THESIS_ALIGNMENT.md row (F12, F13, T71) updated when it closes a claim.

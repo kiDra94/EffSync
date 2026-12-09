@@ -37,8 +37,13 @@ onMounted(() => {
   }
   // #147 FE6: the callback sends a failed Google sign-in back here; the
   // message stays, the address loses it (a reload doesn't show it again)
-  if (route.query.error === 'google') {
-    error.value = { key: 'auth.error.google' };
+  // #152 decision C4: an account conflict, where trying again won't help
+  const googleError = new Map([
+    ['google', 'auth.error.google'],
+    ['google-account', 'auth.error.googleAccount'],
+  ]).get(route.query.error);
+  if (googleError) {
+    error.value = { key: googleError };
     router.replace({ query: withoutKeys(route.query, 'error') });
   }
 });
