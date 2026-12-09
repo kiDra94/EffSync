@@ -56,7 +56,7 @@ Log for issue #152 (plan: [OAUTH_STATE_GOALS.md](OAUTH_STATE_GOALS.md)). One ent
 
 **Decision C4** (asked during OS2): the two account conflicts (409) get their own message, since trying again won't help.
 
-**Done:**
+**Done** (`32b096b` `#152: feat: a failed Google callback goes back to the login page`):
 - **`GoogleCallbackFilter`** now catches every exception on the callback (decision C3):
   - a wrong state, a cancel at Google (`?error=access_denied`), another error from Google, a failed code exchange, a failed session start: redirect to `/login?error=google`
   - `ConflictException` (the account is linked to another Google account, or the e-mail address belongs to another account): `/login?error=google-account`
@@ -102,3 +102,44 @@ Log for issue #152 (plan: [OAUTH_STATE_GOALS.md](OAUTH_STATE_GOALS.md)). One ent
 
 **Failed / open:**
 - Nothing for OS2.
+
+## 2026-12-09 – OS3: Docs, thesis and final verification
+
+**Done** (docs commit `#152: docs: the OAuth state in the READMEs and the thesis alignment`):
+- **`README.md` / `README.de.md`, "Authentication and CSRF":**
+  - the Google callback's `state` check replaces the G14 exception: the cookie `effsync_oauth`, its flags, the check before the code exchange, the mode from the cookie
+  - a failed Google sign-in goes back to the login page; the account conflicts get their own message
+- **`documents/GOOGLE_OAUTH_SETUP.md`:** a section on the state cookie: the start route and the callback must be reached on the same host (`localhost`, not `127.0.0.1`, when `GOOGLE_CALLBACK_URL` says `localhost`). The callback URL itself is unchanged.
+- **`THESIS_ALIGNMENT.md`:** T13 no longer names the Google exception and lists the #152 evidence and tests.
+- **`FOLLOW_UP_PLAN.md`:** G14 marked done with the commits and decisions; struck through in the suggested order.
+- **`OAUTH_STATE_GOALS.md`:** every box of the Definition of done ticked except the one that needs the manual check.
+
+**Verified:**
+- **S5:** `act`, all four jobs green:
+  - backend-tests 746
+  - backend-e2e 226
+  - frontend-tests 1084
+  - frontend-e2e (Cypress, Chrome) 101 of 101
+- **S1–S3** as in OS2; no code changed in OS3.
+- **S6:**
+  - T13: `oauth-state.e2e-spec.ts`, `google-callback-failure.e2e-spec.ts`, `oauth-state.spec.ts`, `google-callback.filter.spec.ts`
+  - T49: `auth.e2e-spec.ts`
+  - UC-01b: `two-factor.e2e-spec.ts`
+- **`security-review`** over `git diff c7d2da6` (backend and frontend): no finding with confidence 8 or higher. Checked:
+  - passport-oauth2's null store ignores the state, so `GoogleStateGuard` is the only check, and it always runs first
+  - no path creates a session or reset token without a valid state
+  - arrays, objects and `j:` JSON cookies are refused by the string checks
+  - the mode can't come from the URL
+  - the filter's redirect uses only `FRONTEND_URL` and fixed values
+  - neither the code nor the state reaches the log
+
+**Learned:**
+- Passport also exchanges a `code` on the start routes (`/auth/google?code=…`), since a `code` switches it to the exchange branch. The handlers there do nothing with the result: no cookie, no token. This was the same before #152.
+
+**Failed / open:**
+- **Your manual Google check:**
+  - sign-in with and without 2FA
+  - the reset path ("Mit Google zurücksetzen")
+  - a cancel at Google
+
+  It is the last open box of the Definition of done and of OS3.

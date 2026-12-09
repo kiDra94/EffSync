@@ -69,17 +69,17 @@ The frontend starts the flow with a top-level navigation: `LoginView.vue:96` and
 
 ## 2. Definition of done
 
-- [ ] A callback without a `state`, with a wrong one, or without the `state` cookie sets no `effsync_rt` and redirects to `/login?error=google` (backend e2e).
-- [ ] The check runs before the code exchange: with a wrong `state` the Google guard is never reached (backend e2e).
-- [ ] `GET /auth/google` and `GET /auth/google/reset-password` set the `state` cookie and send the same `state` to Google (backend e2e with the real guard).
-- [ ] The cookie has these flags: `HttpOnly`, `SameSite=Lax`, `Path=/api/auth/google`, `Max-Age` 10 minutes, `Secure` in production. A matching callback clears it; a wrong `state` leaves it, so a forged link can't cancel a running sign-in (backend e2e, OS1 review).
-- [ ] The mode comes only from the cookie: `?state=reset-password` from an attacker's URL doesn't start a reset (backend e2e).
+- [x] A callback without a `state`, with a wrong one, or without the `state` cookie sets no `effsync_rt` and redirects to `/login?error=google` (backend e2e).
+- [x] The check runs before the code exchange: with a wrong `state` the Google guard is never reached (backend e2e).
+- [x] `GET /auth/google` and `GET /auth/google/reset-password` set the `state` cookie and send the same `state` to Google (backend e2e with the real guard).
+- [x] The cookie has these flags: `HttpOnly`, `SameSite=Lax`, `Path=/api/auth/google`, `Max-Age` 10 minutes, `Secure` in production. A matching callback clears it; a wrong `state` leaves it, so a forged link can't cancel a running sign-in (backend e2e, OS1 review).
+- [x] The mode comes only from the cookie: `?state=reset-password` from an attacker's URL doesn't start a reset (backend e2e).
 - [ ] Sign-in, 2FA and the reset path still work with a valid `state` (backend e2e, and your manual check).
 - [x] (OS2, if C3 is approved) A cancel at Google and a failed code exchange redirect to `/login?error=google` instead of answering 401 (backend e2e).
-- [ ] CI is green: backend lint, build, unit and e2e tests; the frontend jobs and Cypress, run locally with `act`.
-- [ ] `THESIS_ALIGNMENT.md`: T13 names the new tests; the Google exception is gone.
-- [ ] `README.md` and `README.de.md` ("Authentication and CSRF") describe the `state` check; `documents/GOOGLE_OAUTH_SETUP.md` is checked.
-- [ ] G14 in `FOLLOW_UP_PLAN.md` is marked done.
+- [x] CI is green: backend lint, build, unit and e2e tests; the frontend jobs and Cypress, run locally with `act`.
+- [x] `THESIS_ALIGNMENT.md`: T13 names the new tests; the Google exception is gone.
+- [x] `README.md` and `README.de.md` ("Authentication and CSRF") describe the `state` check; `documents/GOOGLE_OAUTH_SETUP.md` is checked.
+- [x] G14 in `FOLLOW_UP_PLAN.md` is marked done.
 
 ## 3. Constraints
 

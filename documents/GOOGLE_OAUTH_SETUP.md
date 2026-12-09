@@ -39,3 +39,7 @@ Die ist normalerweise schon in `frontend/.env` oder `frontend/.env.local` vorhan
 3. In die Login-Page gehen und "Mit Google anmelden" klicken
 4. Google wird dich zum OAuth-Flow leiten
 5. Nach erfolgreicher Authentifizierung wirst du automatisch zum Dashboard weitergeleitet
+
+## OAuth state (#152)
+
+The Google sign-in checks an OAuth `state` against the cookie `effsync_oauth`, which the start route (`/api/auth/google`) sets. The browser must therefore reach the start route and the callback on the same host: if `GOOGLE_CALLBACK_URL` says `localhost`, open the app on `localhost` too, not on `127.0.0.1`. Otherwise the cookie is missing at the callback and the sign-in ends on the login page with an error.
