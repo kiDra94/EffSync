@@ -89,3 +89,38 @@ Log for issue #153 (plan: [TEACHER_DOCS_ROLES_GOALS.md](TEACHER_DOCS_ROLES_GOALS
 
 **Failed / open:**
 - Nothing for FG2.
+
+## 2026-12-09 – FG3: The roles in another person's profile (G6)
+
+**Done** (`#153: feat: the roles in another person's profile`):
+- **Backend:**
+  - New `application/role-names.ts`: `ROLE_NAMES` selects the role names by role id (like the login, review M37); `withRoleNames` turns the rows into `roles: string[]` (decision P4).
+  - `PrismaUserRepository.findSummary` selects them; `UserSummary` follows; `UsersService.findOne` (`GET /users/:id`) maps them. Still only with `manage_users`.
+  - Swagger: the route's description names `roles` (decision P3).
+- **Frontend:** `UserProfileView` shows another person's roles as chips in the UI language (`role.<name>`, the name itself for an unknown role), each label once. The own profile is unchanged (decision P4).
+
+**Tests:**
+- New `prisma-user.repository.summary.spec.ts` (1): the select with the role names by role id.
+- `users.service.characterization.spec.ts` (1): `findOne` gives `roles` and no `user_roles`.
+- `admin-management.e2e-spec.ts` (1): an admin reads `roles` of a teacher and the superuser; a student gets 403.
+- `UserProfileView.spec.js`: the chips "Lehrer" and "Admin" on another person's profile; one chip for two names with the same label.
+- The unit and component tests failed before the change. The e2e test was written before the change but first run after it.
+
+**Verified:**
+- **S1:**
+  - `lint:check`, `tsc`, `knip`, depcruise (no violations, no context cycles) clean
+  - `build` passes
+  - unit tests 757 of 757 (2 new)
+  - `test:e2e` 43 suites, 234 of 234 (1 new)
+- **S2:** `lint`, `knip`, `check:size`, `check:colors`, `check:i18n`, `build` pass; `test:coverage` 1093 of 1093 (1 new, 1 extended).
+- **S3:** Cypress 101 of 101 (before the review fix, which only changes the chips' list).
+- **S6:** T27: `admin-management.e2e-spec.ts`, `UserProfileView.spec.js`.
+- **Code review** (`code-review`, medium), 2 findings:
+  - Fixed: the chips used their label as the key; two roles with the same label would have given a duplicate key. Each label now shows once.
+  - Kept: the own profile shows one role from the auth store, as decision P4 says.
+
+**Learned:**
+- `findSummary` had one caller (`findOne`), so the new select changed no other answer.
+
+**Failed / open:**
+- Nothing for FG3.

@@ -16,6 +16,7 @@ import { AccountDeletionRegistry } from "./account-deletion";
 import { BCRYPT_COST } from "./password-hashing";
 import { withoutPasswordHash } from "./public-user";
 import { withProfilePicture } from "../../../shared/application/profile-picture";
+import { withRoleNames } from "./role-names";
 
 /** @public named in UsersController return types (declaration output) */
 export interface RolePermissionSummary {
@@ -69,7 +70,7 @@ export class UsersService {
   async findOne(id: number) {
     const user = await this.users.findSummary(id);
     if (!user) throw new NotFoundException(`Member with ID ${id} not found`);
-    return withProfilePicture(user);
+    return withProfilePicture(withRoleNames(user));
   }
 
   async update(

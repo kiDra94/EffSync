@@ -157,6 +157,24 @@ describe("Admin user management and system configuration (e2e)", () => {
     await as(student).delete("/api/users/5").expect(403);
   });
 
+  // #153 FG3 (G6, decision P4): another person's profile names their roles
+  it("names a user's roles in GET /users/:id, for admins only", async () => {
+    const teacher = (await as(admin).get("/api/users/2").expect(200)).body as {
+      user_id: number;
+      roles: string[];
+    };
+    expect(teacher.user_id).toBe(2);
+    expect(teacher.roles).toEqual(["Teacher"]);
+    expect(
+      (
+        (await as(admin).get("/api/users/1").expect(200)).body as {
+          roles: string[];
+        }
+      ).roles,
+    ).toEqual(["Superuser"]);
+    await as(student).get("/api/users/2").expect(403);
+  });
+
   it("lets the superuser change a role's permissions, with the effect on its users at once", async () => {
     const manageUsers = await prisma.permissions.findFirstOrThrow({
       where: { name: "manage_users" },

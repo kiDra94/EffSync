@@ -85,16 +85,28 @@ describe('UserProfileView', () => {
     auth.userRole = 'admin'
     auth.isAdmin = true
     route.params.id = '42'
-    users.fetchUser.mockResolvedValue({ data: { user_id: 42, firstname: 'Maria', lastname: 'Muster', username: 'mmuster', email: 'm@htl.at' } })
+    users.fetchUser.mockResolvedValue({ data: { user_id: 42, firstname: 'Maria', lastname: 'Muster', username: 'mmuster', email: 'm@htl.at', roles: ['Teacher', 'Admin'] } })
     const wrapper = await mountProfile()
 
     expect(users.fetchUser).toHaveBeenCalledWith(42)
     expect(wrapper.find('h1').text()).toBe('Maria Muster')
+    // #153 FG3 (G6, decision P4): one chip per role, in the UI language
+    expect(wrapper.findAll('.profile__role').map((chip) => chip.text())).toEqual(['Lehrer', 'Admin'])
     expect(wrapper.find('[role="tablist"]').exists()).toBe(false)
     expect(wrapper.findComponent({ name: 'AvatarEditor' }).exists()).toBe(false)
     const details = wrapper.findComponent({ name: 'ProfileDetails' })
     expect(details.props('editable')).toBe(false)
     expect(details.props('user')).toMatchObject({ username: 'mmuster' })
+  })
+
+  // FG3 review: two role names with the same label give one chip
+  it('shows a role label once when two role names give the same text', async () => {
+    auth.userRole = 'admin'
+    auth.isAdmin = true
+    route.params.id = '42'
+    users.fetchUser.mockResolvedValue({ data: { user_id: 42, firstname: 'Maria', lastname: 'Muster', username: 'mmuster', roles: ['Admin', 'admin'] } })
+    const wrapper = await mountProfile()
+    expect(wrapper.findAll('.profile__role').map((chip) => chip.text())).toEqual(['Admin'])
   })
 
   // FE16 review: GET /users/:id needs manage_users, not only the admin role

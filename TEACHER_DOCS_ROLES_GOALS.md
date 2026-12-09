@@ -124,7 +124,7 @@ No schema change, no migration, no new dependency.
     3. Frontend: `fetchDocuments({ taskId })` sends `?task_id=`; `TaskSubmissions` uses it.
   - Done when: S1, S2, S3, S6 pass.
 
-- [ ] **FG3: The roles in another person's profile** (G6)
+- [x] **FG3: The roles in another person's profile** (G6)
   - Why: the admin's read-only profile shows no role.
   - Tests first:
     - repository unit test: `findSummary` selects the role names
