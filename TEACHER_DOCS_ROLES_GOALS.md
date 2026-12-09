@@ -75,7 +75,7 @@ No schema change, no migration, no new dependency.
 - [x] CI is green: backend lint, build, unit and e2e tests; the frontend jobs and Cypress, run locally with `act`.
 - [x] `THESIS_ALIGNMENT.md`: T26, T74 and T27 name the new tests.
 - [x] G4, G5 and G6 in `FOLLOW_UP_PLAN.md` are marked done.
-- [ ] Your manual check: the week grid and the dashboard with a teacher, a task's submissions as student and teacher, another person's profile as admin.
+- [x] Your manual check: the week grid and the dashboard with a teacher, a task's submissions as student and teacher, another person's profile as admin.
 
 ## 3. Constraints
 
@@ -136,7 +136,7 @@ No schema change, no migration, no new dependency.
     3. `UserProfileView.vue`: another person's profile shows one chip per role with the existing `role.<name>` labels.
   - Done when: S1, S2, S3, S6 pass.
 
-- [ ] **FG4: Docs, thesis and final verification**
+- [x] **FG4: Docs, thesis and final verification**
   - Steps:
     1. `README.md` and `README.de.md`: checked; only changed where they describe these reads.
     2. `THESIS_ALIGNMENT.md`: T26, T27, T74.
@@ -173,6 +173,8 @@ Run with the `loop` skill, one milestone after the other:
 ## Decisions log
 
 - **D0 Issue and branch** (2026-12-09): issue #153 on the new branch `153-teachers-week-grid-document-filter-roles`, created from `development` (`ae30538`) after pulling `development`. The merged branch `152-oauth-state-google-sign-in` was deleted locally; GitHub had already deleted the remote branch.
+
+- **D1 A profile button in the admin's accounts** (2026-12-09, asked during your manual check): the read-only profile (K14) was reachable only by typing `/profile/<id>`. On "Verwaltung" → "Konten", the selected person's account card gets "Profil ansehen" next to "Konto bearbeiten" and "Konto löschen"; it opens `/profile/<id>` with the roles from FG3. Frontend only (S2, S3 apply).
 
 ## Open questions
 

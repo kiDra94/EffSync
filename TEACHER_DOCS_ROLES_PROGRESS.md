@@ -151,10 +151,16 @@ Log for issue #153 (plan: [TEACHER_DOCS_ROLES_GOALS.md](TEACHER_DOCS_ROLES_GOALS
 - An `act` job that fails leaves its containers running; one of them holds port 5433, so the normal test database can't start until they are removed.
 - An e2e test on the shared database has to remove every row it causes, notifications included, not only the ones it created itself.
 
-**Failed / open:**
-- **Your manual check:**
-  - the week grid ("Stundenpläne") and the dashboard's "Heute" panel name the teacher
-  - a task's submissions as a student (only the own) and as a teacher (all)
-  - another person's profile as admin shows their roles
+**Decision D1** (asked during the manual check): the admin's account card gets "Profil ansehen".
+- Done (`#153: feat: open a person's profile from the admin's accounts`): `UserAccountCard` shows "Profil ansehen" next to "Konto bearbeiten" and "Konto löschen" and opens `/profile/<id>`; texts in German and English.
+- Tests: new `UserAccountCard.spec.js` (2): the three buttons in order, the click opens the profile. Both failed before the change.
+- Verified: frontend `lint`, `knip`, `check:size`, `check:colors`, `check:i18n`, `build`; `test:coverage` 1095 of 1095; Cypress 101 of 101; `act` frontend-tests (1095) and frontend-e2e (101 of 101) green. The backend didn't change, so its `act` jobs from above stand.
+- Code review (`code-review`, low): no findings.
 
-  It is the last open box of the Definition of done and of FG4.
+**Manual check** (2026-12-09, dev DB, app on `localhost:5173`), passed:
+- the teacher in the week grid, the "Heute" panel and the calendar
+- a task's submissions as a student and as a teacher
+- another person's roles in their profile, reached through the new button
+
+**Failed / open:**
+- Nothing for FG4. Every box of the plan is ticked.
