@@ -148,4 +148,4 @@ Log for issue #156 (plan: [LESSON_EDITOR_GOALS.md](LESSON_EDITOR_GOALS.md)). One
   - frontend-e2e 102 of 102
 - **S6:** T26 is Implemented and names the new tests.
 
-**Open:** your manual check (section 2, last box).
+**Manual check (2026-12-09):** passed. As admin a lesson was added, changed and deleted, the overlap message showed, and a teacher sees the timetable without the edit button. LE3 ticked.

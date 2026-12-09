@@ -4,7 +4,7 @@ Issue #156, branch `156-edit-lessons-in-the-timetable` (from `development` at `b
 
 This file plans G3 in [FOLLOW_UP_PLAN.md](FOLLOW_UP_PLAN.md): adding, changing and deleting lessons in the timetable itself. The earlier plans and their logs stay unchanged. Progress is logged in [LESSON_EDITOR_PROGRESS.md](LESSON_EDITOR_PROGRESS.md), created in milestone LE1.
 
-Status: **plan approved 2026-12-09, including the proposals P1–P5; implementation runs milestone by milestone.**
+Status: **plan approved 2026-12-09, including the proposals P1–P5; LE1–LE3 done, manual check passed 2026-12-09.**
 
 ## Summary
 
@@ -67,7 +67,7 @@ No schema change, no migration, no new dependency.
 - [x] de and en texts; the empty timetable no longer says that lessons can't be entered.
 - [x] CI is green: backend lint, build, unit and e2e tests; the frontend jobs and Cypress, run locally with `act`.
 - [x] `THESIS_ALIGNMENT.md` T26 names the new tests; G3 in `FOLLOW_UP_PLAN.md` is marked done.
-- [ ] Your manual check: add, change and delete a lesson as admin, the overlap message, and a teacher's read-only view.
+- [x] Your manual check: add, change and delete a lesson as admin, the overlap message, and a teacher's read-only view.
 
 ## 3. Constraints
 
@@ -145,7 +145,7 @@ No schema change, no migration, no new dependency.
     5. de and en texts.
   - Done when: S2 and S3 pass.
 
-- [ ] **LE3: Cypress, docs, thesis and final verification**
+- [x] **LE3: Cypress, docs, thesis and final verification**
   - Steps:
     1. New `frontend/cypress/e2e/lesson-editor.cy.js`: as admin, open the test seed's timetable, add a lesson, change its room, delete it. The spec removes what it created, even when it fails.
     2. `README.md` and `README.de.md`: checked; only changed where they describe timetables.
