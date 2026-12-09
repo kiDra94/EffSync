@@ -191,6 +191,134 @@ describe("School organization (e2e)", () => {
     await call("delete", "/api/lesson-slots/9999", admin).expect(404);
   });
 
+  // #156 LE1 (decision P1): a timetable has one lesson at a time
+  it("refuses an overlapping lesson and keeps touching ones", async () => {
+    const at = (clock: string) => `1970-01-01T${clock}:00.000Z`;
+    const lesson = (lesson_number: number, start: string, end: string) => ({
+      schedule_id: 1,
+      day_of_week: 5,
+      lesson_number,
+      start_time: at(start),
+      end_time: at(end),
+    });
+    const created: number[] = [];
+    const add = async (body: object) => {
+      const slot = (
+        await call("post", "/api/lesson-slots", admin, body).expect(201)
+      ).body as { slot_id: number };
+      created.push(slot.slot_id);
+      return slot.slot_id;
+    };
+
+    try {
+      const first = await add(lesson(7, "14:00", "14:50"));
+      // touching: starts when the 7th ends
+      const second = await add(lesson(8, "14:50", "15:40"));
+
+      const overlap = await call(
+        "post",
+        "/api/lesson-slots",
+        admin,
+        lesson(9, "15:00", "15:30"),
+      ).expect(409);
+      expect((overlap.body as { message: string }).message).toContain(
+        "8. Stunde (14:50–15:40)",
+      );
+      // the same number at another time
+      await call(
+        "post",
+        "/api/lesson-slots",
+        admin,
+        lesson(7, "16:00", "16:50"),
+      ).expect(409);
+      // another weekday is free
+      await add({ ...lesson(7, "14:00", "14:50"), day_of_week: 4 });
+
+      // LE1 review: two at once, only one gets the place (this doesn't force
+      // the race; the lock before the read is pinned in the unit test)
+      const both = await Promise.all(
+        [9, 10].map((n) =>
+          call("post", "/api/lesson-slots", admin, lesson(n, "16:00", "16:50")),
+        ),
+      );
+      for (const res of both.filter((r) => r.status === 201)) {
+        created.push((res.body as { slot_id: number }).slot_id);
+      }
+      expect(both.map((r) => r.status).sort()).toEqual([201, 409]);
+
+      // an update keeps its own place, but can't reach into the next lesson
+      await call("patch", `/api/lesson-slots/${first}`, admin, {
+        start_time: at("14:05"),
+      }).expect(200);
+      await call("patch", `/api/lesson-slots/${first}`, admin, {
+        end_time: at("15:00"),
+      }).expect(409);
+      await call("patch", `/api/lesson-slots/${second}`, admin, {
+        lesson_number: 7,
+      }).expect(409);
+    } finally {
+      for (const id of created) {
+        await call("delete", `/api/lesson-slots/${id}`, admin).expect(200);
+      }
+    }
+  });
+
+  // #156 LE1: invalid lessons are a 400 with a message, not a 500
+  it("refuses an invalid lesson with 400", async () => {
+    const valid = {
+      schedule_id: 1,
+      day_of_week: 5,
+      lesson_number: 10,
+      start_time: "1970-01-01T17:00:00.000Z",
+      end_time: "1970-01-01T17:50:00.000Z",
+    };
+    // LE1 review: a lesson that gets through by mistake is removed again
+    const created: number[] = [];
+    const refused = async (body: object) => {
+      const res = await call("post", "/api/lesson-slots", admin, {
+        ...valid,
+        ...body,
+      });
+      if (res.status === 201) {
+        created.push((res.body as { slot_id: number }).slot_id);
+      }
+      expect(res.status).toBe(400);
+      return res.body as { message: string | string[] };
+    };
+
+    try {
+      expect((await refused({ end_time: valid.start_time })).message).toContain(
+        "Ende",
+      );
+      await refused({ lesson_number: 0 });
+      expect((await refused({ schedule_id: 9999 })).message).toBe(
+        "Stundenplan 9999 nicht gefunden",
+      );
+      expect((await refused({ subject_id: 9999 })).message).toBe(
+        "Fach 9999 nicht gefunden",
+      );
+      expect((await refused({ room_id: 9999 })).message).toBe(
+        "Raum 9999 nicht gefunden",
+      );
+      // user 4 exists, but has no teacher profile
+      expect((await refused({ teacher_id: 4 })).message).toBe(
+        "Lehrkraft 4 nicht gefunden",
+      );
+    } finally {
+      for (const id of created) {
+        await call("delete", `/api/lesson-slots/${id}`, admin);
+      }
+    }
+  });
+
+  it("lets only managers write lessons", async () => {
+    await call("post", "/api/lesson-slots", teacher, {
+      schedule_id: 1,
+      day_of_week: 5,
+      lesson_number: 11,
+    }).expect(403);
+  });
+
   // #147 FE7 (decision K2): each user's own lessons for the dashboard
   it("lists a teacher's and a student's own lessons, and none for others", async () => {
     const slot = (teacher_id: number, lesson_number: number) =>

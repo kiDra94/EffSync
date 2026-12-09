@@ -3,6 +3,7 @@ import { PrismaUnitOfWork } from "../../../../shared/infrastructure/prisma/prism
 import { LessonSlotRepository } from "../../application/ports/lesson-slot.repository";
 import type {
   LessonSlotInput,
+  LessonSlotReference,
   NewLessonSlot,
 } from "../../application/school-inputs";
 import { WITH_TEACHER, withTeacherName } from "./slot-teacher";
@@ -61,6 +62,53 @@ export class PrismaLessonSlotRepository extends LessonSlotRepository {
 
   findById(slotId: number) {
     return this.db.lesson_slots.findUnique({ where: { slot_id: slotId } });
+  }
+
+  findOnDay(scheduleId: number, dayOfWeek: number) {
+    return this.db.lesson_slots.findMany({
+      where: { schedule_id: scheduleId, day_of_week: dayOfWeek },
+    });
+  }
+
+  async lockSchedule(scheduleId: number) {
+    await this.db
+      .$queryRaw`SELECT 1 FROM "schedules" WHERE "schedule_id" = ${scheduleId} FOR UPDATE`;
+  }
+
+  async missingReferences(ids: Partial<Record<LessonSlotReference, number>>) {
+    const exists: Record<
+      LessonSlotReference,
+      (id: number) => Promise<unknown>
+    > = {
+      schedule: (id) =>
+        this.db.schedules.findUnique({
+          where: { schedule_id: id },
+          select: { schedule_id: true },
+        }),
+      subject: (id) =>
+        this.db.subjects.findUnique({
+          where: { subject_id: id },
+          select: { subject_id: true },
+        }),
+      room: (id) =>
+        this.db.rooms.findUnique({
+          where: { room_id: id },
+          select: { room_id: true },
+        }),
+      // a lesson's teacher is a row of teachers, not just any user
+      teacher: (id) =>
+        this.db.teachers.findUnique({
+          where: { teacher_id: id },
+          select: { teacher_id: true },
+        }),
+    };
+    const given = (Object.keys(exists) as LessonSlotReference[]).filter(
+      (key) => ids[key] !== undefined && ids[key] !== null,
+    );
+    const found = await Promise.all(
+      given.map((key) => exists[key](ids[key] as number)),
+    );
+    return given.filter((_, i) => !found[i]);
   }
 
   update(slotId: number, slot: LessonSlotInput) {

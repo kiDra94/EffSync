@@ -57,9 +57,9 @@ No schema change, no migration, no new dependency.
 
 ## 2. Definition of done
 
-- [ ] The API refuses a lesson that overlaps another lesson of the same timetable on the same weekday with 409 and a German message. The overlap is in time, or the same lesson number. A lesson doesn't conflict with itself when it is changed. (unit and e2e)
-- [ ] The API refuses an end before or equal to the start, and a lesson number below 1, with 400. A missing subject, room, teacher or timetable is a 400, not a 500. (e2e)
-- [ ] Creating, changing and deleting still need `manage_classes`; a teacher without it gets 403. (e2e)
+- [x] The API refuses a lesson that overlaps another lesson of the same timetable on the same weekday with 409 and a German message. The overlap is in time, or the same lesson number. A lesson doesn't conflict with itself when it is changed. (unit and e2e)
+- [x] The API refuses an end before or equal to the start, and a lesson number below 1, with 400. A missing subject, room, teacher or timetable is a 400, not a 500. (e2e)
+- [x] Creating, changing and deleting still need `manage_classes`; a teacher without it gets 403. (e2e)
 - [ ] The timetable detail has an edit mode for managers only; others see the grid as before. (component test)
 - [ ] The dialog adds, changes and deletes a lesson, refuses an overlap and an end before the start before sending, and shows the server's message. (component tests)
 - [ ] After saving or deleting, the grid shows the change without a page reload. (component test)
@@ -91,7 +91,7 @@ No schema change, no migration, no new dependency.
 
 ### Milestones
 
-- [ ] **LE1: The API refuses overlapping and invalid lessons** (proposal P1)
+- [x] **LE1: The API refuses overlapping and invalid lessons** (proposal P1)
   - Why: the form's check can be bypassed, and the API is the source of truth.
   - Tests first:
     - characterization e2e: today's answer for an unknown `subject_id`, `room_id`, `teacher_id` and `schedule_id`

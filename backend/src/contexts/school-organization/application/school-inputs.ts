@@ -39,6 +39,9 @@ export interface LessonSlotInput {
   end_time?: string;
 }
 
+/** #156 LE1: the rows a lesson slot points to. */
+export type LessonSlotReference = "schedule" | "subject" | "room" | "teacher";
+
 /** A new lesson slot: the schedule, day and lesson number are required. */
 export type NewLessonSlot = LessonSlotInput & {
   schedule_id: number;
