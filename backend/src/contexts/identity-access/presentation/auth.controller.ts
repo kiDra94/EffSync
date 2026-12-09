@@ -11,6 +11,7 @@ import {
   Post,
   Body,
   UseGuards,
+  UseFilters,
   Get,
   Req,
   Res,
@@ -37,7 +38,13 @@ import {
 } from "./security/password-change.guard";
 import { JwtAuthGuard } from "./security/jwt-auth.guard";
 import { LocalAuthGuard } from "./security/local-auth.guard";
-import { GoogleAuthGuard } from "./security/google-auth.guard";
+import {
+  GoogleAuthGuard,
+  GoogleCallbackGuard,
+  type GoogleCallbackRequest,
+  GoogleStateGuard,
+} from "./security/google-auth.guard";
+import { GoogleCallbackFilter } from "./security/google-callback.filter";
 import { GoogleResetAuthGuard } from "./security/google-reset-auth.guard";
 import { Throttle } from "@nestjs/throttler";
 import { frontendUrl } from "../../../shared/application/frontend-url";
@@ -161,25 +168,27 @@ export class AuthController {
   @ApiOperation({ summary: "Start the Google sign-in to set a new password" })
   @Get("google/reset-password")
   async googleResetPassword() {
-    // Starts Google OAuth with state=reset-password
+    // Starts Google OAuth; the state cookie says "reset" (#152)
   }
 
-  @UseGuards(GoogleAuthGuard)
+  // #152 (G14, decision C2): the state check runs first, so another person's
+  // callback URL (login CSRF) is refused before its code reaches Google
+  @UseGuards(GoogleStateGuard, GoogleCallbackGuard)
+  @UseFilters(GoogleCallbackFilter)
   @ApiOperation({
     summary:
       "Google sign-in callback; sets the refresh cookie and redirects to the frontend",
   })
   @Get("google/callback")
   async googleAuthCallback(
-    @Req() req: Request & { user: GoogleUser },
+    @Req() req: GoogleCallbackRequest & { user: GoogleUser },
     @Res() res: Response,
   ) {
-    const state = req.query?.state;
-
     // decision Q9: a reset token or 2FA challenge travels in the URL fragment,
     // which never reaches a server or proxy log. #149: a session travels only
     // as the httpOnly cookie; the frontend takes its access token from it
-    if (state === "reset-password") {
+    // #152 risk R1: the mode comes from the state cookie, never from the URL
+    if (req.oauthMode === "reset") {
       // only for setting a new password: a reset token, no session (review M32)
       const token = await this.passwordReset.tokenFor(req.user.userId);
       res.redirect(`${frontendUrl()}/reset-password#token=${token}`);

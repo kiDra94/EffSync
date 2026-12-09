@@ -3,7 +3,7 @@ import { Test, TestingModule } from "@nestjs/testing";
 import request from "supertest";
 import { App } from "supertest/types";
 import { AppModule } from "../src/app.module";
-import { GoogleAuthGuard } from "../src/contexts/identity-access/presentation/security/google-auth.guard";
+import { GoogleCallbackGuard } from "../src/contexts/identity-access/presentation/security/google-auth.guard";
 import { createTestApp } from "./setup/create-test-app";
 import { refreshCookieValue } from "./setup/refresh-cookie";
 
@@ -17,7 +17,7 @@ describe("Authentication (e2e)", () => {
       imports: [AppModule],
     })
       // the real guard redirects to Google; here it hands over a Google user
-      .overrideGuard(GoogleAuthGuard)
+      .overrideGuard(GoogleCallbackGuard)
       .useValue({
         canActivate: (context: ExecutionContext) => {
           const req = context.switchToHttp().getRequest<{ user?: unknown }>();
@@ -68,8 +68,15 @@ describe("Authentication (e2e)", () => {
   // decision Q9, #149 CK4: the callback sets the session as the httpOnly
   // cookie and redirects without any token, query or user object
   it("redirects the Google callback without tokens and sets the session cookie", async () => {
+    // #152: a valid state from the sign-in's start (oauth-state.e2e-spec.ts)
+    const start = await request(app.getHttpServer())
+      .get("/api/auth/google")
+      .expect(302);
+    const state = new URL(start.headers.location).searchParams.get("state");
     const response = await request(app.getHttpServer())
       .get("/api/auth/google/callback")
+      .query({ code: "a-code", state })
+      .set("Cookie", `effsync_oauth=signin.${state}`)
       .expect(302);
 
     const location = new URL(response.headers.location);

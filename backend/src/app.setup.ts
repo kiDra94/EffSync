@@ -20,7 +20,8 @@ export function configureApp(app: NestExpressApplication) {
     app.use(httpsOnly(process.env.PUBLIC_URL ?? ""));
   }
   app.use(helmet());
-  // #149: only /auth/refresh and /auth/logout read a cookie (the refresh token)
+  // cookies are read only by /auth/refresh and /auth/logout (#149, the refresh
+  // token) and by the Google callback (#152, the OAuth state)
   app.use(cookieParser());
 
   app.enableCors({

@@ -72,7 +72,7 @@ The frontend starts the flow with a top-level navigation: `LoginView.vue:96` and
 - [ ] A callback without a `state`, with a wrong one, or without the `state` cookie sets no `effsync_rt` and redirects to `/login?error=google` (backend e2e).
 - [ ] The check runs before the code exchange: with a wrong `state` the Google guard is never reached (backend e2e).
 - [ ] `GET /auth/google` and `GET /auth/google/reset-password` set the `state` cookie and send the same `state` to Google (backend e2e with the real guard).
-- [ ] The cookie has these flags: `HttpOnly`, `SameSite=Lax`, `Path=/api/auth/google`, `Max-Age` 10 minutes, `Secure` in production. The callback always clears it (backend e2e).
+- [ ] The cookie has these flags: `HttpOnly`, `SameSite=Lax`, `Path=/api/auth/google`, `Max-Age` 10 minutes, `Secure` in production. A matching callback clears it; a wrong `state` leaves it, so a forged link can't cancel a running sign-in (backend e2e, OS1 review).
 - [ ] The mode comes only from the cookie: `?state=reset-password` from an attacker's URL doesn't start a reset (backend e2e).
 - [ ] Sign-in, 2FA and the reset path still work with a valid `state` (backend e2e, and your manual check).
 - [ ] (OS2, if C3 is approved) A cancel at Google and a failed code exchange redirect to `/login?error=google` instead of answering 401 (backend e2e).
@@ -103,7 +103,7 @@ The frontend starts the flow with a top-level navigation: `LoginView.vue:96` and
 
 ### Milestones
 
-- [ ] **OS1: The `state` cookie and its check**
+- [x] **OS1: The `state` cookie and its check**
   - Why: closes the login CSRF through the callback (G14) and R1.
   - Tests first:
     - unit: the helper makes a random `state` (32 bytes, base64url), sets and reads the cookie, compares in constant time, and refuses a missing or malformed value
