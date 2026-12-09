@@ -22,6 +22,8 @@ describe("Documents filtered by task (e2e)", () => {
   let taskId: number;
   let otherTaskId: number;
   const uploaded: number[] = [];
+  // in both task titles, so the cleanup finds their notifications
+  const stamp = `#153-${Date.now()}`;
 
   // four users: tokens straight from the service, past the login's limit of
   // 3 a minute (as task-member-rights.e2e-spec.ts does)
@@ -74,7 +76,7 @@ describe("Documents filtered by task (e2e)", () => {
       (
         (
           await post("/api/tasks", teacher, {
-            title: `${title} ${Date.now()}`,
+            title: `${title} ${stamp}`,
             deadline: "2026-12-20",
             assigned_to: assignee,
           }).expect(201)
@@ -93,6 +95,19 @@ describe("Documents filtered by task (e2e)", () => {
   });
 
   afterAll(async () => {
+    // the member and upload notifications too: task-rules.e2e-spec.ts reads
+    // a user's first "task_member_added" (found by act in FG4)
+    await prisma.notifications.deleteMany({
+      where: {
+        OR: [
+          { text: { contains: stamp } },
+          // the uploads name the task by id: "… hochgeladen (Task #12)."
+          ...[taskId, otherTaskId]
+            .filter(Boolean)
+            .map((id) => ({ text: { contains: `(Task #${id})` } })),
+        ],
+      },
+    });
     await prisma.task_documents.deleteMany({
       where: { document_id: { in: uploaded } },
     });
