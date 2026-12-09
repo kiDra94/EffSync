@@ -94,3 +94,18 @@ Log of issue #158; the plan is [E2E_PREVIEW_GOALS.md](E2E_PREVIEW_GOALS.md).
 - **10 s, not the 5 s default:** 10 s gives a threefold margin over the slowest test under load. 5 s would leave only 1.5×, close to what FE17 once saw (5 to 6 s).
 - **No `deps.optimizer` or `server.deps.inline`:** with the slowest test at 3.2 s there was nothing left to warm. A new optimizer setup would have been a change without a measured need.
 - **The root READMEs point to `test:e2e:dev`:** their test line is the local quick start, which runs the dev server.
+
+## 2026-12-10 – Pushed, PR #159
+
+**Verified on GitHub** (run 48428886674): all six jobs passed.
+
+| Job | #157 (dev server) | #159 (preview build) |
+|---|---|---|
+| Frontend E2E (Cypress, chrome) | 2m58s | 2m37s |
+| Frontend E2E (Cypress, edge) | – | 3m39s |
+| Frontend Tests | – | 2m29s |
+| Backend Tests / Backend E2E | – | 1m11s / 1m30s |
+
+**Learned:**
+- On GitHub the Chrome job is 21 s faster than before.
+- The Edge job is the slowest one, at 3m39s. The pipeline therefore waits about 40 s longer than with Chrome alone. That is the price of the Edge run on every CI run, as decided.

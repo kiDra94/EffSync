@@ -57,7 +57,7 @@ Status: **decisions O1 and Q15 taken by the user on 2026-12-09; the user asked f
 - [x] Vitest's timeout is measured again and lowered where it holds, or kept with the reason in the log.
 - [x] CI is green: the frontend jobs and both Cypress runs locally with `act`; the backend jobs are untouched.
 - [x] `THESIS_ALIGNMENT.md` T71 is Implemented; `FOLLOW_UP_PLAN.md` marks G8 and G11 done and fixes the order (G12 was done in #149); the READMEs describe the preview run and the new script.
-- [ ] Pushed and a PR opened to `development` (allowed by the user for this issue); the GitHub run is green in both browsers.
+- [x] Pushed and a PR opened to `development` (allowed by the user for this issue); the GitHub run is green in both browsers.
 
 ## 3. Constraints
 
@@ -85,7 +85,7 @@ Status: **decisions O1 and Q15 taken by the user on 2026-12-09; the user asked f
 - [x] **EP2: Edge in a browser matrix** (proposal P3)
   - `strategy.matrix.browser: [chrome, edge]`, `fail-fast: false`, the job name shows the browser.
   - **Done when:** S3 passes in both browsers.
-- [ ] **EP3: Vitest timeout, docs and final verification** (proposal P4)
+- [x] **EP3: Vitest timeout, docs and final verification** (proposal P4)
   - Measure the slowest Vitest tests with and without load; lower `testTimeout` only where it holds.
   - Docs: T71, G8/G11 and the order in `FOLLOW_UP_PLAN.md`, the READMEs.
   - Push and open the PR; check the GitHub run.
