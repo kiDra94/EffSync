@@ -48,3 +48,44 @@ Log for issue #153 (plan: [TEACHER_DOCS_ROLES_GOALS.md](TEACHER_DOCS_ROLES_GOALS
 
 **Failed / open:**
 - Nothing for FG1.
+
+## 2026-12-09 – FG2: The task filter for documents (G5)
+
+**Done** (`#153: feat: filter the documents by task`):
+- **Backend:**
+  - New `ListDocumentsQueryDto`: an optional `task_id`, a whole number from 1 (`@ApiPropertyOptional`, so Swagger lists it).
+  - `GET /documents?task_id=` → `DocumentQueriesService.findAll(userId, role, taskId)` → `PrismaDocumentRepository.findAll(scope, userId, taskId)`. The filter `task_documents: { some: { task_id } }` goes next to the access scope in the same query (decision P2); `studentMaySee` and `toDocumentView` run as before. A task without visible documents gives `[]`.
+  - The route's Swagger description names the filter (decision P3). `findForTask` and `/documents/by-task/:taskId` are unchanged.
+- **Frontend:**
+  - `fetchDocuments({ taskId })` sends `?task_id=`; without it the call is unchanged (documents page, metrics).
+  - `TaskSubmissions` (the task panel) and `GradeModal` (the grading dialog, which loaded every document the same way) ask for their task's documents; `submissionsOf` stays as the check.
+
+**Tests:**
+- New `test/document-task-filter.e2e-spec.ts` (6): for a student, a classmate, a teacher and an admin the filtered answer equals today's list filtered in the browser (characterization); a student gets only their own submission, not a classmate's; the teacher gets both and no other task's; an unknown task gives `[]`; `abc`, `0`, `-1`, `1.5` are 400; the list without the filter is unchanged.
+- `document-queries.characterization.spec.ts` (2): the query for a teacher and for a student with the task filter.
+- Frontend: new `api/documents.spec.js` (2); `TaskSubmissions.spec.js`, `GradeModal.spec.js` (the call passes the task id); `domainStores.spec.js` (the store passes `{ taskId }` and no argument through).
+- All new tests failed before the change.
+
+**Verified:**
+- **S1:**
+  - `lint:check`, `tsc`, `knip`, depcruise (no violations, no context cycles) clean
+  - `build` passes
+  - unit tests 755 of 755 (2 new)
+  - `test:e2e` 43 suites, 233 of 233 (6 new)
+- **S2:** `lint`, `knip`, `check:size`, `check:colors`, `check:i18n`, `build` pass; `test:coverage` 1092 of 1092 (5 new).
+- **S3:** Cypress 101 of 101.
+- **S6:** T74 / UC-13, UC-23: `document-task-filter.e2e-spec.ts`, `TaskSubmissions.spec.js`, `GradeModal.spec.js`.
+- **Code review** (`code-review`, medium), 4 findings:
+  - Fixed:
+    - `afterAll` deletes only the tasks `beforeAll` created, so a failed setup shows its own error.
+    - The store test covers the call without arguments again; the store passes its arguments through unchanged (`...args`).
+  - Kept:
+    - `?task_id=` with an empty value is a 400, like any other value that isn't a whole number from 1; the frontend never sends it.
+    - "Orphaned upload files": uploads are stored as `file_blob` in the database, so deleting the rows leaves no files.
+
+**Learned:**
+- The login allows 3 a minute, so an e2e test with four users takes its tokens from `AuthService.issueTokenFor`, as `task-member-rights.e2e-spec.ts` does.
+- The e2e suites run one after another on one database (`maxWorkers: 1`); a test that leaves tasks behind can change what later suites see. One full run had a single failure whose test wasn't logged; the next two full runs were green, and so was the one after the new test started deleting its tasks.
+
+**Failed / open:**
+- Nothing for FG2.

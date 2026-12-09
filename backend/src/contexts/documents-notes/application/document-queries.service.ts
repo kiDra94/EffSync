@@ -19,13 +19,14 @@ export class DocumentQueriesService {
     private readonly storage: DocumentStorage,
   ) {}
 
-  async findAll(userId: number, role?: string) {
+  /** The documents the user may see; with a task id, only that task's (#153 FG2). */
+  async findAll(userId: number, role?: string, taskId?: number) {
     const studentContext = await this.access.isStudentContext(userId, role);
     const readsAll = await this.access.canReadAll(userId, role);
     // canReadAll is false in a student context
     const scope = studentContext ? "student" : readsAll ? "all" : "related";
 
-    const documents = await this.documents.findAll(scope, userId);
+    const documents = await this.documents.findAll(scope, userId, taskId);
     const visible = studentContext
       ? documents.filter((document) => studentMaySee(document, userId))
       : documents;

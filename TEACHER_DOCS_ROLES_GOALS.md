@@ -112,7 +112,7 @@ No schema change, no migration, no new dependency.
     4. Frontend: `myLessons` and `ScheduleWeekGrid` take the name; the three components show it beside the room.
   - Done when: S1, S2, S3, S6 pass.
 
-- [ ] **FG2: The task filter for documents** (G5)
+- [x] **FG2: The task filter for documents** (G5)
   - Why: the panel loads every document to show a few.
   - Tests first:
     - characterization e2e (`documents-notes.e2e-spec.ts`): today's `GET /documents` for a student and a teacher, filtered by task in the test, is the expected answer of the new filter

@@ -23,6 +23,8 @@ describe('GradeModal', () => {
   // the API names the linked tasks in linked_task_ids (task_documents never came)
   it("offers the task's submissions only", async () => {
     const wrapper = await mountIt()
+    // #153 FG2 (G5): the server filters by the task
+    expect(store.fetchDocuments).toHaveBeenCalledWith({ taskId: 7 })
     expect(wrapper.findAll('#document-select option').map((o) => o.text())).toEqual(['abgabe.pdf'])
   })
 

@@ -15,7 +15,8 @@ import {
  * view and the grading dialog reach the api/ layer through this store.
  */
 export const useDocumentStore = defineStore('document', () => ({
-    fetchDocuments: () => fetchDocuments(),
+    // #153 FG2: { taskId } for one task's documents
+    fetchDocuments: (...args) => fetchDocuments(...args),
     // #147 FE12: a chat attachment's card (no cache: a rename or another user shows at once, FE12 review)
     fetchDocument: (documentId) => fetchDocument(documentId),
     uploadDocument: (file, taskId) => uploadDocument(file, taskId),

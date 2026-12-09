@@ -32,6 +32,36 @@ describe("DocumentQueriesService (characterization, M1)", () => {
     (prisma.documents.findMany.mock.calls as [{ where: unknown }][])[0][0]
       .where;
 
+  // #153 FG2 (G5, decision P2): the task filter narrows the same query, next
+  // to the access scope
+  describe("findAll with a task filter", () => {
+    const forTask = { task_documents: { some: { task_id: 5 } } };
+
+    it("narrows a teacher's documents to the task", async () => {
+      prisma.users.findUnique.mockResolvedValue(teacherUploader(4));
+
+      await queries.findAll(4, "teacher", 5);
+
+      expect(findManyWhere()).toEqual(forTask);
+    });
+
+    it("keeps a student's own-and-shared scope and adds the task", async () => {
+      prisma.documents.findMany.mockResolvedValue([
+        doc({ document_id: 1, added_by: 21 }),
+        doc({ document_id: 3, added_by: 30 }),
+      ]);
+
+      const result = await queries.findAll(21, "student", 5);
+
+      expect(findManyWhere()).toEqual({
+        OR: [{ added_by: 21 }, { document_shares: { some: { user_id: 21 } } }],
+        ...forTask,
+      });
+      // the in-memory check still runs
+      expect(result.map((entry) => entry.document_id)).toEqual([1]);
+    });
+  });
+
   describe("findAll access rules", () => {
     it("lets a teacher read every document", async () => {
       prisma.users.findUnique.mockResolvedValue(teacherUploader(4));

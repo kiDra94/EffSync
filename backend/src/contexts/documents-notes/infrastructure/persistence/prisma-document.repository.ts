@@ -112,11 +112,16 @@ export class PrismaDocumentRepository extends DocumentRepository {
     });
   }
 
-  findAll(scope: DocumentScope, userId: number) {
-    const where =
+  findAll(scope: DocumentScope, userId: number, taskId?: number) {
+    const access =
       scope === "all"
         ? undefined
         : { OR: scope === "student" ? ownOrShared(userId) : related(userId) };
+    // #153 FG2 (decision P2): the task filter goes next to the access scope
+    const where =
+      taskId === undefined
+        ? access
+        : { ...access, task_documents: { some: { task_id: taskId } } };
     return this.db.documents.findMany({
       where,
       include: RELATIONS,
