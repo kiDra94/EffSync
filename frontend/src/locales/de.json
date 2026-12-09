@@ -984,7 +984,9 @@
     "overlapNumber": "Überschneidet sich mit der {n}. Stunde.",
     "overlapAny": "Überschneidet sich mit einer anderen Stunde ({from}–{to}).",
     "delete": "Stunde löschen",
-    "deleteConfirm": "Diese Stunde wirklich löschen?"
+    "deleteConfirm": "Diese Stunde wirklich löschen?",
+    "teachersFailed": "Die Lehrkräfte konnten nicht geladen werden. Verlasse den Bearbeiten-Modus und versuch es erneut.",
+    "reloadFailed": "Der Stundenplan konnte nach dem Speichern nicht neu geladen werden."
   },
   "admin": {
     "title": "Verwaltung",

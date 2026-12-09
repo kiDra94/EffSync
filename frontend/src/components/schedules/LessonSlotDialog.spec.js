@@ -108,13 +108,23 @@ describe('LessonSlotDialog', () => {
       expect(wrapper.emitted('close')).toHaveLength(1)
     })
 
-    it('opens a lesson without a number and asks for one', async () => {
+    // LE3 review: a new room needs no number or times
+    it('changes the room of a lesson without a number, and asks for one when it moves', async () => {
+      store.edit.mockResolvedValue(SLOT)
       const legacy = { ...SLOT, lesson_number: null }
       const wrapper = mountIt({ lesson: legacy, slots: [legacy] })
       expect(wrapper.find('#lesson-number').element.value).toBe('')
       await choose(wrapper, '#lesson-room', 2)
       await submit(wrapper)
-      expect(wrapper.text()).toContain('Gib eine Stundennummer ab 1 ein.')
+      expect(store.edit).toHaveBeenCalledWith(1, { room_id: 6 })
+
+      store.edit.mockClear()
+      const moving = mountIt({ lesson: legacy, slots: [legacy] })
+      await moving.find('#lesson-start').setValue('09:00')
+      await moving.find('#lesson-end').setValue('09:50')
+      await submit(moving)
+      expect(moving.text()).toContain('Gib eine Stundennummer ab 1 ein.')
+      expect(store.edit).not.toHaveBeenCalled()
     })
 
     it('counts the seconds and names a lesson without a number', async () => {
@@ -181,6 +191,34 @@ describe('LessonSlotDialog', () => {
     await submit(wrapper)
     expect(wrapper.text()).toContain('Gib Beginn und Ende an.')
     expect(store.add).not.toHaveBeenCalled()
+  })
+
+  // LE3 review
+  it('suggests the next lesson of another weekday while adding', async () => {
+    const wrapper = mountIt({ day: 2 })
+    expect(wrapper.find('#lesson-start').element.value).toBe('08:50')
+    await wrapper.find('#lesson-day').setValue('3') // Thursday
+    expect(wrapper.find('#lesson-number').element.value).toBe('1')
+    expect(wrapper.find('#lesson-start').element.value).toBe('08:00')
+
+    // typed values stay
+    await wrapper.find('#lesson-start').setValue('10:00')
+    await wrapper.find('#lesson-day').setValue('1') // Tuesday
+    expect(wrapper.find('#lesson-start').element.value).toBe('10:00')
+  })
+
+  it('keeps the lesson\'s teacher and says when the list is missing', () => {
+    const wrapper = mountIt({ lesson: { ...SLOT, teacher_name: 'Anna Lehrerin' }, teachers: [], teachersFailed: true })
+    expect(wrapper.find('#lesson-teacher').text()).toContain('Anna Lehrerin')
+    expect(wrapper.text()).toContain('Die Lehrkräfte konnten nicht geladen werden.')
+  })
+
+  it('doesn\'t save while the delete question is open', async () => {
+    const wrapper = mountIt({ lesson: SLOT })
+    await wrapper.find('[data-test="delete-lesson"]').trigger('click')
+    await choose(wrapper, '#lesson-room', 2)
+    await submit(wrapper)
+    expect(store.edit).not.toHaveBeenCalled()
   })
 
   it('shows the server\'s answer and stays open', async () => {

@@ -63,10 +63,10 @@ No schema change, no migration, no new dependency.
 - [x] The timetable detail has an edit mode for managers only; others see the grid as before. (component test)
 - [x] The dialog adds, changes and deletes a lesson, refuses an overlap and an end before the start before sending, and shows the server's message. (component tests)
 - [x] After saving or deleting, the grid shows the change without a page reload. (component test)
-- [ ] Cypress: one lesson added, changed and deleted end to end as admin.
+- [x] Cypress: one lesson added, changed and deleted end to end as admin.
 - [x] de and en texts; the empty timetable no longer says that lessons can't be entered.
-- [ ] CI is green: backend lint, build, unit and e2e tests; the frontend jobs and Cypress, run locally with `act`.
-- [ ] `THESIS_ALIGNMENT.md` T26 names the new tests; G3 in `FOLLOW_UP_PLAN.md` is marked done.
+- [x] CI is green: backend lint, build, unit and e2e tests; the frontend jobs and Cypress, run locally with `act`.
+- [x] `THESIS_ALIGNMENT.md` T26 names the new tests; G3 in `FOLLOW_UP_PLAN.md` is marked done.
 - [ ] Your manual check: add, change and delete a lesson as admin, the overlap message, and a teacher's read-only view.
 
 ## 3. Constraints

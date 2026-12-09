@@ -984,7 +984,9 @@
     "overlapNumber": "Overlaps lesson {n}.",
     "overlapAny": "Overlaps another lesson ({from}–{to}).",
     "delete": "Delete lesson",
-    "deleteConfirm": "Really delete this lesson?"
+    "deleteConfirm": "Really delete this lesson?",
+    "teachersFailed": "The teachers couldn’t be loaded. Leave edit mode and try again.",
+    "reloadFailed": "The timetable couldn’t be reloaded after saving."
   },
   "admin": {
     "title": "Administration",

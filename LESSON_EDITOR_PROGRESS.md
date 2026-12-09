@@ -98,3 +98,54 @@ Log for issue #156 (plan: [LESSON_EDITOR_GOALS.md](LESSON_EDITOR_GOALS.md)). One
     - **"Stunde null" for an older lesson.** It now uses its own wording.
   - Kept:
     - **The 5-second limit of Prisma's transaction while waiting on the lock.** The lock is held only for a few short queries, so a wait that long needs a database problem, which fails other requests too. Mapping P2028 or setting a `lock_timeout` would add error handling for a case that doesn't occur in normal use.
+
+## 2026-12-09 – LE3: Cypress, docs, thesis and final verification
+
+**Done** (`#156: test: the lesson editor end to end, with the docs`):
+- New `frontend/cypress/e2e/lesson-editor.cy.js`, as admin against the seeded backend, on "Semester 2020WS" (no lessons in the seed):
+  - turns on edit mode from the empty state
+  - adds Monday's first lesson (prefilled 08:00–08:50)
+  - checks the dialog with axe
+  - is refused an overlapping lesson in the form
+  - changes only the room (the PATCH has only `room_id`)
+  - deletes the lesson after the question
+  - `afterEach` deletes what a failed run left behind
+- `README.md` and `README.de.md` checked: they only name timetables as managed ("✅"), nothing to change.
+- `THESIS_ALIGNMENT.md` T26 names the lesson editor's tests.
+- `FOLLOW_UP_PLAN.md`: G3 marked done with the commits and decisions P1–P5; struck through in the suggested order.
+
+**Code review** (`code-review`, high, on all of #156), 8 findings:
+- Fixed:
+  - **The API's time of day was negative for a time with a positive offset** (`1970-01-01T00:45:00+01:00` lies before the epoch), so a valid lesson was refused and an overlap could pass. `timeOf` now wraps into the day; a new expectation in `lesson-overlap.spec.ts`.
+  - **The dialog asked an older lesson without number or times for both before a new room.** Number and times are now checked only for a new lesson or a move, as the API does (R1).
+  - **Another weekday while adding kept the first day's suggestion.** It now gets that day's next lesson, unless number or times were typed.
+  - **A failed reload after a write was silent.** It now shows "Der Stundenplan konnte nach dem Speichern nicht neu geladen werden." with a retry.
+  - **A failed teacher list was silent, and a lesson's teacher looked empty.** The dialog now says so, and keeps the lesson's own teacher as an option.
+  - **Save worked while the delete question was open.** It is now disabled.
+  - **The Cypress spec expected the room's database id.** It now checks only that `room_id` is the one key sent.
+- Kept:
+  - **The 5-second transaction limit while waiting on the timetable lock** (also raised in LE2). Same reason as there.
+
+**Tests:**
+- `LessonSlotDialog.spec.js` (4 new): another weekday while adding, a missing teacher list, no save during the delete question; plus the older-lesson test, now a room change without a number.
+- `SchedulesView.spec.js` (2 new): a failed reload with retry, a failed teacher list.
+- The review's tests were written together with their fixes.
+
+**Verified:**
+- **S1:**
+  - `lint:check`, `tsc`, `knip`, depcruise clean
+  - `build` passes
+  - unit tests 779 of 779
+  - `test:e2e` 43 suites, 237 of 237
+- **S2:**
+  - `lint`, `knip`, `check:size`, `check:colors`, `check:i18n`, `build` pass
+  - `test:coverage` 1123 of 1123
+- **S3:** Cypress 102 of 102 (1 new), Chromium, backend `.env.test` on 3001, seeded test DB.
+- **S5:** `act`, all four jobs succeeded:
+  - backend-tests 779
+  - backend-e2e 237
+  - frontend-tests 1123
+  - frontend-e2e 102 of 102
+- **S6:** T26 is Implemented and names the new tests.
+
+**Open:** your manual check (section 2, last box).

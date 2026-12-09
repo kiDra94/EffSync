@@ -38,6 +38,9 @@ const editingLessons = ref(false);
 // the lesson dialog: { slot } to change one, { day } to add one
 const lessonDialog = ref(null);
 let teachersLoaded = false;
+const teachersFailed = ref(false);
+// LE3 review: a reload after a write that failed shows, so nobody edits old data
+const reloadFailed = ref(false);
 
 const crud = useCrudDialogs({
   t,
@@ -66,6 +69,7 @@ const load = () => crud.load(() => scheduleStore.load());
 async function open(schedule) {
   opened.value = schedule.schedule_id;
   editingLessons.value = false;
+  reloadFailed.value = false;
   // the names of the lessons' subjects and rooms, once; without them the grid says "Unterricht"
   await Promise.allSettled([subjectStore.items.length || subjectStore.load(), roomStore.items.length || roomStore.load()]);
 }
@@ -77,18 +81,29 @@ async function toggleLessonEditing() {
     teachersLoaded = true;
     try {
       await classStore.loadAssignable();
+      teachersFailed.value = false;
     } catch {
       teachersLoaded = false;
+      teachersFailed.value = true;
     }
   }
 }
 // the list carries the lessons with their teachers' names (decision P5)
+async function reloadLessons() {
+  try {
+    await scheduleStore.load();
+    reloadFailed.value = false;
+  } catch {
+    reloadFailed.value = true;
+  }
+}
 async function lessonSaved() {
   lessonDialog.value = null;
-  await scheduleStore.load().catch(() => {});
+  await reloadLessons();
 }
 function close() {
   opened.value = null;
+  reloadFailed.value = false;
   editingLessons.value = false;
 }
 
@@ -119,6 +134,10 @@ onMounted(async () => {
           <UiButton variant="danger" @click="crud.askDelete(current)"><template #icon><Trash2 aria-hidden="true" /></template>{{ t('school.delete') }}</UiButton>
         </span>
       </header>
+      <div v-if="reloadFailed" class="schedules__error" role="alert">
+        <span>{{ t('lessons.reloadFailed') }}</span>
+        <UiButton size="sm" data-test="reload-lessons" @click="reloadLessons">{{ t('common.retry') }}</UiButton>
+      </div>
       <p class="schedules__facts">{{ t('schedules.counts', { classes: current.classes?.length ?? 0, lessons: current.lesson_slots?.length ?? 0 }) }}</p>
       <ScheduleWeekGrid v-if="current.lesson_slots?.length || editingLessons" :slots="current.lesson_slots ?? []" :subjects="subjectStore.items" :rooms="roomStore.items"
         :editable="editingLessons" @edit="lessonDialog = { slot: $event }" @add="lessonDialog = { day: $event }" />
@@ -167,7 +186,7 @@ onMounted(async () => {
     </template>
 
     <LessonSlotDialog v-if="lessonDialog && current" :schedule-id="current.schedule_id" :lesson="lessonDialog.slot ?? null" :day="lessonDialog.day ?? 1"
-      :slots="current.lesson_slots ?? []" :subjects="subjectStore.items" :rooms="roomStore.items" :teachers="classStore.assignable.teachers"
+      :slots="current.lesson_slots ?? []" :subjects="subjectStore.items" :rooms="roomStore.items" :teachers="classStore.assignable.teachers" :teachers-failed="teachersFailed"
       @saved="lessonSaved" @close="lessonDialog = null" />
     <ScheduleForm v-if="editing" :schedule="editing.schedule_id ? editing : null" :saving="busy" :server-error="formError" @save="crud.submit" @close="editing = null" />
     <UiNameConfirmDialog v-if="deleting" :title="t('schedules.deleteTitle')" :text="t('schedules.deleteText')" :name="deleting.name ?? ''"

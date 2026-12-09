@@ -190,6 +190,33 @@ describe('SchedulesView', () => {
       expect(reader.find('.ui-empty').text()).toContain('In diesem Plan sind noch keine Stunden eingetragen.')
     })
 
+    // LE3 review: failures say so
+    it('says when the timetable can\'t be reloaded after a write, and retries', async () => {
+      const wrapper = await openFirst()
+      await wrapper.find('[data-test="edit-lessons"]').trigger('click')
+      slotStore.remove.mockResolvedValue(true)
+      store.load.mockRejectedValueOnce(new Error('offline'))
+      await wrapper.find('.week-grid__lesson button').trigger('click')
+      await wrapper.find('[data-test="delete-lesson"]').trigger('click')
+      await wrapper.find('[data-test="confirm-delete-lesson"]').trigger('click')
+      await flushPromises()
+      expect(wrapper.find('[role="alert"]').text()).toContain('Der Stundenplan konnte nach dem Speichern nicht neu geladen werden.')
+
+      store.load.mockResolvedValueOnce(undefined)
+      await wrapper.find('[data-test="reload-lessons"]').trigger('click')
+      await flushPromises()
+      expect(wrapper.find('[data-test="reload-lessons"]').exists()).toBe(false)
+    })
+
+    it('tells the dialog when the teachers can\'t be loaded', async () => {
+      useClassStore().loadAssignable.mockRejectedValueOnce(new Error('403'))
+      const wrapper = await openFirst()
+      await wrapper.find('[data-test="edit-lessons"]').trigger('click')
+      await flushPromises()
+      await wrapper.findAll('[data-test="add-lesson"]')[0].trigger('click')
+      expect(wrapper.text()).toContain('Die Lehrkräfte konnten nicht geladen werden.')
+    })
+
     it('leaves edit mode when the timetable is closed', async () => {
       const wrapper = await openFirst()
       await wrapper.find('[data-test="edit-lessons"]').trigger('click')

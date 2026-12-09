@@ -64,6 +64,15 @@ Effort: **S** about half a day, **M** one to two days, **L** three days or more,
 
 ### G3 Lesson editor — frontend, M
 
+**Done in #156** (branch `156-edit-lessons-in-the-timetable`, commits `6ece08c` and `ac6a145`; plan in [LESSON_EDITOR_GOALS.md](LESSON_EDITOR_GOALS.md), log in [LESSON_EDITOR_PROGRESS.md](LESSON_EDITOR_PROGRESS.md)). Decided:
+- the API refuses an overlapping lesson of the same timetable (same weekday, overlapping times or the same number) with 409, and invalid lessons with 400; check and write run under the timetable's lock (P1)
+- "+ Stunde" per day instead of an empty hour, as the grid is a list per day (P2)
+- the teachers come from `GET /classes/assignable`, not `GET /users`, since writing lessons needs `manage_classes`, not `manage_users` (P3)
+- weekday, number, start and end are required in the form; subject, room and teacher optional (P4)
+- edit mode for the page's managers; the timetable reloads after a write (P5)
+
+The text below is the original plan.
+
 **Problem.** Lessons can only be entered through the API; a timetable without lessons says so.
 
 **Design.**
@@ -295,7 +304,7 @@ The text below is the original plan.
 ## 3. Suggested order
 
 1. ~~**G4, G6, G5** (each S, backend reads only, no schema change): quick wins that remove visible gaps.~~ Done in #153.
-2. **G3** lesson editor (frontend), which benefits from G4.
+2. ~~**G3** lesson editor (frontend), which benefits from G4.~~ Done in #156.
 3. **G1** chat read tracking (schema change; F12).
 4. **G2** comment mails, then the digest (F13).
 5. **G7** sessions together with **G12** refresh token in an httpOnly cookie (both change the auth routes and `refresh_tokens`).

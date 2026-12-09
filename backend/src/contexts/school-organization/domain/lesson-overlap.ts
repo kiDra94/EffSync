@@ -12,13 +12,17 @@ export type SlotTimes = {
   end_time: Date | string | null;
 };
 
+const DAY = 86_400_000;
+
 /**
  * Milliseconds after midnight, or null without a time; the seconds count too,
  * as the columns keep them (LE1 review).
  */
 export function timeOf(time: Date | string | null | undefined) {
   if (time === null || time === undefined) return null;
-  return new Date(time).getTime() % 86_400_000;
+  // LE3 review: a time with a positive offset ("01:00+02:00") lies before the
+  // epoch, so the remainder is negative; it wraps into the day
+  return ((new Date(time).getTime() % DAY) + DAY) % DAY;
 }
 
 /** "08:00" for a time, as the week grid shows it. */

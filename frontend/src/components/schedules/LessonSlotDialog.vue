@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Trash2 } from '@lucide/vue';
 import { timeOfDay } from '@/components/calendar/timetable';
@@ -28,6 +28,8 @@ const props = defineProps({
   subjects: { type: Array, default: () => [] },
   rooms: { type: Array, default: () => [] },
   teachers: { type: Array, default: () => [] },
+  // LE3 review: the teacher list couldn't be loaded
+  teachersFailed: { type: Boolean, default: false },
 });
 const emit = defineEmits(['saved', 'close']);
 const { t, locale } = useI18n();
@@ -56,7 +58,7 @@ function nextOnDay(day) {
   return { lesson_number: number, start: clock(start), end: end > start ? clock(end) : '' };
 }
 
-const fresh = props.lesson ? null : nextOnDay(props.day);
+let fresh = props.lesson ? null : nextOnDay(props.day);
 const form = reactive({
   day_of_week: props.lesson ? props.lesson.day_of_week : props.day,
   // an older lesson may have no number (LE2 review)
@@ -68,6 +70,17 @@ const form = reactive({
   teacher_id: props.lesson?.teacher_id ?? null,
 });
 const initial = { ...form };
+// LE3 review: another weekday while adding gets that day's suggestion, unless
+// number or times were already typed
+watch(() => form.day_of_week, (day) => {
+  if (props.lesson) return;
+  const untouched = form.lesson_number === String(fresh.lesson_number) && form.start === fresh.start && form.end === fresh.end;
+  fresh = nextOnDay(day);
+  if (!untouched) return;
+  form.lesson_number = String(fresh.lesson_number);
+  form.start = fresh.start;
+  form.end = fresh.end;
+});
 const errors = reactive({ number: '', times: '' });
 const problem = ref('');
 const busy = ref(false);
@@ -77,7 +90,13 @@ const none = { value: null, label: '—' };
 const dayOptions = computed(() => weekdayNames(locale.value, 'long').map((label, i) => ({ value: i + 1, label })));
 const subjectOptions = computed(() => [none, ...props.subjects.map((s) => ({ value: s.subject_id, label: s.short_name ? `${s.short_name} · ${s.name}` : s.name }))]);
 const roomOptions = computed(() => [none, ...props.rooms.map((r) => ({ value: r.room_id, label: r.name }))]);
-const teacherOptions = computed(() => [none, ...props.teachers.map((p) => ({ value: p.user_id, label: personName(p) }))]);
+// the lesson's own teacher stays an option, also when the list is missing
+const teacherOptions = computed(() => {
+  const options = props.teachers.map((p) => ({ value: p.user_id, label: personName(p) }));
+  const own = props.lesson?.teacher_id;
+  if (own && !options.some((o) => o.value === own)) options.push({ value: own, label: props.lesson.teacher_name || `#${own}` });
+  return [none, ...options];
+});
 
 // an unchanged time keeps its stored value, seconds included (LE2 review)
 const kept = (key) => props.lesson && form[key] === initial[key];
@@ -106,14 +125,12 @@ function overlapText(other) {
 const at = (value) => `1970-01-01T${value}:00.000Z`;
 
 async function save() {
+  // LE3 review: no save while the delete question is open
+  if (confirming.value) return;
   problem.value = '';
+  errors.number = '';
+  errors.times = '';
   const number = Number(form.lesson_number);
-  const start = secondsIn('start');
-  const end = secondsIn('end');
-  errors.number = form.lesson_number !== '' && Number.isInteger(number) && number >= 1 ? '' : t('lessons.numberNeeded');
-  errors.times = start === null || end === null ? t('lessons.timesNeeded') : end <= start ? t('lessons.endBeforeStart') : '';
-  if (errors.number || errors.times) return;
-
   const full = {
     day_of_week: form.day_of_week,
     lesson_number: number,
@@ -131,11 +148,21 @@ async function save() {
     emit('close');
     return;
   }
-  const placed = ['day_of_week', 'lesson_number', 'start_time', 'end_time'].some((key) => key in changes);
-  const other = placed ? collision(number, start, end) : null;
-  if (other) {
-    problem.value = overlapText(other);
-    return;
+  // number and times are checked when the lesson is placed: always for a new
+  // one, for a change only when it moves (LE3 review: an older lesson without
+  // number or times can still get a new room)
+  const placed = !props.lesson || ['day_of_week', 'lesson_number', 'start_time', 'end_time'].some((key) => key in changes);
+  if (placed) {
+    const start = secondsIn('start');
+    const end = secondsIn('end');
+    errors.number = form.lesson_number !== '' && Number.isInteger(number) && number >= 1 ? '' : t('lessons.numberNeeded');
+    errors.times = start === null || end === null ? t('lessons.timesNeeded') : end <= start ? t('lessons.endBeforeStart') : '';
+    if (errors.number || errors.times) return;
+    const other = collision(number, start, end);
+    if (other) {
+      problem.value = overlapText(other);
+      return;
+    }
   }
   await run(() => (props.lesson ? store.edit(props.lesson.slot_id, changes) : store.add({ schedule_id: props.scheduleId, ...changes })), 'school.error.save');
 }
@@ -183,8 +210,8 @@ async function run(work, fallbackKey) {
         <UiField v-slot="field" id="lesson-room" :label="t('lessons.room')">
           <UiSelect :id="field.id" v-model="form.room_id" :options="roomOptions" />
         </UiField>
-        <UiField v-slot="field" id="lesson-teacher" :label="t('lessons.teacher')">
-          <UiSelect :id="field.id" v-model="form.teacher_id" :options="teacherOptions" />
+        <UiField v-slot="field" id="lesson-teacher" :label="t('lessons.teacher')" :help="teachersFailed ? t('lessons.teachersFailed') : ''">
+          <UiSelect :id="field.id" v-model="form.teacher_id" :options="teacherOptions" :described-by="field.describedBy" />
         </UiField>
       </div>
       <p v-if="problem" class="lesson-form__error" role="alert">{{ problem }}</p>
@@ -199,7 +226,7 @@ async function run(work, fallbackKey) {
         <template #icon><Trash2 aria-hidden="true" /></template>{{ t('lessons.delete') }}
       </UiButton>
       <UiButton @click="emit('close')">{{ t('form.cancel') }}</UiButton>
-      <UiButton type="submit" form="lesson-form" variant="primary" :loading="busy && !confirming">{{ t('form.save') }}</UiButton>
+      <UiButton type="submit" form="lesson-form" variant="primary" :disabled="confirming" :loading="busy && !confirming">{{ t('form.save') }}</UiButton>
     </template>
   </UiDialog>
 </template>

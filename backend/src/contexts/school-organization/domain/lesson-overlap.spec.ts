@@ -28,6 +28,8 @@ describe("lesson overlap", () => {
     expect(timeOf(new Date(at("08:50")))).toBe(530 * 60_000);
     expect(timeOf(at("08:50"))).toBe(530 * 60_000);
     expect(timeOf(null)).toBeNull();
+    // LE3 review: an offset that lands on the day before still gives 23:45
+    expect(timeOf("1970-01-01T00:45:00+01:00")).toBe((23 * 60 + 45) * 60_000);
     expect(clockOf(new Date(at("09:05")))).toBe("09:05");
   });
 
