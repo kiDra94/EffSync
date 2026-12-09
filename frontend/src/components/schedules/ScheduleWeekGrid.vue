@@ -5,8 +5,8 @@ import { timeOfDay } from '@/components/calendar/timetable';
 import { weekdayNames } from '@/utils/calendar';
 
 // #147 FE14: a timetable's lessons as a week (Monday to Friday, the weekend
-// only when it has lessons): time, subject and room, read-only. day_of_week
-// counts Monday as 1 (the DTO).
+// only when it has lessons): time, subject, room and teacher (#153 G4),
+// read-only. day_of_week counts Monday as 1 (the DTO).
 const props = defineProps({
   slots: { type: Array, default: () => [] },
   subjects: { type: Array, default: () => [] },
@@ -36,6 +36,9 @@ const days = computed(() => {
           subject: subject?.short_name || subject?.name || t('calendar.lesson'),
           subjectName: subject?.name ?? '',
           room: roomOf(slot.room_id)?.name ?? '',
+          // a timetable is the class's plan, so it names every teacher, the
+          // signed-in one too (FG1 review; only the own lessons leave it out)
+          teacher: slot.teacher_name ?? '',
         };
       })
       .sort((a, b) => a.start.localeCompare(b.start)),
@@ -52,6 +55,7 @@ const days = computed(() => {
           <span class="week-grid__time num">{{ lesson.start }}–{{ lesson.end }}</span>
           <span class="week-grid__subject">{{ lesson.subject }}</span>
           <span v-if="lesson.room" class="week-grid__room">{{ lesson.room }}</span>
+          <span v-if="lesson.teacher" class="week-grid__teacher">{{ lesson.teacher }}</span>
         </li>
       </ul>
       <p v-else class="week-grid__free">{{ t('schedules.free') }}</p>
@@ -68,6 +72,7 @@ const days = computed(() => {
 .week-grid__time { color: var(--text-muted); }
 .week-grid__subject { color: var(--text); font-size: var(--fs-sm); font-weight: 650; overflow-wrap: anywhere; }
 .week-grid__room { color: var(--text-2); }
+.week-grid__teacher { color: var(--text-muted); overflow-wrap: anywhere; }
 .week-grid__free { margin: 0; color: var(--text-muted); font-size: var(--fs-xs); }
 @media (max-width: 760px) { .week-grid { grid-template-columns: minmax(0, 1fr); } }
 </style>

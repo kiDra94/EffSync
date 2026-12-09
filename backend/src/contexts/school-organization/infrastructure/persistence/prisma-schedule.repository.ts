@@ -1,13 +1,32 @@
 import { Injectable } from "@nestjs/common";
 import { PrismaUnitOfWork } from "../../../../shared/infrastructure/prisma/prisma-unit-of-work";
 import type { ScheduleRecord } from "../../application/ports/school-records";
+import {
+  type TeacherNames,
+  WITH_TEACHER,
+  withTeacherName,
+} from "./slot-teacher";
 import { deleteUnlessReferenced } from "./in-use";
 import {
   ScheduleRepository,
   type ScheduleData,
 } from "../../application/ports/schedule.repository";
 
-const WITH_CLASSES_AND_SLOTS = { classes: true, lesson_slots: true } as const;
+// #153 FG1 (decision P1): the week grid reads the list, so every read names
+// the slots' teachers
+const SLOTS = { include: WITH_TEACHER } as const;
+const WITH_CLASSES_AND_SLOTS = { classes: true, lesson_slots: SLOTS } as const;
+
+/** The schedule with `teacher_name` on its slots instead of the nested teacher. */
+function withTeacherNames<S extends { teachers: TeacherNames }, T>({
+  lesson_slots,
+  ...schedule
+}: T & { lesson_slots: S[] }) {
+  return {
+    ...schedule,
+    lesson_slots: lesson_slots.map((slot) => withTeacherName(slot)),
+  };
+}
 
 /** Schedules on Prisma: the queries SchedulesService made before M22. */
 @Injectable()
@@ -20,28 +39,32 @@ export class PrismaScheduleRepository extends ScheduleRepository {
     return this.unitOfWork.client();
   }
 
-  create(data: ScheduleData) {
-    return this.db.schedules.create({
-      data,
-      include: WITH_CLASSES_AND_SLOTS,
-    });
+  async create(data: ScheduleData) {
+    return withTeacherNames(
+      await this.db.schedules.create({
+        data,
+        include: WITH_CLASSES_AND_SLOTS,
+      }),
+    );
   }
 
-  findAll() {
-    return this.db.schedules.findMany({
+  async findAll() {
+    const schedules = await this.db.schedules.findMany({
       include: WITH_CLASSES_AND_SLOTS,
       orderBy: { created_at: "desc" },
     });
+    return schedules.map((schedule) => withTeacherNames(schedule));
   }
 
-  findDetailed(scheduleId: number) {
-    return this.db.schedules.findUnique({
+  async findDetailed(scheduleId: number) {
+    const schedule = await this.db.schedules.findUnique({
       where: { schedule_id: scheduleId },
       include: {
         classes: { include: { students: { include: { users: true } } } },
-        lesson_slots: true,
+        lesson_slots: SLOTS,
       },
     });
+    return schedule && withTeacherNames(schedule);
   }
 
   findById(scheduleId: number) {
@@ -50,12 +73,14 @@ export class PrismaScheduleRepository extends ScheduleRepository {
     });
   }
 
-  update(scheduleId: number, data: ScheduleData) {
-    return this.db.schedules.update({
-      where: { schedule_id: scheduleId },
-      data: { ...data, updated_at: new Date() },
-      include: WITH_CLASSES_AND_SLOTS,
-    });
+  async update(scheduleId: number, data: ScheduleData) {
+    return withTeacherNames(
+      await this.db.schedules.update({
+        where: { schedule_id: scheduleId },
+        data: { ...data, updated_at: new Date() },
+        include: WITH_CLASSES_AND_SLOTS,
+      }),
+    );
   }
 
   async delete(scheduleId: number) {

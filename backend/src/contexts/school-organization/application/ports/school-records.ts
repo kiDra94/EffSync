@@ -2,22 +2,25 @@
 import type { Prisma } from "@prisma/client";
 
 export type ScheduleRecord = Prisma.schedulesGetPayload<object>;
+/** #153 FG1 (G4): a lesson slot with its teacher's name (null without one). */
+export type SlotWithTeacher = LessonSlotRecord & {
+  teacher_name: string | null;
+};
 export type ScheduleWithClassesAndSlots = Prisma.schedulesGetPayload<{
-  include: { classes: true; lesson_slots: true };
-}>;
+  include: { classes: true };
+}> & { lesson_slots: SlotWithTeacher[] };
 export type ScheduleDetails = Prisma.schedulesGetPayload<{
   include: {
     classes: { include: { students: { include: { users: true } } } };
-    lesson_slots: true;
   };
-}>;
+}> & { lesson_slots: SlotWithTeacher[] };
 export type LessonSlotRecord = Prisma.lesson_slotsGetPayload<object>;
 
 /**
  * #147 FE7 (decision K2): one of the user's own lessons, with the names the
  * dashboard shows (null where the slot has none).
  */
-export type MyLessonSlot = LessonSlotRecord & {
+export type MyLessonSlot = SlotWithTeacher & {
   subject_name: string | null;
   room_name: string | null;
   class_name: string | null;

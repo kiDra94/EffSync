@@ -99,7 +99,7 @@ No schema change, no migration, no new dependency.
 
 ### Milestones
 
-- [ ] **FG1: The teacher's name in the lessons** (G4)
+- [x] **FG1: The teacher's name in the lessons** (G4)
   - Why: the grid and the dashboard show no teacher.
   - Tests first:
     - repository unit tests: `findForUser` and the schedule reads map `teacher_name`, `null` without a teacher

@@ -8,11 +8,12 @@ import { myLessons } from '@/utils/calendar';
 
 const pad = (n) => String(n).padStart(2, '0');
 
-// FE11 review: the slots are read once, by the calendar's myLessons
-export function todaysLessons(slots, now = new Date()) {
+// FE11 review: the slots are read once, by the calendar's myLessons; the
+// signed-in user's id leaves their own name out (#153 FG1)
+export function todaysLessons(slots, now = new Date(), ownUserId = null) {
     const today = (now.getDay() + 6) % 7;
     const clock = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
-    return myLessons(slots)
+    return myLessons(slots, ownUserId)
         .filter((lesson) => lesson.dayOfWeek === today)
         .map((lesson) => ({
             id: lesson.id,
@@ -21,6 +22,7 @@ export function todaysLessons(slots, now = new Date()) {
             subject: lesson.subject,
             room: lesson.room,
             className: lesson.className,
+            teacher: lesson.teacher,
             now: lesson.startTime <= clock && clock < lesson.endTime,
         }));
 }

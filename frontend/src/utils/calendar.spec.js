@@ -52,11 +52,21 @@ describe('calendar helpers', () => {
       { slot_id: 3, day_of_week: 9, start_time: null, end_time: null },
     ])
     expect(lessons).toEqual([
-      { id: 1, dayOfWeek: 1, startTime: '08:55', endTime: '09:45', subject: 'POS', className: '4AHIF', room: null },
-      { id: 2, dayOfWeek: 1, startTime: '10:00', endTime: '10:50', subject: 'SYP', className: '5AHIF', room: 'R12' },
+      { id: 1, dayOfWeek: 1, startTime: '08:55', endTime: '09:45', subject: 'POS', className: '4AHIF', room: null, teacher: null },
+      { id: 2, dayOfWeek: 1, startTime: '10:00', endTime: '10:50', subject: 'SYP', className: '5AHIF', room: 'R12', teacher: null },
     ])
     expect(lessonsOn(lessons, new Date(2026, 10, 17)).map((l) => l.id)).toEqual([1, 2])
     expect(lessonsOn(lessons, new Date(2026, 10, 18))).toEqual([])
+  })
+
+  // #153 FG1 (G4, decision P1): the teacher, except on a teacher's own lessons
+  it("names a lesson's teacher, but not the signed-in teacher on their own", () => {
+    const slot = (id, teacher_id, teacher_name) => ({
+      slot_id: id, day_of_week: 1, start_time: '1970-01-01T08:00:00.000Z', end_time: '1970-01-01T08:50:00.000Z', teacher_id, teacher_name,
+    })
+    const slots = [slot(1, 2, 'Anna Lehrerin'), slot(2, 3, 'Peter Schmidt'), slot(3, null, null)]
+    expect(myLessons(slots).map((l) => l.teacher)).toEqual(['Anna Lehrerin', 'Peter Schmidt', null])
+    expect(myLessons(slots, 2).map((l) => l.teacher)).toEqual([null, 'Peter Schmidt', null])
   })
 
   it('names the weekdays from Monday in the UI language', () => {

@@ -3,7 +3,8 @@ import { useI18n } from 'vue-i18n';
 import { lessonStyle } from '@/components/calendar/timetable';
 
 // the lessons of one day over the time grid (M28, week and day view);
-// #147 FE11: plain rows with subject, class and room (decision K7)
+// #147 FE11: plain rows with subject, class and room (decision K7), and the
+// teacher (#153 G4)
 defineProps({
   lessons: { type: Array, required: true },
 });
@@ -13,9 +14,9 @@ const name = (lesson) => [lesson.subject, lesson.className].filter(Boolean).join
 
 <template>
   <div class="cal-lessons">
-    <div v-for="lesson in lessons" :key="lesson.id" class="cal-lesson" :style="lessonStyle(lesson)" :title="[name(lesson), lesson.room].filter(Boolean).join(', ')">
+    <div v-for="lesson in lessons" :key="lesson.id" class="cal-lesson" :style="lessonStyle(lesson)" :title="[name(lesson), lesson.room, lesson.teacher].filter(Boolean).join(', ')">
       <span class="cal-lesson__name">{{ name(lesson) }}</span>
-      <span class="cal-lesson__meta num">{{ lesson.startTime }}–{{ lesson.endTime }}<template v-if="lesson.room"> · {{ lesson.room }}</template></span>
+      <span class="cal-lesson__meta num">{{ lesson.startTime }}–{{ lesson.endTime }}<template v-if="lesson.room"> · {{ lesson.room }}</template><template v-if="lesson.teacher"> · {{ lesson.teacher }}</template></span>
     </div>
   </div>
 </template>
