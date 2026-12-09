@@ -78,6 +78,12 @@ Effort: **S** about half a day, **M** one to two days, **L** three days or more,
 
 ### G4 Teachers in the week grid — backend, S
 
+**Done in #153** (branch `153-teachers-week-grid-document-filter-roles`, commit `556dd0f`; plan in [TEACHER_DOCS_ROLES_GOALS.md](TEACHER_DOCS_ROLES_GOALS.md), log in [TEACHER_DOCS_ROLES_PROGRESS.md](TEACHER_DOCS_ROLES_PROGRESS.md)). Decided:
+- `teacher_name` on the slots of `/lesson-slots/mine` and of every schedule read, since the week grid reads the list `GET /schedules`, not the detail (P1)
+- shown in the week grid, the "Heute" panel and the calendar; a teacher's own lessons leave out their own name (P1)
+
+The text below is the original plan.
+
 **Problem.**
 - Lesson slots point to `teachers` (`teacher_id`), and `/lesson-slots/mine` and the schedule detail send no names.
 - The frontend has no teacher list, so the grid shows no teacher.
@@ -89,6 +95,13 @@ Effort: **S** about half a day, **M** one to two days, **L** three days or more,
 
 ### G5 Task filter for documents — backend, S
 
+**Done in #153** (commit `7b3710e`; plan in [TEACHER_DOCS_ROLES_GOALS.md](TEACHER_DOCS_ROLES_GOALS.md), log in [TEACHER_DOCS_ROLES_PROGRESS.md](TEACHER_DOCS_ROLES_PROGRESS.md)). Decided:
+- the filter `?task_id=` narrows the existing `GET /documents` query, not `findForTask`, so the access rules and the answer's fields stay as they were (P2)
+- a task without visible documents gives an empty list, not a 404 (P2)
+- the grading dialog (`GradeModal`) uses it too, as it loaded every document the same way
+
+The text below is the original plan.
+
 **Problem.** The task panel's submissions load every document the user may see and filter by task in the browser (FE9). This is wasteful with many documents.
 
 **Design.**
@@ -97,6 +110,11 @@ Effort: **S** about half a day, **M** one to two days, **L** three days or more,
 - **Tests:** e2e for a student (own and shared only) and a teacher.
 
 ### G6 Role in another person's profile — backend, S
+
+**Done in #153** (commit `c45d133`; plan in [TEACHER_DOCS_ROLES_GOALS.md](TEACHER_DOCS_ROLES_GOALS.md), log in [TEACHER_DOCS_ROLES_PROGRESS.md](TEACHER_DOCS_ROLES_PROGRESS.md)). Decided:
+- `GET /users/:id` sends `roles: string[]`, by role id; the own profile is unchanged (P4)
+
+The text below is the original plan.
 
 **Problem.** `GET /users/:id` sends no role, so the admin's read-only profile (K14) shows none.
 
@@ -276,7 +294,7 @@ The text below is the original plan.
 
 ## 3. Suggested order
 
-1. **G4, G6, G5** (each S, backend reads only, no schema change): quick wins that remove visible gaps.
+1. ~~**G4, G6, G5** (each S, backend reads only, no schema change): quick wins that remove visible gaps.~~ Done in #153.
 2. **G3** lesson editor (frontend), which benefits from G4.
 3. **G1** chat read tracking (schema change; F12).
 4. **G2** comment mails, then the digest (F13).

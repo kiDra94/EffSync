@@ -192,7 +192,9 @@ export class UsersController {
    */
   @ApiOperation({
     summary: "Returns one user",
-    description: "Requires the permission manage_users.",
+    // #153 FG3 (decisions P3, P4)
+    description:
+      "Requires the permission manage_users. With roles: the user's role names (string[]), by role id.",
   })
   @Get(":id")
   @Permissions("manage_users")

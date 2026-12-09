@@ -208,7 +208,11 @@ describe("School organization (e2e)", () => {
 
     const teacherSlots = (
       await call("get", "/api/lesson-slots/mine", teacher).expect(200)
-    ).body as { slot_id: number; class_name: string | null }[];
+    ).body as {
+      slot_id: number;
+      class_name: string | null;
+      teacher_name: string | null;
+    }[];
     const ids = teacherSlots.map((s) => s.slot_id);
     expect(ids).toContain(mine.slot_id);
     expect(ids).not.toContain(other.slot_id);
@@ -217,13 +221,17 @@ describe("School organization (e2e)", () => {
     ).toContain("5AHITM"); // classes sharing the schedule are named too
 
     // ffuchs is in 5AHITM, whose schedule both slots belong to
-    const studentIds = (
-      (await call("get", "/api/lesson-slots/mine", student).expect(200))
-        .body as { slot_id: number }[]
-    ).map((s) => s.slot_id);
-    expect(studentIds).toEqual(
+    const studentSlots = (
+      await call("get", "/api/lesson-slots/mine", student).expect(200)
+    ).body as { slot_id: number; teacher_name: string | null }[];
+    expect(studentSlots.map((s) => s.slot_id)).toEqual(
       expect.arrayContaining([mine.slot_id, other.slot_id]),
     );
+    // #153 FG1 (G4): each lesson names its teacher
+    const teacherOf = (id: number) =>
+      studentSlots.find((s) => s.slot_id === id)?.teacher_name;
+    expect(teacherOf(mine.slot_id)).toBe("Anna Lehrerin");
+    expect(teacherOf(other.slot_id)).toBe("Peter Schmidt");
 
     // the admin is neither teacher nor student
     expect(
@@ -236,5 +244,57 @@ describe("School organization (e2e)", () => {
     await call("delete", `/api/lesson-slots/${other.slot_id}`, admin).expect(
       200,
     );
+  });
+
+  // #153 FG1 (G4, decision P1): the week grid reads the schedule list
+  it("names the teacher of every slot in the schedule list and detail", async () => {
+    const created = (
+      await call("post", "/api/lesson-slots", admin, {
+        schedule_id: 1,
+        teacher_id: 2,
+        day_of_week: 2,
+        lesson_number: 3,
+        start_time: "1970-01-01T09:00:00.000Z",
+        end_time: "1970-01-01T09:50:00.000Z",
+      }).expect(201)
+    ).body as { slot_id: number };
+    const withoutTeacher = (
+      await call("post", "/api/lesson-slots", admin, {
+        schedule_id: 1,
+        day_of_week: 2,
+        lesson_number: 4,
+      }).expect(201)
+    ).body as { slot_id: number };
+    type Slot = { slot_id: number; teacher_name: string | null };
+    type Schedule = { schedule_id: number; lesson_slots: Slot[] };
+    const teacherIn = (schedule: Schedule | undefined, id: number) =>
+      schedule?.lesson_slots.find((s) => s.slot_id === id)?.teacher_name;
+
+    // FG1 review: the slots go again even when a check fails
+    try {
+      const list = (await call("get", "/api/schedules", admin).expect(200))
+        .body as Schedule[];
+      const listed = list.find((s) => s.schedule_id === 1);
+      expect(teacherIn(listed, created.slot_id)).toBe("Anna Lehrerin");
+      expect(teacherIn(listed, withoutTeacher.slot_id)).toBeNull();
+
+      const detail = (await call("get", "/api/schedules/1", admin).expect(200))
+        .body as Schedule;
+      expect(teacherIn(detail, created.slot_id)).toBe("Anna Lehrerin");
+
+      // the nested teacher isn't sent along, in no slot of list or detail
+      for (const slot of [
+        ...list.flatMap((s) => s.lesson_slots),
+        ...detail.lesson_slots,
+      ]) {
+        expect(slot).not.toHaveProperty("teachers");
+      }
+    } finally {
+      for (const slot of [created, withoutTeacher]) {
+        await call("delete", `/api/lesson-slots/${slot.slot_id}`, admin).expect(
+          200,
+        );
+      }
+    }
   });
 });

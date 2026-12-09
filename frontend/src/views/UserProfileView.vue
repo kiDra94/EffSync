@@ -72,10 +72,12 @@ const user = computed(() => {
 });
 const fullName = computed(() => [user.value?.firstname, user.value?.lastname].filter(Boolean).join(' ') || user.value?.username || '');
 const initials = computed(() => initialsOf(user.value?.firstname, user.value?.lastname));
-const roleText = computed(() => {
-  const role = String(user.value?.role ?? '').toLowerCase();
-  return role ? t(`role.${role}`, user.value.role) : '';
-});
+// a role's name in the UI language, the name itself for an unknown one
+const roleLabel = (role) => (role ? t(`role.${String(role).toLowerCase()}`, String(role)) : '');
+const roleText = computed(() => roleLabel(user.value?.role));
+// #153 FG3 (G6, decision P4): another person's roles, one chip each; the
+// same label once (FG3 review: it's the chip's key)
+const otherRoles = computed(() => (isOwn.value ? [] : [...new Set((user.value?.roles ?? []).map(roleLabel).filter(Boolean))]));
 
 // the tab follows the address (?tab=notifications from the bell)
 const tab = ref(TABS.includes(route.query.tab) ? route.query.tab : 'profile');
@@ -114,7 +116,10 @@ const tabs = computed(() => TABS.map((id) => ({
           </div>
           <div class="profile__who">
             <h1 class="profile__name">{{ fullName }}</h1>
-            <p class="profile__sub"><span v-if="user.username">{{ user.username }}</span></p>
+            <p class="profile__sub">
+              <span v-if="user.username">{{ user.username }}</span>
+              <span v-for="role in otherRoles" :key="role" class="profile__role">{{ role }}</span>
+            </p>
           </div>
         </template>
       </header>

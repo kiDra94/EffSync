@@ -4,8 +4,9 @@ import { normalizeEntity, normalizeEntities } from '@/config/api.config';
 const ENDPOINT = '/documents';
 const ID_KEY = 'document_id';
 
-export const fetchDocuments = async () => {
-  const response = await apiClient.get(ENDPOINT);
+/** The visible documents; with a task id only that task's (#153 FG2, GET /documents?task_id=). */
+export const fetchDocuments = async ({ taskId } = {}) => {
+  const response = await apiClient.get(ENDPOINT, { params: taskId ? { task_id: taskId } : undefined });
   const documents = response.data?.data ?? response.data;
   return normalizeEntities(documents, ID_KEY);
 };

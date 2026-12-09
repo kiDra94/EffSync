@@ -10,6 +10,7 @@ import {
   UserChanges,
   UserRepository,
 } from "../../application/ports/user.repository";
+import { ROLE_NAMES } from "../../application/role-names";
 
 // by role id, so login and JwtStrategy take the same first role (review M37)
 const WITH_ROLES = {
@@ -114,6 +115,8 @@ export class PrismaUserRepository extends UserRepository {
         username: true,
         email: true,
         user_avatars: AVATAR_VERSION,
+        // #153 FG3 (G6): the role names, by role id like the login (M37)
+        user_roles: ROLE_NAMES,
       },
     });
   }

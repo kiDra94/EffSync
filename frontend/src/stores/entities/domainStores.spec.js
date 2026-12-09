@@ -31,6 +31,7 @@ import { useAdminStore } from './adminStore'
 describe.each([
   ['documentStore', useDocumentStore, documents, [
     ['fetchDocuments', 'fetchDocuments', []],
+    ['fetchDocuments', 'fetchDocuments', [{ taskId: 7 }]], // #153 FG2: one task's documents
     ['uploadDocument', 'uploadDocument', ['file', 4]],
     ['renameDocument', 'renameDocument', [7, 'Neu']],
     ['gradeDocument', 'gradeDocument', [7, { grade: 1 }]],

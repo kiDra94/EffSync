@@ -55,6 +55,9 @@ export class LessonSlotController {
   @ApiOperation({
     summary:
       "The signed-in user's lessons: taught (teacher) or through the class schedule (student), with subject, room and class names",
+    // #153 FG1 (decision P3): the answer's fields are described here
+    description:
+      "Each slot has subject_name, room_name, class_name and teacher_name (first and last name); null where the slot has none.",
   })
   @Get("mine")
   @Permissions("view_schedules")

@@ -5,6 +5,7 @@
  */
 import type { Prisma, users } from "@prisma/client";
 import type { AVATAR_VERSION } from "../../../../shared/application/profile-picture";
+import type { ROLE_NAMES } from "../role-names";
 
 export type UserRecord = users;
 
@@ -20,6 +21,7 @@ export type UserSummary = Prisma.usersGetPayload<{
     username: true;
     email: true;
     user_avatars: typeof AVATAR_VERSION;
+    user_roles: typeof ROLE_NAMES;
   };
 }>;
 

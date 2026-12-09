@@ -37,9 +37,11 @@ export abstract class DocumentRepository {
     documentId: number,
     userId: number,
   ): Promise<number>;
+  /** The documents in the scope; with a task id, only those linked to it. */
   abstract findAll(
     scope: DocumentScope,
     userId: number,
+    taskId?: number,
   ): Promise<DocumentWithRelations[]>;
   abstract findGradesOf(studentId: number): Promise<GradedDocument[]>;
   abstract findForTask(taskId: number): Promise<TaskDocument[]>;

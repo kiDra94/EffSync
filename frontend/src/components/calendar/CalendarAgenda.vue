@@ -26,6 +26,7 @@ const heading = computed(() => new Intl.DateTimeFormat(intlLocale(locale.value),
         <span class="num">{{ lesson.startTime }}–{{ lesson.endTime }}</span>
         <span>{{ [lesson.subject, lesson.className].filter(Boolean).join(' ') || t('calendar.lesson') }}</span>
         <span v-if="lesson.room" class="cal-agenda__room">{{ lesson.room }}</span>
+        <span v-if="lesson.teacher" class="cal-agenda__teacher">{{ lesson.teacher }}</span>
       </li>
       <li v-for="event in events" :key="event.id">
         <CalendarChip :event="event" :date-key="dateKey" show-time @open="emit('open-task', $event)" />
@@ -42,6 +43,7 @@ const heading = computed(() => new Intl.DateTimeFormat(intlLocale(locale.value),
 .cal-agenda__list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .cal-agenda__list :deep(.cal-chip) { min-height: 36px; padding: 6px 10px; font-size: var(--fs-sm); }
 .cal-agenda__lesson { display: flex; flex-wrap: wrap; gap: 4px var(--sp-3); padding: 6px 10px; border-left: 3px solid var(--border-strong); color: var(--text-2); font-size: var(--fs-sm); }
-.cal-agenda__room { color: var(--text-muted); }
+.cal-agenda__room,
+.cal-agenda__teacher { color: var(--text-muted); }
 .cal-agenda__empty { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }
 </style>

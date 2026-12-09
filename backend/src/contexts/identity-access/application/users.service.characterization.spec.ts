@@ -167,6 +167,27 @@ describe("UsersService (characterization, M2)", () => {
     );
   });
 
+  // #153 FG3 (G6, decision P4): the role names as a list, no nested rows
+  it("names the user's roles in findOne", async () => {
+    prisma.users.findUnique.mockResolvedValue({
+      user_id: 2,
+      firstname: "Anna",
+      lastname: "Lehrerin",
+      username: "alehrerin",
+      email: "anna@htl.at",
+      user_avatars: null,
+      user_roles: [
+        { roles: { name: "Teacher" } },
+        { roles: { name: "Admin" } },
+      ],
+    });
+
+    const user = await service.findOne(2);
+
+    expect(user).toMatchObject({ user_id: 2, roles: ["Teacher", "Admin"] });
+    expect(user).not.toHaveProperty("user_roles");
+  });
+
   it("updates the user with the DTO as is", async () => {
     await service.update(3, { firstname: "Neu" } as never, 99);
     expect(prisma.users.update).toHaveBeenCalledWith({

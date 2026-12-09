@@ -26,6 +26,13 @@ describe('todaysLessons', () => {
     expect(lessons[2]).toMatchObject({ start: '10:00', end: '10:50', subject: 'SYP', room: '1.07', className: '5AHIF' })
   })
 
+  // #153 FG1 (G4): the teacher beside the room, not the signed-in teacher's own name
+  it('names the teacher, except for the signed-in teacher', () => {
+    const slots = [slot(1, 2, '08:00', '08:50', { teacher_id: 2, teacher_name: 'Anna Lehrerin' })]
+    expect(todaysLessons(slots, now)[0].teacher).toBe('Anna Lehrerin')
+    expect(todaysLessons(slots, now, 2)[0].teacher).toBeNull()
+  })
+
   it('counts Sunday as day 7', () => {
     const sunday = new Date(2026, 10, 22, 12, 0)
     expect(todaysLessons([slot(9, 7, '08:00', '08:50')], sunday).map((l) => l.id)).toEqual([9])
@@ -34,6 +41,6 @@ describe('todaysLessons', () => {
   it('leaves out slots without a time and gives null names where none are known', () => {
     const lessons = todaysLessons([{ slot_id: 5, day_of_week: 2 }, slot(6, 2, '11:00', '11:50')], now)
     expect(lessons.map((l) => l.id)).toEqual([6])
-    expect(lessons[0]).toMatchObject({ subject: null, room: null, className: null })
+    expect(lessons[0]).toMatchObject({ subject: null, room: null, className: null, teacher: null })
   })
 })

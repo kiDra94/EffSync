@@ -50,7 +50,10 @@ const error = ref(null);
 const selectedTask = ref(null);
 // a save error, shown in the open form (FE11 review)
 const formError = ref('');
-const lessons = ref([]);
+// the raw slots; the lessons follow the signed-in user, whose own name they
+// leave out (#153 FG1 review: computed, so a late user id still counts)
+const slots = ref([]);
+const lessons = computed(() => myLessons(slots.value, authStore.userId));
 
 // straight from the store, so a save or a move shows at once (review M28)
 const events = computed(() => taskStore.tasks
@@ -84,10 +87,10 @@ async function load() {
   loading.value = true;
   error.value = null;
   // the tasks and the lessons fail apart: without lessons the tasks still show (FE11 review)
-  const [tasks, slots] = await Promise.allSettled([taskStore.getTasks(), lessonSlotStore.fetchMine()]);
-  lessons.value = slots.status === 'fulfilled' ? myLessons(slots.value) : [];
+  const [tasks, lessonSlots] = await Promise.allSettled([taskStore.getTasks(), lessonSlotStore.fetchMine()]);
+  slots.value = lessonSlots.status === 'fulfilled' ? lessonSlots.value : [];
   if (tasks.status === 'rejected') error.value = { key: 'calendar.loadError', retry: true };
-  else if (slots.status === 'rejected') error.value = { key: 'calendar.lessonsError', retry: true };
+  else if (lessonSlots.status === 'rejected') error.value = { key: 'calendar.lessonsError', retry: true };
   loading.value = false;
 }
 onMounted(load);

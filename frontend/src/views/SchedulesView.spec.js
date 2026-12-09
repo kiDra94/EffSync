@@ -21,7 +21,7 @@ config.global.stubs = { ...config.global.stubs, teleport: true }
 // week grid of its lessons, the form and deleting after typing the name
 describe('SchedulesView', () => {
   const store = useScheduleStore()
-  const SLOT = { slot_id: 1, day_of_week: 2, lesson_number: 1, start_time: '1970-01-01T08:00:00.000Z', end_time: '1970-01-01T08:50:00.000Z', subject_id: 3, room_id: 5 }
+  const SLOT = { slot_id: 1, day_of_week: 2, lesson_number: 1, start_time: '1970-01-01T08:00:00.000Z', end_time: '1970-01-01T08:50:00.000Z', subject_id: 3, room_id: 5, teacher_id: 2, teacher_name: 'Anna Lehrerin' }
   const SCHEDULES = [
     { schedule_id: 1, name: 'Semester 2026', valid_from: '2026-09-01', valid_to: '2027-01-31', classes: [{ class_id: 1 }], lesson_slots: [SLOT] },
     { schedule_id: 2, name: 'Semester 2020', valid_from: '2020-09-01', valid_to: '2021-01-31', classes: [], lesson_slots: [] },
@@ -58,6 +58,8 @@ describe('SchedulesView', () => {
     const lesson = wrapper.find('.week-grid__lesson')
     expect(lesson.text()).toContain('POS')
     expect(lesson.text()).toContain('EDV 2')
+    // #153 FG1 (G4, decision P1): the teacher beside the room
+    expect(lesson.find('.week-grid__teacher').text()).toBe('Anna Lehrerin')
     expect(lesson.text()).toContain('08:00')
     // day_of_week 2 is Tuesday, the second column
     expect(wrapper.findAll('.week-grid__day')[1].find('.week-grid__lesson').exists()).toBe(true)

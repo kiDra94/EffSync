@@ -63,8 +63,10 @@ export function monthCells(date, now = new Date()) {
 /**
  * The user's own lessons (decision K7, GET /lesson-slots/mine): `day_of_week`
  * 1 is Monday (the DTO), the column 0; times of day as HH:MM; sorted by start.
+ * The teacher's name (#153 G4) is left out on the signed-in teacher's own
+ * lessons (decision P1): `teacher_id` is the user's id (K2).
  */
-export function myLessons(slots) {
+export function myLessons(slots, ownUserId = null) {
   return (slots ?? [])
     .filter((slot) => slot.day_of_week >= 1 && slot.day_of_week <= 7 && slot.start_time && slot.end_time)
     .map((slot) => ({
@@ -75,6 +77,7 @@ export function myLessons(slots) {
       subject: slot.subject_name ?? null,
       className: slot.class_name ?? null,
       room: slot.room_name ?? null,
+      teacher: ownUserId != null && slot.teacher_id === ownUserId ? null : slot.teacher_name ?? null,
     }))
     .sort((a, b) => a.startTime.localeCompare(b.startTime));
 }

@@ -972,6 +972,7 @@
       "system": "System configuration"
     },
     "newAccount": "New account",
+    "viewProfile": "View profile",
     "editAccount": "Edit account",
     "deleteAccount": "Delete account",
     "loading": "Loading users …",

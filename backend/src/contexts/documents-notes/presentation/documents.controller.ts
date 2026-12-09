@@ -17,6 +17,7 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Query,
   Req,
   Res,
   StreamableFile,
@@ -43,6 +44,7 @@ import { DocumentUploadsService } from "../application/document-uploads.service"
 import { ALLOWED_EXTENSIONS, extensionOf } from "../domain/file-type";
 import { AllowResubmitDto } from "./dto/allow-resubmit.dto";
 import { GradeDocumentDto } from "./dto/grade-document.dto";
+import { ListDocumentsQueryDto } from "./dto/list-documents-query.dto";
 import { UpdateDocumentDto } from "./dto/update-document.dto";
 import { UploadDocumentDto } from "./dto/upload-document.dto";
 
@@ -103,11 +105,19 @@ export class DocumentsController {
     );
   }
 
-  @ApiOperation({ summary: "The documents the requester may see" })
+  // #153 FG2 (decisions P2, P3): ?task_id= for the task panel's submissions
+  @ApiOperation({
+    summary: "The documents the requester may see",
+    description:
+      "With task_id, only the documents linked to that task, under the same access rules; an empty list for a task without visible documents.",
+  })
   @Get()
   @Permissions("view_dashboard")
-  findAll(@Req() req: AuthenticatedRequest) {
-    return this.queries.findAll(req.user.userId, req.user.role);
+  findAll(
+    @Req() req: AuthenticatedRequest,
+    @Query() query: ListDocumentsQueryDto,
+  ) {
+    return this.queries.findAll(req.user.userId, req.user.role, query.task_id);
   }
 
   /** The current student's grades. */

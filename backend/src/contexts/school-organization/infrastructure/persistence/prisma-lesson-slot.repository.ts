@@ -5,6 +5,7 @@ import type {
   LessonSlotInput,
   NewLessonSlot,
 } from "../../application/school-inputs";
+import { WITH_TEACHER, withTeacherName } from "./slot-teacher";
 
 /** Lesson slots on Prisma: the queries LessonSlotService made before M22. */
 @Injectable()
@@ -42,11 +43,12 @@ export class PrismaLessonSlotRepository extends LessonSlotRepository {
         subjects: { select: { name: true } },
         rooms: { select: { name: true } },
         schedules: { select: { classes: { select: { name: true } } } },
+        ...WITH_TEACHER,
       },
       orderBy: [{ day_of_week: "asc" }, { start_time: "asc" }],
     });
     return rows.map(({ subjects, rooms, schedules, ...slot }) => ({
-      ...slot,
+      ...withTeacherName(slot),
       subject_name: subjects?.name ?? null,
       room_name: rooms?.name ?? null,
       class_name:

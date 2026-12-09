@@ -33,8 +33,8 @@ const TASKS = [
 ]
 // decision K7: the own lessons with their names; Monday is 1 (the DTO)
 const LESSONS = [
-  { slot_id: 7, day_of_week: 1, start_time: '1970-01-01T08:00:00.000Z', end_time: '1970-01-01T08:50:00.000Z', subject_name: 'AM', class_name: '3AHIF', room_name: 'R101' },
-  { slot_id: 8, day_of_week: 2, start_time: '1970-01-01T08:55:00.000Z', end_time: '1970-01-01T09:45:00.000Z', subject_name: 'POS', class_name: '4AHIF', room_name: 'R12' },
+  { slot_id: 7, day_of_week: 1, start_time: '1970-01-01T08:00:00.000Z', end_time: '1970-01-01T08:50:00.000Z', subject_name: 'AM', class_name: '3AHIF', room_name: 'R101', teacher_id: 3, teacher_name: 'Peter Schmidt' },
+  { slot_id: 8, day_of_week: 2, start_time: '1970-01-01T08:55:00.000Z', end_time: '1970-01-01T09:45:00.000Z', subject_name: 'POS', class_name: '4AHIF', room_name: 'R12', teacher_id: 1, teacher_name: 'Max Mustermann' },
 ]
 const stubs = { TaskForm: { name: 'TaskForm', props: ['task', 'thread', 'serverError'], template: '<div class="task-form-stub" />' } }
 
@@ -130,6 +130,9 @@ describe('CalendarView', () => {
     expect(columns[0].find('.cal-lesson').text()).toContain('AM')
     expect(columns[0].find('.cal-lesson').text()).toContain('R101')
     expect(columns[1].find('.cal-lesson').text()).toContain('POS')
+    // #153 FG1 (G4): the teacher beside the room, but not the signed-in user (1) on their own
+    expect(columns[0].find('.cal-lesson__meta').text()).toContain('R101 · Peter Schmidt')
+    expect(columns[1].find('.cal-lesson').text()).not.toContain('Max Mustermann')
     const tuesday = wrapper.findAll('.cal-tasks')[1]
     expect(chip(tuesday).find('.cal-chip__time').text()).toBe('14:30')
     expect(tuesday.text()).toContain('Mathe-Abgabe')

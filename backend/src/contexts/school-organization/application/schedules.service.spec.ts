@@ -10,16 +10,31 @@ describe("SchedulesService", () => {
 
   const createMock = () => ({
     schedules: {
-      create: jest.fn(),
+      // a created or updated schedule comes back with its slots (#153 FG1)
+      create: jest.fn().mockResolvedValue({ lesson_slots: [] }),
       findMany: jest.fn(),
       findUnique: jest.fn(),
-      update: jest.fn(),
+      update: jest.fn().mockResolvedValue({ lesson_slots: [] }),
       delete: jest.fn(),
     },
     lesson_slots: { count: jest.fn() },
   });
   let mockPrismaService: ReturnType<typeof createMock>;
-  const WITH_CLASSES_AND_SLOTS = { classes: true, lesson_slots: true };
+  // #153 FG1: the slots come with their teacher's name
+  const WITH_CLASSES_AND_SLOTS = {
+    classes: true,
+    lesson_slots: {
+      include: {
+        teachers: {
+          select: {
+            users_teachers_teacher_idTousers: {
+              select: { firstname: true, lastname: true },
+            },
+          },
+        },
+      },
+    },
+  };
 
   beforeEach(() => {
     // a fresh mock per test, so no return value carries over
