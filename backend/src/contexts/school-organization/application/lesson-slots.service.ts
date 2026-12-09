@@ -75,13 +75,25 @@ export class LessonSlotService {
 
   update(id: number, slot: LessonSlotInput) {
     return this.unitOfWork.run(async () => {
-      const stored = await this.findOne(id);
+      const placed = PLACEMENT.some((key) => slot[key] !== undefined);
+      let stored = await this.findOne(id);
+      if (placed) {
+        // LE2 review: lock the timetables first (in id order, so two moves
+        // can't wait on each other), then read the lesson again, so a
+        // change running at the same time is seen
+        const ids = [stored.schedule_id, slot.schedule_id].filter(
+          (value): value is number => typeof value === "number",
+        );
+        for (const scheduleId of [...new Set(ids)].sort((a, b) => a - b)) {
+          await this.slots.lockSchedule(scheduleId);
+        }
+        stored = await this.findOne(id);
+      }
       // the change on top of the stored lesson: a new end is checked against
       // the stored start, a move to another day against that day's lessons;
       // a field sent as null is cleared (LE1 review), one left out is kept
       const pick = <K extends (typeof PLACEMENT)[number]>(key: K) =>
         slot[key] !== undefined ? (slot[key] ?? null) : stored[key];
-      const placed = PLACEMENT.some((key) => slot[key] !== undefined);
       await this.assertWritable(
         slot,
         placed

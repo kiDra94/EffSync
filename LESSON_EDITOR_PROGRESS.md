@@ -49,3 +49,52 @@ Log for issue #156 (plan: [LESSON_EDITOR_GOALS.md](LESSON_EDITOR_GOALS.md)). One
 
 **Learned:**
 - `PrismaUnitOfWork.run` joins an open transaction, so the repository's `$queryRaw … FOR UPDATE` and the reads run in the same transaction without passing a client around.
+
+## 2026-12-09 – LE2: The lesson dialog and the grid's edit mode (P2–P5)
+
+**Done** (`#156: feat: edit the lessons in the timetable`):
+- `lessonSlotStore`: `add`, `edit` and `remove` use the existing API functions, which lost their `@public` marks. A refused write is thrown on.
+- New `LessonSlotDialog.vue` (`UiDialog`):
+  - Fields: weekday, lesson number, start and end are required (P4); subject, room and teacher are optional ("—").
+  - A new lesson is prefilled with its day, the next number, and a start at the end of the day's last lesson with an end 50 minutes later, never past 23:59 (P2).
+  - An overlap with another lesson of the day, or the same number, is refused before sending, with the API's rule and its wording for older lessons without a number or times.
+  - A change sends only the fields that changed. A new room or teacher is therefore not checked against the times (R1), unchanged times keep their stored seconds, and with nothing changed the dialog closes without a request.
+  - Delete asks once inside the dialog. The server's message (409, 403, 400) shows in the dialog.
+- `ScheduleWeekGrid.vue`: an `editable` prop. In edit mode every lesson is a button (`edit`), and every day has a "+ Stunde" button (`add` with the day, its label naming the day). "Frei" is shown only outside edit mode.
+- `SchedulesView.vue`:
+  - "Stunden bearbeiten" / "Fertig" for `canManage` (P5).
+  - The teachers come from `GET /classes/assignable` once, when edit mode starts (P3).
+  - After a write the timetable list is reloaded (P5).
+  - Edit mode ends when the timetable is closed or another one opens.
+  - An empty timetable offers edit mode to managers ("Wechsle zu „Stunden bearbeiten“ …"); others read "In diesem Plan sind noch keine Stunden eingetragen."
+- de and en texts (`lessons.*`, `schedules.noLessonsManage`, `schedules.noLessonsRead`; `schedules.noLessonsText` is gone).
+- **Backend** (LE2 review): `update` locks the timetables of the change in id order before it reads the stored lesson again.
+
+**Tests:**
+- New `LessonSlotDialog.spec.js` (13).
+- New `ScheduleWeekGrid.spec.js` (3).
+- `SchedulesView.spec.js` (5 new).
+- `lessonSlotStore.spec.js` (2 new).
+- `lesson-slots.service.spec.ts` (2 new: lock before the re-read, both timetables in id order).
+- The planned tests failed before the change (missing component, events and store functions). The review's tests were written together with their fixes.
+
+**Verified:**
+- **S1:**
+  - `lint:check`, `tsc`, `knip`, depcruise clean
+  - `build` passes
+  - unit tests 779 of 779
+  - `test:e2e` 237 of 237
+- **S2:**
+  - `lint`, `knip`, `check:size`, `check:colors`, `check:i18n`, `build` pass
+  - `test:coverage` 1118 of 1118 (23 new)
+- **S3:** Cypress 101 of 101 (Chromium, backend `.env.test` on 3001, seeded test DB), before and after the review fixes.
+- **Code review** (`code-review`, high), 7 findings:
+  - Fixed:
+    - **Crash on an older lesson without a number.** The dialog read the number of the empty new-lesson defaults; it now opens with an empty number and asks for one.
+    - **The dialog sent every field.** An older overlapping lesson couldn't get a new room, both in the client check and through the API's 409. Now only the changed fields are sent, and only a change of place is checked.
+    - **An update read the lesson before the lock.** A move at the same time could slip past the check; the lesson is now read again after the lock.
+    - **The seconds were dropped and compared by minute.** Unchanged times now keep their value, and the client compares seconds like the server.
+    - **The end could wrap past midnight.** It is now capped at 23:59.
+    - **"Stunde null" for an older lesson.** It now uses its own wording.
+  - Kept:
+    - **The 5-second limit of Prisma's transaction while waiting on the lock.** The lock is held only for a few short queries, so a wait that long needs a database problem, which fails other requests too. Mapping P2028 or setting a `lock_timeout` would add error handling for a case that doesn't occur in normal use.

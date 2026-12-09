@@ -60,11 +60,11 @@ No schema change, no migration, no new dependency.
 - [x] The API refuses a lesson that overlaps another lesson of the same timetable on the same weekday with 409 and a German message. The overlap is in time, or the same lesson number. A lesson doesn't conflict with itself when it is changed. (unit and e2e)
 - [x] The API refuses an end before or equal to the start, and a lesson number below 1, with 400. A missing subject, room, teacher or timetable is a 400, not a 500. (e2e)
 - [x] Creating, changing and deleting still need `manage_classes`; a teacher without it gets 403. (e2e)
-- [ ] The timetable detail has an edit mode for managers only; others see the grid as before. (component test)
-- [ ] The dialog adds, changes and deletes a lesson, refuses an overlap and an end before the start before sending, and shows the server's message. (component tests)
-- [ ] After saving or deleting, the grid shows the change without a page reload. (component test)
+- [x] The timetable detail has an edit mode for managers only; others see the grid as before. (component test)
+- [x] The dialog adds, changes and deletes a lesson, refuses an overlap and an end before the start before sending, and shows the server's message. (component tests)
+- [x] After saving or deleting, the grid shows the change without a page reload. (component test)
 - [ ] Cypress: one lesson added, changed and deleted end to end as admin.
-- [ ] de and en texts; the empty timetable no longer says that lessons can't be entered.
+- [x] de and en texts; the empty timetable no longer says that lessons can't be entered.
 - [ ] CI is green: backend lint, build, unit and e2e tests; the frontend jobs and Cypress, run locally with `act`.
 - [ ] `THESIS_ALIGNMENT.md` T26 names the new tests; G3 in `FOLLOW_UP_PLAN.md` is marked done.
 - [ ] Your manual check: add, change and delete a lesson as admin, the overlap message, and a teacher's read-only view.
@@ -113,7 +113,7 @@ No schema change, no migration, no new dependency.
     4. The `ApiOperation` descriptions name the 409 and the 400s.
   - Done when: S1 and S6 pass (S2 and S3 unchanged).
 
-- [ ] **LE2: The lesson dialog and the grid's edit mode** (proposals P2–P5)
+- [x] **LE2: The lesson dialog and the grid's edit mode** (proposals P2–P5)
   - Why: managers can fill a timetable without the API.
   - Tests first:
     - `LessonSlotDialog.spec.js`:

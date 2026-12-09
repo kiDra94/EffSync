@@ -267,6 +267,24 @@ describe("LessonSlotService", () => {
       expect(repo.update).toHaveBeenCalled();
     });
 
+    // LE2 review: a change at the same time is seen after the lock
+    it("locks the timetable before it reads the lesson it changes", async () => {
+      await checked.update(1, { end_time: at("08:45") });
+
+      expect(repo.lockSchedule).toHaveBeenCalledWith(1);
+      const lockedAt = repo.lockSchedule.mock.invocationCallOrder[0];
+      expect(
+        repo.findById.mock.invocationCallOrder.some((n) => n > lockedAt),
+      ).toBe(true);
+    });
+
+    it("locks both timetables of a move in id order", async () => {
+      repo.missingReferences.mockResolvedValue([]);
+      await checked.update(1, { schedule_id: 3, lesson_number: 5 });
+
+      expect(repo.lockSchedule.mock.calls.slice(0, 2)).toEqual([[1], [3]]);
+    });
+
     it("checks the day a lesson moves to", async () => {
       await checked.update(1, { day_of_week: 3 });
 

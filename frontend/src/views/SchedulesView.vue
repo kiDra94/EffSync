@@ -2,12 +2,12 @@
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
-import { ArrowLeft, CalendarRange, Pencil, Plus, Search, Trash2 } from '@lucide/vue';
+import { ArrowLeft, CalendarRange, Check, ListPlus, Pencil, Plus, Search, Trash2 } from '@lucide/vue';
 import { useCrudDialogs } from '@/composables/useCrudDialogs';
 import { formatDateKey } from '@/composables/useCalendarUtils';
 import RowActions from '@/components/school/RowActions.vue';
 import { useAuthStore } from '@/stores/authStore';
-import { useRoomStore, useScheduleStore, useSubjectStore } from '@/stores/entities/schoolStores';
+import { useClassStore, useRoomStore, useScheduleStore, useSubjectStore } from '@/stores/entities/schoolStores';
 import { messageText } from '@/utils/serverMessage';
 import { formatDay } from '@/components/documents/documentFiles';
 import UiButton from '@/components/ui/UiButton.vue';
@@ -15,21 +15,29 @@ import UiEmptyState from '@/components/ui/UiEmptyState.vue';
 import UiNameConfirmDialog from '@/components/ui/UiNameConfirmDialog.vue';
 import ScheduleForm from '@/components/schedules/ScheduleForm.vue';
 import ScheduleWeekGrid from '@/components/schedules/ScheduleWeekGrid.vue';
+import LessonSlotDialog from '@/components/schedules/LessonSlotDialog.vue';
 import '@/components/ui/ui-control.css';
 
 // The timetables (GOALS.md M36, decision D1: from the API). Everyone reads
 // them; admins, superusers and directors manage them. #147 FE14: cards, the
 // detail with the week grid of its lessons, both languages, errors in the
 // dialogs, deleting after typing the name. ?today=true opens the current one.
+// #156 LE2: managers switch the detail into edit mode and add, change and
+// delete its lessons in a dialog (decisions P2–P5).
 const { t, locale } = useI18n();
 const authStore = useAuthStore();
 const route = useRoute();
 const scheduleStore = useScheduleStore();
 const subjectStore = useSubjectStore();
 const roomStore = useRoomStore();
+const classStore = useClassStore();
 
 const query = ref('');
 const opened = ref(null);
+const editingLessons = ref(false);
+// the lesson dialog: { slot } to change one, { day } to add one
+const lessonDialog = ref(null);
+let teachersLoaded = false;
 
 const crud = useCrudDialogs({
   t,
@@ -57,9 +65,33 @@ const current = computed(() => (opened.value ? scheduleStore.items.find((s) => s
 const load = () => crud.load(() => scheduleStore.load());
 async function open(schedule) {
   opened.value = schedule.schedule_id;
+  editingLessons.value = false;
   // the names of the lessons' subjects and rooms, once; without them the grid says "Unterricht"
   await Promise.allSettled([subjectStore.items.length || subjectStore.load(), roomStore.items.length || roomStore.load()]);
 }
+// the teachers for the dialog, once (decision P3: the class form's list);
+// without them the teacher stays "—"
+async function toggleLessonEditing() {
+  editingLessons.value = !editingLessons.value;
+  if (editingLessons.value && !teachersLoaded) {
+    teachersLoaded = true;
+    try {
+      await classStore.loadAssignable();
+    } catch {
+      teachersLoaded = false;
+    }
+  }
+}
+// the list carries the lessons with their teachers' names (decision P5)
+async function lessonSaved() {
+  lessonDialog.value = null;
+  await scheduleStore.load().catch(() => {});
+}
+function close() {
+  opened.value = null;
+  editingLessons.value = false;
+}
+
 onMounted(async () => {
   await load();
   if (route.query.today === 'true') {
@@ -72,7 +104,7 @@ onMounted(async () => {
 <template>
   <div class="schedules">
     <template v-if="current">
-      <button type="button" class="schedules__back" @click="opened = null"><ArrowLeft aria-hidden="true" />{{ t('schedules.title') }}</button>
+      <button type="button" class="schedules__back" @click="close"><ArrowLeft aria-hidden="true" />{{ t('schedules.title') }}</button>
       <header class="schedules__head">
         <div>
           <h1>{{ current.name }}</h1>
@@ -80,13 +112,19 @@ onMounted(async () => {
             <span v-if="isCurrent(current)" class="schedules__badge">{{ t('schedules.current') }}</span></p>
         </div>
         <span v-if="canManage" class="schedules__actions">
+          <UiButton :variant="editingLessons ? 'primary' : 'tonal'" data-test="edit-lessons" :aria-pressed="editingLessons" @click="toggleLessonEditing">
+            <template #icon><Check v-if="editingLessons" aria-hidden="true" /><ListPlus v-else aria-hidden="true" /></template>{{ editingLessons ? t('lessons.done') : t('lessons.editMode') }}
+          </UiButton>
           <UiButton @click="crud.openForm(current)"><template #icon><Pencil aria-hidden="true" /></template>{{ t('school.edit') }}</UiButton>
           <UiButton variant="danger" @click="crud.askDelete(current)"><template #icon><Trash2 aria-hidden="true" /></template>{{ t('school.delete') }}</UiButton>
         </span>
       </header>
       <p class="schedules__facts">{{ t('schedules.counts', { classes: current.classes?.length ?? 0, lessons: current.lesson_slots?.length ?? 0 }) }}</p>
-      <ScheduleWeekGrid v-if="current.lesson_slots?.length" :slots="current.lesson_slots" :subjects="subjectStore.items" :rooms="roomStore.items" />
-      <UiEmptyState v-else :icon="CalendarRange" :title="t('schedules.noLessonsTitle')" :text="t('schedules.noLessonsText')" />
+      <ScheduleWeekGrid v-if="current.lesson_slots?.length || editingLessons" :slots="current.lesson_slots ?? []" :subjects="subjectStore.items" :rooms="roomStore.items"
+        :editable="editingLessons" @edit="lessonDialog = { slot: $event }" @add="lessonDialog = { day: $event }" />
+      <UiEmptyState v-else :icon="CalendarRange" :title="t('schedules.noLessonsTitle')" :text="canManage ? t('schedules.noLessonsManage') : t('schedules.noLessonsRead')">
+        <UiButton v-if="canManage" variant="primary" data-test="edit-lessons" @click="toggleLessonEditing"><template #icon><ListPlus aria-hidden="true" /></template>{{ t('lessons.editMode') }}</UiButton>
+      </UiEmptyState>
     </template>
 
     <template v-else>
@@ -128,6 +166,9 @@ onMounted(async () => {
       </ul>
     </template>
 
+    <LessonSlotDialog v-if="lessonDialog && current" :schedule-id="current.schedule_id" :lesson="lessonDialog.slot ?? null" :day="lessonDialog.day ?? 1"
+      :slots="current.lesson_slots ?? []" :subjects="subjectStore.items" :rooms="roomStore.items" :teachers="classStore.assignable.teachers"
+      @saved="lessonSaved" @close="lessonDialog = null" />
     <ScheduleForm v-if="editing" :schedule="editing.schedule_id ? editing : null" :saving="busy" :server-error="formError" @save="crud.submit" @close="editing = null" />
     <UiNameConfirmDialog v-if="deleting" :title="t('schedules.deleteTitle')" :text="t('schedules.deleteText')" :name="deleting.name ?? ''"
       :busy="busy" :error="deleteError" @confirm="crud.confirmDelete" @close="deleting = null" />
