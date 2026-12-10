@@ -72,7 +72,7 @@ Status: **decisions taken by you 2026-12-10 in #164 (P1, P2); you said to start.
 
 ### Milestones
 
-- [ ] **TT1: The member list (G16)**
+- [x] **TT1: The member list (G16)**
   - `TaskForm.vue` loads `fetchForSelection()`; the option and chip labels use `@username`.
   - `TaskMembersList.vue` drops the `GET /users` fallback, which fails for the same users anyway.
   - **Done when:** point 1 of section 2 passes (component part); S2 green.
