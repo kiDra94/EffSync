@@ -90,4 +90,14 @@ describe('TaskComments', () => {
 
     expect(wrapper.find('.comments-error').text()).toBe('Die Kommentare konnten nicht geladen werden.')
   })
+
+  // #164 P1: the comment box says who is notified
+  it('says that the people on the task are notified', async () => {
+    const wrapper = mount(TaskComments, { props: { taskId: 7 } })
+    await flushPromises()
+
+    const hint = wrapper.find('.comments-hint')
+    expect(hint.text()).toBe('Alle an der Aufgabe sehen Kommentare und werden benachrichtigt.')
+    expect(wrapper.find('textarea').attributes('aria-describedby')).toContain(hint.attributes('id'))
+  })
 })

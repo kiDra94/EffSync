@@ -46,7 +46,7 @@ Status: **decisions taken by you 2026-12-10 in #164 (P1, P2); you said to start.
 ## 2. Definition of done
 
 - [ ] A teacher without `manage_users` sees the people in the form's member select and can add one; labels show `@username`, not the e-mail. (component, Cypress)
-- [ ] The grade remarks have their own heading, icon and hint, start collapsed with their count, and open on a click; the comment form says that the people on the task are notified. (component)
+- [x] The grade remarks have their own heading, icon and hint, start collapsed with their count, and open on a click; the comment form says that the people on the task are notified. (component)
 - [ ] Typing `@` in a comment opens a list of the people on the task, filtered as you type; a click, Enter or Tab inserts `@username `; arrows move; Escape closes. Nobody outside the task, not the writer. (component)
 - [ ] The list is announced: `aria-autocomplete`, `aria-controls`, `aria-activedescendant`, options with `role="option"`; axe stays clean on the task panel.
 - [ ] Cypress: a comment with a picked mention is sent and shows the mention blue.
@@ -76,7 +76,7 @@ Status: **decisions taken by you 2026-12-10 in #164 (P1, P2); you said to start.
   - `TaskForm.vue` loads `fetchForSelection()`; the option and chip labels use `@username`.
   - `TaskMembersList.vue` drops the `GET /users` fallback, which fails for the same users anyway.
   - **Done when:** point 1 of section 2 passes (component part); S2 green.
-- [ ] **TT2: Comments and remarks set apart (G15, P1)**
+- [x] **TT2: Comments and remarks set apart (G15, P1)**
   - `TaskGradeRemarks.vue`: a toggle heading with an icon and the count, collapsed at first, the hint inside (D1).
   - `TaskComments.vue`: a hint above the form.
   - **Done when:** point 2 passes; S2 green.

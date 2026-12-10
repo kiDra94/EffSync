@@ -44,9 +44,11 @@ const partsOf = (content) =>
         </p>
       </li>
     </ul>
+    <p id="task-comment-hint" class="comments-hint">{{ t('comments.hint') }}</p>
     <form class="comment-form" @submit.prevent="send">
       <label for="task-comment-input" class="visually-hidden">{{ t('comments.label') }}</label>
-      <textarea id="task-comment-input" v-model="draft" rows="2" maxlength="5000" :placeholder="t('comments.placeholder')"></textarea>
+      <textarea id="task-comment-input" v-model="draft" rows="2" maxlength="5000" :placeholder="t('comments.placeholder')"
+        aria-describedby="task-comment-hint"></textarea>
       <UiButton type="submit" variant="primary" size="sm" :disabled="!canSend">{{ t('comments.send') }}</UiButton>
     </form>
   </section>
