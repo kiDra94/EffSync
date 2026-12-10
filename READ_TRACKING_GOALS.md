@@ -54,10 +54,10 @@ Status: **plan approved 2026-12-10, including the proposals P1–P6; implementat
 - [x] Leaving and rejoining starts a new membership without a marker. (e2e)
 - [x] After a read, the room's channel gets `room:read { roomId, userId, messageId }` in direct chats only. In direct chats `GET /chat-rooms` includes the other member's marker; group rooms include none. (e2e, unit)
 - [x] The migration starts every existing active membership at its room's newest message. (migration e2e)
-- [ ] The badges start from `unread_count` after a reload; opening a room clears its badge and calls `read`; new messages in the open room are marked read, debounced. (unit, component)
-- [ ] In a direct chat, the own newest message read by the other person shows "Gelesen", live after `room:read`. (component)
+- [x] The badges start from `unread_count` after a reload; opening a room clears its badge and calls `read`; new messages in the open room are marked read, debounced. (unit, component)
+- [x] In a direct chat, the own newest message read by the other person shows "Gelesen", live after `room:read`. (component)
 - [ ] Cypress: a badge survives a reload and is gone after opening the room and reloading.
-- [ ] de and en texts; Swagger describes the route and the fields.
+- [x] de and en texts; Swagger describes the route and the fields.
 - [ ] CI is green: backend lint, build, unit and e2e tests; the frontend jobs and Cypress in Chrome and Edge, run locally with `act`.
 - [ ] `THESIS_ALIGNMENT.md` (F12 done), `FOLLOW_UP_PLAN.md` (G1 done), `FRONTEND_GOALS.md` is left as it was (K11 stays as history); the READMEs where they describe the chat.
 - [ ] Your manual check: two users in two browsers; the badge after a reload, "Gelesen" in a direct chat, nothing in a group.
@@ -87,7 +87,7 @@ Status: **plan approved 2026-12-10, including the proposals P1–P6; implementat
   - `POST /chat-rooms/:id/read`, and `room:read` to the room's channel for direct chats.
   - Swagger for the route and the fields.
   - **Done when:** the first five points of section 2 pass; S1 green.
-- [ ] **RT2: Badges and "Gelesen" in the chat** (proposals P3, P4, P6)
+- [x] **RT2: Badges and "Gelesen" in the chat** (proposals P3, P4, P6)
   - `chatStore`: the badges from `unread_count` on every room list load; `markRead(roomId)` debounced; `room:read` updates the member's marker.
   - `ChatView`/`useChat`: read on opening a room, on a new message in the open room while the tab is visible, and when the tab becomes visible again.
   - `ChatWindow`/`ChatMessage`: "Gelesen" under the own newest message the other person has read, in direct chats.

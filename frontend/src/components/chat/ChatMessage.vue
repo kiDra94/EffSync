@@ -18,6 +18,8 @@ const props = defineProps({
   first: { type: Boolean, default: true },
   // the end of a run: an own message shows its time here (frame 12-2)
   last: { type: Boolean, default: true },
+  // #160: the other person of a direct chat has read up to this own message
+  seen: { type: Boolean, default: false },
 });
 const emit = defineEmits(['edit', 'delete']);
 const { t, locale } = useI18n();
@@ -62,7 +64,7 @@ function saveEdit() {
         <ChatFileCard v-if="documentId" :document-id="documentId" :fallback-name="text" />
         <p v-else class="chat-msg__text">{{ text }}</p>
       </template>
-      <p v-if="own && last" class="chat-msg__time num">{{ time }}</p>
+      <p v-if="own && (last || seen)" class="chat-msg__time num"><template v-if="last">{{ time }}</template><template v-if="last && seen"> · </template><span v-if="seen" data-test="seen">{{ t('chat.seen') }}</span></p>
     </div>
     <div v-if="own && !editing" class="chat-msg__actions">
       <button v-if="!documentId" type="button" data-test="edit" :aria-label="t('chat.edit')" :title="t('chat.edit')" @click="startEdit"><Pencil aria-hidden="true" /></button>

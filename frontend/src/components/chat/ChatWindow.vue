@@ -56,6 +56,18 @@ const typing = computed(() => {
 
 const items = computed(() => timeline(props.messages, userId.value, props.now ?? clock.value, locale.value, t));
 
+// #160 (P3): in a direct chat, "Gelesen" under the own newest message the
+// other person has read; the server sends read markers for direct chats only
+const seenKey = computed(() => {
+  const marker = other.value ? members.value.find((m) => Number(m.user_id) === Number(other.value.user_id))?.last_read_message_id : null;
+  if (marker == null) return null;
+  let key = null;
+  for (const item of items.value) {
+    if (item.type === 'message' && item.own && Number(item.message.message_id ?? item.message.id) <= marker) key = item.key;
+  }
+  return key;
+});
+
 const scroller = ref(null);
 async function toBottom() {
   await nextTick();
@@ -103,7 +115,7 @@ function removeRoom() {
       <p v-else-if="!messages.length" class="chat-window__state">{{ t('chat.empty') }}</p>
       <template v-for="item in items" :key="item.key">
         <p v-if="item.type === 'day'" class="chat-window__day">{{ item.label }}</p>
-        <ChatMessage v-else :message="item.message" :own="item.own" :first="item.first" :last="item.last"
+        <ChatMessage v-else :message="item.message" :own="item.own" :first="item.first" :last="item.last" :seen="item.key === seenKey"
           @edit="(id, text) => editMessage(id, text)" @delete="(id) => deleteMessage(id)" />
       </template>
     </div>

@@ -53,6 +53,10 @@ export const useChat = () => {
             await chatStore.getRooms();
         });
 
+        socket_off('room:read');
+        // #160 (P3): the other person of a direct chat has read up to a message
+        socket_on('room:read', (read) => chatStore.applyRead(read));
+
         socket_off('delete:room');
         socket_on('delete:room', ({ roomId }) => {
             chatStore.removeRoomFromStore(roomId);

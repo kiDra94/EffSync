@@ -51,3 +51,49 @@ Log of issue #160; the plan is [READ_TRACKING_GOALS.md](READ_TRACKING_GOALS.md).
   4. A message with exactly the joining time didn't count. The query now uses `>=`.
 - **Accepted:** sequence ids can commit out of order, so a message in a window of a few milliseconds may never count as unread. This is logged as a known limitation in the plan's decisions log.
 - **Learned:** the socket e2e had to read a new message on each attempt, because a read that moves nothing now sends no event.
+
+RT1 commit: `a4848360`.
+
+## 2026-12-10 – RT2: Badges and "Gelesen" in the chat
+
+**Done:**
+- `api/chat.js`: `markRoomRead(roomId, messageId)` → `POST /chat-rooms/:id/read` with `{ message_id }`.
+- **`chatStore`:**
+  - `getRooms` takes the badges from `unread_count`. The open room gets none.
+  - `markRead` runs per room (P4): at once when a room opens, then at most every 3 s, and the last one is always sent. It reads up to the newest message shown at the moment it was asked for.
+  - `readOpenRoom` reads the open room when the tab is visible.
+  - `applyRead` handles `room:read`: the member's marker never moves backwards, and the user's own read in another tab clears the badge here.
+  - A new message in the open room is read only while the tab is visible.
+- `useChat`: `room:read` → `chatStore.applyRead`.
+- **`ChatView`:**
+  - `visibilitychange` → `readOpenRoom`.
+  - Leaving the page calls `closeRoom`, so messages that arrive away from the chat count as unread.
+- **`ChatWindow`:** in a direct chat, the own newest message the other person has read gets `seen` (P3). The receipt needs the server's marker, so groups never show it.
+- **`ChatMessage`:** "08:52 · Gelesen" at the end of a run, or "Gelesen" alone inside a run.
+- de "Gelesen", en "Seen" (`chat.seen`).
+
+**Tests:**
+- `chatStore.spec.js` (+16):
+  - the badges after a load, with none for the open room
+  - the read on opening, the 3 s throttle, no read for own messages or other rooms
+  - a hidden tab, no open room, a failed read
+  - `room:read` never backwards
+  - the review cases below
+- `ChatWindow.spec.js` (+4): the receipt on the right message, none before a read, following a new marker, none in a group.
+- `ChatMessage.spec.js` (+1): the receipt with and without the time.
+- `ChatView.spec.js` (+1): `visibilitychange` and `closeRoom` on unmount. The spec now unmounts each test's view (`enableAutoUnmount`), because three views' listeners were still attached.
+
+**Verified:**
+- **S2:**
+  - `lint`, `knip`, `check:size`, `check:colors`, `check:i18n`, `build` pass
+  - `test:coverage` 1145 of 1145
+
+**Review** (`code-review` on the diff, eight findings, all fixed):
+1. The chat page didn't clear the open room when it unmounted, so messages arriving elsewhere were marked read. It now calls `closeRoom` on unmount.
+2. A delayed read sent the newest message at send time. It now sends the newest shown when the read was asked for (`upTo`), and switching rooms sends the pending read at once (`flushReads`).
+3. A list load could bring back a badge for a room whose read was still on its way. Such a room keeps its local count.
+4. Socket messages that arrived while the list loaded were overwritten. The count is now the larger of the server's and the arrivals'.
+5. Opening a room in a hidden tab read it. It now waits for the tab to become visible.
+6. A read without a loaded message would mark the room's newest message. It now sends nothing.
+7. Reading in one tab didn't clear the badge in another. The own `room:read` now clears it (direct chats only, as groups get no event).
+8. A pending read could fire after a logout. `closeRoom` flushes, and `sendRead` sends nothing without a signed-in user.

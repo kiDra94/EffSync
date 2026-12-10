@@ -45,6 +45,15 @@ export const sendMessageRest = async (roomId, content, filePath = null) => {
     return response.data;
 };
 
+/**
+ * #160: the room read up to the newest message this client shows (P1); the
+ * server caps it at the room's newest and never moves it back.
+ */
+export const markRoomRead = async (roomId, messageId) => {
+    const response = await apiClient.post(`${ROOMS_ENDPOINT}/${roomId}/read`, messageId ? { message_id: messageId } : {});
+    return response.data;
+};
+
 export const editMessage = async (messageId, content) => {
     const response = await apiClient.patch(`${ROOMS_ENDPOINT}/messages/${messageId}`, { message: content });
     return normalizeEntity(response.data, MSG_ID_KEY);
