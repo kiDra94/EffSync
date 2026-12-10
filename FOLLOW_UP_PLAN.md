@@ -140,7 +140,7 @@ The text below is the original plan.
 - `DELETE /users/me/sessions/:id` signs one out; the password change already ends all others.
 - Profile tab "Sitzungen" instead of "Aktivität".
 - **Tests:** e2e (only own sessions, revoke works, the current one marked); unit for the user-agent parsing.
-- **Privacy:** store browser and OS only, not the IP address.
+- **Privacy:** store browser and OS only, not the IP address. **Decided 2026-12-10** in #165, as proposed.
 
 ### G8 Edge (T71, open question O1) — test only, S
 
@@ -179,7 +179,7 @@ The text below is the original plan.
 
 ### G10 Touch dragging on a real device — test only, S
 
-**Issue #166** (waits for a device).
+**Issue #166** (later; waits for a device).
 
 **Problem.** Board drag on touch is verified in emulation only (FE8).
 
@@ -275,7 +275,7 @@ The section below is the original proposal.
 
 ### G13 Screen-reader test — test only, S
 
-**Issue #167** (proposal: Orca on Linux, as it needs no extra device).
+**Issue #167** (later; proposal: Orca on Linux, as it needs no extra device).
 
 **Problem.**
 - The WCAG checks are automated: axe in CI, a keyboard walk, a visible focus.
@@ -330,7 +330,7 @@ The text below is the original plan.
 
 **Proposal.**
 - Rework the UI/UX of the panel's lower part: make clear which box is a comment (seen by everyone on the task, notifies) and which a grade remark (teachers only, silent); for example a clearer heading and hint, a different look, or the remarks in their own tab or collapsed.
-- An autocomplete for `@`: typing `@` opens a list of the people on the task (creator, assignee, members), filtered as you type; picking one inserts the username.
+- An autocomplete for `@`: typing `@` opens a list of the people on the task (creator, assignee, members), filtered as you type; picking one inserts the username. **Decided 2026-12-10:** only the people on the task, nobody else; a picked mention looks like a typed one today (`@username` in blue, the rest normal, no chips).
 - **Tests:** unit tests for the autocomplete (opens on `@`, filters, inserts, keyboard), Cypress for writing a comment with a picked mention.
 
 ### G16 Empty member list for teachers in the task form — frontend, S
@@ -341,7 +341,7 @@ The text below is the original plan.
 
 **Problem.** The "Mitglieder" select of a new task loads `GET /users` (`TaskForm.vue:240`), which needs `manage_users`. Teachers and students don't have it, so the list stays empty and they can't add anyone; only admins and users with an extra `manage_users` grant (Anna in the seed) can.
 
-**Proposal.** `GET /users/for-chat` already exists for this (`view_dashboard`, id, name and username, without the ghost user), and the members list of an existing task (`TaskMembersList.vue`) already uses it through `userStore.fetchForSelection()`. The form switches to it; the `@` autocomplete of G15 can use it too.
+**Proposal.** `GET /users/for-chat` already exists for this (`view_dashboard`, id, name and username, without the ghost user), and the members list of an existing task (`TaskMembersList.vue`) already uses it through `userStore.fetchForSelection()`. The form switches to it.
 
 ## 3. Suggested order
 
