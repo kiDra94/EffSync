@@ -61,6 +61,8 @@ describe("ChatRoomsService DMs and linked chats", () => {
       taskChats as unknown as TaskChatService,
       classChats as unknown as ClassChatService,
       realtime as unknown as ChatRealtime,
+      // #160: only markRead uses it
+      {} as never,
     );
   });
 

@@ -7,6 +7,7 @@ import { ChatRoomsService } from "./chat-rooms.service";
 import type { ChatRoomRepository } from "./ports/chat-room.repository";
 import type { ChatRealtime } from "./chat-realtime";
 import type { UnitOfWork } from "../../../shared/application/unit-of-work";
+import type { Notifier } from "../../notifications/application";
 
 const member = (user_id: number, last_read_message_id: number | null) => ({
   user_id,
@@ -37,8 +38,11 @@ function setup() {
       direct_chat_hash: "direct_3_6",
     }),
     markRead: jest.fn().mockResolvedValue({ before: 12, after: 15 }),
+    findActiveMembership: jest.fn().mockResolvedValue({ room_id: 1 }),
+    endMembership: jest.fn().mockResolvedValue({ room_id: 1, user_id: 3 }),
   };
   const realtime = { announceRead: jest.fn() };
+  const notifier = { markChatRead: jest.fn().mockResolvedValue(undefined) };
   const inline = {
     run: (work: () => unknown) => work(),
   } as unknown as UnitOfWork;
@@ -49,8 +53,9 @@ function setup() {
     {} as never,
     {} as never,
     realtime as unknown as ChatRealtime,
+    notifier as unknown as Notifier,
   );
-  return { rooms, realtime, service };
+  return { rooms, realtime, notifier, service };
 }
 
 describe("ChatRoomsService read markers (#160)", () => {
@@ -138,5 +143,60 @@ describe("ChatRoomsService read markers (#160)", () => {
     await expect(service.markRead(1, 7)).rejects.toBeInstanceOf(
       ForbiddenException,
     );
+  });
+
+  // #160 (manual check): the bell and the sidebar's chat badge count the
+  // chat notifications, so reading a room reads them too
+  describe("chat notifications", () => {
+    it("reads the room's chat notifications up to the marker, also when it didn't move", async () => {
+      const { service, rooms, notifier } = setup();
+      rooms.markRead.mockResolvedValueOnce({ before: 15, after: 15 });
+
+      await service.markRead(1, 3);
+
+      expect(notifier.markChatRead).toHaveBeenCalledWith(3, 1, 15);
+    });
+
+    it("reads none in a room without messages", async () => {
+      const { service, rooms, notifier } = setup();
+      rooms.markRead.mockResolvedValueOnce({ before: null, after: null });
+
+      await service.markRead(1, 3);
+
+      expect(notifier.markChatRead).not.toHaveBeenCalled();
+    });
+
+    it("still answers when the notifications fail", async () => {
+      const { service, notifier } = setup();
+      notifier.markChatRead.mockRejectedValueOnce(new Error("down"));
+
+      await expect(service.markRead(1, 3)).resolves.toEqual({
+        room_id: 1,
+        last_read_message_id: 15,
+      });
+    });
+
+    // review: a room the user left can't be opened to read them any more
+    it("reads all of a room's chat notifications when the user leaves it", async () => {
+      const { service, rooms, notifier } = setup();
+
+      await service.leaveRoom(1, 3);
+
+      expect(rooms.endMembership).toHaveBeenCalled();
+      expect(notifier.markChatRead).toHaveBeenCalledWith(3, 1, null);
+    });
+
+    it("reads none when the user wasn't a member, and leaves even when they fail", async () => {
+      const { service, rooms, notifier } = setup();
+      rooms.findActiveMembership.mockResolvedValueOnce(null);
+      await expect(service.leaveRoom(1, 3)).resolves.toBeNull();
+      expect(notifier.markChatRead).not.toHaveBeenCalled();
+
+      notifier.markChatRead.mockRejectedValueOnce(new Error("down"));
+      await expect(service.leaveRoom(1, 3)).resolves.toEqual({
+        room_id: 1,
+        user_id: 3,
+      });
+    });
   });
 });

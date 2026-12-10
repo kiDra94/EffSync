@@ -69,6 +69,28 @@ export class NotificationsService {
     return { message: `${count} notifications marked as read!` };
   }
 
+  /**
+   * #160: reading a chat room reads its chat notifications up to the message
+   * (all with null); the user's sockets hear which, and the new unread total,
+   * so the bell and the chat badge follow without guessing (review).
+   */
+  async markChatRead(
+    userId: number,
+    roomId: number,
+    upToMessageId: number | null,
+  ) {
+    const ids = await this.notifications.markChatRead(
+      userId,
+      roomId,
+      upToMessageId,
+    );
+    if (ids.length === 0) return;
+    this.realtime.toUser(userId, "notifications:read", {
+      notificationIds: ids,
+      unreadCount: await this.notifications.countUnread(userId),
+    });
+  }
+
   async getUnreadCount(userId: number) {
     return { unread_count: await this.notifications.countUnread(userId) };
   }

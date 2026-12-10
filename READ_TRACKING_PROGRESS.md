@@ -127,3 +127,53 @@ RT2 commit: `50214c1`.
 - **Review:** `code-review` on the RT3 diff found the empty-room bug above; nothing else.
 
 **Open:** your manual check (section 2, last box).
+
+RT3 commit: `e700c30`.
+
+## 2026-12-10 – Manual check: the chat notifications
+
+**Found by your manual check:** opening a chat left its notifications in the bell and in the sidebar's chat badge, even after a reload. Only "Alle gelesen" cleared them. P6 had left this out on purpose, because the notifications had no room reference. The decision is reversed (decisions log in the plan).
+
+**Done:**
+- **Two migrations:**
+  - `20261210110000_chat_notification_reference`: `notifications.chat_room_id` and `chat_message_id`, with an index on `(user_id, chat_room_id)` and no foreign keys.
+  - `20261210120000_read_old_chat_notifications`: the unread chat notifications without a reference start as read, like P2.
+- **The chat notification:** `ChatMessagesService` passes the room and the message to `Notifier.notify` (`chat`), and `InAppNotifier` stores them.
+- **`Notifier.markChatRead(userId, roomId, upTo | null)`:** `NotificationsService` marks the room's unread chat notifications up to the message, or all of them with null. It uses one `UPDATE … RETURNING`, then sends `notifications:read { notificationIds, unreadCount }` to the user's sockets.
+- **`ChatRoomsService`:**
+  - `markRead` calls it with the marker, also when the marker didn't move.
+  - `leaveRoom` calls it with null, because a room that was left can't be opened any more.
+  - A failure there is logged and doesn't fail the read or the leave.
+- **`notificationStore`:**
+  - `notifications:read` marks the loaded notifications read and takes the server's unread total.
+  - If it arrives while a page is loading, the page is loaded again afterwards.
+
+**Review** (`code-review` on the diff, five findings, all fixed):
+1. Two tabs reading at once both found the same ids and reported them twice. Marking is now one atomic `UPDATE … RETURNING`.
+2. A page load in flight could undo the event. The store now loads again after it.
+3. The client guessed the count for ids it hadn't loaded. The server now sends the new unread total.
+4. Older chat notifications had no reference and could never be read with their room. A migration starts them as read.
+5. A room that was left kept its chat notifications unread. Leaving now reads them.
+
+**Tests:**
+- `notifications.service.spec.ts` (+2): marking and the event with the total, and nothing to mark.
+- `chat-rooms.read.spec.ts` (+5): reading the notifications even when the marker didn't move, none without messages, a failure that doesn't fail the read, and the leave cases.
+- `chat-read.e2e-spec.ts` (+3):
+  - the notifications read up to the marker, and none for the sender
+  - leaving reads them
+  - the backfill migration
+- `notificationStore.spec.js` (+2): the event with the total, and loading again after a read during a load.
+- `chat-unread.cy.js`: the sidebar's chat badge and the bell, before and after a reload, before and after opening the room.
+
+**Verified:**
+- **S1:**
+  - `lint:check`, `tsc`, `knip`, depcruise clean
+  - `build` passes
+  - unit tests 793 of 793
+  - `test:e2e` 44 suites, 250 of 250
+- **S2:**
+  - `lint`, `knip`, `check:size`, `check:colors`, `check:i18n`, `build` pass
+  - `test:coverage` 1147 of 1147
+- **S3:** Cypress on the preview build (port 5174, as the dev servers used 5173), Chromium: 103 of 103.
+- **S4:** `act` was not run again for this fix, because the dev servers for your check were running. The GitHub run of the PR covers it.
+- **Your manual check** (2026-12-10) passed with the dev DB migrated: badges after a reload, "Gelesen" in a direct chat, nothing in a group, and the bell and the sidebar cleared on opening the chat.

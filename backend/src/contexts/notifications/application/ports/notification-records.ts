@@ -9,6 +9,9 @@ export interface NewNotification {
   type: string;
   text: string;
   is_read?: boolean;
+  /** #160: the chat message a chat_message notification is about */
+  chat_room_id?: number;
+  chat_message_id?: number;
 }
 
 /** What a user changes in their e-mail preferences. */

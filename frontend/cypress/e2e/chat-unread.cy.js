@@ -1,5 +1,5 @@
-// #160 RT3: unread badges and "Gelesen" against the real backend on the
-// seeded database. The admin and Felix (student) have a direct chat in the
+// #160 RT3: unread badges, the chat notifications and "Gelesen" against the
+// real backend on the seeded database. The admin and Felix (student) have a direct chat in the
 // seed; the messages carry a unique text, so a rerun finds its own.
 describe('Ungelesene Nachrichten (#160)', () => {
   const API = () => Cypress.env('apiUrl') || 'http://localhost:3001/api';
@@ -27,8 +27,9 @@ describe('Ungelesene Nachrichten (#160)', () => {
           const direct = body.find((room) => room.direct_chat_hash
             && room.chat_room_users.some((member) => member.users?.username === 'adminadmin'));
           expect(direct, 'the seed direct chat of Felix and the admin').to.exist;
-          // a clean start: the admin has read the room so far
+          // a clean start: the admin has read the room and the notifications so far
           cy.request({ method: 'POST', url: `${API()}/chat-rooms/${direct.room_id}/read`, headers: auth(admin) });
+          cy.request({ method: 'PATCH', url: `${API()}/notifications/mark-all-read`, headers: auth(admin) });
           cy.request({ method: 'POST', url: `${API()}/chat-rooms/${direct.room_id}/messages`, headers: auth(student), body: { message: text } });
           cy.wrap(direct.room_id).as('roomId');
           cy.wrap(student).as('student');
@@ -40,16 +41,33 @@ describe('Ungelesene Nachrichten (#160)', () => {
     cy.intercept('POST', '**/api/chat-rooms/*/read').as('read');
     cy.visit('/chat');
     const room = () => cy.contains('.room-item', text);
-    room().find('.room-item__badge').should('contain', '1');
+    // the sidebar's chat badge and the bell count the chat notification
+    const sidebarChat = () => cy.get('.side-link[href="/chat"]');
+    const bell = () => cy.get('.notif');
+    const allCounted = () => {
+      room().find('.room-item__badge').should('contain', '1');
+      sidebarChat().find('.side-link__count').should('contain', '1');
+      bell().find('.badge-count').should('have.text', '1');
+    };
+    const noneCounted = () => {
+      room().find('.room-item__badge').should('not.exist');
+      sidebarChat().find('.side-link__count').should('not.exist');
+      bell().find('.badge-count').should('not.exist');
+    };
+    allCounted();
 
-    // the count comes from the server, so a reload keeps it
+    // the counts come from the server, so a reload keeps them
     cy.reload();
-    room().find('.room-item__badge').should('contain', '1');
+    allCounted();
 
-    // opening the room reads it
+    // opening the room reads it, and its notification with it (manual check)
     room().click();
     cy.wait('@read').its('response.statusCode').should('eq', 201);
-    room().find('.room-item__badge').should('not.exist');
+    noneCounted();
+
+    // also after a reload
+    cy.reload();
+    noneCounted();
 
     // the admin answers; Felix reads it, and the admin sees "Gelesen" live
     cy.get('.chat-input__text').type(`${reply}{enter}`);

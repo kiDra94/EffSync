@@ -9,7 +9,23 @@ export class InAppNotifier extends Notifier {
     super();
   }
 
-  async notify({ userId, type, text }: NotificationRequest): Promise<void> {
-    await this.notifications.create({ user_id: userId, type, text });
+  async notify({ userId, type, text, chat }: NotificationRequest) {
+    await this.notifications.create({
+      user_id: userId,
+      type,
+      text,
+      ...(chat && {
+        chat_room_id: chat.roomId,
+        chat_message_id: chat.messageId,
+      }),
+    });
+  }
+
+  async markChatRead(
+    userId: number,
+    roomId: number,
+    upToMessageId: number | null,
+  ) {
+    await this.notifications.markChatRead(userId, roomId, upToMessageId);
   }
 }

@@ -15,6 +15,10 @@ import { createTestApp } from "./setup/create-test-app";
 const PETER = { username: "pschmidt", id: 3 };
 const DAVID = { username: "dwolf", id: 6 };
 const SARAH = { username: "sschwaiger", id: 7 };
+const OLD_NOTIFICATIONS = join(
+  __dirname,
+  "../prisma/migrations/20261210120000_read_old_chat_notifications/migration.sql",
+);
 const MIGRATION = join(
   __dirname,
   "../prisma/migrations/20261210100000_chat_read_marker/migration.sql",
@@ -213,6 +217,113 @@ describe("Chat read markers (e2e)", () => {
     expect((await roomOf(david, roomId))?.unread_count).toBe(0);
     await send(peter, roomId, "nachher");
     expect((await roomOf(david, roomId))?.unread_count).toBe(1);
+  });
+
+  // #160 (manual check): the bell and the sidebar count chat notifications
+  it("reads the room's chat notifications up to the marker", async () => {
+    const roomId = await group("Lesetest Benachrichtigungen", [DAVID.id]);
+    const first = await send(david, roomId, "Benachrichtigung eins");
+    await send(david, roomId, "Benachrichtigung zwei");
+
+    const unreadChat = async () => {
+      const page = (
+        await server()
+          .get("/api/notifications?is_read=false&limit=100")
+          .set(as(peter))
+          .expect(200)
+      ).body as {
+        data: { chat_room_id: number | null; chat_message_id: number | null }[];
+      };
+      return page.data.filter((n) => n.chat_room_id === roomId);
+    };
+    const before = await unreadChat();
+    expect(before).toHaveLength(2);
+    expect(before.map((n) => n.chat_message_id)).toContain(first);
+
+    await read(peter, roomId).send({ message_id: first }).expect(201);
+    expect(await unreadChat()).toHaveLength(1);
+
+    await read(peter, roomId).expect(201);
+    expect(await unreadChat()).toHaveLength(0);
+    // the sender's own message notified only the others
+    const sender = (
+      await server()
+        .get("/api/notifications?is_read=false&limit=100")
+        .set(as(david))
+        .expect(200)
+    ).body as { data: { chat_room_id: number | null }[] };
+    expect(sender.data.filter((n) => n.chat_room_id === roomId)).toHaveLength(
+      0,
+    );
+  });
+
+  // review: a room the user left can't be opened to read them any more
+  it("reads a room's chat notifications when the user leaves it", async () => {
+    const roomId = await group("Lesetest Verlassen", [DAVID.id]);
+    await send(peter, roomId, "bevor David geht");
+    const unreadChatOf = async (token: string) =>
+      (
+        (
+          await server()
+            .get("/api/notifications?is_read=false&limit=100")
+            .set(as(token))
+            .expect(200)
+        ).body as { data: { chat_room_id: number | null }[] }
+      ).data.filter((n) => n.chat_room_id === roomId);
+    expect(await unreadChatOf(david)).toHaveLength(1);
+
+    await server()
+      .delete(`/api/chat-rooms/${roomId}/members/${DAVID.id}`)
+      .set(as(david))
+      .expect(200);
+
+    expect(await unreadChatOf(david)).toHaveLength(0);
+  });
+
+  // review: chat notifications from before the room reference start as read.
+  // The SQL reads every such notification in the test database, which is safe:
+  // no other suite checks whether one is read (maxWorkers: 1)
+  it("migration: older chat notifications without a room start as read", async () => {
+    const [old, other, linked] = await Promise.all([
+      prisma.notifications.create({
+        data: { user_id: PETER.id, type: "chat_message", text: "alt" },
+      }),
+      prisma.notifications.create({
+        data: { user_id: PETER.id, type: "task_deadline", text: "Frist" },
+      }),
+      prisma.notifications.create({
+        data: {
+          user_id: PETER.id,
+          type: "chat_message",
+          text: "neu",
+          chat_room_id: 999999,
+          chat_message_id: 1,
+        },
+      }),
+    ]);
+
+    await prisma.$executeRawUnsafe(readFileSync(OLD_NOTIFICATIONS, "utf8"));
+
+    const isRead = async (id: number) =>
+      (
+        await prisma.notifications.findUniqueOrThrow({
+          where: { notification_id: id },
+        })
+      ).is_read;
+    expect(await isRead(old.notification_id)).toBe(true);
+    expect(await isRead(other.notification_id)).toBe(false);
+    expect(await isRead(linked.notification_id)).toBe(false);
+    await prisma.notifications.deleteMany({
+      where: {
+        notification_id: {
+          in: [
+            old.notification_id,
+            other.notification_id,
+            linked.notification_id,
+          ],
+        },
+      },
+    });
   });
 
   // P3: receipts in direct chats only, also in what the API sends

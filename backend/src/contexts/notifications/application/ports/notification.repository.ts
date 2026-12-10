@@ -18,5 +18,14 @@ export abstract class NotificationRepository {
   /** The number of notifications marked. */
   abstract markAllRead(userId: number): Promise<number>;
   abstract countUnread(userId: number): Promise<number>;
+  /**
+   * #160: marks the user's unread notifications of a chat room up to a
+   * message (all with null) in one statement; the ids this call marked.
+   */
+  abstract markChatRead(
+    userId: number,
+    roomId: number,
+    upToMessageId: number | null,
+  ): Promise<number[]>;
   abstract delete(notificationId: number): Promise<void>;
 }

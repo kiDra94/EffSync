@@ -4,7 +4,7 @@ Issue #160, branch `160-read-tracking-in-the-chat` (from `development` at `53707
 
 This file plans G1 in [FOLLOW_UP_PLAN.md](FOLLOW_UP_PLAN.md) (F12 in [THESIS_ALIGNMENT.md](THESIS_ALIGNMENT.md)): unread messages counted on the server, and a "gelesen" receipt in direct chats. The earlier plans and their logs stay unchanged. Progress is logged in [READ_TRACKING_PROGRESS.md](READ_TRACKING_PROGRESS.md), created in milestone RT1.
 
-Status: **plan approved 2026-12-10, including the proposals P1–P6; implementation runs milestone by milestone.**
+Status: **plan approved 2026-12-10, including the proposals P1–P6; RT1–RT3 done, manual check passed 2026-12-10 (P6 partly reversed, see the decisions log).**
 
 ## Summary
 
@@ -60,7 +60,7 @@ Status: **plan approved 2026-12-10, including the proposals P1–P6; implementat
 - [x] de and en texts; Swagger describes the route and the fields.
 - [x] CI is green: backend lint, build, unit and e2e tests; the frontend jobs and Cypress in Chrome and Edge, run locally with `act`.
 - [x] `THESIS_ALIGNMENT.md` (F12 done), `FOLLOW_UP_PLAN.md` (G1 done), `FRONTEND_GOALS.md` is left as it was (K11 stays as history); the READMEs where they describe the chat.
-- [ ] Your manual check: two users in two browsers; the badge after a reload, "Gelesen" in a direct chat, nothing in a group.
+- [x] Your manual check: two users in two browsers; the badge after a reload, "Gelesen" in a direct chat, nothing in a group.
 
 ## 3. Constraints
 
@@ -93,7 +93,7 @@ Status: **plan approved 2026-12-10, including the proposals P1–P6; implementat
   - `ChatWindow`/`ChatMessage`: "Gelesen" under the own newest message the other person has read, in direct chats.
   - de and en texts.
   - **Done when:** points 6, 7 and 9 of section 2 pass; S2 green.
-- [ ] **RT3: Cypress, docs and final verification**
+- [x] **RT3: Cypress, docs and final verification**
   - A new spec `chat-unread.cy.js` against the real backend: a message from another user, the badge before and after a reload, opening the room clears it, and it stays cleared after a reload.
   - Docs: `THESIS_ALIGNMENT.md` F12, `FOLLOW_UP_PLAN.md` G1, the READMEs.
   - **Done when:** every box in section 2 is ticked except your manual check; S1–S4 green.
@@ -135,7 +135,7 @@ Run with the `loop` skill, one milestone after the other:
   - A grouped raw query over the user's active memberships joined with `chat_messages`: others' messages (`user_id IS DISTINCT FROM` the user) after the marker, or after `joined_at` without one. Rooms without unread messages are missing from the result and count 0.
   - It uses the existing index `(room_id, created_at)` and the primary key; no new index unless the e2e timing says so.
 - **P6 Not in scope.**
-  - The sidebar's chat badge stays on the `chat_message` notifications: they have no room reference, so reading a room can't mark them. Joining the two would be a separate change.
+  - ~~The sidebar's chat badge stays on the `chat_message` notifications: they have no room reference, so reading a room can't mark them. Joining the two would be a separate change.~~ Changed after your manual check, see the decisions log.
   - No "gelesen" per member in groups (P3), no typing or online status changes.
   - The thesis has no claim on receipts, so no thesis text is touched.
 
@@ -149,6 +149,12 @@ Run with the `loop` skill, one milestone after the other:
   - Leaving between the checks and the update answers 403.
   - Without a marker, messages count from `created_at >= joined_at`.
 - **Known limitation (accepted):** message ids come from a sequence. Two messages sent at almost the same moment can commit in the other order (101 before 100). If a read lands between the two commits, the marker passes 100 before it is visible, so 100 never counts as unread. The window is a few milliseconds, so it stays as it is; a fix would need a commit-ordered column.
+
+- 2026-12-10 (your manual check): opening a chat left its notifications in the bell and the sidebar's chat badge, even after a reload, so P6's first point is reversed:
+  - `notifications` gets `chat_room_id` and `chat_message_id` (migration `20261210110000_chat_notification_reference`).
+  - Reading a room marks its chat notifications up to the marker as read, in one `UPDATE … RETURNING`. The user's sockets get `notifications:read { notificationIds, unreadCount }`.
+  - Leaving a room reads all of its chat notifications.
+  - The chat notifications from before the reference start as read (migration `20261210120000_read_old_chat_notifications`), like P2.
 
 ## Open questions
 

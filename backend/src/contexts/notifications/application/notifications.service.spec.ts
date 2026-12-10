@@ -17,7 +17,9 @@ describe("NotificationsService", () => {
       update: jest.fn(),
       delete: jest.fn(),
       count: jest.fn(),
+      updateMany: jest.fn(),
     },
+    $queryRaw: jest.fn(),
   };
 
   const realtime = { toUser: jest.fn() };
@@ -34,6 +36,36 @@ describe("NotificationsService", () => {
 
   it("should be defined", () => {
     expect(service).toBeDefined();
+  });
+
+  // #160 (manual check): reading a chat room reads its chat notifications
+  describe("markChatRead", () => {
+    // review: one atomic UPDATE … RETURNING, so two tabs reading at once
+    // don't both report the same notifications
+    it("marks the room's unread chat notifications up to the message and tells the user the new total", async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { notification_id: 3 },
+        { notification_id: 4 },
+      ]);
+      mockPrismaService.notifications.count.mockResolvedValue(6);
+
+      await service.markChatRead(5, 2, 40);
+
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(realtime.toUser).toHaveBeenCalledWith(5, "notifications:read", {
+        notificationIds: [3, 4],
+        unreadCount: 6,
+      });
+    });
+
+    it("tells nobody when there is nothing to mark", async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
+
+      await service.markChatRead(5, 2, null);
+
+      expect(mockPrismaService.notifications.count).not.toHaveBeenCalled();
+      expect(realtime.toUser).not.toHaveBeenCalled();
+    });
   });
 
   // M37: one page, newest first, with the total of the user's notifications

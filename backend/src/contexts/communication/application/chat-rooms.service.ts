@@ -2,8 +2,10 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from "@nestjs/common";
+import { Notifier } from "../../notifications/application";
 import { PermissionsService } from "../../identity-access/application";
 import { ClassChatService } from "../../school-organization/application";
 import { TaskChatService } from "../../task-management/application";
@@ -16,6 +18,8 @@ import type { ChatLink, NewChatRoom } from "./ports/chat-records";
 /** Chat rooms and memberships (T02, T96, decision Q14). */
 @Injectable()
 export class ChatRoomsService {
+  private readonly logger = new Logger(ChatRoomsService.name);
+
   constructor(
     private readonly rooms: ChatRoomRepository,
     private readonly unitOfWork: UnitOfWork,
@@ -23,6 +27,7 @@ export class ChatRoomsService {
     private readonly taskChats: TaskChatService,
     private readonly classChats: ClassChatService,
     private readonly realtime: ChatRealtime,
+    private readonly notifier: Notifier,
   ) {}
 
   /**
@@ -166,6 +171,16 @@ export class ChatRoomsService {
     ) {
       this.realtime.announceRead(roomId, userId, marker.after);
     }
+    // the bell and the chat badge count the chat notifications (manual
+    // check): those up to the marker are read too, also when it didn't move;
+    // a failure doesn't fail the read
+    if (marker.after !== null) {
+      try {
+        await this.notifier.markChatRead(userId, roomId, marker.after);
+      } catch (error) {
+        this.logger.error("Failed to read the chat notifications", error);
+      }
+    }
     return { room_id: roomId, last_read_message_id: marker.after };
   }
 
@@ -197,12 +212,22 @@ export class ChatRoomsService {
     });
   }
 
-  leaveRoom(roomId: number, userId: number) {
-    return this.unitOfWork.run(async () => {
+  async leaveRoom(roomId: number, userId: number) {
+    const ended = await this.unitOfWork.run(async () => {
       const membership = await this.rooms.findActiveMembership(roomId, userId);
       if (!membership) return null;
       return this.rooms.endMembership(membership);
     });
+    // #160 (review): a room left can't be opened to read its chat
+    // notifications, so they are read now; a failure doesn't undo the leave
+    if (ended) {
+      try {
+        await this.notifier.markChatRead(userId, roomId, null);
+      } catch (error) {
+        this.logger.error("Failed to read the chat notifications", error);
+      }
+    }
+    return ended;
   }
 
   async assertIsMember(roomId: number, userId: number) {

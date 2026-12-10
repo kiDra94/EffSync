@@ -26,7 +26,7 @@ Effort: **S** about half a day, **M** one to two days, **L** three days or more,
 - the deploy starts every active membership as read (P2)
 - "Gelesen" in direct chats only; the API sends no read markers for groups (P3)
 - the chat reads a room on opening, then at most every 3 s, only up to what it showed and only while the tab is visible (P4)
-- the sidebar's chat badge stays on the notifications (P6)
+- after the manual check: reading a room also reads its chat notifications, so the bell and the sidebar's chat badge follow (`notifications.chat_room_id`, `chat_message_id`)
 
 **Problem.** Unread counts live in the browser session only (decision K11): a reload or a second device shows everything as read, and there is no "gelesen" receipt.
 
