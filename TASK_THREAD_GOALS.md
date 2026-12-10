@@ -9,7 +9,7 @@ This file plans G16 and G15 in [FOLLOW_UP_PLAN.md](FOLLOW_UP_PLAN.md), both foun
 
 Progress is logged in [TASK_THREAD_PROGRESS.md](TASK_THREAD_PROGRESS.md), created in milestone TT1.
 
-Status: **decisions taken by you 2026-12-10 in #164 (P1, P2); you said to start. D1–D3 are mine, for your check.**
+Status: **decisions taken by you 2026-12-10 in #164 (P1, P2); you said to start. TT1–TT3 done; D1–D3 are mine, for your check; your manual check is open.**
 
 ## Summary
 
@@ -45,14 +45,14 @@ Status: **decisions taken by you 2026-12-10 in #164 (P1, P2); you said to start.
 
 ## 2. Definition of done
 
-- [ ] A teacher without `manage_users` sees the people in the form's member select and can add one; labels show `@username`, not the e-mail. (component, Cypress)
+- [x] A teacher without `manage_users` sees the people in the form's member select and can add one; labels show `@username`, not the e-mail. (component, Cypress)
 - [x] The grade remarks have their own heading, icon and hint, start collapsed with their count, and open on a click; the comment form says that the people on the task are notified. (component)
-- [ ] Typing `@` in a comment opens a list of the people on the task, filtered as you type; a click, Enter or Tab inserts `@username `; arrows move; Escape closes. Nobody outside the task, not the writer. (component)
-- [ ] The list is announced: `aria-autocomplete`, `aria-controls`, `aria-activedescendant`, options with `role="option"`; axe stays clean on the task panel.
-- [ ] Cypress: a comment with a picked mention is sent and shows the mention blue.
-- [ ] de and en texts; `check:i18n` green.
-- [ ] CI green: the frontend jobs and Cypress in Chrome and Edge, run locally with `act`.
-- [ ] `FOLLOW_UP_PLAN.md` (G15, G16 done).
+- [x] Typing `@` in a comment opens a list of the people on the task, filtered as you type; a click, Enter or Tab inserts `@username `; arrows move; Escape closes. Nobody outside the task, not the writer. (component)
+- [x] The list is announced: `aria-autocomplete`, `aria-controls`, `aria-activedescendant`, options with `role="option"`; axe stays clean on the task panel.
+- [x] Cypress: a comment with a picked mention is sent and shows the mention blue.
+- [x] de and en texts; `check:i18n` green.
+- [x] CI green: the frontend jobs and Cypress in Chrome and Edge, run locally with `act`.
+- [x] `FOLLOW_UP_PLAN.md` (G15, G16 done).
 - [ ] Your manual check.
 
 ## 3. Constraints
@@ -80,7 +80,7 @@ Status: **decisions taken by you 2026-12-10 in #164 (P1, P2); you said to start.
   - `TaskGradeRemarks.vue`: a toggle heading with an icon and the count, collapsed at first, the hint inside (D1).
   - `TaskComments.vue`: a hint above the form.
   - **Done when:** point 2 passes; S2 green.
-- [ ] **TT3: The `@` autocomplete, Cypress, docs and final verification (G15, P2)**
+- [x] **TT3: The `@` autocomplete, Cypress, docs and final verification (G15, P2)**
   - A small `MentionList.vue` and a `useMentions` composable: find the `@word` at the caret, filter, insert.
   - `TaskComments.vue` loads the people on the task with the first `@` (D3).
   - Cypress: the member select for a teacher, and a comment with a picked mention.

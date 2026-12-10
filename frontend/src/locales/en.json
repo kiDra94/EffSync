@@ -428,6 +428,7 @@
     "label": "Comment",
     "placeholder": "Write a comment … mention someone with {'@'}username",
     "hint": "Everyone on the task sees comments and gets notified.",
+    "mentionList": "People to mention",
     "send": "Send",
     "deletedUser": "Deleted user"
   },

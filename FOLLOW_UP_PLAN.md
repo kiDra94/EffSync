@@ -319,7 +319,12 @@ The text below is the original plan.
 
 ### G15 Comments and grade remarks in the task panel — frontend, S–M
 
-**Issue #164**, together with G16.
+**Done in #164** (branch `164-member-list-for-teachers-comments-and-grade-remarks-and-an-autocomplete`; plan in [TASK_THREAD_GOALS.md](TASK_THREAD_GOALS.md), log in [TASK_THREAD_PROGRESS.md](TASK_THREAD_PROGRESS.md)). Decided:
+- the grade remarks collapsed, dashed and grey, with "Nur Lehrkräfte schreiben hier · keine Benachrichtigung" (students on the task read them too); the comment box says who is notified (P1, D1)
+- typing `@` offers only the people on the task, without the writer; a picked mention is plain `@username` in blue (P2, D2)
+- the people load with the first `@` from `GET /tasks/:id/members` (D3)
+
+The text below is the original plan.
 
 **Found** in the manual Mailpit check of #161 (2026-12-10).
 
@@ -335,7 +340,9 @@ The text below is the original plan.
 
 ### G16 Empty member list for teachers in the task form — frontend, S
 
-**Issue #164**, together with G15.
+**Done in #164** (commit `7561925`): the form takes the people from `GET /users/for-chat`; labels name the username. The members list of an existing task showed "Name ()" for the same reason and is fixed too.
+
+The text below is the original plan.
 
 **Found** in the manual check of #161 (2026-12-10).
 
@@ -351,7 +358,7 @@ The text below is the original plan.
 4. ~~**G2** comment mails, then the digest (F13).~~ Done in #161.
 5. **G7** sessions (#165) (~~together with **G12**~~, which was done in #149; G7 builds on its `refresh_tokens` changes).
 6. ~~**G14** OAuth `state` soon, as it closes the last login-CSRF path.~~ Done in #152.
-7. **G16 and G15** together in #164 (found in the manual check of #161).
+7. ~~**G16 and G15**~~ done in #164.
 8. ~~**G11, G8**~~ done in #158; **G10** (#166) when a device is at hand, **G13** (#167) with Orca; ~~**G9**~~ closed without a change.
 
 Each item runs like a redesign milestone: an issue, tests first, the code review, an entry in FRONTEND_PROGRESS.md (or a new PROGRESS file), a local commit, and the THESIS_ALIGNMENT.md row (F12, F13, T71) updated when it closes a claim.

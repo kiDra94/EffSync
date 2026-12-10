@@ -428,6 +428,7 @@
     "label": "Kommentar",
     "placeholder": "Kommentar schreiben … mit {'@'}benutzername erwähnst du jemanden",
     "hint": "Alle an der Aufgabe sehen Kommentare und werden benachrichtigt.",
+    "mentionList": "Personen zum Erwähnen",
     "send": "Senden",
     "deletedUser": "Gelöschter Benutzer"
   },

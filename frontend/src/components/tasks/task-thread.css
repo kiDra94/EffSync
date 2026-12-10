@@ -22,3 +22,5 @@ h4 { margin: 0; font-size: var(--fs-sm); font-weight: 650; }
 textarea { flex: 1 1 180px; width: 100%; min-width: 0; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--border-input); border-radius: var(--r-control); background: var(--bg-sheet); color: var(--text); font: var(--fs-sm) var(--font); resize: vertical; }
 textarea::placeholder { color: var(--text-muted); }
 textarea:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+/* #164: the @ list hangs below the comment box */
+.comment-input { position: relative; display: flex; flex: 1 1 180px; min-width: 0; }

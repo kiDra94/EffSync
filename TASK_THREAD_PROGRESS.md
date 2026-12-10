@@ -37,3 +37,56 @@ Log of issue #164; the plan is [TASK_THREAD_GOALS.md](TASK_THREAD_GOALS.md).
 - `TaskComments.spec.js`: the hint and its `aria-describedby`.
 
 **Verified:** `lint`, `knip`, `check:size`, `check:colors`, `check:i18n`, `build` green; `test:coverage` 167 files, 1159 tests green before the review fix; the task component tests (183) green after it.
+
+## 2026-12-11 – TT3: The `@` autocomplete, Cypress, docs (G15, P2)
+
+**Done:**
+- New `composables/useMentions.js`:
+  - `mentionAt` finds the `@word` at the caret; an `@` inside a word (an e-mail address) starts none.
+  - `matchPeople` matches the start of the username, first or last name, at most 8.
+  - `insertMention` puts `@username ` in place and gives the new caret.
+  - `mentionablePeople` turns `GET /tasks/:id/members` into the people on the task: once each, without the writer (D2), without usernames `/@(\w+)/` can't match (D3).
+- New `MentionList.vue`: a listbox below the comment box with avatar, name and `@username`. The focus stays in the textarea, so a click doesn't take it (`mousedown.prevent`).
+- `TaskComments.vue`:
+  - the people load with the first `@` (D3)
+  - the textarea carries `aria-autocomplete="list"`, `aria-controls` and `aria-activedescendant`
+  - keys: arrows move, Enter or Tab pick, Escape closes the list only (it stops there, so a dialog stays open)
+  - the list closes on blur
+  - a mention typed by hand still works when the people can't be loaded
+- Cypress `task-comments.cy.js` against the real backend:
+  - Peter, a teacher without `manage_users`, sees the people in a new task's member select. Anna holds an extra `manage_users` grant in the seed, so `seed-users.mjs` gets `plainTeacher: 'pschmidt'`.
+  - Anna types `Bitte @ff`, sees only `@ffuchs`, picks it with Enter, sends, and the comment shows the mention in blue.
+  - axe runs on the open list.
+  - A new `cy.cleanUpComment` deletes the comment again.
+- Docs: `FOLLOW_UP_PLAN.md` G15 and G16 done.
+- **Review (`code-review`, medium), fixed in this milestone:**
+  - The panel stays mounted when another task opens, so the list offered the first task's people. The people now reset with the task, and an answer for a task shown before is dropped.
+  - A failed load was never tried again; now the next `@` tries again.
+  - An Enter that ends an input method's composition (Japanese, Chinese, Korean) picked a mention; `isComposing` is now left alone.
+
+**Tests:**
+- New `useMentions.spec.js` (9 tests).
+- `TaskComments.spec.js`, 9 new tests:
+  - the load with the first `@`
+  - the options and the ARIA attributes
+  - arrows and Enter, Tab and click
+  - Escape without closing the panel
+  - a hand-typed mention without people
+  - after the review: a task change, a retry, IME composition
+
+**Verified:**
+- `lint`, `knip`, `check:size`, `check:colors`, `check:i18n`, `build` green; Vitest 168 files, 1178 tests green.
+- Cypress locally (preview build, backend on the test DB): `task-comments.cy.js` 2 of 2.
+- The whole Cypress run locally: 103 of 106. Two 4-s timeouts in `accessibility.cy.js` (`/tasks?ansicht=liste`, `/notes`, a `readFile` and an attribute wait; not the comment pages, `/tasks/1` passed). They came back when the spec ran alone. One failure in `lesson-editor.cy.js` passed alone. The `act` runs below are the measure.
+- `act` with the review fixes:
+  - `frontend-tests`: 1178 tests, job succeeded. The first run broke off mid-output in the Vitest step, with no failing test and no summary; the second run of the same tree passed.
+  - `frontend-e2e`, Chrome 141: 106 of 106 in 03:02.
+  - `frontend-e2e`, Edge 141: 106 of 106 in 04:51.
+- After the `act` runs: `TaskForm.templates.spec.js` mocked only `usersApi.getAll`, so the form logged "getAllForSelection is not a function" (the tests passed). It now mocks `getAllForSelection`.
+
+**Learned:**
+- The detail panel stays mounted from task to task, so anything a component loads once must be keyed to the task.
+- In the dev seed, Anna has an extra `manage_users` grant until 2026-12-31. A test for "teachers without `manage_users`" therefore needs another teacher.
+
+**Open:** your manual check.
+
