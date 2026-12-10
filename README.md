@@ -73,7 +73,7 @@ Legend: ✅ implemented · 🟡 partially implemented · ❌ not implemented
 | Chats linked to a task or a class; two users always share one direct chat | Drazen | ✅ |
 | Unread counts per chat on every device; "Gelesen" in direct chats | Drazen | ✅ |
 | In-app notifications for deadlines, overdue tasks, comments and mentions | Ereny | ✅ |
-| Email notifications (daily deadline reminder, mentions, comments) with per-user settings | Ereny | ✅ |
+| Email notifications (daily deadline reminder, mentions, comments) and a daily or weekly digest of the unread notifications, with per-user settings | Ereny | ✅ |
 | Send custom emails or questions to all members or to self-defined groups | Ereny | ❌ |
 
 ### Documents
@@ -161,6 +161,12 @@ npm run start:dev
 ```
 
 The API runs at `http://localhost:3000/api`, and the Swagger documentation is served at the same URL.
+
+In development the backend sends no real mail. To see the mails (comments, mentions, deadlines, the digest, password resets), start the mail catcher Mailpit and set `DEV_SMTP_HOST=localhost` in `.env`; its web UI is at `http://localhost:8025`. `npm run digest:now` sends the due digests at once instead of at 07:00 (`-- --monday` includes the weekly ones):
+
+```bash
+docker compose -f docker-compose.mailpit.yml up -d
+```
 
 ### Frontend
 

@@ -73,7 +73,7 @@ Legende: ✅ umgesetzt · 🟡 teilweise umgesetzt · ❌ nicht umgesetzt
 | Chats, die mit einem Task oder einer Klasse verknüpft sind; zwei User haben immer genau einen Privatchat | Drazen | ✅ |
 | Ungelesene Nachrichten pro Chat auf jedem Gerät; „Gelesen“ in Privatchats | Drazen | ✅ |
 | In-App-Benachrichtigungen bei Deadlines, überfälligen Tasks, Kommentaren und Erwähnungen | Ereny | ✅ |
-| E-Mail-Benachrichtigungen (tägliche Deadline-Erinnerung, Erwähnungen, Kommentare) mit Einstellungen pro User | Ereny | ✅ |
+| E-Mail-Benachrichtigungen (tägliche Deadline-Erinnerung, Erwähnungen, Kommentare) und eine tägliche oder wöchentliche Zusammenfassung der ungelesenen Benachrichtigungen, mit Einstellungen pro User | Ereny | ✅ |
 | Eigene E-Mails bzw. Fragen an alle Mitglieder oder an selbst definierte Gruppen schicken | Ereny | ❌ |
 
 ### Dokumente
@@ -161,6 +161,12 @@ npm run start:dev
 ```
 
 Die API läuft unter `http://localhost:3000/api`, die Swagger-Dokumentation ebenfalls unter `http://localhost:3000/api`.
+
+In der Entwicklung verschickt das Backend keine echten E-Mails. Um sie anzusehen (Kommentare, Erwähnungen, Fristen, die Zusammenfassung, Passwort-Links), den Mail-Catcher Mailpit starten und in `.env` `DEV_SMTP_HOST=localhost` setzen; die Weboberfläche läuft unter `http://localhost:8025`. `npm run digest:now` verschickt die fälligen Zusammenfassungen sofort statt um 7 Uhr (`-- --monday` auch die wöchentlichen):
+
+```bash
+docker compose -f docker-compose.mailpit.yml up -d
+```
 
 ### Frontend
 

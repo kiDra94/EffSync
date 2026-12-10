@@ -36,7 +36,10 @@ function outboxTransport(dir: string): Transport {
 /**
  * Production: SMTP from the SMTP_* variables. Tests (NODE_ENV=test): the
  * outbox in MAIL_OUTBOX_DIR, or nodemailer's JSON transport without one.
- * Development: Ethereal Email, which never delivers.
+ * Development: a local mail catcher such as Mailpit when DEV_SMTP_HOST is set
+ * (#161 P7, plain SMTP without a login), else Ethereal Email, which never
+ * delivers. DEV_SMTP_* is separate from SMTP_*, so a .env with the production
+ * values doesn't send real mails from development.
  */
 export function createMailTransport(): nodemailer.Transporter {
   if (process.env.NODE_ENV === "production") {
@@ -55,6 +58,13 @@ export function createMailTransport(): nodemailer.Transporter {
     return dir
       ? nodemailer.createTransport(outboxTransport(dir))
       : nodemailer.createTransport({ jsonTransport: true });
+  }
+  if (process.env.DEV_SMTP_HOST) {
+    return nodemailer.createTransport({
+      host: process.env.DEV_SMTP_HOST,
+      port: parseInt(process.env.DEV_SMTP_PORT || "1025"),
+      secure: false,
+    });
   }
   return nodemailer.createTransport({
     host: "smtp.ethereal.email",

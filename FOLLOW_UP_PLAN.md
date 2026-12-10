@@ -50,24 +50,13 @@ Effort: **S** about half a day, **M** one to two days, **L** three days or more,
 
 ### G2 Comment mails and the e-mail digest (F13) — backend, M (comments S, digest M)
 
-**Problem.** `email_preferences` stores `email_on_comment`, `email_digest` and `digest_frequency`, but no mail is ever sent for them. Decision K16 hid them in the E-Mail tab.
-
-**Design.**
-- **Comment mails:**
-  - After a comment is created (`comments.service.ts`, next to the @mention mail), mail the task's creator, assignee and members who opted in.
-  - Never the author, and nobody twice when the comment also mentions them (the mention mail wins).
-  - Through the existing mailer port and template style.
-- **Digest:**
-  - A `@Cron` job (daily at 07:00) collects each opted-in user's unread notifications since their last digest.
-  - It sends one mail per user, daily or weekly by `digest_frequency`; monthly is dropped as nobody needs it.
-  - Needs `email_preferences.last_digest_at`.
-  - Users with the digest on get no single mails for the same events (except deadline mails).
-- **Frontend:** show the two options again in the E-Mail tab (they were hidden by K16).
-- **Tests:**
-  - unit: recipients, no self-mail, the dedup with mentions, digest windows.
-  - e2e: preferences respected.
-
-**Decision needed.** Drop "monthly" from the digest (schema enum stays, UI offers daily and weekly)?
+**Done in #161** (branch `161-comment-mails-and-the-e-mail-digest`, commits `49e6659`, `d3d760c` and the CM3 commit; plan in [COMMENT_MAILS_GOALS.md](COMMENT_MAILS_GOALS.md), log in [COMMENT_MAILS_PROGRESS.md](COMMENT_MAILS_PROGRESS.md)). Decided:
+- comment mails and old digest opt-ins start off for everyone, as both options were hidden since K16 (P1, extended in the CM3 review)
+- a comment creates a `task_comment` notification, which the digest reads (P2)
+- "monthly" is dropped; stored values became weekly (P3)
+- the digest at 07:00 Vienna time, daily or on Mondays, over the unread notifications since the last one; a chat room as one line with its number of messages (P4, P5)
+- with the digest on, comments come only in it; nobody gets a comment mail and a mention mail for the same comment (P6)
+- development can send to Mailpit with `DEV_SMTP_HOST` (P7)
 
 ### G3 Lesson editor — frontend, M
 
@@ -318,14 +307,37 @@ The text below is the original plan.
 - Alternatively passport's `state: true` with a session store, which the API doesn't have yet.
 - **Tests:** e2e: a callback without a `state`, or with the wrong one, sets no cookie and redirects to `/login?error=google`.
 
+### G15 Comments and grade remarks in the task panel — frontend, S–M
+
+**Found** in the manual Mailpit check of #161 (2026-12-10).
+
+**Problem.**
+- The task panel shows two text boxes one above the other: "Anmerkungen zur Bewertung" (`TaskGradeRemarks.vue`, `/tasks/:id/grade-remarks`) and the comment box ("Kommentar schreiben … mit @benutzername erwähnst du jemanden").
+- They look alike, so a teacher easily writes a comment into the remarks box. A remark sends no notification and no mail, and an `@name` in it mentions nobody. In the check, both test texts landed there and no mail came, while "Noch keine Kommentare." stood below.
+- Mentions have to be typed by hand: you must know the exact username (`@alehrerin`), with no help.
+
+**Proposal.**
+- Rework the UI/UX of the panel's lower part: make clear which box is a comment (seen by everyone on the task, notifies) and which a grade remark (teachers only, silent); for example a clearer heading and hint, a different look, or the remarks in their own tab or collapsed.
+- An autocomplete for `@`: typing `@` opens a list of the people on the task (creator, assignee, members), filtered as you type; picking one inserts the username.
+- **Tests:** unit tests for the autocomplete (opens on `@`, filters, inserts, keyboard), Cypress for writing a comment with a picked mention.
+
+### G16 Empty member list for teachers in the task form — backend and frontend, S
+
+**Found** in the manual check of #161 (2026-12-10).
+
+**Problem.** The "Mitglieder" select of a new task loads `GET /users` (`TaskForm.vue:240`), which needs `manage_users`. Teachers and students don't have it, so the list stays empty and they can't add anyone; only admins and users with an extra `manage_users` grant (Anna in the seed) can.
+
+**Proposal.** A small endpoint that lists the people one may add (id, name, username), without `manage_users`, used by the form and later by the `@` autocomplete of G15.
+
 ## 3. Suggested order
 
 1. ~~**G4, G6, G5** (each S, backend reads only, no schema change): quick wins that remove visible gaps.~~ Done in #153.
 2. ~~**G3** lesson editor (frontend), which benefits from G4.~~ Done in #156.
 3. ~~**G1** chat read tracking (schema change; F12).~~ Done in #160.
-4. **G2** comment mails, then the digest (F13).
+4. ~~**G2** comment mails, then the digest (F13).~~ Done in #161.
 5. **G7** sessions (~~together with **G12**~~, which was done in #149; G7 builds on its `refresh_tokens` changes).
 6. ~~**G14** OAuth `state` soon, as it closes the last login-CSRF path.~~ Done in #152.
-7. ~~**G11, G8**~~ done in #158; **G10, G13** whenever devices or a screen reader are at hand; **G9** only if real data from before FE10 exists.
+7. **G16, then G15** (found in the manual check of #161): the member list first, as the autocomplete can use its endpoint.
+8. ~~**G11, G8**~~ done in #158; **G10, G13** whenever devices or a screen reader are at hand; **G9** only if real data from before FE10 exists.
 
 Each item runs like a redesign milestone: an issue, tests first, the code review, an entry in FRONTEND_PROGRESS.md (or a new PROGRESS file), a local commit, and the THESIS_ALIGNMENT.md row (F12, F13, T71) updated when it closes a claim.

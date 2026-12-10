@@ -355,7 +355,7 @@ async function main() {
       user_id: i + 1,
       email_on_deadline: true,
       email_on_mention: true,
-      email_on_comment: true,
+      email_on_comment: false, // #161 P1: comment mails start off
       email_digest: i % 2 === 0,
       digest_frequency: "weekly",
     }));

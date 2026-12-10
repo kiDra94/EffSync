@@ -79,6 +79,13 @@ describe("Notifications and e-mail preferences (e2e)", () => {
     await call("put", "/api/email-preferences", {
       digest_frequency: "hourly",
     }).expect(400);
+    // #161 P3: monthly is dropped; weekly is still fine
+    await call("put", "/api/email-preferences", {
+      digest_frequency: "monthly",
+    }).expect(400);
+    await call("put", "/api/email-preferences", {
+      digest_frequency: "weekly",
+    }).expect(200);
   });
 
   it("lists, counts and marks the user's notifications", async () => {

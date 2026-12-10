@@ -1,7 +1,13 @@
 import { Global, Module } from "@nestjs/common";
 import { PasswordResetMailer } from "../identity-access/application";
 import { PrismaModule } from "../../shared/infrastructure/prisma/prisma.module";
+import { CommentMailer } from "./application/comment-mailer";
+import { CommentMailService } from "./application/comment-mail.service";
 import { DeadlineMailer } from "./application/deadline-mailer";
+import { DigestService } from "./application/digest.service";
+import { DigestRepository } from "./application/ports/digest.repository";
+import { DigestJobs } from "./infrastructure/digest.jobs";
+import { PrismaDigestRepository } from "./infrastructure/persistence/prisma-digest.repository";
 import { DeadlineMailService } from "./application/deadline-mail.service";
 import { EmailPreferencesService } from "./application/email-preferences.service";
 import { EmailService } from "./application/email.service";
@@ -29,7 +35,7 @@ import { NotificationsController } from "./presentation/notifications.controller
 /**
  * notifications (GOALS.md M23): in-app notifications, e-mail and the e-mail
  * preferences. Global, because the other contexts use its ports (Notifier,
- * MentionMailer, DeadlineMailer) and identity-access's PasswordResetMailer
+ * MentionMailer, DeadlineMailer, CommentMailer) and identity-access's PasswordResetMailer
  * is bound here; RealtimePublisher comes from the shared transport.
  */
 @Global()
@@ -40,12 +46,16 @@ import { NotificationsController } from "./presentation/notifications.controller
     NotificationsService,
     EmailService,
     EmailPreferencesService,
+    DigestService,
+    DigestJobs,
     NotificationsAccountDeletion,
     { provide: Notifier, useClass: InAppNotifier },
     { provide: MentionMailer, useExisting: EmailService },
     { provide: DeadlineMailer, useClass: DeadlineMailService },
+    { provide: CommentMailer, useClass: CommentMailService },
     { provide: PasswordResetMailer, useClass: PasswordResetMail },
     { provide: NotificationRepository, useClass: PrismaNotificationRepository },
+    { provide: DigestRepository, useClass: PrismaDigestRepository },
     { provide: EmailLogRepository, useClass: PrismaEmailLogRepository },
     {
       provide: EmailPreferenceRepository,
@@ -53,6 +63,12 @@ import { NotificationsController } from "./presentation/notifications.controller
     },
     { provide: MailTransport, useFactory: () => new NodemailerMailTransport() },
   ],
-  exports: [Notifier, MentionMailer, DeadlineMailer, PasswordResetMailer],
+  exports: [
+    Notifier,
+    MentionMailer,
+    DeadlineMailer,
+    CommentMailer,
+    PasswordResetMailer,
+  ],
 })
 export class NotificationsModule {}

@@ -1,0 +1,10 @@
+# #161 P7: a mail catcher for development. With DEV_SMTP_HOST=localhost in
+# .env, every mail of the dev backend lands here instead of leaving the
+# machine; the web UI is at http://localhost:8025.
+services:
+  mailpit:
+    image: axllent/mailpit:v1.21
+    ports:
+      # on this machine only: the mails hold password-reset links
+      - "127.0.0.1:1025:1025" # SMTP
+      - "127.0.0.1:8025:8025" # web UI
