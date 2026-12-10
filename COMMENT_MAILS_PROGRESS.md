@@ -131,4 +131,4 @@ CM2 was committed as `d3d760c`.
   - G15: the grade-remarks box looks like the comment box; the first test texts went there and sent nothing. Rework the panel's UI/UX, and an `@` autocomplete.
   - G16: teachers get an empty member list in the task form (`GET /users` needs `manage_users`).
 
-**Open:** the digest in Mailpit (`npm run digest:now`), then the last box in section 2.
+- The digest: confirmed by you with `npm run digest:now`. The last box in section 2 is ticked.

@@ -4,7 +4,7 @@ Issue #161, branch `161-comment-mails-and-the-e-mail-digest` (from `development`
 
 This file plans G2 in [FOLLOW_UP_PLAN.md](FOLLOW_UP_PLAN.md) (F13 in [THESIS_ALIGNMENT.md](THESIS_ALIGNMENT.md)): mails for new comments, and a daily or weekly digest of the unread notifications. The earlier plans and their logs stay unchanged. Progress is logged in [COMMENT_MAILS_PROGRESS.md](COMMENT_MAILS_PROGRESS.md), created in milestone CM1.
 
-Status: **plan approved 2026-12-10, including the proposals P1–P7 (P7: Mailpit); CM1–CM3 done; your manual check is open.**
+Status: **plan approved 2026-12-10, including the proposals P1–P7 (P7: Mailpit); CM1–CM3 done; your manual check passed 2026-12-10.**
 
 ## Summary
 
@@ -60,7 +60,7 @@ Status: **plan approved 2026-12-10, including the proposals P1–P7 (P7: Mailpit
 - [x] de and en texts; Swagger describes the new value range.
 - [x] CI is green: backend lint, build, unit and e2e tests; the frontend jobs and Cypress in Chrome and Edge, run locally with `act`.
 - [x] `THESIS_ALIGNMENT.md` (F13 done, T46), `FOLLOW_UP_PLAN.md` (G2 done), the READMEs where they describe the mails. `FRONTEND_GOALS.md` stays as it was (K16 is history).
-- [ ] Your manual check with a mail catcher (P7): a comment mail, a mention without a second mail, and a digest.
+- [x] Your manual check with a mail catcher (P7): a comment mail, a mention without a second mail, and a digest.
 
 ## 3. Constraints
 
