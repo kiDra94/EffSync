@@ -51,21 +51,22 @@ Data flows **view/component → store → `api/` → backend**. Views and compon
 | `npm run build` / `npm run preview` | production build to `dist/` and a local preview of it |
 | `npm test` / `npm run test:ui` | Vitest in watch mode / with its browser UI |
 | `npm run test:coverage` | Vitest once, with the coverage thresholds from `vite.config.js` |
-| `npm run test:e2e` / `npm run test:e2e:open` | Cypress headless / interactive, against the running dev server |
+| `npm run test:e2e` | Cypress headless with the default timeouts, for a preview build (`npm run build && npm run preview`) as in CI |
+| `npm run test:e2e:dev` / `npm run test:e2e:open` | Cypress headless / interactive with 15 s timeouts, for the running dev server, whose first page loads can take that long |
 | `npm run lint` / `npm run lint:fix` | ESLint without / with autofix |
 | `npm run knip` | report unused files, exports and dependencies |
 
 ## Tests
 
 - **Component and store tests** (Vitest, `*.spec.js` next to the code). CI enforces at least 90 % coverage for `authStore.js`, `taskStore.js` and `httpClient.js`, and 75 % for the router guards.
-- **Cypress** (`cypress/e2e/`): task creation, documents, notifications, e-mail preferences, the Google sign-in callback and the session without browser storage. They run in CI (job `frontend-e2e`) against the Vite dev server and a backend on the seeded test database.
+- **Cypress** (`cypress/e2e/`): task creation, documents, notifications, e-mail preferences, the Google sign-in callback and the session without browser storage. They run in CI (job `frontend-e2e`) in Chrome and in Edge (#158) against a preview build (`vite build`, then `vite preview`) and a backend on the seeded test database.
   - `create-task.cy.js` and `session-storage.cy.js` sign in for real and talk to that backend.
     - `cy.loginAs(role)` logs in once per seed user and run; the login allows 3 attempts a minute.
     - The session is the httpOnly refresh cookie, which every page load rotates (#149). So the command keeps each role's newest cookie (`cy.task`, after every test) and puts it back for the next one.
   - `session-storage.cy.js` (#149) checks that a reload keeps the user signed in and that logout ends the session, with `localStorage` and `sessionStorage` empty throughout. It also checks that the language picked on the login page lands in the cookie `effsync_lang`.
   - `accessibility.cy.js` (issue #47) visits every route against that backend, light and dark on a laptop and light on a phone, and runs axe-core with the WCAG 2.0/2.1 A and AA rules (`cy.checkA11y(label)`). Any violation fails the job, and the log names the rule and the elements.
   - The other specs are fully stubbed: `cy.isolateFromBackend()` turns every unstubbed `/api` call into a network error, and `cy.visitAs(path, user)` opens a page with a fake session (a stubbed `POST /auth/refresh`).
-  - Locally: start the backend on the test database and the frontend as in "Screenshots" below, then `npx cypress run --browser chromium`. Cypress's built-in Electron browser may paint no text in headless setups.
+  - Locally: start the backend on the test database and the frontend as in "Screenshots" below, then `npm run test:e2e:dev -- --browser chromium`. For the CI setup, build the frontend with `VITE_API_URL` and `VITE_WS_URL` set, serve it with `npm run preview -- --port 5173`, and run `npm run test:e2e -- --browser chromium`. Cypress's built-in Electron browser may paint no text in headless setups.
   - Page and API must be on the same host: `localhost` here, `127.0.0.1` in CI. The `SameSite=Strict` cookie counts only as same-site there; ports don't matter. Other addresses: `CYPRESS_baseUrl`, `CYPRESS_apiUrl`; the backend's `FRONTEND_URL` must be the `CYPRESS_baseUrl` origin exactly, or the cookie routes answer 403.
 
 ## Checks for the redesign (#147)

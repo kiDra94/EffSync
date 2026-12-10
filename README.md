@@ -233,7 +233,7 @@ The secrets are stored encrypted (AES-256-GCM) with `TWO_FACTOR_ENCRYPTION_KEY`.
 
 ```bash
 (cd backend  && npm test)
-(cd frontend && npm test && npm run test:e2e)
+(cd frontend && npm test && npm run test:e2e:dev)   # Cypress against the running dev server
 ```
 
 The backend E2E tests run against their own disposable PostgreSQL database, never against the one in `backend/.env`. Before the suite starts, they reset that database with `prisma migrate reset --force` and fill it from `prisma/test-seed.ts`:

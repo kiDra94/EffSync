@@ -146,6 +146,11 @@ The text below is the original plan.
 
 ### G8 Edge (T71, open question O1) — test only, S
 
+**Done in #158** (branch `158-e2e-preview-build-edge`, commit `3aeac87`; plan in [E2E_PREVIEW_GOALS.md](E2E_PREVIEW_GOALS.md), log in [E2E_PREVIEW_PROGRESS.md](E2E_PREVIEW_PROGRESS.md)). Decided:
+- O1: an Edge run on Linux in CI is enough for T71
+- `frontend-e2e` runs as a matrix in Chrome and Edge on every CI run, `fail-fast: false`
+- T71 is Implemented
+
 **Problem.** Playwright here runs Chromium and Firefox; T71 (Edge) stays Partial.
 
 **Proposal.**
@@ -180,6 +185,11 @@ The text below is the original plan.
 - The status menu stays the reliable path whatever the result.
 
 ### G11 Faster, stable e2e runs — CI, S
+
+**Done in #158** (commit `51ded90` and the EP3 commit; plan in [E2E_PREVIEW_GOALS.md](E2E_PREVIEW_GOALS.md), log in [E2E_PREVIEW_PROGRESS.md](E2E_PREVIEW_PROGRESS.md)). Decided:
+- Q15 revised: CI builds the frontend and tests it with `vite preview`; Cypress runs in about 02:25 instead of 03:33
+- Cypress's default timeouts (4 s, 5 s) for the preview run; `test:e2e:dev` and `test:e2e:open` keep 15 s and 20 s for the dev server
+- Vitest's timeout 15 s → 10 s; the slowest test took 3.2 s with and without load, so the dependency optimizer wasn't tried
 
 **Problem.**
 - Cypress runs against the cold Vite dev server (decision Q15).
@@ -307,8 +317,8 @@ The text below is the original plan.
 2. ~~**G3** lesson editor (frontend), which benefits from G4.~~ Done in #156.
 3. **G1** chat read tracking (schema change; F12).
 4. **G2** comment mails, then the digest (F13).
-5. **G7** sessions together with **G12** refresh token in an httpOnly cookie (both change the auth routes and `refresh_tokens`).
+5. **G7** sessions (~~together with **G12**~~, which was done in #149; G7 builds on its `refresh_tokens` changes).
 6. ~~**G14** OAuth `state` soon, as it closes the last login-CSRF path.~~ Done in #152.
-7. **G11, G8, G10, G13** whenever CI, devices or a screen reader are at hand; **G9** only if real data from before FE10 exists.
+7. ~~**G11, G8**~~ done in #158; **G10, G13** whenever devices or a screen reader are at hand; **G9** only if real data from before FE10 exists.
 
 Each item runs like a redesign milestone: an issue, tests first, the code review, an entry in FRONTEND_PROGRESS.md (or a new PROGRESS file), a local commit, and the THESIS_ALIGNMENT.md row (F12, F13, T71) updated when it closes a claim.

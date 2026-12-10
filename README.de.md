@@ -233,7 +233,7 @@ Die Geheimnisse werden mit `TWO_FACTOR_ENCRYPTION_KEY` verschlüsselt gespeicher
 
 ```bash
 (cd backend  && npm test)
-(cd frontend && npm test && npm run test:e2e)
+(cd frontend && npm test && npm run test:e2e:dev)   # Cypress gegen den laufenden Dev-Server
 ```
 
 Die Backend-E2E-Tests laufen gegen eine eigene, wegwerfbare PostgreSQL-Datenbank, nie gegen die aus `backend/.env`. Vor dem Start setzen sie diese Datenbank mit `prisma migrate reset --force` zurück und befüllen sie aus `prisma/test-seed.ts`:

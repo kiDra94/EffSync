@@ -51,21 +51,22 @@ Daten fließen **View/Komponente → Store → `api/` → Backend**. Views und K
 | `npm run build` / `npm run preview` | Produktions-Build nach `dist/` und eine lokale Vorschau davon |
 | `npm test` / `npm run test:ui` | Vitest im Watch-Modus / mit seiner Browser-Oberfläche |
 | `npm run test:coverage` | Vitest einmal, mit den Coverage-Schwellen aus `vite.config.js` |
-| `npm run test:e2e` / `npm run test:e2e:open` | Cypress headless / interaktiv, gegen den laufenden Dev-Server |
+| `npm run test:e2e` | Cypress headless mit den Standard-Timeouts, für einen Preview-Build (`npm run build && npm run preview`) wie in CI |
+| `npm run test:e2e:dev` / `npm run test:e2e:open` | Cypress headless / interaktiv mit 15-s-Timeouts, für den laufenden Dev-Server, dessen erste Seitenaufrufe so lange dauern können |
 | `npm run lint` / `npm run lint:fix` | ESLint ohne / mit Autofix |
 | `npm run knip` | meldet ungenutzte Dateien, Exporte und Abhängigkeiten |
 
 ## Tests
 
 - **Komponenten- und Store-Tests** (Vitest, `*.spec.js` neben dem Code). CI verlangt mindestens 90 % Coverage für `authStore.js`, `taskStore.js` und `httpClient.js` und 75 % für die Router-Guards.
-- **Cypress** (`cypress/e2e/`): Aufgabe erstellen, Dokumente, Benachrichtigungen, E-Mail-Einstellungen, der Google-Login-Callback und die Sitzung ohne Browser-Speicher. Sie laufen in CI (Job `frontend-e2e`) gegen den Vite-Dev-Server und ein Backend auf der befüllten Testdatenbank.
+- **Cypress** (`cypress/e2e/`): Aufgabe erstellen, Dokumente, Benachrichtigungen, E-Mail-Einstellungen, der Google-Login-Callback und die Sitzung ohne Browser-Speicher. Sie laufen in CI (Job `frontend-e2e`) in Chrome und in Edge (#158) gegen einen Preview-Build (`vite build`, dann `vite preview`) und ein Backend auf der befüllten Testdatenbank.
   - `create-task.cy.js` und `session-storage.cy.js` melden sich wirklich an und sprechen mit diesem Backend.
     - `cy.loginAs(role)` meldet jeden Seed-Benutzer einmal pro Lauf an; der Login erlaubt 3 Versuche pro Minute.
     - Die Sitzung ist das httpOnly-Refresh-Cookie, das jeder Seitenaufruf rotiert (#149). Deshalb merkt sich der Befehl pro Rolle das neueste Cookie (`cy.task`, nach jedem Test) und setzt es für den nächsten wieder ein.
   - `session-storage.cy.js` (#149) prüft, dass ein Reload angemeldet bleibt und der Logout die Sitzung beendet, wobei `localStorage` und `sessionStorage` immer leer sind. Außerdem prüft es, dass die auf der Login-Seite gewählte Sprache im Cookie `effsync_lang` landet.
   - `accessibility.cy.js` (Issue #47) öffnet jede Route gegen dieses Backend, hell und dunkel am Laptop und hell am Telefon, und prüft sie mit axe-core nach WCAG 2.0/2.1 A und AA (`cy.checkA11y(label)`). Jeder Verstoß lässt den Job scheitern, und das Log nennt die Regel und die Elemente.
   - Die anderen Specs sind vollständig gestubbt: `cy.isolateFromBackend()` macht aus jedem nicht gestubbten `/api`-Aufruf einen Netzwerkfehler, und `cy.visitAs(path, user)` öffnet eine Seite mit einer erfundenen Sitzung (ein gestubbtes `POST /auth/refresh`).
-  - Lokal: Backend auf der Testdatenbank und Frontend wie unten unter „Screenshots“ starten, dann `npx cypress run --browser chromium`. Cypress' eingebauter Electron-Browser zeichnet in Headless-Umgebungen manchmal keinen Text.
+  - Lokal: Backend auf der Testdatenbank und Frontend wie unten unter „Screenshots“ starten, dann `npm run test:e2e:dev -- --browser chromium`. Für den Aufbau wie in CI das Frontend mit gesetztem `VITE_API_URL` und `VITE_WS_URL` bauen, mit `npm run preview -- --port 5173` ausliefern und `npm run test:e2e -- --browser chromium` starten. Cypress' eingebauter Electron-Browser zeichnet in Headless-Umgebungen manchmal keinen Text.
   - Seite und API müssen auf demselben Host laufen: hier `localhost`, in CI `127.0.0.1`. Nur dort gilt das `SameSite=Strict`-Cookie als same-site; Ports spielen keine Rolle. Andere Adressen: `CYPRESS_baseUrl`, `CYPRESS_apiUrl`; `FRONTEND_URL` im Backend muss genau der Origin von `CYPRESS_baseUrl` sein, sonst antworten die Cookie-Routen mit 403.
 
 ## Prüfungen für das Redesign (#147)
