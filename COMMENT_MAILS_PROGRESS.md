@@ -123,4 +123,12 @@ CM2 was committed as `d3d760c`.
 - Locally, the backend for Cypress needs `FRONTEND_URL` and `APP_URL` set to `http://127.0.0.1:5173`, as in CI; with `.env.test` alone every spec against the backend fails at sign-in.
 - `prisma migrate reset` doesn't seed here; `prisma db seed` runs separately.
 
-**Open:** your manual check in Mailpit (section 2, last box).
+## Manual check in Mailpit (2026-12-10)
+
+- Set up: `DEV_SMTP_HOST`/`DEV_SMTP_PORT` in the dev `.env`, Mailpit from `docker-compose.mailpit.yml`, the migration applied to the dev DB with `prisma migrate deploy` (the backend doesn't migrate on start).
+- Comment mails: confirmed by you. Anna (creator) got the comment mail for Peter's comment in Mailpit.
+- Found on the way, not part of #161, noted in `FOLLOW_UP_PLAN.md`:
+  - G15: the grade-remarks box looks like the comment box; the first test texts went there and sent nothing. Rework the panel's UI/UX, and an `@` autocomplete.
+  - G16: teachers get an empty member list in the task form (`GET /users` needs `manage_users`).
+
+**Open:** the digest in Mailpit (`npm run digest:now`), then the last box in section 2.

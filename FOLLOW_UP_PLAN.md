@@ -307,6 +307,28 @@ The text below is the original plan.
 - Alternatively passport's `state: true` with a session store, which the API doesn't have yet.
 - **Tests:** e2e: a callback without a `state`, or with the wrong one, sets no cookie and redirects to `/login?error=google`.
 
+### G15 Comments and grade remarks in the task panel — frontend, S–M
+
+**Found** in the manual Mailpit check of #161 (2026-12-10).
+
+**Problem.**
+- The task panel shows two text boxes one above the other: "Anmerkungen zur Bewertung" (`TaskGradeRemarks.vue`, `/tasks/:id/grade-remarks`) and the comment box ("Kommentar schreiben … mit @benutzername erwähnst du jemanden").
+- They look alike, so a teacher easily writes a comment into the remarks box. A remark sends no notification and no mail, and an `@name` in it mentions nobody. In the check, both test texts landed there and no mail came, while "Noch keine Kommentare." stood below.
+- Mentions have to be typed by hand: you must know the exact username (`@alehrerin`), with no help.
+
+**Proposal.**
+- Rework the UI/UX of the panel's lower part: make clear which box is a comment (seen by everyone on the task, notifies) and which a grade remark (teachers only, silent); for example a clearer heading and hint, a different look, or the remarks in their own tab or collapsed.
+- An autocomplete for `@`: typing `@` opens a list of the people on the task (creator, assignee, members), filtered as you type; picking one inserts the username.
+- **Tests:** unit tests for the autocomplete (opens on `@`, filters, inserts, keyboard), Cypress for writing a comment with a picked mention.
+
+### G16 Empty member list for teachers in the task form — backend and frontend, S
+
+**Found** in the manual check of #161 (2026-12-10).
+
+**Problem.** The "Mitglieder" select of a new task loads `GET /users` (`TaskForm.vue:240`), which needs `manage_users`. Teachers and students don't have it, so the list stays empty and they can't add anyone; only admins and users with an extra `manage_users` grant (Anna in the seed) can.
+
+**Proposal.** A small endpoint that lists the people one may add (id, name, username), without `manage_users`, used by the form and later by the `@` autocomplete of G15.
+
 ## 3. Suggested order
 
 1. ~~**G4, G6, G5** (each S, backend reads only, no schema change): quick wins that remove visible gaps.~~ Done in #153.
@@ -315,6 +337,7 @@ The text below is the original plan.
 4. ~~**G2** comment mails, then the digest (F13).~~ Done in #161.
 5. **G7** sessions (~~together with **G12**~~, which was done in #149; G7 builds on its `refresh_tokens` changes).
 6. ~~**G14** OAuth `state` soon, as it closes the last login-CSRF path.~~ Done in #152.
-7. ~~**G11, G8**~~ done in #158; **G10, G13** whenever devices or a screen reader are at hand; **G9** only if real data from before FE10 exists.
+7. **G16, then G15** (found in the manual check of #161): the member list first, as the autocomplete can use its endpoint.
+8. ~~**G11, G8**~~ done in #158; **G10, G13** whenever devices or a screen reader are at hand; **G9** only if real data from before FE10 exists.
 
 Each item runs like a redesign milestone: an issue, tests first, the code review, an entry in FRONTEND_PROGRESS.md (or a new PROGRESS file), a local commit, and the THESIS_ALIGNMENT.md row (F12, F13, T71) updated when it closes a claim.
