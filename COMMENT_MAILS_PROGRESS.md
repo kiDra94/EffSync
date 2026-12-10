@@ -44,3 +44,41 @@ Log of issue #161; the plan is [COMMENT_MAILS_GOALS.md](COMMENT_MAILS_GOALS.md).
 
 **Failed or open:**
 - One full e2e run failed once in `chat-links.e2e-spec.ts` ("opens the class chat …"): it depends on the class's members, which other e2e files change. Two full runs after it passed; not related to this milestone.
+
+## 2026-12-10 – CM2: The digest
+
+CM1 was committed as `49e6659`.
+
+**Done:**
+- **Domain `notifications/domain/digest.ts`:**
+  - `digestFrequency`: `daily` stays, anything else counts as weekly (P3)
+  - `isDigestDue`: daily every day, weekly on Mondays, by the weekday in Vienna (P5)
+  - `digestWindowStart`: the last digest, or one day or one week back without one (P4)
+  - `digestGroup` and `buildDigest`: the bell's groups in the mail's order (deadlines, tasks, documents, chat, other), newest line first, at most 10 lines per group plus a count of the rest. A chat room becomes one line with its number of messages and the newest one (R5).
+- **Port `DigestRepository`** with `PrismaDigestRepository`:
+  - `now()` reads the database's `LOCALTIMESTAMP`, so the windows use the same clock as `created_at`
+  - `findSubscribers`, `findUnreadBetween` (unread, `from <= created_at < to`), `markDigested`
+- **`DigestService.sendDue(today)`:** for each subscriber due today, the unread notifications in the window. One mail when there are any; `last_digest_at` moves to the run's time for everyone checked, but not after a failed send. One user's failure doesn't stop the others.
+- **`DigestJobs`:** `@Cron("0 7 * * *", { timeZone: "Europe/Vienna" })`.
+- **`EmailService.sendDigestEmail`** with `generateDigestEmailHtml`. Subject `📬 Deine tägliche/wöchentliche Zusammenfassung: N neu`, logged as `digest`; the button goes to the dashboard, as there is no notifications page.
+- **`EmailPreferencesDto`:** Swagger describes the comment mail, the digest and the frequency (`daily`, `weekly`).
+- **Review (`code-review`, medium):**
+  - Fixed: switching the digest off and on again kept the old `last_digest_at`, so the first digest covered the whole time it was off under "seit gestern". `EmailPreferencesService.update` now clears `last_digest_at` when the digest is switched on, so the first one covers one day or one week.
+  - Dismissed again: "comments on invisible tasks". `TaskVisibilityGuard` answers 404 first (`task-visibility.e2e-spec.ts`).
+
+**Tests:**
+- New `digest.spec.ts` (11 tests): frequency, due days (Vienna weekday), windows, groups, chat rooms, the 10-line cap.
+- New `digest.service.spec.ts` (8 tests): daily and weekly windows, the last digest, monthly as weekly, nothing new (no mail, window moves), a failed send (window stays), one user failing, no address.
+- New `email.service.digest.spec.ts` (2 tests), `digest.jobs.spec.ts` (2 tests) and `email-preferences.service.spec.ts` (3 tests, the fresh start).
+- New `test/digest.e2e-spec.ts` (4 tests): against the database and the outbox, a daily digest leaves out read and older notifications and comes once; weekly only on Mondays; the digest off sends nothing; switching it on through the API clears `last_digest_at`.
+
+**Verified (S1):**
+- `lint:check`, `tsc --noEmit`, `knip`, `depcruise`, `depcruise:contexts`, `build`: clean.
+- Unit: 834 tests passed.
+- e2e: 47 suites, 259 tests passed (after the review fix).
+
+**Learned:**
+- Nest's cron metadata sits on the method itself; reading it through the property descriptor keeps `unbound-method` quiet.
+
+**Failed or open:**
+- None.

@@ -1,7 +1,9 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { daysUntil } from "../domain/days-until";
+import type { DigestFrequency, DigestSection } from "../domain/digest";
 import {
   generateCommentEmailHtml,
+  generateDigestEmailHtml,
   generateDeadlineEmailHtml,
   generateMentionEmailHtml,
   generatePasswordResetEmailHtml,
@@ -85,6 +87,25 @@ export class EmailService extends MentionMailer {
       generateCommentEmailHtml(commenterName, taskTitle, commentExcerpt),
       "comment",
       `Comment: ${taskTitle}`,
+    );
+  }
+
+  /** The daily or weekly digest of the unread notifications (#161). */
+  async sendDigestEmail(
+    userId: number,
+    userEmail: string,
+    period: DigestFrequency,
+    digest: { sections: DigestSection[]; total: number },
+  ): Promise<boolean> {
+    const name = period === "daily" ? "tägliche" : "wöchentliche";
+    const subject = `📬 Deine ${name} Zusammenfassung: ${digest.total} neu`;
+    return this.sendAndLog(
+      userId,
+      userEmail,
+      subject,
+      generateDigestEmailHtml(period, digest.sections, digest.total),
+      "digest",
+      subject,
     );
   }
 

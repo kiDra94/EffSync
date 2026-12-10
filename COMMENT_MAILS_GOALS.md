@@ -4,7 +4,7 @@ Issue #161, branch `161-comment-mails-and-the-e-mail-digest` (from `development`
 
 This file plans G2 in [FOLLOW_UP_PLAN.md](FOLLOW_UP_PLAN.md) (F13 in [THESIS_ALIGNMENT.md](THESIS_ALIGNMENT.md)): mails for new comments, and a daily or weekly digest of the unread notifications. The earlier plans and their logs stay unchanged. Progress is logged in [COMMENT_MAILS_PROGRESS.md](COMMENT_MAILS_PROGRESS.md), created in milestone CM1.
 
-Status: **plan approved 2026-12-10, including the proposals P1–P7 (P7: Mailpit); CM1 done.**
+Status: **plan approved 2026-12-10, including the proposals P1–P7 (P7: Mailpit); CM1 and CM2 done.**
 
 ## Summary
 
@@ -54,7 +54,7 @@ Status: **plan approved 2026-12-10, including the proposals P1–P7 (P7: Mailpit
 - [x] It mails those of them with `email_on_comment` on and the digest off; a user who gets the mention mail for the same comment gets no comment mail. (unit, e2e)
 - [x] A failed notification or mail never fails the comment. (unit)
 - [x] The migration adds `last_digest_at`, turns comment mails off for everyone (P1) and moves `monthly` to `weekly` (P3); the DTO accepts `daily` and `weekly` only. (e2e)
-- [ ] The digest job mails each opted-in user their unread notifications since the last digest, daily or on Mondays for weekly; nothing when there is nothing new; `last_digest_at` moves on every checked user. (unit, e2e)
+- [x] The digest job mails each opted-in user their unread notifications since the last digest, daily or on Mondays for weekly; nothing when there is nothing new; `last_digest_at` moves on every checked user. (unit, e2e)
 - [ ] The E-Mail tab shows the comment mail, the digest and, while it is on, its frequency; each is saved when switched. (component)
 - [ ] Cypress: `email-preferences.cy.js` switches the new options and finds them saved after a reload.
 - [ ] de and en texts; Swagger describes the new value range.
@@ -85,7 +85,7 @@ Status: **plan approved 2026-12-10, including the proposals P1–P7 (P7: Mailpit
   - `CommentsService.create`: after the mention mails, the `task_comment` notification to the involved users (`involvedUsersOf`), then the comment mails to them minus the author and minus those who got a mention mail.
   - A `CommentMailer` port in notifications, implemented by `CommentMailService` (like `DeadlineMailService`): checks `email_on_comment` and the digest, then `EmailService.sendCommentEmail` with a new template in the style of the mention mail, logged as `comment`.
   - **Done when:** points 1–3 of section 2 pass; S1 green.
-- [ ] **CM2: The digest** (proposals P3–P5)
+- [x] **CM2: The digest** (proposals P3–P5)
   - `EmailPreferencesDto`: `daily` and `weekly` only.
   - Repository: the users due for a digest with their window, their unread notifications in it, and moving `last_digest_at`.
   - `DigestService.sendDue(now)` in notifications, and `DigestJobs` with `@Cron("0 7 * * *", { timeZone: "Europe/Vienna" })`.
@@ -146,6 +146,11 @@ Run with the `loop` skill, one milestone after the other:
 
 ## Decisions log
 
+- 2026-12-10 (CM2, decided alone):
+  - The digest's chat group shows each room as its number of messages and the newest one ("3 neue Nachrichten, zuletzt: 💬 Anna: …"), not by room name: notifications carry no room name, and the names belong to the communication context.
+  - The digest's button opens the dashboard, as there is no notifications page.
+  - The windows use the database's clock (`LOCALTIMESTAMP`), like `created_at`; `today` only decides who is due.
+  - Review: switching the digest on clears `last_digest_at`, so the first digest covers one day or one week.
 - 2026-12-10 (CM1 review, decided alone): the comment notifications and mails run after the comment's answer, the comment mails in parallel; a failed mention mail doesn't block the comment mail; `monthly` is refused already in CM1.
 - 2026-12-10: plan approved with P1–P7. P3: "monthly" is dropped (the issue's open decision). P7: the manual check runs in Mailpit, with an SMTP option for development (a small change outside the issue's core).
 

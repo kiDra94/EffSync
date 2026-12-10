@@ -21,6 +21,8 @@ export interface EmailPreferenceChanges {
   email_on_comment?: boolean;
   email_digest?: boolean;
   digest_frequency?: "daily" | "weekly";
+  /** #161: set by the service only, when the digest is switched on */
+  last_digest_at?: null;
 }
 
 /** One line of email_logs. */
