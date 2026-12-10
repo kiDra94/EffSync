@@ -2,12 +2,14 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from "@nestjs/common";
+import { Notifier } from "../../notifications/application";
 import { PermissionsService } from "../../identity-access/application";
 import { ClassChatService } from "../../school-organization/application";
 import { TaskChatService } from "../../task-management/application";
-import { directChatHash } from "../domain/direct-chat";
+import { directChatHash, isDirectChat } from "../domain/direct-chat";
 import { ChatRealtime } from "./chat-realtime";
 import { UnitOfWork } from "../../../shared/application/unit-of-work";
 import { ChatRoomRepository } from "./ports/chat-room.repository";
@@ -16,6 +18,8 @@ import type { ChatLink, NewChatRoom } from "./ports/chat-records";
 /** Chat rooms and memberships (T02, T96, decision Q14). */
 @Injectable()
 export class ChatRoomsService {
+  private readonly logger = new Logger(ChatRoomsService.name);
+
   constructor(
     private readonly rooms: ChatRoomRepository,
     private readonly unitOfWork: UnitOfWork,
@@ -23,6 +27,7 @@ export class ChatRoomsService {
     private readonly taskChats: TaskChatService,
     private readonly classChats: ClassChatService,
     private readonly realtime: ChatRealtime,
+    private readonly notifier: Notifier,
   ) {}
 
   /**
@@ -126,8 +131,57 @@ export class ChatRoomsService {
     return this.rooms.create(room, userId);
   }
 
-  findRoomsByUser(userId: number) {
-    return this.rooms.findActiveOf(userId);
+  /**
+   * The user's rooms with their unread counts (#160, P5); the members' read
+   * markers stay in direct chats only, so a group tells nobody who read what
+   * (P3).
+   */
+  async findRoomsByUser(userId: number) {
+    const [rooms, unread] = await Promise.all([
+      this.rooms.findActiveOf(userId),
+      this.rooms.unreadCounts(userId),
+    ]);
+    return rooms.map((room) => ({
+      ...room,
+      chat_room_users: isDirectChat(room)
+        ? room.chat_room_users
+        : room.chat_room_users.map(
+            ({ last_read_message_id, ...member }) => member,
+          ),
+      unread_count: unread.get(room.room_id) ?? 0,
+    }));
+  }
+
+  /**
+   * #160 (P1, P3): the requester has read the room up to `upTo`, the newest
+   * message their client showed (or the room's newest without it); a direct
+   * chat's other member hears about it when the marker moved (RT1 review).
+   */
+  async markRead(roomId: number, userId: number, upTo: number | null = null) {
+    const room = await this.rooms.findById(roomId);
+    if (!room) throw new NotFoundException("Room not found!");
+    // the update finds no active membership: not (or no longer) a member
+    const marker = await this.rooms.markRead(roomId, userId, upTo);
+    if (!marker)
+      throw new ForbiddenException("You are not a member of this room!");
+    if (
+      isDirectChat(room) &&
+      marker.after !== null &&
+      marker.after !== marker.before
+    ) {
+      this.realtime.announceRead(roomId, userId, marker.after);
+    }
+    // the bell and the chat badge count the chat notifications (manual
+    // check): those up to the marker are read too, also when it didn't move;
+    // a failure doesn't fail the read
+    if (marker.after !== null) {
+      try {
+        await this.notifier.markChatRead(userId, roomId, marker.after);
+      } catch (error) {
+        this.logger.error("Failed to read the chat notifications", error);
+      }
+    }
+    return { room_id: roomId, last_read_message_id: marker.after };
   }
 
   findOne(roomId: number) {
@@ -158,12 +212,22 @@ export class ChatRoomsService {
     });
   }
 
-  leaveRoom(roomId: number, userId: number) {
-    return this.unitOfWork.run(async () => {
+  async leaveRoom(roomId: number, userId: number) {
+    const ended = await this.unitOfWork.run(async () => {
       const membership = await this.rooms.findActiveMembership(roomId, userId);
       if (!membership) return null;
       return this.rooms.endMembership(membership);
     });
+    // #160 (review): a room left can't be opened to read its chat
+    // notifications, so they are read now; a failure doesn't undo the leave
+    if (ended) {
+      try {
+        await this.notifier.markChatRead(userId, roomId, null);
+      } catch (error) {
+        this.logger.error("Failed to read the chat notifications", error);
+      }
+    }
+    return ended;
   }
 
   async assertIsMember(roomId: number, userId: number) {

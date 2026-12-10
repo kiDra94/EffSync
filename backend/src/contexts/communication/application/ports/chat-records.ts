@@ -23,13 +23,17 @@ export type ChatRoomWithMembers = Prisma.chat_roomsGetPayload<{
     };
   };
 }>;
-/** #147 FE12 (K10): a room in the list, with its newest message. */
+/**
+ * #147 FE12 (K10): a room in the list, with its newest message; #160: and
+ * each member's read marker, which the service keeps in direct chats only.
+ */
 export type ChatRoomListEntry = Prisma.chat_roomsGetPayload<{
   include: {
     chat_room_users: {
       select: {
         user_id: true;
         joined_at: true;
+        last_read_message_id: true;
         users: {
           select: {
             user_id: true;

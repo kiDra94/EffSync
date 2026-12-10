@@ -617,6 +617,7 @@
     "youSaid": "You: {text}",
     "someoneSaid": "{name}: {text}",
     "unread": "{n} unread | {n} unread",
+    "seen": "Seen",
     "yesterday": "yesterday",
     "today": "Today",
     "yesterdayTitle": "Yesterday",

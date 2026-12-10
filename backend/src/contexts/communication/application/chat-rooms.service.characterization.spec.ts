@@ -23,6 +23,8 @@ function createPrismaMock() {
       deleteMany: jest.fn(),
     },
     chat_messages: { deleteMany: jest.fn() },
+    // #160: the unread counts (no unread messages)
+    $queryRaw: jest.fn().mockResolvedValue([]),
     $transaction: jest.fn(),
   };
   prisma.$transaction.mockImplementation(
@@ -42,6 +44,7 @@ describe("ChatRoomsService (characterization, M2)", () => {
       new PrismaChatRoomRepository(unitOfWork),
       unitOfWork,
       // not used by these tests (M21: DMs and linked chats)
+      {} as never,
       {} as never,
       {} as never,
       {} as never,

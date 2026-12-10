@@ -23,12 +23,14 @@ model chat_messages {
 }
 
 model chat_room_users {
-  room_id    Int
-  user_id    Int
-  joined_at  DateTime   @default(now()) @db.Timestamp(6)
-  left_at    DateTime?  @db.Timestamp(6)
-  chat_rooms chat_rooms @relation(fields: [room_id], references: [room_id], onDelete: NoAction, onUpdate: NoAction)
-  users      users      @relation(fields: [user_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction)
+  room_id              Int
+  user_id              Int
+  joined_at            DateTime   @default(now()) @db.Timestamp(6)
+  left_at              DateTime?  @db.Timestamp(6)
+  /// #160 (READ_TRACKING_GOALS.md P1): the newest message this membership has read; no foreign key, a deleted message leaves it as it was
+  last_read_message_id Int?
+  chat_rooms           chat_rooms @relation(fields: [room_id], references: [room_id], onDelete: NoAction, onUpdate: NoAction)
+  users                users      @relation(fields: [user_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction)
 
   @@id([room_id, user_id, joined_at])
   @@index([user_id])
@@ -188,9 +190,13 @@ model notifications {
   text            String?   @db.VarChar
   created_at      DateTime? @default(now()) @db.Timestamp(6)
   is_read         Boolean?  @default(false)
+  /// #160: the chat message a chat_message notification is about, so reading the room reads it too; no foreign keys, a deleted room or message leaves it as it was
+  chat_room_id    Int?
+  chat_message_id Int?
   users           users?    @relation(fields: [user_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction)
 
   @@index([user_id, created_at])
+  @@index([user_id, chat_room_id])
 }
 
 model permissions {
@@ -500,15 +506,15 @@ model user_two_factor {
 /// follow the user to every device; theme is light, dark or system.
 /// #147 FE4 (decision L2): language is de or en, null until the user chooses.
 model user_settings {
-  user_id  Int    @id
-  theme    String @default("light") @db.VarChar(10)
-  language String? @db.VarChar(5)
+  user_id                 Int     @id
+  theme                   String  @default("light") @db.VarChar(10)
+  language                String? @db.VarChar(5)
   // #147 FE16 (decision K15): the calendar's settings
   calendar_hide_completed Boolean @default(false)
   calendar_only_mine      Boolean @default(false)
   calendar_show_lessons   Boolean @default(true)
   calendar_day_start      Int     @default(7) @db.SmallInt
-  users   users  @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  users                   users   @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
 }
 
 // the profile picture (T47, decision Q8c, M27): image bytes, at most 1 MB

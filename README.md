@@ -71,6 +71,7 @@ Legend: ✅ implemented · 🟡 partially implemented · ❌ not implemented
 |---|---|---|
 | Live chat (direct and group) via WebSockets | Drazen | ✅ |
 | Chats linked to a task or a class; two users always share one direct chat | Drazen | ✅ |
+| Unread counts per chat on every device; "Gelesen" in direct chats | Drazen | ✅ |
 | In-app notifications for deadlines, overdue tasks, comments and mentions | Ereny | ✅ |
 | Email notifications (daily deadline reminder, mentions, comments) with per-user settings | Ereny | ✅ |
 | Send custom emails or questions to all members or to self-defined groups | Ereny | ❌ |

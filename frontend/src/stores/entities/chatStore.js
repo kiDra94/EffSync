@@ -12,7 +12,11 @@ import {
     openDirectChat,
     openTaskChat as openTaskChatApi,
     openClassChat as openClassChatApi,
+    markRoomRead,
 } from '@/api/chat';
+
+// #160 (READ_TRACKING_GOALS.md P4): at most one read per room this often
+const READ_EVERY_MS = 3000;
 
 export const useChatStore = defineStore('chat', () => {
     const rooms = ref([]);
@@ -21,16 +25,33 @@ export const useChatStore = defineStore('chat', () => {
     const isLoadingRooms = ref(false);
     const isLoadingMessages = ref(false);
     const typingUsers = ref({});
-    // #147 FE12 (decision K11): others' messages for rooms that aren't open,
-    // counted in this browser session until the room is opened
+    // others' messages for rooms that aren't open: #160, from the server's
+    // unread_count on every list load, plus the socket's since then (K11)
     const unreadByRoom = ref({});
     const authStore = useAuthStore();
 
+    // #160 (RT2 review): socket messages that arrive while the list loads,
+    // which the server's snapshot may not have counted yet
+    let arrivedWhileLoading = null;
     const getRooms = async () => {
         isLoadingRooms.value = true;
+        arrivedWhileLoading = {};
         try {
             rooms.value = await fetchRooms();
+            const arrived = arrivedWhileLoading;
+            const counts = {};
+            for (const room of rooms.value) {
+                const roomId = room.room_id ?? room.id;
+                if (roomId === activeRoomId.value) continue;
+                // a read still on its way: the server's count is older (RT2 review)
+                const count = readPending(roomId)
+                    ? (unreadByRoom.value[roomId] ?? 0)
+                    : Math.max(room.unread_count ?? 0, arrived[roomId] ?? 0);
+                if (count > 0) counts[roomId] = count;
+            }
+            unreadByRoom.value = counts;
         } finally {
+            arrivedWhileLoading = null;
             isLoadingRooms.value = false;
         }
     };
@@ -62,7 +83,50 @@ export const useChatStore = defineStore('chat', () => {
         return response;
     };
 
+    // #160 (P4): a room's reads, at once when it opens, then at most every
+    // READ_EVERY_MS, the last one always. Each goes up to the newest message
+    // shown when it was asked for, not when it is sent (RT2 review). A failed
+    // read isn't shown: the next one, or the next list load, catches up
+    const reads = {};
+    const readPending = (roomId) => !!(reads[roomId]?.timer || reads[roomId]?.inFlight);
+    const sendRead = (roomId) => {
+        const entry = reads[roomId];
+        clearTimeout(entry.timer);
+        entry.timer = null;
+        entry.last = Date.now();
+        // nobody signed in any more (a logout), or nothing shown yet
+        if (!authStore.userId || !entry.upTo) return;
+        entry.inFlight += 1;
+        markRoomRead(roomId, entry.upTo)
+            .catch(() => {})
+            .finally(() => { entry.inFlight -= 1; });
+    };
+    const markRead = (roomId, { now = false } = {}) => {
+        const entry = (reads[roomId] ??= { last: 0, timer: null, upTo: null, inFlight: 0 });
+        const messages = messagesByRoom.value[roomId] ?? [];
+        const newest = messages[messages.length - 1];
+        // without a loaded message the server would mark its newest (RT2 review)
+        if (!newest) return;
+        entry.upTo = Math.max(entry.upTo ?? 0, Number(newest.message_id ?? newest.id));
+        const wait = entry.last + READ_EVERY_MS - Date.now();
+        if (now || wait <= 0) sendRead(roomId);
+        else entry.timer ??= setTimeout(() => sendRead(roomId), wait);
+    };
+    /** A room the user leaves keeps no timer: what they saw is sent now. */
+    const flushReads = () => {
+        for (const roomId of Object.keys(reads)) {
+            if (reads[roomId].timer) sendRead(Number(roomId));
+        }
+    };
+    const visible = () => document.visibilityState !== 'hidden';
+
+    /** #160: the open room's new messages count as read once the tab is visible again. */
+    const readOpenRoom = () => {
+        if (activeRoomId.value && visible()) markRead(activeRoomId.value);
+    };
+
     const selectRoom = async (roomId) => {
+        if (roomId !== activeRoomId.value) flushReads();
         activeRoomId.value = roomId;
         const rest = { ...unreadByRoom.value };
         delete rest[roomId];
@@ -72,6 +136,24 @@ export const useChatStore = defineStore('chat', () => {
             await getRooms();
         }
         await loadMessages(roomId);
+        // a hidden tab reads it when it is shown again (readOpenRoom)
+        if (activeRoomId.value === roomId && visible()) markRead(roomId, { now: true });
+    };
+
+    /**
+     * #160 (P3): a direct chat's member has read up to messageId (room:read);
+     * when it is the user, in another tab, the badge here goes too (RT2 review).
+     */
+    const applyRead = ({ roomId, userId, messageId }) => {
+        const id = Number(roomId);
+        const room = rooms.value.find((r) => (r.room_id ?? r.id) === id);
+        const member = room?.chat_room_users?.find((m) => Number(m.user_id) === Number(userId));
+        if (member && !(member.last_read_message_id >= messageId)) member.last_read_message_id = messageId;
+        if (Number(userId) === Number(authStore.userId) && unreadByRoom.value[id]) {
+            const rest = { ...unreadByRoom.value };
+            delete rest[id];
+            unreadByRoom.value = rest;
+        }
     };
 
 
@@ -96,11 +178,18 @@ export const useChatStore = defineStore('chat', () => {
         const own = Number(message.user_id ?? message.senderId) === Number(authStore.userId);
         if (roomId !== activeRoomId.value && !own) {
             unreadByRoom.value = { ...unreadByRoom.value, [roomId]: (unreadByRoom.value[roomId] ?? 0) + 1 };
+            if (arrivedWhileLoading) arrivedWhileLoading[roomId] = (arrivedWhileLoading[roomId] ?? 0) + 1;
+        } else if (!own && visible()) {
+            markRead(roomId);
         }
     };
 
-    /** #147 FE12: back to the room list on phones; no room is open. */
+    /**
+     * #147 FE12: back to the room list on phones; no room is open. #160: also
+     * when the chat page goes, so its new messages count as unread (RT2 review).
+     */
     const closeRoom = () => {
+        flushReads();
         activeRoomId.value = null;
     };
 
@@ -173,6 +262,8 @@ export const useChatStore = defineStore('chat', () => {
         isLoadingMessages,
         typingUsers,
         unreadByRoom,
+        readOpenRoom,
+        applyRead,
         closeRoom,
         getRooms,
         createRoom,

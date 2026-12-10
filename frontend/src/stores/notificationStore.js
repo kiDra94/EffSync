@@ -43,6 +43,14 @@ export const useNotificationStore = defineStore('notification', () => {
 
     // Feature #27: Deadline & Overdue Notifications
 
+    // #160 (review): the server read some while a page was loading
+    let readWhileLoading = false;
+    const loadAgainIfRead = () => {
+        if (!readWhileLoading) return;
+        readWhileLoading = false;
+        fetchNotifications();
+    };
+
     async function fetchNotifications() {
         isLoading.value = true;
         try {
@@ -62,6 +70,7 @@ export const useNotificationStore = defineStore('notification', () => {
             console.error('Fehler beim Abrufen der Benachrichtigungen:', error);
         } finally {
             isLoading.value = false;
+            loadAgainIfRead();
         }
     }
 
@@ -81,6 +90,7 @@ export const useNotificationStore = defineStore('notification', () => {
             console.error('Fehler beim Nachladen der Benachrichtigungen:', error);
         } finally {
             isLoading.value = false;
+            loadAgainIfRead();
         }
     }
 
@@ -180,6 +190,23 @@ export const useNotificationStore = defineStore('notification', () => {
             }
         });
 
+        // #160: reading a chat room read these on the server (the bell and
+        // the sidebar's chat badge count them); the server sends the new
+        // unread total, so ones on older pages need no guess (review)
+        notificationSocket.off('notifications:read').on('notifications:read', ({ notificationIds = [], unreadCount } = {}) => {
+            const ids = new Set(notificationIds.map(Number));
+            for (const notification of notifications.value) {
+                if (!ids.has(Number(notification.notification_id ?? notification.id))) continue;
+                notification.is_read = true;
+                notification.read = true;
+            }
+            if (typeof unreadCount === 'number') {
+                unreadOnOlderPages.value = Math.max(0, unreadCount - unreadNotifications.value.length);
+            }
+            // a page asked for before this read would undo it: load again after it
+            if (isLoading.value) readWhileLoading = true;
+        });
+
         // Feature #27: Handle task locked events
         notificationSocket.off('task:locked').on('task:locked', (data) => {
             // #147 FE16: shown in the UI language; the text is the German fallback
@@ -202,6 +229,7 @@ export const useNotificationStore = defineStore('notification', () => {
     function destroySocketListeners() {
         if (notificationSocket) {
             notificationSocket.off('notification:new');
+            notificationSocket.off('notifications:read');
         }
     }
 

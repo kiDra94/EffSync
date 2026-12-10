@@ -23,6 +23,7 @@ import { CreateChatRoomDto } from "./dto/create-chat-room.dto";
 import { UpdateChatRoomDto } from "./dto/update-chat-room.dto";
 import { AddChatMemberDto } from "./dto/add-chat-member.dto";
 import { OpenDirectChatDto } from "./dto/open-direct-chat.dto";
+import { MarkReadDto } from "./dto/mark-read.dto";
 import type { AuthenticatedRequest } from "../../../shared/presentation/security";
 import {
   JwtAuthGuard,
@@ -92,11 +93,34 @@ export class ChatRoomsController {
     return this.chatRoomsService.openClassChat(classId, req.user.userId);
   }
 
-  @ApiOperation({ summary: "The requester's chat rooms (active memberships)" })
+  @ApiOperation({
+    summary: "The requester's chat rooms (active memberships)",
+    description:
+      "#160: each room has unread_count, the others' messages after the requester's read marker (or after joining). In direct chats each member carries last_read_message_id; group rooms carry no read markers.",
+  })
   @Get()
   @Permissions("view_dashboard")
   findRoomsByUser(@Req() req: AuthenticatedRequest) {
     return this.chatRoomsService.findRoomsByUser(req.user.userId);
+  }
+
+  @ApiOperation({
+    summary: "Mark the room read up to a message (members only)",
+    description:
+      "#160: moves the requester's read marker (last_read_message_id) to message_id, the newest message the client has shown (without it, the room's newest), at most the room's newest and never backwards. When the marker moves in a direct chat, the room's sockets get room:read { roomId, userId, messageId }. 404 for an unknown room, 403 without an active membership, 400 for a message_id below 1.",
+  })
+  @Post(":id/read")
+  @Permissions("view_dashboard")
+  markRead(
+    @Param("id", ParseIntPipe) id: number,
+    @Body() dto: MarkReadDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.chatRoomsService.markRead(
+      id,
+      req.user.userId,
+      dto.message_id ?? null,
+    );
   }
 
   @ApiOperation({ summary: "One chat room (members only)" })

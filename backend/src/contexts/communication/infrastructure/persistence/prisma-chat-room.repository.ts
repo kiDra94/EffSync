@@ -49,6 +49,7 @@ export class PrismaChatRoomRepository extends ChatRoomRepository {
           select: {
             user_id: true,
             joined_at: true,
+            last_read_message_id: true,
             users: {
               select: {
                 user_id: true,
@@ -77,6 +78,59 @@ export class PrismaChatRoomRepository extends ChatRoomRepository {
       },
       orderBy: { created_at: "desc" },
     });
+  }
+
+  async unreadCounts(userId: number) {
+    // one grouped query over all active rooms (P5); without a marker, the
+    // messages after joining count, both times from the database's now()
+    const rows = await this.db.$queryRaw<{ room_id: number; unread: number }[]>`
+      SELECT m."room_id", COUNT(*)::int AS "unread"
+      FROM "chat_room_users" u
+      JOIN "chat_messages" m ON m."room_id" = u."room_id"
+      WHERE u."user_id" = ${userId}
+        AND u."left_at" IS NULL
+        AND m."user_id" <> ${userId}
+        AND CASE
+          WHEN u."last_read_message_id" IS NULL THEN m."created_at" >= u."joined_at"
+          ELSE m."message_id" > u."last_read_message_id"
+        END
+      GROUP BY m."room_id"`;
+    return new Map(rows.map((row) => [row.room_id, row.unread]));
+  }
+
+  async markRead(roomId: number, userId: number, upTo: number | null) {
+    // up to the message the client showed, at most the room's newest; never
+    // backwards (GREATEST skips NULL: no marker yet, or no messages). The old
+    // value comes from the locked row, so the caller knows if it moved (P1,
+    // RT1 review)
+    const rows = await this.db.$queryRaw<
+      { before: number | null; after: number | null }[]
+    >`
+      UPDATE "chat_room_users" AS member
+      SET "last_read_message_id" = GREATEST(
+        member."last_read_message_id",
+        (
+          SELECT CASE
+            -- LEAST skips NULL: an empty room would take the client's id (RT3 review)
+            WHEN MAX("message_id") IS NULL THEN NULL
+            ELSE LEAST(COALESCE(${upTo}::int, MAX("message_id")), MAX("message_id"))
+          END
+          FROM "chat_messages"
+          WHERE "room_id" = ${roomId}
+        )
+      )
+      FROM (
+        SELECT "joined_at", "last_read_message_id"
+        FROM "chat_room_users"
+        WHERE "room_id" = ${roomId} AND "user_id" = ${userId} AND "left_at" IS NULL
+        FOR UPDATE
+      ) AS old
+      WHERE member."room_id" = ${roomId}
+        AND member."user_id" = ${userId}
+        AND member."joined_at" = old."joined_at"
+      RETURNING old."last_read_message_id" AS "before",
+        member."last_read_message_id" AS "after"`;
+    return rows[0] ?? null;
   }
 
   async findActiveRoomIds(userId: number) {

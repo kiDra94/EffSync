@@ -60,7 +60,7 @@ All routes are under `/api`. Swagger lists every endpoint with its request and r
 |---|---|
 | `identity-access` | `/auth` (login, register, refresh, logout, Google, password reset and change), `/auth/2fa`, `/users` (incl. `/users/me/settings` and avatars), `/roles`, `/permissions` |
 | `task-management` | `/tasks`, with task-scoped sub-routes: `/tasks/:id/members`, `/tasks/:id/comments`, `/tasks/:id/grade-remarks`, `/tasks/:id/activity`, `/tasks/activity`, `/tasks/templates` |
-| `communication` | `/chat-rooms`, incl. `/chat-rooms/:id/messages`; live messages over Socket.io |
+| `communication` | `/chat-rooms` (with `unread_count`), incl. `/chat-rooms/:id/messages` and `/chat-rooms/:id/read`; live messages and read receipts (`room:read`) over Socket.io |
 | `documents-notes` | `/documents` (upload, download, grading, `my-grades`), `/notes` |
 | `school-organization` | `/classes`, `/departments`, `/subjects`, `/rooms`, `/schedules`, `/lesson-slots` |
 | `notifications` | `/notifications`, `/email-preferences` |

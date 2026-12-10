@@ -62,6 +62,24 @@ export class PrismaNotificationRepository extends NotificationRepository {
     return count;
   }
 
+  async markChatRead(
+    userId: number,
+    roomId: number,
+    upToMessageId: number | null,
+  ) {
+    // one UPDATE … RETURNING: of two reads at once, only the one that flips
+    // a row reports it (review)
+    const rows = await this.db.$queryRaw<{ notification_id: number }[]>`
+      UPDATE "notifications"
+      SET "is_read" = true
+      WHERE "user_id" = ${userId}
+        AND "chat_room_id" = ${roomId}
+        AND "is_read" IS NOT TRUE
+        AND (${upToMessageId}::int IS NULL OR "chat_message_id" <= ${upToMessageId}::int)
+      RETURNING "notification_id"`;
+    return rows.map((row) => row.notification_id);
+  }
+
   countUnread(userId: number) {
     return this.db.notifications.count({
       where: { user_id: userId, is_read: false },
