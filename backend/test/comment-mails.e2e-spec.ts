@@ -123,6 +123,8 @@ describe("Comment notifications and mails (e2e)", () => {
   });
 
   afterAll(async () => {
+    // the digest e2e mustn't find Anna's digest on
+    await preferences("alehrerin", { email_digest: false });
     await prisma.notifications.deleteMany({
       where: { type: "task_comment", text: { contains: title } },
     });

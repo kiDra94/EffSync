@@ -7,8 +7,9 @@ import { AppModule } from "../src/app.module";
 import { PrismaService } from "../src/shared/infrastructure/prisma/prisma.service";
 import { createTestApp } from "./setup/create-test-app";
 
-// #161 (P1, P3, P4): the migration turns comment mails off for everyone,
-// moves "monthly" to "weekly" and adds last_digest_at. The global setup
+// #161 (P1, P3, P4): the migration turns comment mails and old digest
+// opt-ins off for everyone, moves "monthly" to "weekly" and adds
+// last_digest_at. The global setup
 // applies all migrations to an empty database, so this test runs the
 // migration's UPDATE statements on preferences it sets itself; the e2e
 // suites run one at a time (maxWorkers: 1) and set their own preferences.
@@ -40,7 +41,7 @@ describe("Migration: comment mails off, no monthly digest (e2e)", () => {
       .map((statement) => statement.trim())
       .filter((statement) => statement.startsWith("UPDATE"));
 
-  it("turns comment mails off and moves monthly to weekly, nothing else", async () => {
+  it("turns comment mails and the digest off and moves monthly to weekly, nothing else", async () => {
     const [anna, peter] = await Promise.all(
       ["alehrerin", "pschmidt"].map((username) =>
         prisma.users.findUniqueOrThrow({ where: { username } }),
@@ -70,12 +71,12 @@ describe("Migration: comment mails off, no monthly digest (e2e)", () => {
 
     const after = (user_id: number) =>
       prisma.email_preferences.findUniqueOrThrow({ where: { user_id } });
+    // the digest was hidden as long as the comment mails, so it is off too
     expect(await after(anna.user_id)).toMatchObject({
       email_on_comment: false,
       email_on_mention: true,
-      email_digest: true,
+      email_digest: false,
       digest_frequency: "weekly",
-      last_digest_at: null,
     });
     expect(await after(peter.user_id)).toMatchObject({
       email_on_comment: false,

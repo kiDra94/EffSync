@@ -4,7 +4,7 @@ Issue #161, branch `161-comment-mails-and-the-e-mail-digest` (from `development`
 
 This file plans G2 in [FOLLOW_UP_PLAN.md](FOLLOW_UP_PLAN.md) (F13 in [THESIS_ALIGNMENT.md](THESIS_ALIGNMENT.md)): mails for new comments, and a daily or weekly digest of the unread notifications. The earlier plans and their logs stay unchanged. Progress is logged in [COMMENT_MAILS_PROGRESS.md](COMMENT_MAILS_PROGRESS.md), created in milestone CM1.
 
-Status: **plan approved 2026-12-10, including the proposals P1–P7 (P7: Mailpit); CM1 and CM2 done.**
+Status: **plan approved 2026-12-10, including the proposals P1–P7 (P7: Mailpit); CM1–CM3 done; your manual check is open.**
 
 ## Summary
 
@@ -55,11 +55,11 @@ Status: **plan approved 2026-12-10, including the proposals P1–P7 (P7: Mailpit
 - [x] A failed notification or mail never fails the comment. (unit)
 - [x] The migration adds `last_digest_at`, turns comment mails off for everyone (P1) and moves `monthly` to `weekly` (P3); the DTO accepts `daily` and `weekly` only. (e2e)
 - [x] The digest job mails each opted-in user their unread notifications since the last digest, daily or on Mondays for weekly; nothing when there is nothing new; `last_digest_at` moves on every checked user. (unit, e2e)
-- [ ] The E-Mail tab shows the comment mail, the digest and, while it is on, its frequency; each is saved when switched. (component)
-- [ ] Cypress: `email-preferences.cy.js` switches the new options and finds them saved after a reload.
-- [ ] de and en texts; Swagger describes the new value range.
-- [ ] CI is green: backend lint, build, unit and e2e tests; the frontend jobs and Cypress in Chrome and Edge, run locally with `act`.
-- [ ] `THESIS_ALIGNMENT.md` (F13 done, T46), `FOLLOW_UP_PLAN.md` (G2 done), the READMEs where they describe the mails. `FRONTEND_GOALS.md` stays as it was (K16 is history).
+- [x] The E-Mail tab shows the comment mail, the digest and, while it is on, its frequency; each is saved when switched. (component)
+- [x] Cypress: `email-preferences.cy.js` switches the new options and finds them saved after a reload.
+- [x] de and en texts; Swagger describes the new value range.
+- [x] CI is green: backend lint, build, unit and e2e tests; the frontend jobs and Cypress in Chrome and Edge, run locally with `act`.
+- [x] `THESIS_ALIGNMENT.md` (F13 done, T46), `FOLLOW_UP_PLAN.md` (G2 done), the READMEs where they describe the mails. `FRONTEND_GOALS.md` stays as it was (K16 is history).
 - [ ] Your manual check with a mail catcher (P7): a comment mail, a mention without a second mail, and a digest.
 
 ## 3. Constraints
@@ -91,7 +91,7 @@ Status: **plan approved 2026-12-10, including the proposals P1–P7 (P7: Mailpit
   - `DigestService.sendDue(now)` in notifications, and `DigestJobs` with `@Cron("0 7 * * *", { timeZone: "Europe/Vienna" })`.
   - `EmailService.sendDigestEmail` with a template grouped like the bell (tasks, deadlines, documents, chat, other), logged as `digest`.
   - **Done when:** points 4 and 5 of section 2 pass; S1 green.
-- [ ] **CM3: The E-Mail tab, Cypress, docs and final verification**
+- [x] **CM3: The E-Mail tab, Cypress, docs and final verification**
   - `EmailPreferences.vue`: the comment toggle (with a hint that comments go into the digest while it is on), the digest toggle, and a daily/weekly choice shown while the digest is on; de and en texts.
   - `email-preferences.cy.js` and `EmailPreferences.spec.js` extended.
   - Mailpit for development (P7): the SMTP option in `createMailTransport` with a unit test, the compose service, `.env.example`.
@@ -146,6 +146,10 @@ Run with the `loop` skill, one milestone after the other:
 
 ## Decisions log
 
+- 2026-12-10 (CM3, decided alone, please check):
+  - P1 extended (review): the migration also switches old digest opt-ins off. The digest was hidden as long as the comment mails (K16), so an old `email_digest = true` would have started weekly digests after the deploy and held back comment mails. Whoever wants the digest switches it on again in the E-Mail tab.
+  - P7: the development option is `DEV_SMTP_HOST`/`DEV_SMTP_PORT`, not `SMTP_HOST`: the dev `.env` already holds the production `SMTP_*` values, which would have sent real mails from development.
+  - Mailpit listens on 127.0.0.1 only, as the mails hold password-reset links.
 - 2026-12-10 (CM2, decided alone):
   - The digest's chat group shows each room as its number of messages and the newest one ("3 neue Nachrichten, zuletzt: 💬 Anna: …"), not by room name: notifications carry no room name, and the names belong to the communication context.
   - The digest's button opens the dashboard, as there is no notifications page.

@@ -16,7 +16,7 @@ const mountIt = async () => {
 }
 
 // FA-44 (T46) and #147 FE16 (decision K16): only the mails the backend sends,
-// each saved when it is switched
+// each saved when it is switched; since #161 the comment mails and the digest
 describe('EmailPreferences', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -24,13 +24,54 @@ describe('EmailPreferences', () => {
     settings.saveEmailPreferences.mockImplementation(async (changes) => ({ ...PREFS, ...changes }))
   })
 
-  it('shows the deadline and the mention mails, not the ones never sent', async () => {
+  it('shows the deadline, mention and comment mails and the digest, without its frequency while it is off', async () => {
     const wrapper = await mountIt()
     expect(wrapper.text()).toContain('f@htl.at')
     expect(switchOf(wrapper, 'Fristen').attributes('aria-checked')).toBe('true')
     expect(switchOf(wrapper, 'Erwähnungen').attributes('aria-checked')).toBe('true')
-    expect(wrapper.findAll('[role="switch"]')).toHaveLength(2)
-    expect(wrapper.text()).not.toContain('Zusammenfassung')
+    expect(switchOf(wrapper, 'Kommentare').attributes('aria-checked')).toBe('false')
+    expect(switchOf(wrapper, 'Zusammenfassung').attributes('aria-checked')).toBe('false')
+    expect(wrapper.findAll('[role="switch"]')).toHaveLength(4)
+    expect(wrapper.find('[role="radiogroup"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('an der du beteiligt bist')
+  })
+
+  // #161 (F13, P3, P6)
+  it('shows the frequency while the digest is on and saves a change of it', async () => {
+    settings.loadEmailPreferences.mockResolvedValue({ ...PREFS, email_digest: true })
+    const wrapper = await mountIt()
+
+    const group = wrapper.find('[role="radiogroup"]')
+    expect(group.attributes('aria-label')).toBe('Wie oft')
+    expect(group.findAll('[role="radio"]').map((r) => r.text())).toEqual(['Täglich', 'Wöchentlich (montags)'])
+    expect(group.find('[aria-checked="true"]').text()).toBe('Täglich')
+
+    await group.findAll('[role="radio"]')[1].trigger('click')
+    await flushPromises()
+    expect(settings.saveEmailPreferences).toHaveBeenCalledWith({ digest_frequency: 'weekly' })
+    expect(wrapper.find('[role="radiogroup"] [aria-checked="true"]').text()).toBe('Wöchentlich (montags)')
+  })
+
+  it('says that comments go into the digest while it is on', async () => {
+    settings.loadEmailPreferences.mockResolvedValue({ ...PREFS, email_on_comment: true, email_digest: true })
+    const wrapper = await mountIt()
+    expect(wrapper.text()).toContain('Kommen in der Zusammenfassung')
+    expect(wrapper.text()).not.toContain('an der du beteiligt bist')
+  })
+
+  it('switches the digest on, which shows the frequency', async () => {
+    const wrapper = await mountIt()
+    await switchOf(wrapper, 'Zusammenfassung').trigger('click')
+    await flushPromises()
+
+    expect(settings.saveEmailPreferences).toHaveBeenCalledWith({ email_digest: true })
+    expect(wrapper.find('[role="radiogroup"]').exists()).toBe(true)
+  })
+
+  it('shows an old monthly digest as weekly', async () => {
+    settings.loadEmailPreferences.mockResolvedValue({ ...PREFS, email_digest: true, digest_frequency: 'monthly' })
+    const wrapper = await mountIt()
+    expect(wrapper.find('[role="radiogroup"] [aria-checked="true"]').text()).toBe('Wöchentlich (montags)')
   })
 
   it('saves a switch at once, only that one', async () => {
@@ -61,6 +102,6 @@ describe('EmailPreferences', () => {
 
     await wrapper.findAll('button').find((b) => b.text() === 'Erneut laden').trigger('click')
     await flushPromises()
-    expect(wrapper.findAll('[role="switch"]')).toHaveLength(2)
+    expect(wrapper.findAll('[role="switch"]')).toHaveLength(4)
   })
 })

@@ -44,4 +44,38 @@ describe("createMailTransport", () => {
 
     expect(info.messageId).toEqual(expect.any(String));
   });
+
+  // #161 P7: development sends to a local mail catcher (Mailpit) when set
+  it("sends to DEV_SMTP_HOST in development, without a login", () => {
+    process.env.NODE_ENV = "development";
+    process.env.DEV_SMTP_HOST = "localhost";
+    process.env.DEV_SMTP_PORT = "2525";
+    process.env.SMTP_HOST = "smtp.production.example";
+
+    const options = createMailTransport().options as {
+      host: string;
+      port: number;
+      secure: boolean;
+      auth?: unknown;
+    };
+
+    expect(options).toMatchObject({
+      host: "localhost",
+      port: 2525,
+      secure: false,
+    });
+    expect(options.auth).toBeUndefined();
+  });
+
+  it("keeps Ethereal in development without DEV_SMTP_HOST, and port 1025 as the default", () => {
+    process.env.NODE_ENV = "development";
+    delete process.env.DEV_SMTP_HOST;
+    expect((createMailTransport().options as { host: string }).host).toBe(
+      "smtp.ethereal.email",
+    );
+
+    process.env.DEV_SMTP_HOST = "localhost";
+    delete process.env.DEV_SMTP_PORT;
+    expect((createMailTransport().options as { port: number }).port).toBe(1025);
+  });
 });

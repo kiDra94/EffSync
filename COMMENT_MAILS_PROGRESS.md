@@ -82,3 +82,45 @@ CM1 was committed as `49e6659`.
 
 **Failed or open:**
 - None.
+
+## 2026-12-10 – CM3: The E-Mail tab, Mailpit, docs and final verification
+
+CM2 was committed as `d3d760c`.
+
+**Done:**
+- **`EmailPreferences.vue`:**
+  - the comment mail as a third toggle; its hint says "Kommen in der Zusammenfassung, solange sie eingeschaltet ist." while the digest is on (P6)
+  - the digest as its own toggle below a line, with "Wie oft" (`UiSegmented`: Täglich, Wöchentlich (montags)) while it is on
+  - every change is saved at once, only that field, and goes back on an error, as before; a stored `monthly` shows as weekly (P3)
+  - de and en texts (8 new keys each)
+- **Mailpit (P7):**
+  - `createMailTransport`: in development, plain SMTP to `DEV_SMTP_HOST` (port `DEV_SMTP_PORT`, default 1025) when it is set, else Ethereal as before
+  - `docker-compose.mailpit.yml` (SMTP 1025, web UI 8025), the lines in `.env.example`
+  - `npm run digest:now` (`scripts/send-digest.ts`): one digest run now; `-- --monday` includes the weekly digests
+- **Docs:** `THESIS_ALIGNMENT.md` (F13 done, T46), `FOLLOW_UP_PLAN.md` (G2 done, the order), both READMEs (the feature row, Mailpit and `digest:now` in the backend setup).
+
+**Tests:**
+- `EmailPreferences.spec.js` (8 tests, 4 new): the four toggles without the frequency while the digest is off; the frequency while it is on, and saving a change of it; the comment hint while the digest is on; switching the digest on; monthly shown as weekly.
+- `email-preferences.cy.js` (2 tests, 1 new): switches the comment mail, the digest and weekly, and finds them after a reload; the stub keeps what was saved.
+- `mail-transport.spec.ts` (2 new): `DEV_SMTP_HOST` in development without a login, even with production `SMTP_HOST` set; Ethereal without it; port 1025 by default.
+- `comment-mails-migration.e2e-spec.ts`: an old digest opt-in is switched off.
+- e2e: the comment-mail test switches Anna's digest off again, and the migration test no longer expects `last_digest_at` (which the migration doesn't touch). Both depended on the order of the e2e files.
+
+**Verified:**
+- **S1:** backend `lint:check`, `tsc`, `knip`, `depcruise`, `depcruise:contexts`, `build` clean; unit 836; e2e 259 of 259, two full runs.
+- **S2:** frontend `lint`, `knip`, `check:size`, `check:colors`, `check:i18n` (1042 keys), `build` clean; `test:coverage` 166 files, 1151 tests.
+- **S3:** Cypress on the preview build against the backend on the test DB, Chromium: 104 of 104.
+- **S4:** `act`, every job, after the review fixes: backend-tests 836, backend-e2e 259 (with the changed migration), frontend-tests passed, frontend-e2e 104 of 104 in Chrome and in Edge, restore-drill passed.
+- `npm run digest:now -- --monday` against the test DB: 3 digests sent.
+
+**Review (`code-review`, medium):**
+- Fixed: old digest opt-ins from before K16 would have started mailing after the deploy and held back comment mails. The migration switches them off too (P1 extended; decisions log).
+- Fixed: Mailpit's ports are bound to 127.0.0.1, so nobody else on the network reads the caught mails.
+- Dismissed for the third time: "comments on invisible tasks" (`TaskVisibilityGuard`, 404).
+
+**Learned:**
+- The dev `.env` already holds production `SMTP_*` values, so the development option uses its own `DEV_SMTP_*` names. Reusing `SMTP_HOST`, as P7 first said, would have sent real mails from development.
+- Locally, the backend for Cypress needs `FRONTEND_URL` and `APP_URL` set to `http://127.0.0.1:5173`, as in CI; with `.env.test` alone every spec against the backend fails at sign-in.
+- `prisma migrate reset` doesn't seed here; `prisma db seed` runs separately.
+
+**Open:** your manual check in Mailpit (section 2, last box).
