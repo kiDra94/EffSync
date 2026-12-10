@@ -21,6 +21,13 @@ Effort: **S** about half a day, **M** one to two days, **L** three days or more,
 
 ### G1 Chat read tracking (F12) — backend, M
 
+**Done in #160** (branch `160-read-tracking-in-the-chat`, commits `a484836` and `50214c1`; plan in [READ_TRACKING_GOALS.md](READ_TRACKING_GOALS.md), log in [READ_TRACKING_PROGRESS.md](READ_TRACKING_PROGRESS.md)). Decided:
+- the read marker is `last_read_message_id`, not `last_read_at`, so there are no clock questions (P1)
+- the deploy starts every active membership as read (P2)
+- "Gelesen" in direct chats only; the API sends no read markers for groups (P3)
+- the chat reads a room on opening, then at most every 3 s, only up to what it showed and only while the tab is visible (P4)
+- the sidebar's chat badge stays on the notifications (P6)
+
 **Problem.** Unread counts live in the browser session only (decision K11): a reload or a second device shows everything as read, and there is no "gelesen" receipt.
 
 **Design.**
@@ -315,7 +322,7 @@ The text below is the original plan.
 
 1. ~~**G4, G6, G5** (each S, backend reads only, no schema change): quick wins that remove visible gaps.~~ Done in #153.
 2. ~~**G3** lesson editor (frontend), which benefits from G4.~~ Done in #156.
-3. **G1** chat read tracking (schema change; F12).
+3. ~~**G1** chat read tracking (schema change; F12).~~ Done in #160.
 4. **G2** comment mails, then the digest (F13).
 5. **G7** sessions (~~together with **G12**~~, which was done in #149; G7 builds on its `refresh_tokens` changes).
 6. ~~**G14** OAuth `state` soon, as it closes the last login-CSRF path.~~ Done in #152.

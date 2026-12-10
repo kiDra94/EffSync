@@ -71,6 +71,7 @@ Legende: ✅ umgesetzt · 🟡 teilweise umgesetzt · ❌ nicht umgesetzt
 |---|---|---|
 | Live-Chat (privat und in Gruppen) über WebSockets | Drazen | ✅ |
 | Chats, die mit einem Task oder einer Klasse verknüpft sind; zwei User haben immer genau einen Privatchat | Drazen | ✅ |
+| Ungelesene Nachrichten pro Chat auf jedem Gerät; „Gelesen“ in Privatchats | Drazen | ✅ |
 | In-App-Benachrichtigungen bei Deadlines, überfälligen Tasks, Kommentaren und Erwähnungen | Ereny | ✅ |
 | E-Mail-Benachrichtigungen (tägliche Deadline-Erinnerung, Erwähnungen, Kommentare) mit Einstellungen pro User | Ereny | ✅ |
 | Eigene E-Mails bzw. Fragen an alle Mitglieder oder an selbst definierte Gruppen schicken | Ereny | ❌ |

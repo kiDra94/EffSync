@@ -56,10 +56,10 @@ Status: **plan approved 2026-12-10, including the proposals P1–P6; implementat
 - [x] The migration starts every existing active membership at its room's newest message. (migration e2e)
 - [x] The badges start from `unread_count` after a reload; opening a room clears its badge and calls `read`; new messages in the open room are marked read, debounced. (unit, component)
 - [x] In a direct chat, the own newest message read by the other person shows "Gelesen", live after `room:read`. (component)
-- [ ] Cypress: a badge survives a reload and is gone after opening the room and reloading.
+- [x] Cypress: a badge survives a reload and is gone after opening the room and reloading.
 - [x] de and en texts; Swagger describes the route and the fields.
-- [ ] CI is green: backend lint, build, unit and e2e tests; the frontend jobs and Cypress in Chrome and Edge, run locally with `act`.
-- [ ] `THESIS_ALIGNMENT.md` (F12 done), `FOLLOW_UP_PLAN.md` (G1 done), `FRONTEND_GOALS.md` is left as it was (K11 stays as history); the READMEs where they describe the chat.
+- [x] CI is green: backend lint, build, unit and e2e tests; the frontend jobs and Cypress in Chrome and Edge, run locally with `act`.
+- [x] `THESIS_ALIGNMENT.md` (F12 done), `FOLLOW_UP_PLAN.md` (G1 done), `FRONTEND_GOALS.md` is left as it was (K11 stays as history); the READMEs where they describe the chat.
 - [ ] Your manual check: two users in two browsers; the badge after a reload, "Gelesen" in a direct chat, nothing in a group.
 
 ## 3. Constraints

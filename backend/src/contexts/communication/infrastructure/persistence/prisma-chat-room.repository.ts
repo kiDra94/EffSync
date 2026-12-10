@@ -110,7 +110,11 @@ export class PrismaChatRoomRepository extends ChatRoomRepository {
       SET "last_read_message_id" = GREATEST(
         member."last_read_message_id",
         (
-          SELECT LEAST(COALESCE(${upTo}::int, MAX("message_id")), MAX("message_id"))
+          SELECT CASE
+            -- LEAST skips NULL: an empty room would take the client's id (RT3 review)
+            WHEN MAX("message_id") IS NULL THEN NULL
+            ELSE LEAST(COALESCE(${upTo}::int, MAX("message_id")), MAX("message_id"))
+          END
           FROM "chat_messages"
           WHERE "room_id" = ${roomId}
         )

@@ -97,3 +97,33 @@ RT1 commit: `a4848360`.
 6. A read without a loaded message would mark the room's newest message. It now sends nothing.
 7. Reading in one tab didn't clear the badge in another. The own `room:read` now clears it (direct chats only, as groups get no event).
 8. A pending read could fire after a logout. `closeRoom` flushes, and `sendRead` sends nothing without a signed-in user.
+
+RT2 commit: `50214c1`.
+
+## 2026-12-10 – RT3: Cypress, docs and final verification
+
+**Done:**
+- New `cypress/e2e/chat-unread.cy.js` against the real backend on the seeded database, using the seed's direct chat of the admin and Felix:
+  1. Felix's message gives the admin a badge "1", and it is still there after a reload.
+  2. Opening the room sends `POST …/read` (201) and clears the badge.
+  3. The admin's reply gets "Gelesen" live once Felix reads it, with an axe check of that view.
+  4. After a reload there is still no badge, and the receipt is still there.
+- **Fix from the review:** in a room without messages, `LEAST` skipped the NULL maximum and stored the client's `message_id` uncapped. Later messages with smaller ids would then never count as unread and would show "Gelesen". The query now keeps no marker in an empty room. New e2e test: "keeps no marker in an empty room, whatever id the client names".
+- **Docs:**
+  - `THESIS_ALIGNMENT.md`: F12 done, with the tests.
+  - `FOLLOW_UP_PLAN.md`: G1 done, and struck in the order.
+  - The root READMEs (en, de) have a feature row.
+  - `backend/README.md`: the route and `room:read`.
+  - The frontend READMEs: the new Cypress spec, and the list of specs that use the real backend.
+
+**Verified:**
+- **S1:** backend `tsc` and `lint:check` clean after the fix; `chat-read.e2e-spec.ts` 10 of 10.
+- **S3:** Cypress on the preview build, Chromium: 103 of 103 (1 new).
+- **S4:** `act`, every job:
+  - backend-tests 786
+  - backend-e2e 247, the empty-room test included
+  - frontend-tests passed
+  - frontend-e2e 103 of 103 in Chrome and in Edge
+- **Review:** `code-review` on the RT3 diff found the empty-room bug above; nothing else.
+
+**Open:** your manual check (section 2, last box).

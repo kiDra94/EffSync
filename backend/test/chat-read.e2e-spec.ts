@@ -155,6 +155,19 @@ describe("Chat read markers (e2e)", () => {
     await read(peter, roomId).send({ message_id: 0 }).expect(400);
   });
 
+  // RT3 review: LEAST skips NULL, so an empty room took the client's id
+  it("keeps no marker in an empty room, whatever id the client names", async () => {
+    const roomId = await group("Lesetest Leer", [DAVID.id]);
+
+    const empty = await read(peter, roomId)
+      .send({ message_id: 999999 })
+      .expect(201);
+    expect(empty.body).toEqual({ room_id: roomId, last_read_message_id: null });
+
+    await send(david, roomId, "die erste");
+    expect((await roomOf(peter, roomId))?.unread_count).toBe(1);
+  });
+
   it("never moves the marker backwards when the newest message is deleted", async () => {
     const roomId = await group("Lesetest Rückwärts", [DAVID.id]);
     await send(david, roomId, "eins");

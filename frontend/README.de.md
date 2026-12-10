@@ -59,8 +59,8 @@ Daten fließen **View/Komponente → Store → `api/` → Backend**. Views und K
 ## Tests
 
 - **Komponenten- und Store-Tests** (Vitest, `*.spec.js` neben dem Code). CI verlangt mindestens 90 % Coverage für `authStore.js`, `taskStore.js` und `httpClient.js` und 75 % für die Router-Guards.
-- **Cypress** (`cypress/e2e/`): Aufgabe erstellen, Dokumente, Benachrichtigungen, E-Mail-Einstellungen, der Google-Login-Callback und die Sitzung ohne Browser-Speicher. Sie laufen in CI (Job `frontend-e2e`) in Chrome und in Edge (#158) gegen einen Preview-Build (`vite build`, dann `vite preview`) und ein Backend auf der befüllten Testdatenbank.
-  - `create-task.cy.js` und `session-storage.cy.js` melden sich wirklich an und sprechen mit diesem Backend.
+- **Cypress** (`cypress/e2e/`): Aufgabe erstellen, Dokumente, Benachrichtigungen, E-Mail-Einstellungen, der Google-Login-Callback, die Sitzung ohne Browser-Speicher, der Stunden-Editor und die ungelesenen Chat-Nachrichten mit „Gelesen“. Sie laufen in CI (Job `frontend-e2e`) in Chrome und in Edge (#158) gegen einen Preview-Build (`vite build`, dann `vite preview`) und ein Backend auf der befüllten Testdatenbank.
+  - `create-task.cy.js`, `session-storage.cy.js`, `lesson-editor.cy.js` und `chat-unread.cy.js` melden sich wirklich an und sprechen mit diesem Backend.
     - `cy.loginAs(role)` meldet jeden Seed-Benutzer einmal pro Lauf an; der Login erlaubt 3 Versuche pro Minute.
     - Die Sitzung ist das httpOnly-Refresh-Cookie, das jeder Seitenaufruf rotiert (#149). Deshalb merkt sich der Befehl pro Rolle das neueste Cookie (`cy.task`, nach jedem Test) und setzt es für den nächsten wieder ein.
   - `session-storage.cy.js` (#149) prüft, dass ein Reload angemeldet bleibt und der Logout die Sitzung beendet, wobei `localStorage` und `sessionStorage` immer leer sind. Außerdem prüft es, dass die auf der Login-Seite gewählte Sprache im Cookie `effsync_lang` landet.
