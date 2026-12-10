@@ -37,6 +37,18 @@ export class ChatRealtime implements RealtimeChannelSource, OnModuleInit {
     }
   }
 
+  /**
+   * #160 (P3): a direct chat's member has read up to `messageId`; the other
+   * member's "Gelesen" follows it. Groups are never told.
+   */
+  announceRead(roomId: number, userId: number, messageId: number) {
+    this.publisher.toChannel(roomChannel(roomId), "room:read", {
+      roomId,
+      userId,
+      messageId,
+    });
+  }
+
   /** The removed user stops receiving the room's live messages. */
   unsubscribeUserFromRoom(userId: number, roomId: number) {
     this.publisher.removeUserFromChannel(userId, roomChannel(roomId));

@@ -49,11 +49,11 @@ Status: **plan approved 2026-12-10, including the proposals P1–P6; implementat
 
 ## 2. Definition of done
 
-- [ ] `GET /chat-rooms` returns `unread_count` per room: others' messages after the user's read marker, or after joining when there is none. Own messages never count. One query for all rooms, no N+1. (e2e)
-- [ ] `POST /chat-rooms/:id/read` moves the requester's marker to the room's newest message; 404 for an unknown room, 403 without an active membership; the marker never moves backwards. (e2e)
-- [ ] Leaving and rejoining starts a new membership without a marker. (e2e)
-- [ ] After a read, the room's channel gets `room:read { roomId, userId, messageId }` in direct chats only. In direct chats `GET /chat-rooms` includes the other member's marker; group rooms include none. (e2e, unit)
-- [ ] The migration starts every existing active membership at its room's newest message. (migration e2e)
+- [x] `GET /chat-rooms` returns `unread_count` per room: others' messages after the user's read marker, or after joining when there is none. Own messages never count. One query for all rooms, no N+1. (e2e)
+- [x] `POST /chat-rooms/:id/read` moves the requester's marker to the room's newest message; 404 for an unknown room, 403 without an active membership; the marker never moves backwards. (e2e)
+- [x] Leaving and rejoining starts a new membership without a marker. (e2e)
+- [x] After a read, the room's channel gets `room:read { roomId, userId, messageId }` in direct chats only. In direct chats `GET /chat-rooms` includes the other member's marker; group rooms include none. (e2e, unit)
+- [x] The migration starts every existing active membership at its room's newest message. (migration e2e)
 - [ ] The badges start from `unread_count` after a reload; opening a room clears its badge and calls `read`; new messages in the open room are marked read, debounced. (unit, component)
 - [ ] In a direct chat, the own newest message read by the other person shows "Gelesen", live after `room:read`. (component)
 - [ ] Cypress: a badge survives a reload and is gone after opening the room and reloading.
@@ -80,7 +80,7 @@ Status: **plan approved 2026-12-10, including the proposals P1–P6; implementat
 
 ### Milestones
 
-- [ ] **RT1: Read markers in the API** (proposals P1–P3, P5)
+- [x] **RT1: Read markers in the API** (proposals P1–P3, P5)
   - Migration: `chat_room_users.last_read_message_id INT NULL`, filled for active memberships with their room's newest message.
   - Repository: `unreadCounts(userId)` as one grouped query, `markRead(roomId, userId)` (only forwards), and the other member's marker in a direct room's member list.
   - `ChatRoomsService.findRoomsByUser` merges the counts; `markRead` checks the membership and returns `{ room_id, last_read_message_id }`.
@@ -142,6 +142,13 @@ Run with the `loop` skill, one milestone after the other:
 ## Decisions log
 
 - 2026-12-10: plan approved with P1–P6. P1: the read marker is `last_read_message_id`, not `last_read_at`. P3: "Gelesen" in direct chats only, the issue's open decision.
+
+- 2026-12-10 (RT1 review, decided alone):
+  - `POST /chat-rooms/:id/read` takes an optional `message_id`, the newest message the client has shown. Without it, the marker moves to the room's newest message; either way it is capped at the room's newest. A message saved just before the call is then not marked read unseen.
+  - `room:read` is sent only when the marker moved.
+  - Leaving between the checks and the update answers 403.
+  - Without a marker, messages count from `created_at >= joined_at`.
+- **Known limitation (accepted):** message ids come from a sequence. Two messages sent at almost the same moment can commit in the other order (101 before 100). If a read lands between the two commits, the marker passes 100 before it is visible, so 100 never counts as unread. The window is a few milliseconds, so it stays as it is; a fix would need a commit-ordered column.
 
 ## Open questions
 

@@ -18,9 +18,24 @@ export abstract class ChatRoomRepository {
     room: NewChatRoom,
     creatorId: number,
   ): Promise<ChatRoomRecord>;
-  /** The rooms the user is an active member of, with their active members. */
   /** The user's active rooms, each with its newest message (#147 FE12, K10). */
   abstract findActiveOf(userId: number): Promise<ChatRoomListEntry[]>;
+  /**
+   * #160 (P5): others' messages after the user's read marker, or after
+   * joining without one, per active room; rooms with none are missing.
+   */
+  abstract unreadCounts(userId: number): Promise<Map<number, number>>;
+  /**
+   * #160 (P1): moves the active membership's marker to `upTo` (or the room's
+   * newest message without it), at most the newest one and never backwards.
+   * The marker before and after (null without messages), or null without an
+   * active membership.
+   */
+  abstract markRead(
+    roomId: number,
+    userId: number,
+    upTo: number | null,
+  ): Promise<{ before: number | null; after: number | null } | null>;
   /** The IDs of the user's active rooms (a socket's channels, M20). */
   abstract findActiveRoomIds(userId: number): Promise<number[]>;
   abstract findById(roomId: number): Promise<ChatRoomRecord | null>;

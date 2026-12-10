@@ -23,6 +23,8 @@ function createPrismaMock() {
       deleteMany: jest.fn(),
     },
     chat_messages: { deleteMany: jest.fn() },
+    // #160: the unread counts (no unread messages)
+    $queryRaw: jest.fn().mockResolvedValue([]),
     $transaction: jest.fn(),
   };
   prisma.$transaction.mockImplementation(

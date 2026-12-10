@@ -7,7 +7,7 @@ import {
 import { PermissionsService } from "../../identity-access/application";
 import { ClassChatService } from "../../school-organization/application";
 import { TaskChatService } from "../../task-management/application";
-import { directChatHash } from "../domain/direct-chat";
+import { directChatHash, isDirectChat } from "../domain/direct-chat";
 import { ChatRealtime } from "./chat-realtime";
 import { UnitOfWork } from "../../../shared/application/unit-of-work";
 import { ChatRoomRepository } from "./ports/chat-room.repository";
@@ -126,8 +126,47 @@ export class ChatRoomsService {
     return this.rooms.create(room, userId);
   }
 
-  findRoomsByUser(userId: number) {
-    return this.rooms.findActiveOf(userId);
+  /**
+   * The user's rooms with their unread counts (#160, P5); the members' read
+   * markers stay in direct chats only, so a group tells nobody who read what
+   * (P3).
+   */
+  async findRoomsByUser(userId: number) {
+    const [rooms, unread] = await Promise.all([
+      this.rooms.findActiveOf(userId),
+      this.rooms.unreadCounts(userId),
+    ]);
+    return rooms.map((room) => ({
+      ...room,
+      chat_room_users: isDirectChat(room)
+        ? room.chat_room_users
+        : room.chat_room_users.map(
+            ({ last_read_message_id, ...member }) => member,
+          ),
+      unread_count: unread.get(room.room_id) ?? 0,
+    }));
+  }
+
+  /**
+   * #160 (P1, P3): the requester has read the room up to `upTo`, the newest
+   * message their client showed (or the room's newest without it); a direct
+   * chat's other member hears about it when the marker moved (RT1 review).
+   */
+  async markRead(roomId: number, userId: number, upTo: number | null = null) {
+    const room = await this.rooms.findById(roomId);
+    if (!room) throw new NotFoundException("Room not found!");
+    // the update finds no active membership: not (or no longer) a member
+    const marker = await this.rooms.markRead(roomId, userId, upTo);
+    if (!marker)
+      throw new ForbiddenException("You are not a member of this room!");
+    if (
+      isDirectChat(room) &&
+      marker.after !== null &&
+      marker.after !== marker.before
+    ) {
+      this.realtime.announceRead(roomId, userId, marker.after);
+    }
+    return { room_id: roomId, last_read_message_id: marker.after };
   }
 
   findOne(roomId: number) {
