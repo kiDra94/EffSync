@@ -19,6 +19,7 @@ export class EmailPreferencesDto {
   email_digest?: boolean;
 
   @IsOptional()
-  @IsIn(["daily", "weekly", "monthly"])
-  digest_frequency?: "daily" | "weekly" | "monthly";
+  // #161 P3: monthly is dropped
+  @IsIn(["daily", "weekly"])
+  digest_frequency?: "daily" | "weekly";
 }

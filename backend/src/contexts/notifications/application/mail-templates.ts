@@ -131,3 +131,50 @@ export function generateMentionEmailHtml(
     </html>
   `;
 }
+/** The mail for a new comment (#161), in the style of the mention mail. */
+export function generateCommentEmailHtml(
+  commenterName: string,
+  taskTitle: string,
+  commentExcerpt: string,
+): string {
+  return `
+    <!DOCTYPE html>
+    <html lang="de">
+    <head>
+      <meta charset="UTF-8">
+      <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 8px; }
+        .content { padding: 20px; background: #f9f9f9; border-radius: 8px; margin-top: 20px; }
+        .quote { background: #e8f4f8; border-left: 4px solid #667eea; padding: 15px; margin: 15px 0; border-radius: 4px; }
+        .button { background-color: #667eea; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; display: inline-block; margin-top: 15px; }
+        .footer { margin-top: 20px; padding-top: 20px; border-top: 1px solid #ddd; font-size: 12px; color: #999; }
+      </style>
+    </head>
+    <body>
+      <div class="container">
+        <div class="header">
+          <h2>💬 Neuer Kommentar</h2>
+        </div>
+        <div class="content">
+          <p>Hallo,</p>
+          <p><strong>${escapeHtml(commenterName)}</strong> hat eine Aufgabe kommentiert, an der du beteiligt bist:</p>
+          <p><strong>Aufgabe:</strong> ${escapeHtml(taskTitle)}</p>
+
+          <div class="quote">
+            <p><strong>Kommentar:</strong></p>
+            <p>"${escapeHtml(commentExcerpt)}"</p>
+          </div>
+
+          <a href="${frontendUrl()}/tasks" class="button">Zum Kommentar</a>
+        </div>
+        <div class="footer">
+          <p>Du bekommst diese E-Mail, weil Kommentar-E-Mails in deinen Einstellungen eingeschaltet sind.</p>
+          <p>© EffSync ${new Date().getFullYear()}</p>
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
+}

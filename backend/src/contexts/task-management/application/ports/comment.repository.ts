@@ -30,5 +30,17 @@ export abstract class CommentRepository {
   ): Promise<{ user_id: number; email: string } | null>;
   abstract wantsMentionMail(userId: number): Promise<boolean>;
   abstract findUsername(userId: number): Promise<string | null>;
-  abstract findTaskTitle(taskId: number): Promise<string | null>;
+  /** The commented task with the people it involves (#161); null without it. */
+  abstract findTask(taskId: number): Promise<CommentedTask | null>;
+  /** The addresses for the comment mail (#161). */
+  abstract findMailRecipients(
+    userIds: number[],
+  ): Promise<{ user_id: number; email: string | null }[]>;
+}
+
+export interface CommentedTask {
+  task_id: number;
+  title: string | null;
+  created_by: number;
+  assigned_to: number | null;
 }

@@ -1,6 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { daysUntil } from "../domain/days-until";
 import {
+  generateCommentEmailHtml,
   generateDeadlineEmailHtml,
   generateMentionEmailHtml,
   generatePasswordResetEmailHtml,
@@ -66,6 +67,24 @@ export class EmailService extends MentionMailer {
       generateMentionEmailHtml(mentionerName, taskTitle, commentExcerpt),
       "mention",
       `Mention: ${taskTitle}`,
+    );
+  }
+
+  /** The mail for a new comment on a task the user is involved in (#161). */
+  async sendCommentEmail(
+    userId: number,
+    userEmail: string,
+    commenterName: string,
+    taskTitle: string,
+    commentExcerpt: string,
+  ): Promise<boolean> {
+    return this.sendAndLog(
+      userId,
+      userEmail,
+      `💬 Neuer Kommentar: ${taskTitle}`,
+      generateCommentEmailHtml(commenterName, taskTitle, commentExcerpt),
+      "comment",
+      `Comment: ${taskTitle}`,
     );
   }
 

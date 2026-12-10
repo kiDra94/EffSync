@@ -11,5 +11,5 @@ export abstract class MentionMailer {
     commenterName: string,
     taskTitle: string,
     commentExcerpt: string,
-  ): Promise<unknown>;
+  ): Promise<boolean>; // true if a mail was sent
 }

@@ -71,11 +71,22 @@ export class PrismaCommentRepository extends CommentRepository {
     return user?.username ?? null;
   }
 
-  async findTaskTitle(taskId: number) {
-    const task = await this.db.tasks.findUnique({
+  findTask(taskId: number) {
+    return this.db.tasks.findUnique({
       where: { task_id: taskId },
-      select: { title: true },
+      select: {
+        task_id: true,
+        title: true,
+        created_by: true,
+        assigned_to: true,
+      },
     });
-    return task ? (task.title ?? "") : null;
+  }
+
+  findMailRecipients(userIds: number[]) {
+    return this.db.users.findMany({
+      where: { user_id: { in: userIds } },
+      select: { user_id: true, email: true },
+    });
   }
 }

@@ -20,7 +20,7 @@ export interface EmailPreferenceChanges {
   email_on_mention?: boolean;
   email_on_comment?: boolean;
   email_digest?: boolean;
-  digest_frequency?: "daily" | "weekly" | "monthly";
+  digest_frequency?: "daily" | "weekly";
 }
 
 /** One line of email_logs. */
