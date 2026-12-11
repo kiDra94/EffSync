@@ -88,5 +88,5 @@ Log of issue #164; the plan is [TASK_THREAD_GOALS.md](TASK_THREAD_GOALS.md).
 - The detail panel stays mounted from task to task, so anything a component loads once must be keyed to the task.
 - In the dev seed, Anna has an extra `manage_users` grant until 2026-12-31. A test for "teachers without `manage_users`" therefore needs another teacher.
 
-**Open:** your manual check.
+**Manual check (2026-12-11):** passed: the member list as Peter, the collapsed remarks, and the `@` autocomplete with a comment mail in Mailpit. Nothing open.
 

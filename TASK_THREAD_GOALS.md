@@ -9,7 +9,7 @@ This file plans G16 and G15 in [FOLLOW_UP_PLAN.md](FOLLOW_UP_PLAN.md), both foun
 
 Progress is logged in [TASK_THREAD_PROGRESS.md](TASK_THREAD_PROGRESS.md), created in milestone TT1.
 
-Status: **decisions taken by you 2026-12-10 in #164 (P1, P2); you said to start. TT1–TT3 done; D1–D3 are mine, for your check; your manual check is open.**
+Status: **decisions taken by you 2026-12-10 in #164 (P1, P2); you said to start. TT1–TT3 done; D1–D3 are mine, for your check; your manual check passed 2026-12-11.**
 
 ## Summary
 
@@ -53,7 +53,7 @@ Status: **decisions taken by you 2026-12-10 in #164 (P1, P2); you said to start.
 - [x] de and en texts; `check:i18n` green.
 - [x] CI green: the frontend jobs and Cypress in Chrome and Edge, run locally with `act`.
 - [x] `FOLLOW_UP_PLAN.md` (G15, G16 done).
-- [ ] Your manual check.
+- [x] Your manual check.
 
 ## 3. Constraints
 
