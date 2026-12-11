@@ -6,7 +6,7 @@ EffSync can be installed from the browser as an app (phone home screen, desktop)
 
 Progress is logged in [PWA_PROGRESS.md](PWA_PROGRESS.md), created in milestone PW1.
 
-Status: **you said to start 2026-12-11. D1–D6 are mine, for your check. PW1 done; PW2 next.**
+Status: **you said to start 2026-12-11. D1–D6 are mine, for your check. PW1 and PW2 done; PW3 next.**
 
 ## Summary
 
@@ -34,9 +34,9 @@ Status: **you said to start 2026-12-11. D1–D6 are mine, for your check. PW1 do
 
 - [x] `manifest.webmanifest` with name, short name, description, `id`, start URL, scope, `display: standalone`, colours, icons 192 and 512 and a maskable 512; `index.html` links it with `theme-color`, description and the Apple tags. (Cypress)
 - [x] Icons rendered from `EffSync.svg` by a committed script (`npm run icons`), so they can be made again.
-- [ ] A service worker that answers a failed page load with the cached offline page and leaves every other request alone, `/api` and `/socket.io` included. (unit)
-- [ ] Registered in the production build only. (unit, Cypress on the preview build)
-- [ ] Chrome finds no installability error on the preview build (checked with `Page.getInstallabilityErrors`).
+- [x] A service worker that answers a failed page load with the cached offline page and leaves every other request alone, `/api` and `/socket.io` included. (unit)
+- [x] Registered in the production build only. (unit, Cypress on the preview build)
+- [x] Chrome finds no installability error on the preview build (checked with `Page.getInstallabilityErrors`).
 - [ ] CI green: the frontend jobs and Cypress in Chrome and Edge, run locally with `act`.
 - [ ] Docs: READMEs (installing needs HTTPS or localhost), `THESIS_ALIGNMENT.md` (F7 note), `FOLLOW_UP_PLAN.md`.
 - [ ] Your manual check: installed on the laptop, and on the phone where a secure origin is at hand.
@@ -63,7 +63,7 @@ Status: **you said to start 2026-12-11. D1–D6 are mine, for your check. PW1 do
   - `scripts/render-icons.mjs` (Playwright) renders `public/icons/` from the logo.
   - `public/manifest.webmanifest`; `index.html` tags.
   - **Done when:** points 1 and 2 of section 2 pass; S2 green.
-- [ ] **PW2: Service worker and offline page**
+- [x] **PW2: Service worker and offline page**
   - `public/sw.js`, `public/offline.html` (de and en), `src/pwa.js` registers it in production.
   - **Done when:** points 3–5 pass; S2 green.
 - [ ] **PW3: Cypress, docs and final verification**

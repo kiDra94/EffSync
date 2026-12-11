@@ -19,6 +19,7 @@ import router from './router'
 import { useAuthStore } from '@/stores/authStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { setAuthStore } from '@/api/httpClient'
+import { registerServiceWorker } from './pwa'
 
 // 2b. Auth store configuration
 const pinia = createPinia()
@@ -45,3 +46,6 @@ setAuthStore(authStore)
 
 // 5. Mount the app on the HTML element with id="app"
 app.mount('#app')
+
+// #170: installable as an app; the service worker only in production
+registerServiceWorker()
