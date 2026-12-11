@@ -6,7 +6,7 @@ EffSync runs on a server with one command: a container each for the frontend, th
 
 Progress is logged in [DOCKER_PROGRESS.md](DOCKER_PROGRESS.md), created in milestone DK1.
 
-Status: **you said to start 2026-12-11. D1–D10 are mine, for your check. DK1 done; DK2 next.**
+Status: **you said to start 2026-12-11. D1–D10 are mine, for your check. DK1 and DK2 done; DK3 next.**
 
 ## Summary
 
@@ -77,7 +77,7 @@ Status: **you said to start 2026-12-11. D1–D10 are mine, for your check. DK1 d
   - Tests:
     - unit tests for health, trust proxy and the bootstrap rules
     - e2e: the bootstrap on a freshly migrated database twice gives the same result, and a changed role permission survives it
-- [ ] **DK2: Images**
+- [x] **DK2: Images**
   - the two Dockerfiles (multi-stage, non-root), `.dockerignore` files, `nginx.conf`:
     - SPA fallback
     - `no-cache` for `index.html` and `sw.js`, long caching for `/assets/`
