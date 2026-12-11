@@ -6,7 +6,7 @@ EffSync can be installed from the browser as an app (phone home screen, desktop)
 
 Progress is logged in [PWA_PROGRESS.md](PWA_PROGRESS.md), created in milestone PW1.
 
-Status: **you said to start 2026-12-11. D1–D6 are mine, for your check. PW1 and PW2 done; PW3 next.**
+Status: **you said to start 2026-12-11. D1–D6 are mine, for your check. PW1–PW3 done; your manual check is open.**
 
 ## Summary
 
@@ -37,8 +37,8 @@ Status: **you said to start 2026-12-11. D1–D6 are mine, for your check. PW1 an
 - [x] A service worker that answers a failed page load with the cached offline page and leaves every other request alone, `/api` and `/socket.io` included. (unit)
 - [x] Registered in the production build only. (unit, Cypress on the preview build)
 - [x] Chrome finds no installability error on the preview build (checked with `Page.getInstallabilityErrors`).
-- [ ] CI green: the frontend jobs and Cypress in Chrome and Edge, run locally with `act`.
-- [ ] Docs: READMEs (installing needs HTTPS or localhost), `THESIS_ALIGNMENT.md` (F7 note), `FOLLOW_UP_PLAN.md`.
+- [x] CI green: the frontend jobs and Cypress in Chrome and Edge, run locally with `act`.
+- [x] Docs: READMEs (installing needs HTTPS or localhost), `THESIS_ALIGNMENT.md` (F7 note), `FOLLOW_UP_PLAN.md`.
 - [ ] Your manual check: installed on the laptop, and on the phone where a secure origin is at hand.
 
 ## 3. Constraints
@@ -66,7 +66,7 @@ Status: **you said to start 2026-12-11. D1–D6 are mine, for your check. PW1 an
 - [x] **PW2: Service worker and offline page**
   - `public/sw.js`, `public/offline.html` (de and en), `src/pwa.js` registers it in production.
   - **Done when:** points 3–5 pass; S2 green.
-- [ ] **PW3: Cypress, docs and final verification**
+- [x] **PW3: Cypress, docs and final verification**
   - A Cypress spec: manifest, icons, the service worker served and registered on the preview build.
   - The docs of point 7.
   - **Done when:** every box in section 2 is ticked except your manual check; S2–S4 green.

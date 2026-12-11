@@ -3,9 +3,9 @@ import { registerServiceWorker } from './pwa'
 
 // #170 (PWA_GOALS.md PW2, D3): the production build registers the service
 // worker once the page has loaded; the dev server never does
-function fakes({ register = vi.fn().mockResolvedValue({}) } = {}) {
+function fakes({ register = vi.fn().mockResolvedValue({}), readyState = 'interactive' } = {}) {
   const listeners = {}
-  const win = { addEventListener: vi.fn((type, listener) => { listeners[type] = listener }) }
+  const win = { document: { readyState }, addEventListener: vi.fn((type, listener) => { listeners[type] = listener }) }
   const nav = { serviceWorker: { register } }
   return { win, nav, register, loaded: () => listeners.load?.() }
 }
@@ -19,6 +19,17 @@ describe('registerServiceWorker', () => {
     await loaded()
 
     expect(register).toHaveBeenCalledWith('/sw.js', { scope: '/', updateViaCache: 'none' })
+  })
+
+  // PW3: in Cypress the page had loaded before the app ran, and the load
+  // listener never fired
+  it('registers at once when the page has loaded already', () => {
+    const { win, nav, register } = fakes({ readyState: 'complete' })
+
+    registerServiceWorker({ production: true, nav, win })
+
+    expect(register).toHaveBeenCalledWith('/sw.js', { scope: '/', updateViaCache: 'none' })
+    expect(win.addEventListener).not.toHaveBeenCalled()
   })
 
   it('does nothing on the dev server', () => {

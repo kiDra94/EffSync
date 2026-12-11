@@ -96,6 +96,7 @@ Legend: ✅ implemented · 🟡 partially implemented · ❌ not implemented
 | System configuration for the Superuser: which permissions each role has | Drazen | ✅ |
 | Rate limiting and security headers (`@nestjs/throttler`, `helmet`) | Drazen / Ereny | ✅ |
 | Two-factor authentication (TOTP with an authenticator app, admin reset) | Ereny | ✅ |
+| Installable as an app (PWA: manifest, icons, an offline page; no offline data) | Drazen | ✅ |
 
 ### School administration
 
@@ -207,6 +208,8 @@ Deploying the cookie (issue #149) revokes all existing sessions (migration `2026
 ### Production: HTTPS behind a reverse proxy
 
 In production (`NODE_ENV=production`) the backend expects a reverse proxy (for example nginx or Traefik) in front of it that terminates TLS and sets `X-Forwarded-Proto`. The app trusts the first proxy, redirects every request that came in over plain HTTP with `308` (method and body are kept) to the same path under `PUBLIC_URL`, the backend's public `https://` address, which is required in production, and sends HSTS headers. Without such a proxy every request counts as HTTP and is redirected. Because the app trusts the proxy's `X-Forwarded-For` and `X-Forwarded-Proto`, the backend port (3000) must be reachable only through the proxy, not published or open in the network: otherwise a client can fake its IP address around the rate limit and skip the redirect. `THROTTLE_LIMIT` sets how many requests one IP address may make per minute (default 10); when the users share one public address, as behind a school's NAT, set it accordingly higher.
+
+**Installing as an app (PWA, issue #170):** browsers offer installing EffSync (Chrome and Edge in the address bar or menu, Samsung Internet in its menu, Safari on iOS with "Zum Home-Bildschirm") only from a secure origin: HTTPS, or `localhost` in development. The proxy must serve `/sw.js`, `/manifest.webmanifest` and `/offline.html` from the root of the frontend's domain, as the build places them. The service worker caches only the offline page; every API request goes to the server.
 
 ### Backup and restore (runbook)
 

@@ -77,8 +77,9 @@ Daten fließen **View/Komponente → Store → `api/` → Backend**. Views und K
 | `npm run check:colors` | schlägt fehl, wenn eine Farbe als Literal (Hex, `rgb()`, `hsl()`, ein benannter Farbwert, auch in camelCase-Style-Objekten) außerhalb von `src/styles/tokens.css` steht; Kommentare und `rgb(var(--token))` zählen nicht. Es gibt keine Baseline (#147 FE17): Jede Farbe kommt aus den Tokens |
 | `npm run check:i18n` | schlägt fehl, wenn sich `de.json` und `en.json` in ihren Schlüsseln unterscheiden oder ein Schlüssel nirgends verwendet wird. Rohtext in Templates lässt `npm run lint` scheitern (ESLint `@intlify/vue-i18n/no-raw-text`, jede `.vue`-Datei, seit #147 FE17 ohne Baseline) |
 | `npm run screenshots` | Screenshots von Routen bei 320, 375, 768 und 1440 px in hellem und dunklem Modus, mit einem `report.json` zu Überlauf über den rechten Rand, axe-core (WCAG 2.0/2.1 A und AA) und der Tab-Reihenfolge |
+| `npm run icons` | rendert die App-Icons in `public/icons/` aus `public/EffSync.svg` mit Chromium aus Playwright (#170); nach einer Logo-Änderung neu ausführen |
 
-Alle laufen in CI außer den Screenshots, die ein laufendes Backend brauchen.
+Alle laufen in CI außer den Screenshots, die ein laufendes Backend brauchen, und den Icons, die im Repo liegen.
 
 ### Screenshots
 

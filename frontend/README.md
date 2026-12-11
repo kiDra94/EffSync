@@ -77,8 +77,9 @@ Data flows **view/component → store → `api/` → backend**. Views and compon
 | `npm run check:colors` | fails when a color literal (hex, `rgb()`, `hsl()`, a named color, also in camelCase style objects) appears outside `src/styles/tokens.css`; comments and `rgb(var(--token))` don't count. There is no baseline (#147 FE17): every color comes from the tokens |
 | `npm run check:i18n` | fails when `de.json` and `en.json` differ in their keys or a key is used nowhere. Raw text in templates fails `npm run lint` (ESLint `@intlify/vue-i18n/no-raw-text`, every `.vue` file, no baseline since #147 FE17) |
 | `npm run screenshots` | screenshots of routes at 320, 375, 768 and 1440 px in light and dark mode, with a `report.json` on overflow past the right edge, axe-core (WCAG 2.0/2.1 A and AA) and the Tab order |
+| `npm run icons` | renders the app icons in `public/icons/` from `public/EffSync.svg` with Playwright's Chromium (#170); run it after a logo change |
 
-All of them run in CI except the screenshots, which need a running backend.
+All of them run in CI except the screenshots, which need a running backend, and the icons, which are committed.
 
 ### Screenshots
 

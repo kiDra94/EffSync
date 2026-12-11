@@ -44,3 +44,24 @@ Log of issue #170; the plan is [PWA_GOALS.md](PWA_GOALS.md).
 - The preview build in Chromium (Playwright, CDP): `Page.getInstallabilityErrors` gives none, `Page.getAppManifest` no errors. Offline, a page load shows "EffSync – Keine Verbindung".
 
 **Learned:** `respondWith` needs a response on every path; a cache can vanish under a registered worker.
+
+## 2026-12-11 – PW3: Cypress, docs and final verification
+
+**Done:**
+- New `cypress/e2e/pwa.cy.js`: the manifest, every icon as PNG, `sw.js` as JavaScript and the offline page are served; `index.html` links the manifest; on the preview build the active service worker is `/sw.js` (the dev server, `test:e2e:dev`, registers nothing and skips that check).
+- **Found by the spec:** the app registered nothing in Cypress. The page had already loaded when the app ran, so the `load` listener never fired. `registerServiceWorker()` now registers at once when `document.readyState` is `complete`, otherwise after `load` (a new unit test).
+- Docs:
+  - `README.md` and `README.de.md`: a feature row, and in the production section that installing needs HTTPS (or `localhost`) and the proxy serves `sw.js`, the manifest and the offline page from the root
+  - `frontend/README.md` and `README.de.md`: `npm run icons`
+  - `FOLLOW_UP_PLAN.md`: G17, done in #170
+  - `THESIS_ALIGNMENT.md`: a note at F7, which stays future work
+- **Review (`code-review`, medium):** no findings.
+
+**Verified:**
+- S2: `lint`, `knip`, `check:size`, `check:colors`, `check:i18n`, `build` green; `test:coverage` 1206 tests green.
+- S3: all Cypress specs in Chromium against the preview build and the test backend, 110 of 110 (with the service worker active in every spec).
+- S4 `act`: `frontend-tests` (1206) and `frontend-e2e` in Chrome and Edge (110 of 110 each) succeeded.
+
+**Learned:** a module script can run after the `load` event; code that waits for it must check `readyState` first.
+
+**Open:** your manual check.
