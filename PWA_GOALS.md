@@ -6,7 +6,7 @@ EffSync can be installed from the browser as an app (phone home screen, desktop)
 
 Progress is logged in [PWA_PROGRESS.md](PWA_PROGRESS.md), created in milestone PW1.
 
-Status: **you said to start 2026-12-11. D1–D6 are mine, for your check. PW1 next.**
+Status: **you said to start 2026-12-11. D1–D6 are mine, for your check. PW1 done; PW2 next.**
 
 ## Summary
 
@@ -32,8 +32,8 @@ Status: **you said to start 2026-12-11. D1–D6 are mine, for your check. PW1 ne
 
 ## 2. Definition of done
 
-- [ ] `manifest.webmanifest` with name, short name, description, `id`, start URL, scope, `display: standalone`, colours, icons 192 and 512 and a maskable 512; `index.html` links it with `theme-color`, description and the Apple tags. (Cypress)
-- [ ] Icons rendered from `EffSync.svg` by a committed script (`npm run icons`), so they can be made again.
+- [x] `manifest.webmanifest` with name, short name, description, `id`, start URL, scope, `display: standalone`, colours, icons 192 and 512 and a maskable 512; `index.html` links it with `theme-color`, description and the Apple tags. (Cypress)
+- [x] Icons rendered from `EffSync.svg` by a committed script (`npm run icons`), so they can be made again.
 - [ ] A service worker that answers a failed page load with the cached offline page and leaves every other request alone, `/api` and `/socket.io` included. (unit)
 - [ ] Registered in the production build only. (unit, Cypress on the preview build)
 - [ ] Chrome finds no installability error on the preview build (checked with `Page.getInstallabilityErrors`).
@@ -59,7 +59,7 @@ Status: **you said to start 2026-12-11. D1–D6 are mine, for your check. PW1 ne
 
 ### Milestones
 
-- [ ] **PW1: Manifest, icons and head tags**
+- [x] **PW1: Manifest, icons and head tags**
   - `scripts/render-icons.mjs` (Playwright) renders `public/icons/` from the logo.
   - `public/manifest.webmanifest`; `index.html` tags.
   - **Done when:** points 1 and 2 of section 2 pass; S2 green.

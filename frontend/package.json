@@ -23,6 +23,7 @@
     "check:colors": "node scripts/check-colors.mjs",
     "check:i18n": "node scripts/check-i18n.mjs",
     "screenshots": "node scripts/screenshots.mjs",
+    "icons": "node scripts/render-icons.mjs",
     "lint:fix": "eslint --fix"
   },
   "dependencies": {
