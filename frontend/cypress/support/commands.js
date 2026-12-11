@@ -23,9 +23,29 @@ const saveCookie = (role) =>
     if (cookie) cy.task('saveSessionCookie', { role, value: cookie.value }, { log: false });
   });
 
+// The login allows 3 a minute (T49). When the specs of a run happen to sign
+// in a fourth time within one minute, the login waits for the window the
+// server names in Retry-After instead of failing the test (CI run of #169)
+const requestLogin = (role, attempt = 0) =>
+  cy.request({
+    method: 'POST',
+    url: `${API()}/auth/login`,
+    body: { identifier: USERS[role], password: SEED_PASSWORD },
+    failOnStatusCode: false,
+  }).then((response) => {
+    if (response.status === 429 && attempt < 2) {
+      const seconds = Number(response.headers['retry-after']) || 60;
+      cy.log(`cy.login(${role}): throttled, waiting ${seconds} s`);
+      cy.wait((seconds + 1) * 1000, { log: false });
+      return requestLogin(role, attempt + 1);
+    }
+    expect(response.status, `cy.login(${role}) status`).to.eq(201);
+    return response;
+  });
+
 /** Logs in through the API; the browser keeps the refresh cookie the answer sets. */
 Cypress.Commands.add('login', (role = 'teacher') => {
-  cy.request('POST', `${API()}/auth/login`, { identifier: USERS[role], password: SEED_PASSWORD }).then(({ body }) => {
+  requestLogin(role).then(({ body }) => {
     if (!body.token) {
       throw new Error(`cy.login(${role}): no token in the answer${body.two_factor_required ? ' (2FA is on for this user)' : ''}`);
     }
