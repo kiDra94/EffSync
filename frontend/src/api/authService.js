@@ -32,6 +32,16 @@ export const authApi = {
     return apiClient.post('/auth/register', userData)
   },
   
+  // #165: the own active sessions, under /auth where the browser sends the
+  // session cookie that marks "dieses Gerät" (SESSIONS_GOALS.md D1)
+  listSessions() {
+    return apiClient.get('/auth/sessions')
+  },
+
+  revokeSession(id) {
+    return apiClient.delete(`/auth/sessions/${encodeURIComponent(id)}`)
+  },
+
   // #147 FE16 (decisions K13, K17): the own first and last name
   updateOwnProfile(changes) {
     return apiClient.patch('/users/me', changes)

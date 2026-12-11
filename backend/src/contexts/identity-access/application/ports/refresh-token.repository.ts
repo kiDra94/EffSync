@@ -8,6 +8,19 @@ export interface NewRefreshToken {
   user_id: number;
   token_hash: string;
   expires_at: Date;
+  /** #165 D3: "Firefox · Linux", or null when unknown */
+  device: string | null;
+  /** #165 D2: a rotation carries the session's id and start; a sign-in leaves them to the database */
+  session_id?: string;
+  created_at?: Date;
+}
+
+/** #165: an active session as the profile lists it. */
+interface ActiveSession {
+  session_id: string;
+  device: string | null;
+  created_at: Date;
+  last_used_at: Date;
 }
 
 /** Login sessions (decision Q8b): rows hold only the token's hash. */
@@ -17,12 +30,26 @@ export abstract class RefreshTokenRepository {
   abstract findActiveByHash(
     tokenHash: string,
   ): Promise<RefreshTokenWithUser | null>;
-  /** Revokes the row if it is still active; false if someone else revoked it first. */
-  abstract revokeIfActive(id: number): Promise<boolean>;
-  /** Revokes the active session with this hash, if there is one. */
-  abstract revokeActiveByHash(tokenHash: string): Promise<void>;
+  /**
+   * Revokes the row if it is still active; false if someone else revoked it
+   * first. Like every revoke here, it waits for the user's other session
+   * changes (review #165): call it inside the refresh's unit of work, so the
+   * rotation finishes before anyone else touches the user's sessions.
+   */
+  abstract revokeIfActive(id: number, userId: number): Promise<boolean>;
+  /** Ends the session this token belongs to, even if another tab rotated it already. */
+  abstract revokeSessionOfToken(tokenHash: string): Promise<void>;
   /** Revokes all active sessions of the user (password change, M13); returns how many. */
   abstract revokeAllForUser(userId: number): Promise<number>;
+  /** #165: the user's not revoked, not expired sessions, the latest use first. */
+  abstract listActive(userId: number): Promise<ActiveSession[]>;
+  /** #165: the session of the user's row with this hash, revoked or not; null if none. */
+  abstract sessionIdOf(
+    userId: number,
+    tokenHash: string,
+  ): Promise<string | null>;
+  /** #165: revokes the user's active session with this id; false if there is none. */
+  abstract revokeSession(userId: number, sessionId: string): Promise<boolean>;
   /** Deletes the rows whose expiry has passed; returns how many. */
   abstract deleteExpired(): Promise<number>;
 }

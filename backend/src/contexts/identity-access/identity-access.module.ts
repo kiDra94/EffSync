@@ -50,6 +50,7 @@ import { OtplibTotp } from "./infrastructure/security/otplib-totp";
 import { PrismaTwoFactorRepository } from "./infrastructure/persistence/prisma-two-factor.repository";
 import { AuthController } from "./presentation/auth.controller";
 import { TwoFactorController } from "./presentation/two-factor.controller";
+import { SessionsController } from "./presentation/sessions.controller";
 import { PermissionsController } from "./presentation/permissions.controller";
 import { RolesController } from "./presentation/roles.controller";
 import { UsersController } from "./presentation/users.controller";
@@ -76,6 +77,7 @@ import { PasswordChangeGuard } from "./presentation/security/password-change.gua
   controllers: [
     AuthController,
     TwoFactorController,
+    SessionsController,
     UsersController,
     AvatarController,
     RolesController,

@@ -11,11 +11,12 @@ import UserAvatar from '@/components/profile/UserAvatar.vue';
 import AvatarEditor from '@/components/profile/AvatarEditor.vue';
 import ProfileDetails from '@/components/profile/ProfileDetails.vue';
 import SecurityTab from '@/components/notifications/SecurityTab.vue';
+import SessionsList from '@/components/profile/SessionsList.vue';
 import NotificationsList from '@/components/notifications/NotificationsList.vue';
 import EmailPreferences from '@/components/notifications/EmailPreferences.vue';
 
 // T47 (M27) and #147 FE16: the own profile with the tabs Profil, Sicherheit,
-// Benachrichtigungen and E-Mail. Another person's profile (decision K14) is
+// Sitzungen (#165), Benachrichtigungen and E-Mail. Another person's profile (decision K14) is
 // for admins only and read-only; everyone else is sent to their own.
 const { t } = useI18n();
 const route = useRoute();
@@ -28,6 +29,7 @@ const userStore = useUserStore();
 const TAB_LABELS = {
   profile: 'profile.tab.profile',
   security: 'profile.tab.security',
+  sessions: 'profile.tab.sessions',
   notifications: 'profile.tab.notifications',
   email: 'profile.tab.email',
 };
@@ -129,6 +131,7 @@ const tabs = computed(() => TABS.map((id) => ({
         <section id="profile-panel" class="profile__panel" role="tabpanel" :aria-labelledby="`profile-tab-${tab}`">
           <ProfileDetails v-if="tab === 'profile'" :user="user" :editable="true" />
           <SecurityTab v-else-if="tab === 'security'" />
+          <SessionsList v-else-if="tab === 'sessions'" />
           <NotificationsList v-else-if="tab === 'notifications'" />
           <EmailPreferences v-else-if="tab === 'email'" />
         </section>

@@ -5,7 +5,11 @@ import { App } from "supertest/types";
 import { AppModule } from "../src/app.module";
 import { GoogleCallbackGuard } from "../src/contexts/identity-access/presentation/security/google-auth.guard";
 import { createTestApp } from "./setup/create-test-app";
-import { refreshCookieHeader } from "./setup/refresh-cookie";
+import {
+  refreshCookieHeader,
+  refreshCookieValue,
+} from "./setup/refresh-cookie";
+import { FIREFOX_LINUX, sessionRow } from "./setup/session-row";
 
 // #152 (G14), decisions C1 and C2: the Google sign-in checks an OAuth state,
 // so nobody can sign a victim in through their own callback URL (login CSRF)
@@ -108,12 +112,18 @@ describe("Google sign-in state (e2e)", () => {
       const response = await callback(
         google.searchParams.get("state") as string,
         cookie,
-      ).expect(302);
+      )
+        .set("User-Agent", FIREFOX_LINUX)
+        .expect(302);
 
       expect(new URL(response.headers.location).pathname).toBe(
         "/auth-callback",
       );
       expect(refreshCookieHeader(response)).toMatch(/^effsync_rt=[\w-]{43};/);
+      // #165: the session knows its device
+      expect(
+        (await sessionRow(app, refreshCookieValue(response) as string)).device,
+      ).toBe("Firefox · Linux");
       expect(stateCookieValue(response)).toBe("");
       expect(exchange).toHaveBeenCalledTimes(1);
     });

@@ -11,6 +11,7 @@ import {
   sessionOf,
   withRefreshCookie,
 } from "./setup/refresh-cookie";
+import { FIREFOX_LINUX, sessionRow } from "./setup/session-row";
 
 // GOALS.md M27 (T47): the password change in the profile, with the current
 // password; it ends the other sessions and keeps this one signed in
@@ -26,6 +27,7 @@ describe("Password change (e2e)", () => {
     http()
       .post("/api/auth/change-password")
       .set("Authorization", `Bearer ${bearer}`)
+      .set("User-Agent", FIREFOX_LINUX)
       .send(body);
 
   beforeAll(async () => {
@@ -68,6 +70,10 @@ describe("Password change (e2e)", () => {
     // #149: this session's new refresh token arrives only as the cookie
     expect(response.body).not.toHaveProperty("refreshToken");
     expect(refreshCookieValue(response)).toBe(changed.refreshToken);
+    // #165: the new session knows its device
+    expect((await sessionRow(app, changed.refreshToken)).device).toBe(
+      "Firefox · Linux",
+    );
 
     await http()
       .get("/api/auth/profile")

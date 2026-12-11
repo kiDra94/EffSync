@@ -17,6 +17,8 @@ const authApi = vi.hoisted(() => ({
   uploadAvatar: vi.fn(),
   deleteAvatar: vi.fn(),
   updateOwnProfile: vi.fn(),
+  listSessions: vi.fn(),
+  revokeSession: vi.fn(),
 }))
 const socket = vi.hoisted(() => ({ connect: vi.fn(), disconnect: vi.fn() }))
 const search = vi.hoisted(() => ({ ensureLoaded: vi.fn(), reset: vi.fn() }))
@@ -164,6 +166,18 @@ describe('authStore sessions', () => {
     expect(authApi.setNewPassword).toHaveBeenCalledWith('neues-passwort')
     expect(authApi.enableTwoFactor).toHaveBeenCalledWith('123456')
     expect(authApi.disableTwoFactor).toHaveBeenCalledWith('654321')
+  })
+
+  // #165: the profile's sessions tab goes through the store (decision Q19)
+  it('lists the own sessions and signs one out', async () => {
+    authApi.listSessions.mockResolvedValue({ data: [{ id: 'a', current: true }] })
+    authApi.revokeSession.mockResolvedValue({})
+    const store = await loadStore()
+
+    await expect(store.listSessions()).resolves.toEqual([{ id: 'a', current: true }])
+    await store.revokeSession('b')
+
+    expect(authApi.revokeSession).toHaveBeenCalledWith('b')
   })
 
   // #149 CK3: the Google callback hands a 2FA challenge to the login page in

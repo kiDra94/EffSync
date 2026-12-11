@@ -113,7 +113,10 @@ export class TwoFactorController {
     // #149: the refresh token only as the httpOnly cookie; the access token
     // first, so a failure leaves no session and no cookie behind
     const access = await this.auth.issueTokenFor(userId);
-    setRefreshCookie(res, await this.sessions.start(userId));
+    setRefreshCookie(
+      res,
+      await this.sessions.start(userId, req.headers["user-agent"]),
+    );
     return access;
   }
 }
