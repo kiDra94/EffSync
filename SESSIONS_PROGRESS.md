@@ -82,4 +82,4 @@ Log of issue #165; the plan is [SESSIONS_GOALS.md](SESSIONS_GOALS.md).
 **Learned:** retrying a statement narrows a race but doesn't close it; serialising the writers does.
 - S4 `act` on the final state: `backend-tests` (858), `backend-e2e` (271), `frontend-tests`, `restore-drill` and `frontend-e2e` in Chrome and Edge (108 of 108 each) succeeded.
 
-**Open:** your manual check with two browsers.
+**Manual check (2026-12-11):** passed with two browsers: both sessions listed, this one marked, the other signed out. Nothing open.

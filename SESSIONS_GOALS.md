@@ -6,7 +6,7 @@ This file plans G7 in [FOLLOW_UP_PLAN.md](FOLLOW_UP_PLAN.md): the profile lists 
 
 Progress is logged in [SESSIONS_PROGRESS.md](SESSIONS_PROGRESS.md), created in milestone SE1.
 
-Status: **the device question decided by you 2026-12-10 in #165 (browser and OS only, no IP). D1–D5 are mine, for your check. SE1–SE3 done; your manual check is open.**
+Status: **the device question decided by you 2026-12-10 in #165 (browser and OS only, no IP). D1–D5 are mine, for your check. SE1–SE3 done; your manual check passed 2026-12-11.**
 
 ## Summary
 
@@ -44,7 +44,7 @@ Status: **the device question decided by you 2026-12-10 in #165 (browser and OS 
 - [x] de and en texts; `check:i18n` green.
 - [x] CI green: all jobs, Cypress in Chrome and Edge, run locally with `act`.
 - [x] Docs: `FOLLOW_UP_PLAN.md` (G7 done), `THESIS_ALIGNMENT.md` (T13, T51), the API overview in the READMEs if it lists the auth routes.
-- [ ] Your manual check with two browsers.
+- [x] Your manual check with two browsers.
 
 ## 3. Constraints
 
