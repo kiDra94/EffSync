@@ -64,4 +64,4 @@ Log of issue #170; the plan is [PWA_GOALS.md](PWA_GOALS.md).
 
 **Learned:** a module script can run after the `load` event; code that waits for it must check `readyState` first.
 
-**Open:** your manual check.
+**Manual check (2026-12-11):** passed on a Samsung Galaxy S23 with Samsung Internet. The phone reached the production build on the laptop as `localhost` (wireless debugging, `adb reverse` of the ports 5173 and 3000), as installing needs a secure origin. EffSync installed from the browser and starts in its own window with its icon; with the Wi-Fi off it shows "Keine Verbindung". You didn't need the laptop install. Nothing open.

@@ -6,7 +6,7 @@ EffSync can be installed from the browser as an app (phone home screen, desktop)
 
 Progress is logged in [PWA_PROGRESS.md](PWA_PROGRESS.md), created in milestone PW1.
 
-Status: **you said to start 2026-12-11. D1–D6 are mine, for your check. PW1–PW3 done; your manual check is open.**
+Status: **you said to start 2026-12-11. D1–D6 are mine, for your check. PW1–PW3 done; your manual check passed 2026-12-11.**
 
 ## Summary
 
@@ -39,7 +39,7 @@ Status: **you said to start 2026-12-11. D1–D6 are mine, for your check. PW1–
 - [x] Chrome finds no installability error on the preview build (checked with `Page.getInstallabilityErrors`).
 - [x] CI green: the frontend jobs and Cypress in Chrome and Edge, run locally with `act`.
 - [x] Docs: READMEs (installing needs HTTPS or localhost), `THESIS_ALIGNMENT.md` (F7 note), `FOLLOW_UP_PLAN.md`.
-- [ ] Your manual check: installed on the laptop, and on the phone where a secure origin is at hand.
+- [x] Your manual check: installed on the laptop, and on the phone where a secure origin is at hand. (Done on the phone, 2026-12-11; you didn't need the laptop.)
 
 ## 3. Constraints
 
