@@ -64,3 +64,34 @@ Log of issue #173 (plan: [DOCKER_GOALS.md](DOCKER_GOALS.md)).
   - `/` and `/tasks/42` are `index.html` with `no-cache`; an asset has a year's cache; a missing asset is 404
   - `/api/health` without a backend is 502
   - `nginx -t` passes without a backend
+
+## 2026-12-11 – DK3: Compose
+
+**Done:**
+- `docker-compose.prod.yml` (project name `effsync`):
+  - `db` (`postgres:17-alpine`, volume `db-data`, health check, no port)
+  - `backend` (waits for a healthy `db`; volume `uploads` at `/app/uploads`; no port)
+  - `frontend` (waits for a healthy `backend`; the only port, `${EFFSYNC_BIND:-127.0.0.1}:${EFFSYNC_PORT:-8080}`)
+  - all three `restart: unless-stopped`
+  - the backend gets only the variables it needs, named one by one: `DATABASE_URL` is built from `POSTGRES_PASSWORD`; `FRONTEND_URL` and the Google callback come from `PUBLIC_URL`; `TRUST_PROXY` defaults to 2
+  - a missing secret stops `docker compose` with a message (`${VAR:?…}`)
+- `backup` service (profile `tools`, D9): `postgres:17-alpine` runs `backend/scripts/backup.sh` (mounted read-only) into `${BACKUP_HOST_DIR:-./backups}`; with `/scripts/restore.sh <dump>` it restores.
+- `.env.prod.example` with notes on every variable and how to generate the secrets. `.gitignore` keeps it and ignores `.env.prod` and `/backups/`.
+- `scripts/docker-smoke.mjs` (Node 22, no packages): talks to the stack only through nginx and checks:
+  - health
+  - the SPA, `/tasks`, `/login`, `sw.js`
+  - the redirect of plain HTTP to `PUBLIC_URL`
+  - the Superuser's sign-in with a `Secure` refresh cookie
+  - a Socket.IO connection with the token over WebSocket
+  - a task and an upload that downloads unchanged
+  - `--again` checks after a restart that both are still there
+
+**Verified** (throwaway secrets in the scratchpad):
+- `up -d --build` on empty volumes: 39 migrations, the bootstrap creates the permissions, the four roles and the Superuser; the smoke test passes 9 of 9.
+- A refused token: the gateway answers `41` (disconnect), so the socket check would fail.
+- Rate limits per client behind the proxy: four sign-ins with `X-Forwarded-For: 203.0.113.5` give 401, 401, 401, 429; a fifth from `203.0.113.6` gives 401. `TRUST_PROXY=2` works.
+- `down`, then `up`: the volumes stay, "No pending migrations", the bootstrap creates nothing, `--again` passes.
+- An update with a new migration (a throwaway one, removed again): `up -d --build` applies it; the frontend container wasn't recreated and still reached the new backend (nginx's resolver).
+- Backup and restore:
+  - `run --rm backup` writes the dump (mode 600, owned by root)
+  - after deleting the smoke task, with the backend stopped, `run --rm -e RESTORE_CONFIRM=effsync backup /scripts/restore.sh /backups/<dump>` brings it back

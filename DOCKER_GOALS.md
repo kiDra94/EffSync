@@ -6,7 +6,7 @@ EffSync runs on a server with one command: a container each for the frontend, th
 
 Progress is logged in [DOCKER_PROGRESS.md](DOCKER_PROGRESS.md), created in milestone DK1.
 
-Status: **you said to start 2026-12-11. D1–D10 are mine, for your check. DK1 and DK2 done; DK3 next.**
+Status: **you said to start 2026-12-11. D1–D10 are mine, for your check. DK1–DK3 done; DK4 next.**
 
 ## Summary
 
@@ -86,7 +86,7 @@ Status: **you said to start 2026-12-11. D1–D10 are mine, for your check. DK1 a
     - both build
     - `id -u` is not 0
     - no `.env`, tests or `node_modules` dev packages in the images (`docker history`, a file list)
-- [ ] **DK3: Compose**
+- [x] **DK3: Compose**
   - `docker-compose.prod.yml` (health checks, restart policy, volumes, D8, D9), `.env.prod.example` with notes, `.gitignore`
   - `scripts/docker-smoke.sh`, which checks through nginx:
     - health

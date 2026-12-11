@@ -1,0 +1,98 @@
+# EffSync in production (#173, DOCKER_GOALS.md): database, backend and the
+# frontend's nginx, which is the only service with a port.
+#
+#   cp .env.prod.example .env.prod      # then fill it in
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod down   # keeps the data
+#
+# HTTPS ends at a reverse proxy in front (README "Deployment with Docker"),
+# which forwards to EFFSYNC_BIND:EFFSYNC_PORT (default 127.0.0.1:8080).
+name: effsync
+
+x-database-url: &database-url "postgresql://effsync:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.prod}@db:5432/effsync?schema=public"
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: effsync
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: effsync
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U effsync -d effsync"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    # no port: only the backend reaches the database (D8)
+
+  backend:
+    build: ./backend
+    image: effsync-backend:${EFFSYNC_TAG:-local}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: *database-url
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env.prod}
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-15m}
+      TWO_FACTOR_ENCRYPTION_KEY: ${TWO_FACTOR_ENCRYPTION_KEY:?set TWO_FACTOR_ENCRYPTION_KEY in .env.prod}
+      # one origin: the app and its API share the public address (D5)
+      PUBLIC_URL: ${PUBLIC_URL:?set PUBLIC_URL in .env.prod}
+      FRONTEND_URL: ${PUBLIC_URL}
+      # the outer proxy and nginx (D6)
+      TRUST_PROXY: ${TRUST_PROXY:-2}
+      THROTTLE_LIMIT: ${THROTTLE_LIMIT:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?set GOOGLE_CLIENT_ID in .env.prod}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?set GOOGLE_CLIENT_SECRET in .env.prod}
+      GOOGLE_CALLBACK_URL: ${PUBLIC_URL}/api/auth/google/callback
+      # the first Superuser (D4); remove the password after the first start
+      INITIAL_SUPERUSER_USERNAME: ${INITIAL_SUPERUSER_USERNAME:-}
+      INITIAL_SUPERUSER_EMAIL: ${INITIAL_SUPERUSER_EMAIL:-}
+      INITIAL_SUPERUSER_PASSWORD: ${INITIAL_SUPERUSER_PASSWORD:-}
+      INITIAL_SUPERUSER_FIRSTNAME: ${INITIAL_SUPERUSER_FIRSTNAME:-}
+      INITIAL_SUPERUSER_LASTNAME: ${INITIAL_SUPERUSER_LASTNAME:-}
+    volumes:
+      - uploads:/app/uploads
+
+  frontend:
+    build: ./frontend
+    image: effsync-frontend:${EFFSYNC_TAG:-local}
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${EFFSYNC_BIND:-127.0.0.1}:${EFFSYNC_PORT:-8080}:8080"
+
+  # backups (D9), only on demand:
+  #   docker compose -f docker-compose.prod.yml --env-file .env.prod run --rm backup
+  #   docker compose -f docker-compose.prod.yml --env-file .env.prod run --rm backup /scripts/restore.sh /backups/<file>.dump
+  backup:
+    image: postgres:17-alpine
+    profiles: ["tools"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: *database-url
+      BACKUP_DIR: /backups
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ./backend/scripts:/scripts:ro
+      - ${BACKUP_HOST_DIR:-./backups}:/backups
+    entrypoint: ["bash"]
+    command: ["/scripts/backup.sh"]
+
+volumes:
+  db-data:
+  uploads:
