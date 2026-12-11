@@ -58,7 +58,10 @@ export class SessionService {
         hash(refreshToken),
       );
       // the conditional revoke also stops a parallel refresh with the same token
-      if (!session || !(await this.refreshTokens.revokeIfActive(session.id))) {
+      if (
+        !session ||
+        !(await this.refreshTokens.revokeIfActive(session.id, session.user_id))
+      ) {
         throw new UnauthorizedException("Ungültiges Refresh-Token");
       }
       const { token } = this.auth.issueToken(session.users);
@@ -76,9 +79,12 @@ export class SessionService {
     });
   }
 
-  /** Revokes the session; an unknown or already revoked token is ignored. */
+  /**
+   * Ends the session; an unknown token is ignored. #165 review: by the
+   * session, so a cookie another tab just rotated still signs this one out.
+   */
   async logout(refreshToken: string): Promise<void> {
-    await this.refreshTokens.revokeActiveByHash(hash(refreshToken));
+    await this.refreshTokens.revokeSessionOfToken(hash(refreshToken));
   }
 
   /** #165: the user's active sessions; the one of `refreshToken` is marked current. */

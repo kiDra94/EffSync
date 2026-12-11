@@ -4,7 +4,9 @@ import { Test, TestingModule } from "@nestjs/testing";
 import request from "supertest";
 import { App } from "supertest/types";
 import { AppModule } from "../src/app.module";
+import { RefreshTokenRepository } from "../src/contexts/identity-access/application/ports/refresh-token.repository";
 import { SessionService } from "../src/contexts/identity-access/application/session.service";
+import { SESSION_LOCK } from "../src/contexts/identity-access/infrastructure/persistence/prisma-refresh-token.repository";
 import { PrismaService } from "../src/shared/infrastructure/prisma/prisma.service";
 import { createTestApp } from "./setup/create-test-app";
 import { Session, sessionOf, withRefreshCookie } from "./setup/refresh-cookie";
@@ -153,39 +155,76 @@ describe("Active sessions (e2e)", () => {
     await refresh(foreignToken).expect(201);
   });
 
-  // review SE1: a refresh that rotates the row while the sign-out runs must
-  // not let the session escape (the statement would skip the old row and not
-  // see the new one)
-  it("signs a session out that is rotating at the same moment", async () => {
+  // review SE1 and SE3: a refresh rotates a session in one transaction; a
+  // revoke beside it must not let the session escape. The rotation is held
+  // open here as SessionService.refresh runs it: the user's session lock
+  // first, then the old row revoked and the new one inserted.
+  const rotatedToken = (n: number) => String(n).repeat(43);
+  async function whileRotating(
+    userId: number,
+    rotated: string,
+    revoke: (sessionId: string) => Promise<number>,
+  ) {
     const prisma = app.get(PrismaService);
-    const started = await app.get(SessionService).start(2, CHROME_WINDOWS);
+    const started = await app.get(SessionService).start(userId, CHROME_WINDOWS);
     const old = await sessionRow(app, started);
-    const rotatedToken = "r".repeat(43);
-    let answer: Promise<request.Response> | undefined;
-
+    let status: Promise<number> | undefined;
     await prisma.$transaction(async (tx) => {
-      // what SessionService.refresh does, held open while the sign-out comes
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(${SESSION_LOCK}::int, ${userId}::int)`;
       await tx.refresh_tokens.update({
         where: { id: old.id },
         data: { revoked_at: new Date() },
       });
       await tx.refresh_tokens.create({
         data: {
-          user_id: 2,
-          token_hash: createHash("sha256").update(rotatedToken).digest("hex"),
+          user_id: userId,
+          token_hash: createHash("sha256").update(rotated).digest("hex"),
           expires_at: old.expires_at,
           session_id: old.session_id,
           created_at: old.created_at,
           device: old.device,
         },
       });
-      answer = revoke(laptop, old.session_id).then((response) => response);
-      // the sign-out waits for this transaction's lock on the old row
+      status = revoke(old.session_id);
+      // the revoke waits for this transaction
       await new Promise((resolve) => setTimeout(resolve, 300));
     });
+    return { status: await status! };
+  }
 
-    expect((await answer!).status).toBe(204);
-    await refresh(rotatedToken).expect(401);
+  it("signs a session out that is rotating at the same moment", async () => {
+    const token = rotatedToken(1);
+    const { status } = await whileRotating(
+      2,
+      token,
+      async (sessionId) => (await revoke(laptop, sessionId)).status,
+    );
+
+    expect(status).toBe(204);
+    await refresh(token).expect(401);
+  });
+
+  it("ends every session on a password change, also one rotating at that moment", async () => {
+    const token = rotatedToken(2);
+    const { status } = await whileRotating(4, token, () =>
+      app.get(RefreshTokenRepository).revokeAllForUser(4),
+    );
+
+    expect(status).toBeGreaterThanOrEqual(1);
+    await refresh(token).expect(401);
+    await refresh(foreignToken).expect(401);
+  });
+
+  it("logs a session out with a cookie another tab already rotated", async () => {
+    const started = await app.get(SessionService).start(6, FIREFOX_LINUX);
+    const rotated = sessionOf(await refresh(started).expect(201));
+
+    // the old cookie, already revoked by the rotation
+    await withRefreshCookie(http().post("/api/auth/logout"), started).expect(
+      204,
+    );
+
+    await refresh(rotated.refreshToken).expect(401);
   });
 
   it("refuses an id that is no UUID with 400", async () => {

@@ -53,3 +53,33 @@ Log of issue #165; the plan is [SESSIONS_GOALS.md](SESSIONS_GOALS.md).
 **Verified:** `lint`, `knip`, `check:size`, `check:colors`, `check:i18n` (1061 keys), `build` green; `test:coverage` 169 files, 1188 tests green. Backend S1 again after the fix: unit 858, e2e 269 green.
 
 **Learned:** a rotation can happen between any two requests of the same browser; anything that compares a cookie with the rows has to go by the session, not the row.
+
+## 2026-12-11 – SE3: Cypress, docs and final verification
+
+**Done:**
+- New `cypress/e2e/sessions.cy.js`:
+  - against the real backend, Felix opens the tab: one session is marked, "Dieses Gerät" has no button; axe clean
+  - stubbed, the sign-out of another device: the question names it and the 15 minutes, the `DELETE` goes to its id, the list and the message follow; axe clean with the dialog open
+- Docs:
+  - `FOLLOW_UP_PLAN.md`: G7 done, with the decisions
+  - `THESIS_ALIGNMENT.md`: T13 (the third cookie route only marks) and T51 (sessions with devices)
+  - `README.md` and `README.de.md`: the two routes in the authentication section
+- **Review (`code-review`, medium) on the whole branch:**
+  - The second try of SE1 wasn't enough: two rotations back to back could still let a signed-out session escape, and the UI then claimed "wurde abgemeldet". Replaced by a lock per user (`pg_advisory_xact_lock(165, user_id)`, held until the transaction ends). Every change to a user's sessions takes it first: the refresh's revoke, the sign-out, the logout, and the revoke-all of the password and 2FA changes. A revoke then starts only after a rotation has committed and sees its new row.
+  - Pre-existing, fixed too: the password change and 2FA had the same race (a compromised account's attacker could keep a session that was refreshing at that moment). Logout with a cookie another tab had just rotated revoked nothing; it now ends the session of the token, revoked row or not.
+  - The frontend no longer claims a sign-out on a 404: it reloads the list and says the session had already ended.
+
+**Tests:**
+- `sessions.e2e-spec.ts`: a sign-out and a password change while a rotation is held open (taking the lock as the refresh does); both fail without the lock. A logout with an already rotated cookie ends the session.
+- `session.service.spec.ts`: the refresh revokes under the user's lock; logout goes by the token's session.
+- `SessionsList.spec.js`: a 404 reloads the list without a success message.
+
+**Verified:**
+- S1: `lint:check`, `tsc`, `knip`, depcruise, `build` green; unit 858, e2e 48 suites with 271 tests green.
+- S2: `lint`, `knip`, `check:size`, `check:colors`, `check:i18n` (1062 keys), `build` green; `test:coverage` 169 files green.
+- S3: all Cypress specs in Chromium against the preview build and the test backend, 108 of 108 (before the SE3 review fixes; `act` below runs them on the final state).
+
+**Learned:** retrying a statement narrows a race but doesn't close it; serialising the writers does.
+- S4 `act` on the final state: `backend-tests` (858), `backend-e2e` (271), `frontend-tests`, `restore-drill` and `frontend-e2e` in Chrome and Edge (108 of 108 each) succeeded.
+
+**Open:** your manual check with two browsers.

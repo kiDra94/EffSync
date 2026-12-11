@@ -63,11 +63,6 @@ function close() {
   if (!revoking.value) asking.value = null;
 }
 
-function drop(session) {
-  sessions.value = sessions.value.filter((s) => s.id !== session.id);
-  asking.value = null;
-  done.value = t('sessions.revoked', { device: deviceName(session) });
-}
 
 async function revoke() {
   const session = asking.value;
@@ -75,11 +70,19 @@ async function revoke() {
   revokeFailed.value = false;
   try {
     await authStore.revokeSession(session.id);
-    drop(session);
+    sessions.value = sessions.value.filter((s) => s.id !== session.id);
+    asking.value = null;
+    done.value = t('sessions.revoked', { device: deviceName(session) });
   } catch (error) {
-    // signed out elsewhere already, or expired: it is gone either way
-    if (error?.response?.status === 404) drop(session);
-    else revokeFailed.value = true;
+    if (error?.response?.status === 404) {
+      // no active session with this id any more (signed out elsewhere or
+      // expired): the list shows what the server has now, no success claimed
+      asking.value = null;
+      await load();
+      done.value = t('sessions.gone');
+    } else {
+      revokeFailed.value = true;
+    }
   } finally {
     revoking.value = false;
   }

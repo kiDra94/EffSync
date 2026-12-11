@@ -30,10 +30,15 @@ export abstract class RefreshTokenRepository {
   abstract findActiveByHash(
     tokenHash: string,
   ): Promise<RefreshTokenWithUser | null>;
-  /** Revokes the row if it is still active; false if someone else revoked it first. */
-  abstract revokeIfActive(id: number): Promise<boolean>;
-  /** Revokes the active session with this hash, if there is one. */
-  abstract revokeActiveByHash(tokenHash: string): Promise<void>;
+  /**
+   * Revokes the row if it is still active; false if someone else revoked it
+   * first. Like every revoke here, it waits for the user's other session
+   * changes (review #165): call it inside the refresh's unit of work, so the
+   * rotation finishes before anyone else touches the user's sessions.
+   */
+  abstract revokeIfActive(id: number, userId: number): Promise<boolean>;
+  /** Ends the session this token belongs to, even if another tab rotated it already. */
+  abstract revokeSessionOfToken(tokenHash: string): Promise<void>;
   /** Revokes all active sessions of the user (password change, M13); returns how many. */
   abstract revokeAllForUser(userId: number): Promise<number>;
   /** #165: the user's not revoked, not expired sessions, the latest use first. */

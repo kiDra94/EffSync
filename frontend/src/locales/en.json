@@ -1219,7 +1219,8 @@
     "confirmTitle": "Sign out device?",
     "confirmText": "{device} will be signed out and has to sign in there again. A page still open there can keep working for up to 15 minutes.",
     "revokeError": "The device wasn't signed out. Please try again.",
-    "revoked": "{device} was signed out."
+    "revoked": "{device} was signed out.",
+    "gone": "That session had already ended. The list is reloaded."
   },
   "settings": {
     "title": "Settings",

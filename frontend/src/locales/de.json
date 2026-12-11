@@ -1219,7 +1219,8 @@
     "confirmTitle": "Gerät abmelden?",
     "confirmText": "{device} wird abgemeldet und muss sich dort neu anmelden. Eine dort offene Seite kann noch bis zu 15 Minuten weiterarbeiten.",
     "revokeError": "Das Gerät wurde nicht abgemeldet. Versuche es noch einmal.",
-    "revoked": "{device} wurde abgemeldet."
+    "revoked": "{device} wurde abgemeldet.",
+    "gone": "Diese Sitzung war schon beendet. Die Liste ist neu geladen."
   },
   "settings": {
     "title": "Einstellungen",

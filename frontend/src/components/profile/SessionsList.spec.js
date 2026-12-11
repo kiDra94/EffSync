@@ -102,17 +102,22 @@ describe('SessionsList', () => {
     wrapper.unmount()
   })
 
-  it('drops a session that is already gone (404)', async () => {
+  // review SE3: a 404 claims no sign-out; the list shows the server's state
+  it('reloads the list when the session is already gone (404), without claiming a sign-out', async () => {
     api.revokeSession.mockRejectedValue({ response: { status: 404 } })
     const wrapper = await mountIt()
+    api.listSessions.mockResolvedValue([THIS, OLD])
 
     await rows(wrapper)[2].find('button').trigger('click')
     await flushPromises()
     dialogButton('Abmelden').click()
     await flushPromises()
 
+    expect(api.listSessions).toHaveBeenCalledTimes(2)
     expect(rows(wrapper)).toHaveLength(2)
     expect(dialog()).toBeNull()
+    expect(wrapper.find('[role="status"]').text()).toBe('Diese Sitzung war schon beendet. Die Liste ist neu geladen.')
+    expect(wrapper.text()).not.toContain('wurde abgemeldet')
     wrapper.unmount()
   })
 

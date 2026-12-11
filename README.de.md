@@ -187,10 +187,11 @@ Die API authentifiziert jede Anfrage mit einem kurzlebigen Access-Token (ein JWT
 - **Setzen:** Login, der Zwei-Faktor-Schritt, die Passwortänderung und der Google-Login setzen das Cookie.
 - **Refresh:** `POST /api/auth/refresh` rotiert es und liefert einen neuen Access-Token.
 - **Logout:** `POST /api/auth/logout` widerruft die Sitzung und löscht das Cookie.
+- **Sitzungen:** `GET /api/auth/sessions` listet die eigenen aktiven Sitzungen mit ihrem Gerät (nur Browser und System, keine IP-Adresse) und markiert die des Cookies dieses Browsers; `DELETE /api/auth/sessions/:id` meldet eine ab. Beide brauchen den Access-Token. Das Profil zeigt sie im Tab „Sitzungen“.
 - **Frontend:** Der Access-Token liegt nur im Speicher. Nach einem Reload holt das Frontend über das Cookie einen neuen; der Speicher des Browsers (`localStorage`, `sessionStorage`) enthält nichts.
 
 **CSRF:**
-- Alle Routen außer Refresh und Logout akzeptieren nur den Header, und den kann eine fremde Seite den Browser nicht mitschicken lassen.
+- Alle Routen außer Refresh und Logout akzeptieren nur den Header, und den kann eine fremde Seite den Browser nicht mitschicken lassen. Die Sitzungsliste liest das Cookie zwar auch, aber nur, um die aktuelle Sitzung zu markieren, und braucht ebenfalls den Header.
 - Die beiden Cookie-Routen schützt `SameSite=Strict`. Zusätzlich nehmen sie das Cookie nur vom Origin aus `FRONTEND_URL` an (Header `Origin`, sonst 403).
 - Die Routen, die das Cookie setzen (Login, Zwei-Faktor-Schritt, Passwortänderung), lehnen Anfragen von einem fremden Origin ab. So kann keine fremde Seite einen Browser mit einem Konto ihrer Wahl anmelden (Login-CSRF).
 - Den Google-Callback erreicht die Weiterleitung von Google, deshalb kann er den `Origin` nicht prüfen. Stattdessen legt jeder Start des Google-Logins einen zufälligen OAuth-`state` in das kurzlebige httpOnly-Cookie `effsync_oauth` (`SameSite=Lax`, damit es die Weiterleitung von Google zurück übersteht; `Path=/api/auth/google`, 10 Minuten) und schickt ihn an Google. Der Callback macht nur weiter, wenn Google denselben Wert zurückbringt, und prüft das, bevor der Code eingelöst wird; so kann die Callback-URL einer anderen Person keinen Browser anmelden. Ob der Start ein Login oder ein Passwort-Reset war, kommt ebenfalls aus diesem Cookie, nie aus der URL.

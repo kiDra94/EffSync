@@ -27,7 +27,7 @@ describe("SessionService", () => {
       create: jest.fn().mockResolvedValue({ id: 1 }),
       findActiveByHash: jest.fn(),
       revokeIfActive: jest.fn().mockResolvedValue(true),
-      revokeActiveByHash: jest.fn().mockResolvedValue(undefined),
+      revokeSessionOfToken: jest.fn().mockResolvedValue(undefined),
       revokeAllForUser: jest.fn(),
       listActive: jest.fn(),
       sessionIdOf: jest.fn().mockResolvedValue(null),
@@ -83,7 +83,8 @@ describe("SessionService", () => {
     expect(repository.findActiveByHash).toHaveBeenCalledWith(
       sha256("old-refresh-token"),
     );
-    expect(repository.revokeIfActive).toHaveBeenCalledWith(3);
+    // review #165: under the lock on the user's sessions
+    expect(repository.revokeIfActive).toHaveBeenCalledWith(3, 7);
     expect(repository.create).toHaveBeenCalledTimes(1);
     expect(unitOfWork.run).toHaveBeenCalledTimes(1);
     expect(auth.issueToken).toHaveBeenCalledWith(user);
@@ -118,7 +119,7 @@ describe("SessionService", () => {
   it("revokes the session on logout by its hash in one query", async () => {
     await expect(sessions.logout("current")).resolves.toBeUndefined();
 
-    expect(repository.revokeActiveByHash).toHaveBeenCalledWith(
+    expect(repository.revokeSessionOfToken).toHaveBeenCalledWith(
       sha256("current"),
     );
     expect(repository.findActiveByHash).not.toHaveBeenCalled();

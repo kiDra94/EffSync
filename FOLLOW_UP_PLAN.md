@@ -132,6 +132,14 @@ The text below is the original plan.
 
 **Issue #165.**
 
+**Done in #165** (branch `165-active-sessions-in-the-profile`; plan in [SESSIONS_GOALS.md](SESSIONS_GOALS.md), log in [SESSIONS_PROGRESS.md](SESSIONS_PROGRESS.md)). Decided:
+- browser and OS only, no IP address (by you)
+- the routes are `GET /auth/sessions` and `DELETE /auth/sessions/:id`, where the browser sends the session cookie that marks "dieses Gerät" (D1)
+- a stable `session_id` carried through every rotation (D2); the column is `device`, holding only the label (D3)
+- the current session has no button (D4); a signed-out device keeps its access token for up to 15 minutes, and the confirmation says so (D5)
+
+The section below is the original proposal.
+
 **Problem.** The old "Aktivität" tab showed made-up data and was removed (FE16). A real one needs sessions with devices.
 
 **Design.**
@@ -356,7 +364,7 @@ The text below is the original plan.
 2. ~~**G3** lesson editor (frontend), which benefits from G4.~~ Done in #156.
 3. ~~**G1** chat read tracking (schema change; F12).~~ Done in #160.
 4. ~~**G2** comment mails, then the digest (F13).~~ Done in #161.
-5. **G7** sessions (#165) (~~together with **G12**~~, which was done in #149; G7 builds on its `refresh_tokens` changes).
+5. ~~**G7** sessions~~ done in #165 (~~together with **G12**~~, which was done in #149).
 6. ~~**G14** OAuth `state` soon, as it closes the last login-CSRF path.~~ Done in #152.
 7. ~~**G16 and G15**~~ done in #164.
 8. ~~**G11, G8**~~ done in #158; **G10** (#166) when a device is at hand, **G13** (#167) with Orca; ~~**G9**~~ closed without a change.

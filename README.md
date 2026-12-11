@@ -187,10 +187,11 @@ The API authenticates every request with a short-lived access token (a JWT, 15 m
 - **Setting the cookie:** login, the two-factor step, the password change and the Google sign-in set it.
 - **Refresh:** `POST /api/auth/refresh` rotates the cookie and returns a new access token.
 - **Logout:** `POST /api/auth/logout` revokes the session and clears the cookie.
+- **Sessions:** `GET /api/auth/sessions` lists the own active sessions with their device (browser and system only, no IP address) and marks the one of this browser's cookie; `DELETE /api/auth/sessions/:id` signs one out. Both need the access token. The profile shows them in the "Sitzungen" tab.
 - **Frontend:** the access token lives in memory only. After a reload the frontend gets a new one through the cookie; the browser's storage (`localStorage`, `sessionStorage`) holds nothing.
 
 **CSRF:**
-- Every route except refresh and logout accepts only the header, which another site can't make the browser send.
+- Every route except refresh and logout accepts only the header, which another site can't make the browser send. The session list reads the cookie too, but only to mark the current session, and needs the header as well.
 - The two cookie routes are protected by `SameSite=Strict`. They also accept the cookie only from the origin in `FRONTEND_URL` (the `Origin` header; 403 otherwise).
 - The routes that set the cookie (login, the two-factor step, the password change) refuse a request from another origin, so another site can't sign a browser in to an account of its choosing (login CSRF).
 - The Google callback is reached by Google's redirect, so it can't check the `Origin`. Instead, each start of the Google sign-in keeps a random OAuth `state` in the short-lived httpOnly cookie `effsync_oauth` (`SameSite=Lax`, so it survives the redirect back from Google; `Path=/api/auth/google`, 10 minutes) and sends it to Google. The callback goes on only when Google brings back the same value, checked before the code is exchanged; so another person's callback URL can't sign a browser in. Whether the start was a sign-in or a password reset also comes from that cookie, never from the URL.
