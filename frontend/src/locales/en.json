@@ -1117,6 +1117,7 @@
     "tab": {
       "profile": "Profile",
       "security": "Security",
+      "sessions": "Sessions",
       "notifications": "Notifications",
       "email": "Email"
     },
@@ -1202,6 +1203,23 @@
     "loadError": "The email settings could not be loaded.",
     "saveError": "The change was not saved. Try again.",
     "saved": "Saved."
+  },
+  "sessions": {
+    "title": "Signed-in devices",
+    "intro": "You're signed in here right now. A sign-in lasts 7 days. We store only the browser and system, no IP address.",
+    "loading": "Loading sessions …",
+    "loadError": "The sessions couldn't be loaded.",
+    "empty": "No active sessions.",
+    "unknownDevice": "Unknown device",
+    "current": "This device",
+    "since": "Signed in on {date}",
+    "lastUse": "last active {time}",
+    "revoke": "Sign out",
+    "revokeFor": "Sign out {device}",
+    "confirmTitle": "Sign out device?",
+    "confirmText": "{device} will be signed out and has to sign in there again. A page still open there can keep working for up to 15 minutes.",
+    "revokeError": "The device wasn't signed out. Please try again.",
+    "revoked": "{device} was signed out."
   },
   "settings": {
     "title": "Settings",

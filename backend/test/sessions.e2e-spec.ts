@@ -119,6 +119,12 @@ describe("Active sessions (e2e)", () => {
     );
     // a browser update shows up
     expect(after.device).toBe("Chrome · Windows");
+    // review SE2: a request that still carries the old cookie (another tab
+    // rotated it meanwhile) marks the same session
+    const withOldCookie = await listed(laptop);
+    expect(withOldCookie.filter((s) => s.current)).toEqual([
+      expect.objectContaining({ id: after.session_id }),
+    ]);
     // still one entry for the session, now marked through the new cookie
     laptop = rotated;
     const sessions = await listed(laptop);

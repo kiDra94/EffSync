@@ -118,6 +118,9 @@ export const useAuthStore = defineStore('auth', () => {
     const getTwoFactorStatus = async () => (await authApi.getTwoFactorStatus()).data
     const setupTwoFactor = async () => (await authApi.setupTwoFactor()).data
     const enableTwoFactor = (code) => authApi.enableTwoFactor(code)
+    // #165: the own sessions with their device; signing one out
+    const listSessions = async () => (await authApi.listSessions()).data ?? []
+    const revokeSession = (id) => authApi.revokeSession(id)
 
     // T47 (M27): the change ends all sessions; this one gets new tokens
     async function changePassword(currentPassword, newPassword) {
@@ -279,6 +282,8 @@ export const useAuthStore = defineStore('auth', () => {
         enableTwoFactor,
         changePassword,
         disableTwoFactor,
+        listSessions,
+        revokeSession,
         logout,
         loadUser,
         register,

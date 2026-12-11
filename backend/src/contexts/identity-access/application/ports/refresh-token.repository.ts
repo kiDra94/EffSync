@@ -18,7 +18,6 @@ export interface NewRefreshToken {
 /** #165: an active session as the profile lists it. */
 interface ActiveSession {
   session_id: string;
-  token_hash: string;
   device: string | null;
   created_at: Date;
   last_used_at: Date;
@@ -39,6 +38,11 @@ export abstract class RefreshTokenRepository {
   abstract revokeAllForUser(userId: number): Promise<number>;
   /** #165: the user's not revoked, not expired sessions, the latest use first. */
   abstract listActive(userId: number): Promise<ActiveSession[]>;
+  /** #165: the session of the user's row with this hash, revoked or not; null if none. */
+  abstract sessionIdOf(
+    userId: number,
+    tokenHash: string,
+  ): Promise<string | null>;
   /** #165: revokes the user's active session with this id; false if there is none. */
   abstract revokeSession(userId: number, sessionId: string): Promise<boolean>;
   /** Deletes the rows whose expiry has passed; returns how many. */

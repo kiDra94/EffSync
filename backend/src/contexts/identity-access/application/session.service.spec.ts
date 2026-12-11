@@ -30,6 +30,7 @@ describe("SessionService", () => {
       revokeActiveByHash: jest.fn().mockResolvedValue(undefined),
       revokeAllForUser: jest.fn(),
       listActive: jest.fn(),
+      sessionIdOf: jest.fn().mockResolvedValue(null),
       revokeSession: jest.fn().mockResolvedValue(true),
       deleteExpired: jest.fn().mockResolvedValue(4),
     };
@@ -182,23 +183,26 @@ describe("SessionService", () => {
   });
 
   describe("list", () => {
-    const row = (token: string, device: string | null) => ({
-      session_id: `id-${token}`,
-      token_hash: sha256(token),
+    const row = (id: string, device: string | null) => ({
+      session_id: id,
       device,
       created_at: new Date("2026-12-10T08:00:00Z"),
       last_used_at: new Date("2026-12-11T08:00:00Z"),
     });
 
-    it("lists the user's active sessions, marks the cookie's one and never returns a hash", async () => {
+    it("lists the user's active sessions and marks the cookie's one by its session id", async () => {
       repository.listActive.mockResolvedValue([
-        row("mine", "Firefox · Linux"),
-        row("other", null),
+        row("id-mine", "Firefox · Linux"),
+        row("id-other", null),
       ]);
+      repository.sessionIdOf.mockResolvedValue("id-mine");
 
       const list = await sessions.list(7, "mine");
 
       expect(repository.listActive).toHaveBeenCalledWith(7);
+      // review SE2: by the session, so a cookie another tab just rotated
+      // (its row revoked) still marks it; only the user's own rows count
+      expect(repository.sessionIdOf).toHaveBeenCalledWith(7, sha256("mine"));
       expect(list).toEqual([
         {
           id: "id-mine",
@@ -213,15 +217,15 @@ describe("SessionService", () => {
           current: false,
         }),
       ]);
-      expect(JSON.stringify(list)).not.toContain(sha256("mine"));
     });
 
     it("marks none without a cookie", async () => {
-      repository.listActive.mockResolvedValue([row("mine", null)]);
+      repository.listActive.mockResolvedValue([row("id-mine", null)]);
 
       const [only] = await sessions.list(7, undefined);
 
       expect(only.current).toBe(false);
+      expect(repository.sessionIdOf).not.toHaveBeenCalled();
     });
   });
 

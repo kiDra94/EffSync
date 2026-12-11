@@ -72,13 +72,20 @@ export class PrismaRefreshTokenRepository extends RefreshTokenRepository {
       },
       select: {
         session_id: true,
-        token_hash: true,
         device: true,
         created_at: true,
         last_used_at: true,
       },
       orderBy: [{ last_used_at: "desc" }, { id: "desc" }],
     });
+  }
+
+  async sessionIdOf(userId: number, tokenHash: string) {
+    const row = await this.unitOfWork.client().refresh_tokens.findFirst({
+      where: { user_id: userId, token_hash: tokenHash },
+      select: { session_id: true },
+    });
+    return row?.session_id ?? null;
   }
 
   async revokeSession(userId: number, sessionId: string) {

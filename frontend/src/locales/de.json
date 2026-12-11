@@ -1117,6 +1117,7 @@
     "tab": {
       "profile": "Profil",
       "security": "Sicherheit",
+      "sessions": "Sitzungen",
       "notifications": "Benachrichtigungen",
       "email": "E-Mail"
     },
@@ -1202,6 +1203,23 @@
     "loadError": "Die E-Mail-Einstellungen konnten nicht geladen werden.",
     "saveError": "Die Änderung wurde nicht gespeichert. Versuche es noch einmal.",
     "saved": "Gespeichert."
+  },
+  "sessions": {
+    "title": "Angemeldete Geräte",
+    "intro": "Hier bist du gerade angemeldet. Eine Anmeldung gilt 7 Tage. Wir speichern nur Browser und System, keine IP-Adresse.",
+    "loading": "Sitzungen werden geladen …",
+    "loadError": "Die Sitzungen konnten nicht geladen werden.",
+    "empty": "Keine aktiven Sitzungen.",
+    "unknownDevice": "Unbekanntes Gerät",
+    "current": "Dieses Gerät",
+    "since": "Angemeldet am {date}",
+    "lastUse": "zuletzt aktiv {time}",
+    "revoke": "Abmelden",
+    "revokeFor": "{device} abmelden",
+    "confirmTitle": "Gerät abmelden?",
+    "confirmText": "{device} wird abgemeldet und muss sich dort neu anmelden. Eine dort offene Seite kann noch bis zu 15 Minuten weiterarbeiten.",
+    "revokeError": "Das Gerät wurde nicht abgemeldet. Versuche es noch einmal.",
+    "revoked": "{device} wurde abgemeldet."
   },
   "settings": {
     "title": "Einstellungen",

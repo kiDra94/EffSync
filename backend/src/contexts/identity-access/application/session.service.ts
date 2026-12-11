@@ -86,14 +86,18 @@ export class SessionService {
     userId: number,
     refreshToken: string | undefined,
   ): Promise<SessionView[]> {
-    const current = refreshToken ? hash(refreshToken) : undefined;
+    // review SE2: by the session, not the row: another tab of this browser
+    // may have rotated the cookie this request carries, revoking its row
+    const current = refreshToken
+      ? await this.refreshTokens.sessionIdOf(userId, hash(refreshToken))
+      : null;
     const sessions = await this.refreshTokens.listActive(userId);
     return sessions.map((session) => ({
       id: session.session_id,
       device: session.device,
       created_at: session.created_at,
       last_used_at: session.last_used_at,
-      current: session.token_hash === current,
+      current: session.session_id === current,
     }));
   }
 

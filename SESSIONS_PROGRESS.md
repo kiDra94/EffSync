@@ -30,3 +30,26 @@ Log of issue #165; the plan is [SESSIONS_GOALS.md](SESSIONS_GOALS.md).
 **Learned:**
 - The row id changes with every refresh, so a session needs its own id.
 - An `updateMany` under READ COMMITTED can miss a row that a concurrent transaction inserts, even after waiting for that transaction.
+
+## 2026-12-11 – SE2: The "Sitzungen" tab
+
+**Done:**
+- `authApi.listSessions()` and `revokeSession(id)`; the auth store offers both (decision Q19: components get their data through a store).
+- New `components/profile/SessionsList.vue`:
+  - a panel "Angemeldete Geräte" with the note that only browser and system are stored
+  - this device first with the badge "Dieses Gerät" and no button (D4), then the others by their last use
+  - per session the device (or "Unbekanntes Gerät"), a monitor or phone icon, "Angemeldet am …" and "zuletzt aktiv vor …"
+  - "Abmelden" per other session, labelled with the device, asks in a `UiDialog` first; the question says that a page still open there can work for up to 15 minutes (D5)
+  - a failed sign-out shows in the dialog; a 404 (already gone) drops the session; loading states, a retry and an empty state
+- `UserProfileView.vue`: the tab "Sitzungen" between "Sicherheit" and "Benachrichtigungen" (`?tab=sessions`).
+- de and en texts (`sessions.*`, `profile.tab.sessions`).
+- **Review (`code-review`, medium):** while another tab of the same browser rotated the cookie, the list compared the old cookie with the newest row's hash, so the own browser showed as a foreign session with a sign-out button. Fixed in the backend: `list` looks up the session of the cookie's row, revoked or not (`sessionIdOf`, only the user's own rows), and marks by `session_id`. The rows no longer carry their hash out of the repository.
+
+**Tests:**
+- New `SessionsList.spec.js` (8 tests): order and badge, start date and button label, sign-out after the confirmation, cancel, a failed sign-out, a 404, retry, empty.
+- `authStore.spec.js`: the two store calls. `UserProfileView.spec.js`: five tabs, the sessions tab from the address.
+- Backend: `session.service.spec.ts` marks by the session id; `sessions.e2e-spec.ts` lists with a cookie that was just rotated and still marks its session.
+
+**Verified:** `lint`, `knip`, `check:size`, `check:colors`, `check:i18n` (1061 keys), `build` green; `test:coverage` 169 files, 1188 tests green. Backend S1 again after the fix: unit 858, e2e 269 green.
+
+**Learned:** a rotation can happen between any two requests of the same browser; anything that compares a cookie with the rows has to go by the session, not the row.

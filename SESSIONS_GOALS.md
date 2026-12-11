@@ -6,7 +6,7 @@ This file plans G7 in [FOLLOW_UP_PLAN.md](FOLLOW_UP_PLAN.md): the profile lists 
 
 Progress is logged in [SESSIONS_PROGRESS.md](SESSIONS_PROGRESS.md), created in milestone SE1.
 
-Status: **the device question decided by you 2026-12-10 in #165 (browser and OS only, no IP). D1–D5 are mine, for your check. SE1 done; SE2 next.**
+Status: **the device question decided by you 2026-12-10 in #165 (browser and OS only, no IP). D1–D5 are mine, for your check. SE1 and SE2 done; SE3 next.**
 
 ## Summary
 
@@ -39,9 +39,9 @@ Status: **the device question decided by you 2026-12-10 in #165 (browser and OS 
 - [x] The user-agent parsing: the common browsers and systems, `null` for anything unknown or missing. (unit)
 - [x] `GET /auth/sessions`: only the own active sessions, newest use first, with device, start and last use; the cookie's session is marked `current`. (e2e)
 - [x] `DELETE /auth/sessions/:id`: signs that session out, after which its cookie can't refresh; someone else's or an unknown id gives 404; other sessions stay. (e2e)
-- [ ] Profile tab "Sitzungen": the list with "Dieses Gerät", a button "Abmelden" per other session with a confirmation, an error and an empty state. (component)
+- [x] Profile tab "Sitzungen": the list with "Dieses Gerät", a button "Abmelden" per other session with a confirmation, an error and an empty state. (component)
 - [ ] Cypress: the tab lists the session and marks it; axe clean.
-- [ ] de and en texts; `check:i18n` green.
+- [x] de and en texts; `check:i18n` green.
 - [ ] CI green: all jobs, Cypress in Chrome and Edge, run locally with `act`.
 - [ ] Docs: `FOLLOW_UP_PLAN.md` (G7 done), `THESIS_ALIGNMENT.md` (T13, T51), the API overview in the READMEs if it lists the auth routes.
 - [ ] Your manual check with two browsers.
@@ -72,7 +72,7 @@ Status: **the device question decided by you 2026-12-10 in #165 (browser and OS 
   - `SessionService.list(userId, cookieToken)` and `revoke(userId, sessionId)`; repository methods for both.
   - `GET /auth/sessions` and `DELETE /auth/sessions/:id` (D1), with Swagger docs.
   - **Done when:** points 1–5 of section 2 pass; S1 green.
-- [ ] **SE2: The "Sitzungen" tab**
+- [x] **SE2: The "Sitzungen" tab**
   - `sessionsApi`, a `SessionsList.vue` in `components/profile`, the tab in `UserProfileView.vue` (`?tab=sessions`).
   - **Done when:** points 6 and 8 pass; S2 green.
 - [ ] **SE3: Cypress, docs and final verification**
