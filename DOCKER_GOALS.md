@@ -6,7 +6,7 @@ EffSync runs on a server with one command: a container each for the frontend, th
 
 Progress is logged in [DOCKER_PROGRESS.md](DOCKER_PROGRESS.md), created in milestone DK1.
 
-Status: **you said to start 2026-12-11. D1–D10 are mine, for your check. DK1–DK3 done; DK4 next.**
+Status: **you said to start 2026-12-11. D1–D10 are mine, for your check. DK1–DK4 done; your manual check is open.**
 
 ## Summary
 
@@ -98,7 +98,7 @@ Status: **you said to start 2026-12-11. D1–D10 are mine, for your check. DK1�
     - `down` and `up` keep the data
     - an update runs new migrations
     - backup and restore through the `backup` service work
-- [ ] **DK4: CI, docs and final verification**
+- [x] **DK4: CI, docs and final verification**
   - the `docker` CI job (D10)
   - README (en and de) section "Deployment with Docker"
   - `FOLLOW_UP_PLAN.md`; `THESIS_ALIGNMENT.md` F1
@@ -106,13 +106,13 @@ Status: **you said to start 2026-12-11. D1–D10 are mine, for your check. DK1�
 
 ## 4. Definition of done
 
-- [ ] `docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build` on a clean machine starts all three, and the app answers on the published port: sign in, a task, an upload and the live chat work. (smoke script, manual check)
-- [ ] `down` and `up` keep the database and the uploads; an update (`git pull`, `up -d --build`) runs new migrations.
-- [ ] The first Superuser comes from `.env.prod`; a second start changes nothing.
-- [ ] Containers run as non-root; no secret or `.env` in an image.
-- [ ] The CI job builds the images and passes the smoke check.
-- [ ] README (en and de) explains setup, start, stop, update, logs and backup; it feeds #49.
-- [ ] CI green, run locally with `act`.
+- [x] `docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build` on a clean machine starts all three, and the app answers on the published port: sign in, a task, an upload and the live chat work. (smoke script, manual check)
+- [x] `down` and `up` keep the database and the uploads; an update (`git pull`, `up -d --build`) runs new migrations.
+- [x] The first Superuser comes from `.env.prod`; a second start changes nothing.
+- [x] Containers run as non-root; no secret or `.env` in an image.
+- [x] The CI job builds the images and passes the smoke check.
+- [x] README (en and de) explains setup, start, stop, update, logs and backup; it feeds #49.
+- [x] CI green, run locally with `act`.
 - [ ] Your manual check: start the stack and use the app through it.
 
 ## 5. Out of scope

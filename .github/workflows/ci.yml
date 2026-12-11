@@ -275,3 +275,65 @@ jobs:
           npx prisma migrate reset --force
           npx ts-node prisma/test-seed.ts
           scripts/restore-drill.sh
+
+  docker:
+    # #173 (DOCKER_GOALS.md D10): build the production images, start the stack
+    # as docker-compose.prod.yml describes, with throwaway secrets, and check
+    # it through nginx. The smoke test runs in a container on the stack's
+    # network, so it reaches nginx the same way on GitHub and under act.
+    name: Docker Deployment
+    runs-on: ubuntu-latest
+    env:
+      COMPOSE: docker compose -p effsync-ci -f docker-compose.prod.yml --env-file .env.prod
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Write throwaway secrets
+        run: |
+          {
+            echo "PUBLIC_URL=https://effsync.ci.invalid"
+            echo "EFFSYNC_PORT=18080"
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)"
+            echo "JWT_SECRET=$(openssl rand -hex 32)"
+            echo "TWO_FACTOR_ENCRYPTION_KEY=$(openssl rand -hex 32)"
+            echo "INITIAL_SUPERUSER_USERNAME=ci-superuser"
+            echo "INITIAL_SUPERUSER_EMAIL=superuser@effsync.ci.invalid"
+            echo "INITIAL_SUPERUSER_PASSWORD=ci-$(openssl rand -hex 8)"
+            echo "GOOGLE_CLIENT_ID=not-used"
+            echo "GOOGLE_CLIENT_SECRET=not-used"
+          } > .env.prod
+
+      - name: Build the images and start the stack
+        run: $COMPOSE up -d --build --wait --wait-timeout 300
+
+      - name: The containers run without root
+        run: |
+          for service in backend frontend; do
+            uid=$($COMPOSE exec -T $service id -u)
+            echo "$service runs as $uid"
+            test "$uid" != 0
+          done
+
+      - name: Smoke test
+        run: |
+          . ./.env.prod
+          smoke() {
+            docker run -i --rm --network effsync-ci_default \
+              -e SMOKE_URL=http://frontend:8080 -e PUBLIC_URL="$PUBLIC_URL" \
+              -e SMOKE_USER="$INITIAL_SUPERUSER_USERNAME" \
+              -e SMOKE_PASSWORD="$INITIAL_SUPERUSER_PASSWORD" \
+              node:22-alpine node --input-type=module - "$@" < scripts/docker-smoke.mjs
+          }
+          smoke
+          # down keeps the volumes: after the restart the data is still there
+          $COMPOSE down
+          $COMPOSE up -d --wait --wait-timeout 180
+          smoke --again
+
+      - name: Logs of the stack
+        if: failure()
+        run: $COMPOSE logs --no-color
+
+      - name: Remove the stack and its volumes
+        if: always()
+        run: $COMPOSE down -v

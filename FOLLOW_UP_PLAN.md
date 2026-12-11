@@ -375,6 +375,23 @@ The text below is the original plan.
 
 Offline use with data stays future work F7.
 
+### G18 Production deployment with Docker — backend and ops, M
+
+**Done in #173** (branch `173-production-deployment-with-docker`; plan in [DOCKER_GOALS.md](DOCKER_GOALS.md), log in [DOCKER_PROGRESS.md](DOCKER_PROGRESS.md)).
+
+**Done:**
+- Dockerfiles for backend and frontend (nginx) and `docker-compose.prod.yml` with PostgreSQL
+- a production bootstrap for roles, permissions and the first Superuser
+- `GET /api/health` and `TRUST_PROXY`
+- backups through Compose
+- a CI job that builds the images and smoke-tests the stack
+
+It is the base for the operations manual (#49).
+
+**Found, not done:**
+- The backend refuses to start without `GOOGLE_CLIENT_ID`, so a school without Google sign-in must set placeholders. Making Google sign-in optional (no strategy, no button) is a small follow-up.
+- Pinning the base images by digest, scanning them, and security headers for the SPA in nginx (CSP) belong to the security review (#174).
+
 ## 3. Suggested order
 
 1. ~~**G4, G6, G5** (each S, backend reads only, no schema change): quick wins that remove visible gaps.~~ Done in #153.

@@ -225,7 +225,7 @@ Listed for your decision. Nothing here is planned as a milestone.
 
 | ID | Thesis reference | Description |
 |---|---|---|
-| F1 | `10_Ausblicke.tex:11-13` | Self-hosted production deployment with Docker Compose on a VPS; cron jobs for maintenance and data retention (archiving or deleting outdated records, configurable deletion periods). Per decision Q4 this also holds the CD part of T17 and the availability target T69 |
+| F1 | `10_Ausblicke.tex:11-13` | Self-hosted production deployment with Docker Compose on a VPS; cron jobs for maintenance and data retention (archiving or deleting outdated records, configurable deletion periods). Per decision Q4 this also holds the CD part of T17 and the availability target T69 **#173:** the Docker Compose part is done: `docker-compose.prod.yml` with PostgreSQL, the backend and the frontend's nginx, a production bootstrap, backups through Compose and a CI job that builds and smoke-tests the stack (`DOCKER_PROGRESS.md`). The VPS itself and the maintenance cron jobs for data retention stay future work |
 | F2 | `10_Ausblicke.tex:15-17` | Export of tasks and notes as CSV or JSON |
 | F3 | `10_Ausblicke.tex:19` | Central administration dashboard: monitoring of cron jobs (schedule, runtime, errors, archiving and deletion rules) and bundled management of students, classes, users, roles and records |
 | F4 | `10_Ausblicke.tex:26`; `01_Einleitung.tex:33-37`; `02_AusgangslageUndZielsetzung.tex:79-81` | Native mobile apps via Capacitor, including OS push notifications |

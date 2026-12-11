@@ -95,3 +95,30 @@ Log of issue #173 (plan: [DOCKER_GOALS.md](DOCKER_GOALS.md)).
 - Backup and restore:
   - `run --rm backup` writes the dump (mode 600, owned by root)
   - after deleting the smoke task, with the backend stopped, `run --rm -e RESTORE_CONFIRM=effsync backup /scripts/restore.sh /backups/<dump>` brings it back
+
+## 2026-12-11 – DK4: CI, docs and final verification
+
+**Done:**
+- CI job `docker` (D10):
+  - writes throwaway secrets, `up -d --build --wait` under its own project name `effsync-ci`
+  - checks that backend and frontend don't run as root
+  - runs `scripts/docker-smoke.mjs` in a `node:22-alpine` container on the stack's network, so it reaches nginx the same way on GitHub and under `act`, whose jobs use the host's Docker
+  - then `down`, `up` and the smoke test with `--again`
+  - logs on failure, `down -v` always
+- README (en and de):
+  - section "Deployment with Docker": configuring, starting, a reverse-proxy example for nginx and Caddy, the first sign-in, and a table for status, logs, stop, update, backup, restore and deleting
+  - a feature row
+  - the note on `TRUST_PROXY` in the production section
+- `backend/.env.example`: `TRUST_PROXY`.
+- `FOLLOW_UP_PLAN.md` G18 with two findings for later:
+  - Google sign-in can't be switched off
+  - image digests, scans and the SPA's security headers go to #174
+- `THESIS_ALIGNMENT.md` F1: the Compose part is done; the VPS and the retention cron jobs stay future work.
+
+**Review** (`code-review`, medium, the whole diff against `development`): no finding in #173's code. Two older ones, outside this diff, for the security review #174:
+- `authStore.js` never removes the tokens that versions before #149 left in `localStorage`
+- the login's Origin check runs after the password check, so a cross-site form can use up a victim's login throttle
+
+**Verified (`act`):** `docker` (both smoke runs 9 of 9 and 7 of 7, uid 1000 and 101), `backend-tests`, `backend-e2e` and `restore-drill` (with the seed's shared permission list) succeeded.
+
+**Open:** your manual check.
