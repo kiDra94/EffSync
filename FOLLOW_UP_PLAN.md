@@ -187,7 +187,11 @@ The text below is the original plan.
 
 ### G10 Touch dragging on a real device — test only, S
 
-**Issue #166** (later; waits for a device).
+**Issue #166.**
+
+**Done 2026-12-11** (manual check, entry in [FRONTEND_PROGRESS.md](FRONTEND_PROGRESS.md)): on a Samsung Galaxy S23 with Samsung Internet, over the local network (Vite with `--host`, the API through its proxy). Dragging a card by its grip between columns, scrolling while dragging, scrolling without an accidental drag, and the status menu all work. No iPhone was at hand; iOS stays unchecked.
+
+The section below is the original proposal.
 
 **Problem.** Board drag on touch is verified in emulation only (FE8).
 
@@ -367,6 +371,6 @@ The text below is the original plan.
 5. ~~**G7** sessions~~ done in #165 (~~together with **G12**~~, which was done in #149).
 6. ~~**G14** OAuth `state` soon, as it closes the last login-CSRF path.~~ Done in #152.
 7. ~~**G16 and G15**~~ done in #164.
-8. ~~**G11, G8**~~ done in #158; **G10** (#166) when a device is at hand, **G13** (#167) with Orca; ~~**G9**~~ closed without a change.
+8. ~~**G11, G8**~~ done in #158; ~~**G10**~~ done in #166 (Android), **G13** (#167) with Orca; ~~**G9**~~ closed without a change.
 
 Each item runs like a redesign milestone: an issue, tests first, the code review, an entry in FRONTEND_PROGRESS.md (or a new PROGRESS file), a local commit, and the THESIS_ALIGNMENT.md row (F12, F13, T71) updated when it closes a claim.

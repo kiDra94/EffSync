@@ -1372,3 +1372,21 @@ Tick the milestone checkbox in FRONTEND_GOALS.md only when its "Done when" condi
   - Locally both specs in one run: 88 of 88.
 
 **Failed / open:** the screen-reader pass (G13); backend texts stay German (decision L3).
+
+## 2026-12-11 – Follow-up: touch dragging on a real phone (issue #166, G10)
+
+**Done:** a manual check on a real phone, as FE8 had verified touch dragging in emulation only.
+- **Device:** Samsung Galaxy S23, Samsung Internet.
+- **Setup:** over the local network, no deployment:
+  - Vite with `--host`, the API through its dev proxy (`VITE_API_URL=/api`)
+  - the backend with `FRONTEND_URL` set to the laptop's address, so the Origin check accepts the phone
+  - nothing of this is committed
+- **Checked, all working:**
+  - dragging a card by its grip between columns; it stays there after a reload
+  - scrolling the board while dragging (autoscroll at the edge)
+  - scrolling without starting a drag by accident; a tap opens the task
+  - the status menu on a card as the fallback
+
+**Failed / open:**
+- No iPhone was at hand, so iOS (Safari) stays unchecked.
+- Noticed on the way: EffSync can't be installed as an app (no web app manifest, no service worker). That is a new issue of its own.
