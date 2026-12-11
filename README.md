@@ -97,6 +97,7 @@ Legend: ✅ implemented · 🟡 partially implemented · ❌ not implemented
 | Rate limiting and security headers (`@nestjs/throttler`, `helmet`) | Drazen / Ereny | ✅ |
 | Two-factor authentication (TOTP with an authenticator app, admin reset) | Ereny | ✅ |
 | Installable as an app (PWA: manifest, icons, an offline page; no offline data) | Drazen | ✅ |
+| Production deployment with Docker Compose (database, backend, nginx; backups, a smoke test in CI) | Drazen | ✅ |
 
 ### School administration
 
@@ -207,9 +208,72 @@ Deploying the cookie (issue #149) revokes all existing sessions (migration `2026
 
 ### Production: HTTPS behind a reverse proxy
 
-In production (`NODE_ENV=production`) the backend expects a reverse proxy (for example nginx or Traefik) in front of it that terminates TLS and sets `X-Forwarded-Proto`. The app trusts the first proxy, redirects every request that came in over plain HTTP with `308` (method and body are kept) to the same path under `PUBLIC_URL`, the backend's public `https://` address, which is required in production, and sends HSTS headers. Without such a proxy every request counts as HTTP and is redirected. Because the app trusts the proxy's `X-Forwarded-For` and `X-Forwarded-Proto`, the backend port (3000) must be reachable only through the proxy, not published or open in the network: otherwise a client can fake its IP address around the rate limit and skip the redirect. `THROTTLE_LIMIT` sets how many requests one IP address may make per minute (default 10); when the users share one public address, as behind a school's NAT, set it accordingly higher.
+In production (`NODE_ENV=production`) the backend expects a reverse proxy (for example nginx or Traefik) in front of it that terminates TLS and sets `X-Forwarded-Proto`. The app trusts the first proxy (`TRUST_PROXY` sets how many; the Docker setup below has two), redirects every request that came in over plain HTTP with `308` (method and body are kept) to the same path under `PUBLIC_URL`, the backend's public `https://` address, which is required in production, and sends HSTS headers. Without such a proxy every request counts as HTTP and is redirected. Because the app trusts the proxy's `X-Forwarded-For` and `X-Forwarded-Proto`, the backend port (3000) must be reachable only through the proxy, not published or open in the network: otherwise a client can fake its IP address around the rate limit and skip the redirect. `THROTTLE_LIMIT` sets how many requests one IP address may make per minute (default 10); when the users share one public address, as behind a school's NAT, set it accordingly higher.
 
 **Installing as an app (PWA, issue #170):** browsers offer installing EffSync (Chrome and Edge in the address bar or menu, Samsung Internet in its menu, Safari on iOS with "Zum Home-Bildschirm") only from a secure origin: HTTPS, or `localhost` in development. The proxy must serve `/sw.js`, `/manifest.webmanifest` and `/offline.html` from the root of the frontend's domain, as the build places them. The service worker caches only the offline page; every API request goes to the server.
+
+### Deployment with Docker
+
+`docker-compose.prod.yml` (issue #173, plan in [DOCKER_GOALS.md](DOCKER_GOALS.md)) runs EffSync with three containers:
+- **`db`**: PostgreSQL 17, with its data on the volume `db-data`
+- **`backend`**: on every start it applies the migrations, writes the base data and starts the API. The base data is the roles, the permissions and, once, the first Superuser. Uploads are on the volume `uploads`.
+- **`frontend`**: nginx serves the app and forwards `/api` and `/socket.io` to the backend. It is the only container with a port.
+
+HTTPS stays with your reverse proxy, which forwards to that port.
+
+You need Docker Engine with the Compose plugin (v2) and a reverse proxy with a certificate for your domain.
+
+1. **Configure:**
+   ```bash
+   cp .env.prod.example .env.prod && chmod 600 .env.prod
+   ```
+   Fill in:
+   - `PUBLIC_URL`, the public `https://` address
+   - the secrets (`openssl rand -hex 24` for `POSTGRES_PASSWORD`, `openssl rand -hex 32` for `JWT_SECRET` and `TWO_FACTOR_ENCRYPTION_KEY`)
+   - the first Superuser (`INITIAL_SUPERUSER_*`)
+   - SMTP
+   - Google (the backend needs values even without Google sign-in; placeholders will do)
+
+   `.env.prod` stays off git.
+2. **Start:**
+   ```bash
+   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+   ```
+   The stack listens on `127.0.0.1:8080` (`EFFSYNC_BIND`, `EFFSYNC_PORT`).
+3. **Reverse proxy:** forward the domain to that port and pass the forwarding headers. With nginx:
+   ```nginx
+   location / {
+     proxy_pass http://127.0.0.1:8080;
+     proxy_http_version 1.1;
+     proxy_set_header Host $host;
+     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+     proxy_set_header X-Forwarded-Proto $scheme;
+     proxy_set_header Upgrade $http_upgrade;
+     proxy_set_header Connection "upgrade";
+     proxy_read_timeout 1h;
+     client_max_body_size 26m;
+   }
+   ```
+   With Caddy, `reverse_proxy 127.0.0.1:8080` is enough.
+   - The backend trusts two proxies, yours and the frontend's nginx (`TRUST_PROXY=2`), so its rate limits see each client's address.
+   - Don't publish the port on a public interface: anyone who reaches it directly could forge those headers.
+4. **First sign-in:** sign in as `INITIAL_SUPERUSER_USERNAME`, change the password in the profile, then delete `INITIAL_SUPERUSER_PASSWORD` from `.env.prod`. A Superuser is created only while there is none, so later starts change nothing.
+
+**Operating** (each command with `docker compose -f docker-compose.prod.yml --env-file .env.prod`):
+
+| Task | Command |
+|---|---|
+| Status and health | `… ps` |
+| Logs | `… logs -f backend` (or `frontend`, `db`) |
+| Stop (data stays) | `… down` |
+| Update | `git pull`, then `… up -d --build`; the backend applies new migrations on start |
+| Back up | `… run --rm backup` writes `effsync-<time>.dump` to `./backups` (`BACKUP_HOST_DIR`, kept `BACKUP_KEEP_DAYS` days) |
+| Restore | `… stop backend`, then `… run --rm backup /scripts/restore.sh /backups/<file>.dump` (asks for the database name `effsync`), then `… start backend` |
+| Delete everything, data included | `… down -v` |
+
+- The dumps belong to root and only root can read them, as they hold password hashes.
+- Back up `.env.prod` too, above all `TWO_FACTOR_ENCRYPTION_KEY`.
+- CI builds both images on every pull request, starts the stack and runs `scripts/docker-smoke.mjs` through nginx. It checks sign-in, the live connection, a task, an upload, and that the data survives `down` and `up`.
 
 ### Backup and restore (runbook)
 
