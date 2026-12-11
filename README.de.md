@@ -96,6 +96,7 @@ Legende: ✅ umgesetzt · 🟡 teilweise umgesetzt · ❌ nicht umgesetzt
 | Systemkonfiguration für den Superuser: welche Berechtigungen jede Rolle hat | Drazen | ✅ |
 | Rate-Limiting und Security-Header (`@nestjs/throttler`, `helmet`) | Drazen / Ereny | ✅ |
 | Zwei-Faktor-Authentifizierung (TOTP mit Authenticator-App, Zurücksetzen durch Admins) | Ereny | ✅ |
+| Als App installierbar (PWA: Manifest, Icons, eine Offline-Seite; keine Offline-Daten) | Drazen | ✅ |
 
 ### Schulverwaltung
 
@@ -207,6 +208,8 @@ Das Ausrollen des Cookies (Issue #149) widerruft alle bestehenden Sitzungen (Mig
 ### Produktion: HTTPS hinter einem Reverse Proxy
 
 Im Produktivbetrieb (`NODE_ENV=production`) erwartet das Backend einen vorgeschalteten Reverse Proxy (z. B. nginx oder Traefik), der TLS terminiert und `X-Forwarded-Proto` setzt. Die App vertraut dem ersten Proxy, leitet jede Anfrage, die über unverschlüsseltes HTTP kam, mit `308` (Methode und Body bleiben erhalten) auf denselben Pfad unter `PUBLIC_URL` um, die öffentliche `https://`-Adresse des Backends, die im Produktivbetrieb Pflicht ist, und sendet HSTS-Header. Ohne einen solchen Proxy gilt jede Anfrage als HTTP und wird umgeleitet. Weil die App den Headern `X-Forwarded-For` und `X-Forwarded-Proto` des Proxys vertraut, darf der Backend-Port (3000) nur über den Proxy erreichbar sein, nicht veröffentlicht oder im Netz offen: sonst kann ein Client seine IP-Adresse am Rate Limit vorbei fälschen und die Umleitung umgehen. `THROTTLE_LIMIT` legt fest, wie viele Anfragen eine IP-Adresse pro Minute stellen darf (Standard 10); teilen sich die Benutzer eine öffentliche Adresse, etwa hinter dem NAT einer Schule, muss der Wert entsprechend höher sein.
+
+**Als App installieren (PWA, Issue #170):** Browser bieten das Installieren von EffSync (Chrome und Edge in der Adressleiste oder im Menü, Samsung Internet im Menü, Safari auf iOS mit „Zum Home-Bildschirm“) nur auf einem sicheren Origin an: HTTPS, oder `localhost` in der Entwicklung. Der Proxy muss `/sw.js`, `/manifest.webmanifest` und `/offline.html` im Wurzelverzeichnis der Frontend-Domain ausliefern, wo der Build sie ablegt. Der Service Worker speichert nur die Offline-Seite; jede API-Anfrage geht an den Server.
 
 ### Backup und Wiederherstellung (Runbook)
 

@@ -362,6 +362,19 @@ The text below is the original plan.
 
 **Proposal.** `GET /users/for-chat` already exists for this (`view_dashboard`, id, name and username, without the ghost user), and the members list of an existing task (`TaskMembersList.vue`) already uses it through `userStore.fetchForSelection()`. The form switches to it.
 
+### G17 Installable as an app (PWA) — frontend, S
+
+**Done in #170** (branch `170-install-effsync-as-an-app-pwa`; plan in [PWA_GOALS.md](PWA_GOALS.md), log in [PWA_PROGRESS.md](PWA_PROGRESS.md)).
+
+**Found** in the manual phone check of #166 (2026-12-11): the browser offered no "install" for EffSync.
+
+**Done:**
+- a web app manifest and icons from the logo
+- a service worker that keeps only an offline page, registered in the production build
+- the Apple home-screen tags
+
+Offline use with data stays future work F7.
+
 ## 3. Suggested order
 
 1. ~~**G4, G6, G5** (each S, backend reads only, no schema change): quick wins that remove visible gaps.~~ Done in #153.

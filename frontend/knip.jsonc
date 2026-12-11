@@ -2,5 +2,8 @@
   "$schema": "https://unpkg.com/knip@5/schema-jsonc.json",
   // #147 follow-up (issue #47): cy.checkA11y reads node_modules/axe-core/axe.min.js
   // as a file, so no import names the package
-  "ignoreDependencies": ["axe-core"]
+  "ignoreDependencies": ["axe-core"],
+  // #170: the browser loads the service worker by its URL (src/pwa.js
+  // registers '/sw.js'), so no import names the file
+  "ignore": ["public/sw.js"]
 }
