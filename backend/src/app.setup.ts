@@ -6,6 +6,7 @@ import * as fs from "fs";
 import helmet from "helmet";
 import { join } from "path";
 import { httpsOnly } from "./shared/presentation/https-only";
+import { trustProxyHops } from "./shared/presentation/trust-proxy";
 
 /**
  * HTTP configuration shared by main.ts and the E2E test app, so the tests
@@ -14,9 +15,10 @@ import { httpsOnly } from "./shared/presentation/https-only";
  */
 export function configureApp(app: NestExpressApplication) {
   // M30 (T62, decision Q4): production runs behind a TLS-terminating reverse
-  // proxy (README); plain HTTP is redirected there, HSTS (Helmet) stays
+  // proxy (README); plain HTTP is redirected there, HSTS (Helmet) stays.
+  // TRUST_PROXY (#173): 2 in the Docker setup, outer proxy plus nginx
   if (process.env.NODE_ENV === "production") {
-    app.set("trust proxy", 1);
+    app.set("trust proxy", trustProxyHops(process.env.TRUST_PROXY));
     app.use(httpsOnly(process.env.PUBLIC_URL ?? ""));
   }
   app.use(helmet());
@@ -75,6 +77,7 @@ export const API_TAGS: Record<string, string> = {
   schedules: "Schedules",
   "lesson-slots": "Lesson Slots",
   metrics: "Dashboard Metrics",
+  health: "Health Check",
 };
 
 function setupSwagger(app: NestExpressApplication) {

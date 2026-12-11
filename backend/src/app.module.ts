@@ -17,6 +17,7 @@ import {
 } from "@nestjs/throttler";
 import { APP_GUARD } from "@nestjs/core";
 import { ReportingModule } from "./contexts/reporting/reporting.module";
+import { HealthModule } from "./shared/health.module";
 
 @Module({
   imports: [
@@ -53,6 +54,7 @@ import { ReportingModule } from "./contexts/reporting/reporting.module";
     SchoolOrganizationModule,
     PrismaModule,
     ReportingModule,
+    HealthModule,
   ],
   providers: [
     {

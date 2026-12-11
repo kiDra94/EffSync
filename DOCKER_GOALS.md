@@ -6,7 +6,7 @@ EffSync runs on a server with one command: a container each for the frontend, th
 
 Progress is logged in [DOCKER_PROGRESS.md](DOCKER_PROGRESS.md), created in milestone DK1.
 
-Status: **you said to start 2026-12-11. D1–D10 are mine, for your check. DK1 next.**
+Status: **you said to start 2026-12-11. D1–D10 are mine, for your check. DK1 done; DK2 next.**
 
 ## Summary
 
@@ -70,7 +70,7 @@ Status: **you said to start 2026-12-11. D1–D10 are mine, for your check. DK1 n
 
 ## 3. Milestones
 
-- [ ] **DK1: Backend for production**
+- [x] **DK1: Backend for production**
   - `GET /api/health` (D7); `TRUST_PROXY` (D6)
   - the bootstrap command (D4) with the shared permission list
   - `prisma` and `dotenv` in `dependencies`

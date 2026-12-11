@@ -6,6 +6,7 @@ import * as bcrypt from "bcrypt";
 import {
   BCRYPT_COST,
   GHOST_USER,
+  PERMISSIONS,
   getPermissionsForRole,
 } from "../src/contexts/identity-access/application";
 
@@ -99,23 +100,8 @@ async function main() {
     await prisma.priorities.createMany({ data: prioritiesData });
     console.log(`✓ ${prioritiesData.length} Einträge in priorities erstellt`);
 
-    // Flags: READ=4, WRITE=2, EXECUTE=1
-    const permissionsData = [
-      { name: "view_dashboard", description: "Dashboard anschauen", flags: 4 }, // READ
-      { name: "manage_users", description: "Benutzer verwalten", flags: 7 }, // RWX
-      { name: "create_tasks", description: "Aufgaben erstellen", flags: 7 }, // RWX
-      { name: "edit_tasks", description: "Aufgaben bearbeiten", flags: 6 }, // RW
-      { name: "delete_tasks", description: "Aufgaben löschen", flags: 5 }, // RX
-      { name: "view_grades", description: "Noten einsehen", flags: 4 }, // READ
-      { name: "edit_grades", description: "Noten eintragen", flags: 6 }, // RW
-      { name: "manage_classes", description: "Klassen verwalten", flags: 7 }, // RWX
-      {
-        name: "view_schedules",
-        description: "Stundenpläne anschauen",
-        flags: 4,
-      }, // READ
-      { name: "manage_system", description: "System administrieren", flags: 7 }, // RWX
-    ];
+    // the permissions the production bootstrap writes too (#173)
+    const permissionsData = [...PERMISSIONS];
     await prisma.permissions.createMany({ data: permissionsData });
     console.log(`✓ 10 Einträge in permissions erstellt (mit Flags)`);
 

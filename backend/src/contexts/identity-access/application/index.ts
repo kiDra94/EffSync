@@ -12,6 +12,7 @@ export {
   isRoleIn,
   getPermissionsForRole,
 } from "../domain/role-permissions";
+export { PERMISSIONS } from "../domain/permission-catalog";
 export { BCRYPT_COST } from "./password-hashing";
 export { GHOST_USER, GHOST_USER_ID } from "../domain/ghost-user";
 export {
