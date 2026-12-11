@@ -6,7 +6,7 @@ EffSync runs on a server with one command: a container each for the frontend, th
 
 Progress is logged in [DOCKER_PROGRESS.md](DOCKER_PROGRESS.md), created in milestone DK1.
 
-Status: **you said to start 2026-12-11. D1–D10 are mine, for your check. DK1–DK4 done; your manual check is open.**
+Status: **you said to start 2026-12-11. D1–D10 are mine, for your check. DK1–DK4 done; your manual check passed 2026-12-11.**
 
 ## Summary
 
@@ -113,7 +113,7 @@ Status: **you said to start 2026-12-11. D1–D10 are mine, for your check. DK1�
 - [x] The CI job builds the images and passes the smoke check.
 - [x] README (en and de) explains setup, start, stop, update, logs and backup; it feeds #49.
 - [x] CI green, run locally with `act`.
-- [ ] Your manual check: start the stack and use the app through it.
+- [x] Your manual check: start the stack and use the app through it. (Passed 2026-12-11, through a temporary Caddy with HTTPS.)
 
 ## 5. Out of scope
 

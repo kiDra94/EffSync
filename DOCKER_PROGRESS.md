@@ -121,4 +121,8 @@ Log of issue #173 (plan: [DOCKER_GOALS.md](DOCKER_GOALS.md)).
 
 **Verified (`act`):** `docker` (both smoke runs 9 of 9 and 7 of 7, uid 1000 and 101), `backend-tests`, `backend-e2e` and `restore-drill` (with the seed's shared permission list) succeeded.
 
-**Open:** your manual check.
+**Manual check (2026-12-11):** passed.
+- The stack started from empty volumes with throwaway secrets, `PUBLIC_URL=https://localhost:8443`.
+- In front of it ran a temporary Caddy (`caddy reverse-proxy --from https://localhost:8443 --to frontend:8080 --internal-certs`), as the outer proxy.
+- In the browser you signed in as the initial Superuser and used the app; everything worked.
+- Stack, Caddy, volumes, secrets and dumps were removed afterwards. Nothing open.
