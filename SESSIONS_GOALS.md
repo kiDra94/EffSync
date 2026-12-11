@@ -6,7 +6,7 @@ This file plans G7 in [FOLLOW_UP_PLAN.md](FOLLOW_UP_PLAN.md): the profile lists 
 
 Progress is logged in [SESSIONS_PROGRESS.md](SESSIONS_PROGRESS.md), created in milestone SE1.
 
-Status: **the device question decided by you 2026-12-10 in #165 (browser and OS only, no IP). D1–D4 are mine, for your check. SE1 next.**
+Status: **the device question decided by you 2026-12-10 in #165 (browser and OS only, no IP). D1–D5 are mine, for your check. SE1 done; SE2 next.**
 
 ## Summary
 
@@ -34,11 +34,11 @@ Status: **the device question decided by you 2026-12-10 in #165 (browser and OS 
 
 ## 2. Definition of done
 
-- [ ] Migration: `refresh_tokens` gets `session_id` (UUID), `created_at`, `last_used_at` and `device`; existing rows get a fresh id and "now". (e2e)
-- [ ] A sign-in (password, 2FA, Google, password change) stores the device; a refresh keeps the session id, the start and the expiry, and moves `last_used_at`. (e2e)
-- [ ] The user-agent parsing: the common browsers and systems, `null` for anything unknown or missing. (unit)
-- [ ] `GET /auth/sessions`: only the own active sessions, newest use first, with device, start and last use; the cookie's session is marked `current`. (e2e)
-- [ ] `DELETE /auth/sessions/:id`: signs that session out, after which its cookie can't refresh; someone else's or an unknown id gives 404; other sessions stay. (e2e)
+- [x] Migration: `refresh_tokens` gets `session_id` (UUID), `created_at`, `last_used_at` and `device`; existing rows get a fresh id and "now". (e2e)
+- [x] A sign-in (password, 2FA, Google, password change) stores the device; a refresh keeps the session id, the start and the expiry, and moves `last_used_at`. (e2e)
+- [x] The user-agent parsing: the common browsers and systems, `null` for anything unknown or missing. (unit)
+- [x] `GET /auth/sessions`: only the own active sessions, newest use first, with device, start and last use; the cookie's session is marked `current`. (e2e)
+- [x] `DELETE /auth/sessions/:id`: signs that session out, after which its cookie can't refresh; someone else's or an unknown id gives 404; other sessions stay. (e2e)
 - [ ] Profile tab "Sitzungen": the list with "Dieses Gerät", a button "Abmelden" per other session with a confirmation, an error and an empty state. (component)
 - [ ] Cypress: the tab lists the session and marks it; axe clean.
 - [ ] de and en texts; `check:i18n` green.
@@ -65,7 +65,7 @@ Status: **the device question decided by you 2026-12-10 in #165 (browser and OS 
 
 ### Milestones
 
-- [ ] **SE1: The sessions in the backend**
+- [x] **SE1: The sessions in the backend**
   - Migration and schema (D2, D3).
   - `deviceOf(userAgent)` in the identity-access application layer.
   - `SessionService.start(userId, userAgent)` and `refresh(token, userAgent)` carry the session; the four starts pass the request's user agent.
@@ -98,3 +98,4 @@ Status: **the device question decided by you 2026-12-10 in #165 (browser and OS 
 - **D2 (mine) A stable session id.** The row id changes with every refresh, so a list opened a while ago would point at revoked rows. Each sign-in gets a `session_id` (UUID), and the rotation carries it, like the expiry. The API names sessions by it, and `DELETE` revokes the active row with it.
 - **D3 (mine) What is stored as the device.** Only the short label, in a column `device` (the issue said `user_agent`), so the full user agent is never stored. A refresh takes the label of the current request if it can read one, so a browser update shows up; otherwise it keeps the old one. Unknown devices show "Unbekanntes Gerät".
 - **D4 (mine) The current session.** The tab shows it as "Dieses Gerät" without a button; signing out here stays the logout in the menu. The backend still lets `DELETE` end it; the next refresh then fails and the app signs out.
+- **D5 (mine, please check) A signed-out device keeps its access token.** The sign-out ends the refresh token at once, but an access token already issued stays valid until it expires, at most 15 minutes. Checking every request against the sessions would cost a query per request. The confirmation says so instead: "Eine dort offene Seite kann noch bis zu 15 Minuten weiterarbeiten." (review SE1)

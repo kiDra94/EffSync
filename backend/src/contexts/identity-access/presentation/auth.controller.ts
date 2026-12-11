@@ -97,7 +97,10 @@ export class AuthController {
     }
     // T51: a 15-minute access token; the 7-day refresh token goes only into
     // the httpOnly cookie (#149), never into an answer
-    const refreshToken = await this.sessions.start(req.user.user_id);
+    const refreshToken = await this.sessions.start(
+      req.user.user_id,
+      req.headers["user-agent"],
+    );
     setRefreshCookie(res, refreshToken);
     return this.authService.issueToken(req.user);
   }
@@ -125,8 +128,10 @@ export class AuthController {
     if (!refreshToken) {
       throw new UnauthorizedException();
     }
-    const { token, refreshToken: rotated } =
-      await this.sessions.refresh(refreshToken);
+    const { token, refreshToken: rotated } = await this.sessions.refresh(
+      refreshToken,
+      req.headers["user-agent"],
+    );
     setRefreshCookie(res, rotated);
     return { token };
   }
@@ -200,7 +205,10 @@ export class AuthController {
     } else {
       // M12: a sign-in starts a session like the local login; a failure
       // reaches GoogleCallbackFilter, which sends it back to the login (#152)
-      setRefreshCookie(res, await this.sessions.start(req.user.userId));
+      setRefreshCookie(
+        res,
+        await this.sessions.start(req.user.userId, req.headers["user-agent"]),
+      );
       res.redirect(`${frontendUrl()}/auth-callback`);
     }
   }
@@ -260,7 +268,10 @@ export class AuthController {
     );
     // the access token first: if it fails, no session and no cookie are left
     const access = await this.authService.issueTokenFor(userId);
-    setRefreshCookie(res, await this.sessions.start(userId));
+    setRefreshCookie(
+      res,
+      await this.sessions.start(userId, req.headers["user-agent"]),
+    );
     return access;
   }
 

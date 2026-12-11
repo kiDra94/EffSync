@@ -8,6 +8,7 @@ import { AppModule } from "../src/app.module";
 import { PrismaService } from "../src/shared/infrastructure/prisma/prisma.service";
 import { createTestApp } from "./setup/create-test-app";
 import { refreshCookieValue } from "./setup/refresh-cookie";
+import { FIREFOX_LINUX, sessionRow } from "./setup/session-row";
 
 // GOALS.md M32 (T31, FA-06, UC-01b, decision Q8d): enable 2FA, sign in with
 // the code, a wrong code is a 401, and the admin reset
@@ -113,6 +114,7 @@ describe("Two-factor authentication (e2e)", () => {
     // the next step's code: the enable step used this one's (one use each)
     const response = await http()
       .post("/api/auth/2fa/verify")
+      .set("User-Agent", FIREFOX_LINUX)
       .send({ challenge_token: challenge, code: codeIn(1) })
       .expect(200);
     const signedIn = response.body as {
@@ -124,6 +126,10 @@ describe("Two-factor authentication (e2e)", () => {
     // #149: the refresh token arrives only as the httpOnly cookie
     expect(signedIn.refreshToken).toBeUndefined();
     expect(refreshCookieValue(response)).toMatch(/^[\w-]{43}$/);
+    // #165: the session knows its device
+    expect(
+      (await sessionRow(app, refreshCookieValue(response) as string)).device,
+    ).toBe("Firefox · Linux");
     await asUser("get", "/api/auth/profile", signedIn.token).expect(200);
   });
 

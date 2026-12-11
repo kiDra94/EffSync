@@ -63,6 +63,48 @@ export class PrismaRefreshTokenRepository extends RefreshTokenRepository {
     return count;
   }
 
+  listActive(userId: number) {
+    return this.unitOfWork.client().refresh_tokens.findMany({
+      where: {
+        user_id: userId,
+        revoked_at: null,
+        expires_at: { gt: new Date() },
+      },
+      select: {
+        session_id: true,
+        token_hash: true,
+        device: true,
+        created_at: true,
+        last_used_at: true,
+      },
+      orderBy: [{ last_used_at: "desc" }, { id: "desc" }],
+    });
+  }
+
+  async revokeSession(userId: number, sessionId: string) {
+    // review SE1: a refresh rotating this session right now holds the old
+    // row; the update waits for it, then skips that row as revoked and can't
+    // see the new one, which its snapshot predates. By then the refresh has
+    // committed, so a second statement finds the rotated row.
+    return (
+      (await this.revokeActiveOf(userId, sessionId)) ||
+      this.revokeActiveOf(userId, sessionId)
+    );
+  }
+
+  private async revokeActiveOf(userId: number, sessionId: string) {
+    const { count } = await this.unitOfWork.client().refresh_tokens.updateMany({
+      where: {
+        user_id: userId,
+        session_id: sessionId,
+        revoked_at: null,
+        expires_at: { gt: new Date() },
+      },
+      data: { revoked_at: new Date() },
+    });
+    return count > 0;
+  }
+
   async deleteExpired() {
     const { count } = await this.unitOfWork.client().refresh_tokens.deleteMany({
       where: { expires_at: { lt: new Date() } },

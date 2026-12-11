@@ -7,6 +7,8 @@ import { PasswordResetService } from "../application/password-reset.service";
 import { TwoFactorService } from "../application/two-factor.service";
 
 describe("AuthController", () => {
+  const UA =
+    "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0";
   let controller: AuthController;
 
   const mockAuthService = {
@@ -83,13 +85,14 @@ describe("AuthController", () => {
 
     const res = { cookie: jest.fn() };
     const result = await controller.login(
-      { user, headers: {} } as never,
+      { user, headers: { "user-agent": UA } } as never,
       dto,
       res as never,
     );
 
     expect(mockAuthService.issueToken).toHaveBeenCalledWith(user);
-    expect(mockSessions.start).toHaveBeenCalledWith(1);
+    // #165: the session learns its device from the user agent
+    expect(mockSessions.start).toHaveBeenCalledWith(1, UA);
     // #149 CK4: the refresh token only in the httpOnly cookie
     expect(result).toEqual({ token: "jwt.token", user_id: 1 });
     expect(res.cookie).toHaveBeenCalledWith(
@@ -149,7 +152,7 @@ describe("AuthController", () => {
     mockSessions.refresh.mockResolvedValue({ token: "a", refreshToken: "b" });
     const res = { cookie: jest.fn(), clearCookie: jest.fn() };
     const request = (cookie: string) => ({
-      headers: { origin: "http://localhost:5173" },
+      headers: { origin: "http://localhost:5173", "user-agent": UA },
       cookies: { effsync_rt: cookie },
     });
 
@@ -159,7 +162,7 @@ describe("AuthController", () => {
     ).resolves.toEqual({ token: "a" });
     await controller.logout(request("current") as never, res as never);
 
-    expect(mockSessions.refresh).toHaveBeenCalledWith("old");
+    expect(mockSessions.refresh).toHaveBeenCalledWith("old", UA);
     expect(mockSessions.logout).toHaveBeenCalledWith("current");
     // #149: the rotated token is set, the logout clears the cookie
     expect(res.cookie).toHaveBeenCalledWith(
@@ -181,6 +184,7 @@ describe("AuthController", () => {
         username: "oauth.user@gmail.com",
         role: "student",
       },
+      headers: { "user-agent": UA },
     };
     const redirect = jest.fn();
     const res = { redirect, cookie: jest.fn() };
@@ -190,7 +194,7 @@ describe("AuthController", () => {
     await controller.googleAuthCallback(req as never, res as never);
 
     expect(redirect).toHaveBeenCalledTimes(1);
-    expect(mockSessions.start).toHaveBeenCalledWith(20);
+    expect(mockSessions.start).toHaveBeenCalledWith(20, UA);
     // decision Q9 (M9), #149 CK4: no token, query or user object in the URL;
     // the session travels only as the httpOnly cookie
     expect(res.cookie).toHaveBeenCalledWith(
@@ -212,7 +216,10 @@ describe("AuthController", () => {
 
     await expect(
       controller.googleAuthCallback(
-        { user: { userId: 20, username: "u", role: "student" } } as never,
+        {
+          user: { userId: 20, username: "u", role: "student" },
+          headers: {},
+        } as never,
         { redirect, cookie } as never,
       ),
     ).rejects.toThrow("db down");
@@ -252,12 +259,13 @@ describe("AuthController", () => {
         user: { userId: 20, username: "u", role: "student" },
         query: { state: "reset-password" },
         oauthMode: "signin",
+        headers: {},
       } as never,
       { redirect, cookie: jest.fn() } as never,
     );
 
     expect(mockPasswordReset.tokenFor).not.toHaveBeenCalled();
-    expect(mockSessions.start).toHaveBeenCalledWith(20);
+    expect(mockSessions.start).toHaveBeenCalledWith(20, undefined);
   });
 
   // review M32: Google sign-in asks for the code too when 2FA is on

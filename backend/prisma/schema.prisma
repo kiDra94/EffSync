@@ -530,14 +530,23 @@ model user_avatars {
 }
 
 model refresh_tokens {
-  id         Int       @id @default(autoincrement())
-  user_id    Int
-  token_hash String    @unique @db.VarChar(64)
-  expires_at DateTime  @db.Timestamp(6)
-  revoked_at DateTime? @db.Timestamp(6)
-  users      users     @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  id           Int       @id @default(autoincrement())
+  user_id      Int
+  token_hash   String    @unique @db.VarChar(64)
+  expires_at   DateTime  @db.Timestamp(6)
+  revoked_at   DateTime? @db.Timestamp(6)
+  /// #165 D2: one sign-in keeps this id through every rotation
+  session_id   String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// #165: when the sign-in happened; a rotation carries it
+  created_at   DateTime  @default(now()) @db.Timestamp(6)
+  /// #165: the refresh that created this row
+  last_used_at DateTime  @default(now()) @db.Timestamp(6)
+  /// #165 D3: "Firefox · Linux", never the full user agent or an IP address
+  device       String?   @db.VarChar(60)
+  users        users     @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
 
   @@index([user_id])
+  @@index([session_id])
 }
 
 /// Tags/labels on tasks (T59, FA-25, decision Q8e, M18)

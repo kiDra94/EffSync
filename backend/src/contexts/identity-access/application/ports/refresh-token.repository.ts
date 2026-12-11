@@ -8,6 +8,20 @@ export interface NewRefreshToken {
   user_id: number;
   token_hash: string;
   expires_at: Date;
+  /** #165 D3: "Firefox · Linux", or null when unknown */
+  device: string | null;
+  /** #165 D2: a rotation carries the session's id and start; a sign-in leaves them to the database */
+  session_id?: string;
+  created_at?: Date;
+}
+
+/** #165: an active session as the profile lists it. */
+interface ActiveSession {
+  session_id: string;
+  token_hash: string;
+  device: string | null;
+  created_at: Date;
+  last_used_at: Date;
 }
 
 /** Login sessions (decision Q8b): rows hold only the token's hash. */
@@ -23,6 +37,10 @@ export abstract class RefreshTokenRepository {
   abstract revokeActiveByHash(tokenHash: string): Promise<void>;
   /** Revokes all active sessions of the user (password change, M13); returns how many. */
   abstract revokeAllForUser(userId: number): Promise<number>;
+  /** #165: the user's not revoked, not expired sessions, the latest use first. */
+  abstract listActive(userId: number): Promise<ActiveSession[]>;
+  /** #165: revokes the user's active session with this id; false if there is none. */
+  abstract revokeSession(userId: number, sessionId: string): Promise<boolean>;
   /** Deletes the rows whose expiry has passed; returns how many. */
   abstract deleteExpired(): Promise<number>;
 }
