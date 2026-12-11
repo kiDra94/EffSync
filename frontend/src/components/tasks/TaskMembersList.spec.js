@@ -55,6 +55,7 @@ describe('TaskMembersList.vue', () => {
       user_id: 1,
       firstname: 'Admin',
       lastname: 'User',
+      username: 'admin',
       email: 'admin@example.com'
     },
     {
@@ -73,6 +74,7 @@ describe('TaskMembersList.vue', () => {
       user_id: 4,
       firstname: 'Bob',
       lastname: 'Johnson',
+      username: 'bjohnson',
       email: 'bob@example.com'
     }
   ];
@@ -542,5 +544,28 @@ describe('TaskMembersList.vue', () => {
     expect(wrapper.vm.getInitials('Jane', 'Smith')).toBe('JS');
     // FE3 review: one shared rule (utils/initials); no made-up letter for a missing name
     expect(wrapper.vm.getInitials('', 'Doe')).toBe('D');
+  });
+
+  // #164 G16: the selection list carries no e-mail; the label shows the username
+  it('labels the people to add by username', async () => {
+    const wrapper = mount(TaskMembersList, {
+      props: { taskId: mockTask.task_id, creatorId: mockTask.created_by, assignedToId: null },
+    });
+    await new Promise(resolve => setTimeout(resolve, 100));
+
+    const bob = wrapper.findAll('.member-select option').find((o) => o.text().startsWith('Bob'));
+    expect(bob.text()).toBe('Bob Johnson (@bjohnson)');
+  });
+
+  // #164 G16: no fallback to GET /users, which needs manage_users
+  it('does not fall back to the full user list when the selection list fails', async () => {
+    usersApi.getAllForSelection.mockRejectedValue(new Error('500'));
+    const wrapper = mount(TaskMembersList, {
+      props: { taskId: mockTask.task_id, creatorId: mockTask.created_by, assignedToId: null },
+    });
+    await new Promise(resolve => setTimeout(resolve, 100));
+
+    expect(usersApi.getAll).not.toHaveBeenCalled();
+    expect(wrapper.findAll('.member-select option')).toHaveLength(0);
   });
 });

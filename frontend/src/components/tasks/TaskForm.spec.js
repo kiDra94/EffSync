@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, config } from '@vue/test-utils';
+import { mount, config, flushPromises } from '@vue/test-utils';
 import TaskForm from './TaskForm.vue';
 import TaskMembersList from './TaskMembersList.vue';
 import TaskComments from './TaskComments.vue';
@@ -539,5 +539,27 @@ describe('TaskForm subtask builder', () => {
     const wrapper = mount(TaskForm, { props: { task: null } });
 
     expect(wrapper.findComponent({ name: 'SubtaskBuilder' }).exists()).toBe(true);
+  });
+});
+
+// #164 G16: teachers and students lack manage_users, so the form takes the
+// people from the selection list (GET /users/for-chat), not GET /users
+describe('TaskForm.vue member select (#164)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    usersApi.getAll.mockRejectedValue(new Error('403'));
+    usersApi.getAllForSelection.mockResolvedValue({
+      data: [{ user_id: 3, firstname: 'Peter', lastname: 'Schmidt', username: 'pschmidt' }],
+    });
+  });
+
+  it('loads the people from the selection list and labels them by username', async () => {
+    const wrapper = mount(TaskForm, { props: { task: null } });
+    await flushPromises();
+
+    expect(usersApi.getAllForSelection).toHaveBeenCalled();
+    expect(usersApi.getAll).not.toHaveBeenCalled();
+    const options = wrapper.findAll('#creation-members option');
+    expect(options.map((o) => o.text())).toEqual(['Peter Schmidt (@pschmidt)']);
   });
 });

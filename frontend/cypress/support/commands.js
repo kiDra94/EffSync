@@ -127,6 +127,18 @@ Cypress.Commands.add('cleanUpTask', (taskId) => {
   });
 });
 
+/** Deletes a comment a spec wrote on the real backend (#164). */
+Cypress.Commands.add('cleanUpComment', (taskId, commentId) => {
+  if (!commentId) return;
+  refreshWithCookie().then(({ body }) => {
+    cy.request({
+      method: 'DELETE',
+      url: `${API()}/tasks/${taskId}/comments/${commentId}`,
+      headers: { Authorization: `Bearer ${body.token}` },
+    });
+  });
+});
+
 /**
  * #147 follow-up (issue #47): axe-core in the page with the same rules as the
  * screenshot script (WCAG 2.0/2.1 A and AA). Fails with every violation's

@@ -59,7 +59,7 @@
         <UiField v-if="!task?.task_id" v-slot="field" id="creation-members" :label="t('form.members')" :help="t('form.membersHint')">
           <select :id="field.id" v-model="creationMembers" class="ui-control task-form__members" multiple size="4"
             :aria-describedby="field.describedBy" :disabled="isTaskLocked || isLoadingUsers">
-            <option v-for="user in selectableUsers" :key="user.user_id" :value="user.user_id">{{ user.firstname }} {{ user.lastname }} ({{ user.email }})</option>
+            <option v-for="user in selectableUsers" :key="user.user_id" :value="user.user_id">{{ personLabel(user) }}</option>
           </select>
         </UiField>
         <TaskMemberChips v-if="!task?.task_id && selectedMembersForDisplay.length > 0" :members="selectedMembersForDisplay" @remove="removeMember" />
@@ -114,6 +114,7 @@ import TaskMemberChips from '@/components/tasks/TaskMemberChips.vue';
 import { useTaskStore } from '@/stores/entities/taskStore';
 import { useAuthStore } from '@/stores/authStore';
 import { useUserStore } from '@/stores/entities/userStore';
+import { personLabel } from '@/utils/people';
 
 // M25 (decision Q19): data through stores, not the api/ layer
 const userStore = useUserStore();
@@ -237,7 +238,8 @@ onMounted(async () => {
 
   try {
     isLoadingUsers.value = true;
-    const response = await userStore.fetchAll();
+    // #164 G16: the selection list needs no manage_users, unlike GET /users
+    const response = await userStore.fetchForSelection();
     const users = response?.data?.data ?? response?.data ?? [];
     selectableUsers.value = Array.isArray(users) ? users : [];
   } catch (error) {

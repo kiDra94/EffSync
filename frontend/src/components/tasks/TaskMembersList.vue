@@ -40,7 +40,7 @@
       <div class="add-member-form">
         <select id="member-select" v-model="selectedUserIds" class="member-select" multiple size="5" aria-describedby="member-hint">
           <option v-for="user in availableUsers" :key="user.user_id" :value="user.user_id">
-            {{ user.firstname }} {{ user.lastname }} ({{ user.email }})
+            {{ personLabel(user) }}
           </option>
         </select>
         <button type="button" class="btn-add" :disabled="selectedUserIds.length === 0 || isAddingMember" @click.stop.prevent="addMembers">
@@ -68,6 +68,7 @@ import { useAuthStore } from '@/stores/authStore';
 import UserAvatar from '@/components/profile/UserAvatar.vue';
 import TaskMemberFlags from '@/components/tasks/TaskMemberFlags.vue';
 import TaskMemberRemoveDialog from '@/components/tasks/TaskMemberRemoveDialog.vue';
+import { personLabel } from '@/utils/people';
 
 // M25 (decision Q19): data through stores, not the api/ layer
 const taskMemberStore = useTaskMemberStore();
@@ -170,15 +171,9 @@ const loadUsers = async () => {
     const users = response?.data?.data ?? response?.data ?? [];
     allUsers.value = Array.isArray(users) ? users : [];
   } catch (error) {
-    console.error('Fehler beim Laden der Benutzer (for-chat), versuche Fallback /users:', error);
-    try {
-      const fallbackResponse = await userStore.fetchAll();
-      const users = fallbackResponse?.data?.data ?? fallbackResponse?.data ?? [];
-      allUsers.value = Array.isArray(users) ? users : [];
-    } catch (fallbackError) {
-      console.error('Fehler beim Laden der Benutzer (Fallback /users):', fallbackError);
-      allUsers.value = [];
-    }
+    // #164 G16: no fallback to GET /users, which needs manage_users
+    console.error('Fehler beim Laden der Benutzer:', error);
+    allUsers.value = [];
   }
 };
 

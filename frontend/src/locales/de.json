@@ -427,6 +427,8 @@
     "none": "Noch keine Kommentare.",
     "label": "Kommentar",
     "placeholder": "Kommentar schreiben … mit {'@'}benutzername erwähnst du jemanden",
+    "hint": "Alle an der Aufgabe sehen Kommentare und werden benachrichtigt.",
+    "mentionList": "Personen zum Erwähnen",
     "send": "Senden",
     "deletedUser": "Gelöschter Benutzer"
   },
@@ -434,6 +436,7 @@
     "loadError": "Die Anmerkungen konnten nicht geladen werden.",
     "saveError": "Die Anmerkung konnte nicht gespeichert werden.",
     "title": "Anmerkungen zur Bewertung",
+    "hint": "Nur Lehrkräfte schreiben hier · keine Benachrichtigung",
     "none": "Noch keine Anmerkungen.",
     "label": "Anmerkung zur Bewertung",
     "placeholder": "Anmerkung zur Bewertung …",

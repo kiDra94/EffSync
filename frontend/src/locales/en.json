@@ -427,6 +427,8 @@
     "none": "No comments yet.",
     "label": "Comment",
     "placeholder": "Write a comment … mention someone with {'@'}username",
+    "hint": "Everyone on the task sees comments and gets notified.",
+    "mentionList": "People to mention",
     "send": "Send",
     "deletedUser": "Deleted user"
   },
@@ -434,6 +436,7 @@
     "loadError": "The remarks could not be loaded.",
     "saveError": "The remark could not be saved.",
     "title": "Grading remarks",
+    "hint": "Only teachers write here · no notification",
     "none": "No remarks yet.",
     "label": "Grading remark",
     "placeholder": "Remark on the grade …",
