@@ -120,10 +120,10 @@ export class PrismaUserRepository extends UserRepository {
     });
   }
 
-  async linkGoogleId(userId: number, googleId: string) {
-    await this.prisma.users.update({
+  async linkGoogleAccount(userId: number, googleId: string) {
+    await this.db().users.update({
       where: { user_id: userId },
-      data: { google_id: googleId },
+      data: { google_id: googleId, password_hash: null },
     });
   }
 

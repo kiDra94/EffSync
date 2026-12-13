@@ -4,7 +4,7 @@ Issue #174, branch `174-complete-security-review` (from `development` at `078ac4
 
 The findings of [SECURITY_REVIEW.md](SECURITY_REVIEW.md) get fixed, one at a time. Progress is logged in [SECURITY_PROGRESS.md](SECURITY_PROGRESS.md).
 
-Status: **decisions made 2026-12-13 (S1–S10 below). SR1–SR6 done; SR7–SR13 open.**
+Status: **decisions made 2026-12-13 (S1–S10 below). SR1–SR7 done; SR8–SR13 open.**
 
 ## Workflow
 
@@ -80,8 +80,8 @@ For each finding, in this loop until it is fixed:
 
 ### SR7 – Google linking keeps the attacker's password (Vuln 7)
 
-- [ ] e2e/unit: when Google links to an account by e-mail, its `password_hash` is cleared, all refresh tokens are revoked and 2FA is reset; the old password no longer signs in.
-- [ ] Profile: an account without a password can set one through the password reset (check that the reset works without an old password).
+- [x] e2e/unit: when Google links to an account by e-mail, its `password_hash` is cleared, all refresh tokens are revoked and 2FA is reset; the old password no longer signs in.
+- [x] Profile: an account without a password can set one through the password reset (check that the reset works without an old password).
 
 ### SR8 – Teachers and documents of private tasks (S3)
 

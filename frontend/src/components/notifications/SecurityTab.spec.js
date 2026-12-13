@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { mount, flushPromises } from '@vue/test-utils'
+import { mount, flushPromises, RouterLinkStub, config } from '@vue/test-utils'
 
 // M25: the card reaches the 2FA routes through the auth store
 const authApi = vi.hoisted(() => ({
@@ -12,6 +12,9 @@ const authApi = vi.hoisted(() => ({
 vi.mock('@/stores/authStore', () => ({ useAuthStore: () => authApi }))
 
 import SecurityTab from './SecurityTab.vue'
+
+// the hint links to the reset page (#174 SR7)
+config.global.stubs = { ...config.global.stubs, RouterLink: RouterLinkStub }
 
 // T31, FA-06 (M32): 2FA is set up in the profile with a QR code and a code
 describe('SecurityTab two-factor authentication', () => {
@@ -134,5 +137,21 @@ describe('SecurityTab password change', () => {
     await fill(wrapper, 'falsch', 'neues-passwort', 'neues-passwort')
 
     expect(wrapper.find('.password-error').text()).toBe('Das aktuelle Passwort ist falsch')
+  })
+})
+
+// #174 SR7: a Google link clears a password someone else registered with;
+// the owner sets one through the reset, which needs no current password
+describe('SecurityTab without a password', () => {
+  beforeEach(() => {
+    authApi.getTwoFactorStatus.mockResolvedValue({ enabled: false })
+  })
+
+  it('points to the reset to set a password', async () => {
+    const wrapper = mount(SecurityTab)
+    await flushPromises()
+    const hint = wrapper.find('[data-test="no-password"]')
+    expect(hint.text()).toContain('kein Passwort')
+    expect(hint.findComponent(RouterLinkStub).props('to')).toEqual({ name: 'ForgotPassword' })
   })
 })

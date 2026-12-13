@@ -58,7 +58,12 @@ export abstract class UserRepository {
   abstract findByGoogleIdWithRoles(
     googleId: string,
   ): Promise<UserWithRoles | null>;
-  abstract linkGoogleId(userId: number, googleId: string): Promise<void>;
+  /**
+   * Links the Google id and clears the password (#174 SR7): whoever
+   * registered with the address before can't sign in with theirs. Joins an
+   * open unit of work.
+   */
+  abstract linkGoogleAccount(userId: number, googleId: string): Promise<void>;
   abstract findSummary(userId: number): Promise<UserSummary | null>;
   abstract findAllForChat(): Promise<UserForChat[]>;
   abstract findAllWithAccess(): Promise<UserWithAccess[]>;

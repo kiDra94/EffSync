@@ -3,6 +3,10 @@ import { UserRepository } from "./ports/user.repository";
 import { PrismaUserRepository } from "../infrastructure/persistence/prisma-user.repository";
 import { Test, TestingModule } from "@nestjs/testing";
 import { AuthService } from "./auth.service";
+import { RefreshTokenRepository } from "./ports/refresh-token.repository";
+import { TwoFactorRepository } from "./ports/two-factor.repository";
+import { UnitOfWork } from "../../../shared/application/unit-of-work";
+import { RealtimeSessions } from "../../../shared/application/realtime";
 import { PrismaService } from "../../../shared/infrastructure/prisma/prisma.service";
 import { JwtService } from "@nestjs/jwt";
 import { UnauthorizedException } from "@nestjs/common";
@@ -43,6 +47,11 @@ describe("AuthService", () => {
       providers: [
         { provide: UserRepository, useClass: PrismaUserRepository },
         AuthService,
+        // #174 SR7: the Google link's ports, see auth.service.google.spec.ts
+        { provide: RefreshTokenRepository, useValue: {} },
+        { provide: TwoFactorRepository, useValue: {} },
+        { provide: UnitOfWork, useValue: {} },
+        { provide: RealtimeSessions, useValue: {} },
         {
           provide: PrismaService,
           useValue: mockPrismaService,

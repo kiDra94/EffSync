@@ -210,3 +210,37 @@ Log of issue #174 (plan: [SECURITY_GOALS.md](SECURITY_GOALS.md), findings: [SECU
 **Live:** in the Docker stack the smoke test signs in and authenticates the socket; in Chromium behind Caddy the app connects its sockets after sign-in and after a reload (token from the refresh route).
 
 **Checks:** backend unit 933/933, e2e 346/346, frontend Vitest (socketAuth 4/4), lint, type check, knip, dependency-cruiser, Docker smoke 10/10.
+
+## 2026-12-13 – SR7: Google linking keeps the attacker's password (Vuln 7)
+
+**Done:**
+- `AuthService.signInWithGoogle` links an account by verified e-mail through `linkByEmail`, in one unit of work:
+  - `UserRepository.linkGoogleAccount` (was `linkGoogleId`) sets the Google id and clears `password_hash`;
+  - all refresh tokens are revoked;
+  - the 2FA row is deleted.
+- After the commit, the account's sockets are disconnected (`RealtimeSessions`, SR6).
+- An account found by its Google id, and a new account, stay as they are.
+- AuthService gets the refresh token and 2FA repositories, the unit of work and the realtime port.
+- Profile, security tab: a hint for accounts without a password links to "Passwort vergessen", where the e-mail link or the Google path sets one without the current password.
+
+**Tests:**
+- e2e `test/security-google-link.e2e-spec.ts` (4). Someone registers with the owner's address, signs in and turns 2FA on; then the owner signs in with Google (`signInWithGoogle`, as GoogleStrategy calls it). Then:
+  - the password is cleared and the old one gets 401;
+  - the old refresh cookie gets 401 and no session is left;
+  - the 2FA row is gone;
+  - the owner sets a password through the reset token, signs in with it, and a second Google sign-in keeps it.
+- Red on the old code: 3 of 4 failed (password, session and 2FA kept); the reset path was green before and after.
+- Unit (`auth.service.google.spec.ts`):
+  - the link runs in one unit of work and disconnects only after it;
+  - an account that is already linked, and a new one, are left alone.
+- Vitest: the security tab's hint links to `ForgotPassword`.
+
+**Test review:**
+- The first red run failed for the wrong reason: the registration data broke the DTO (username shorter than 7 characters, last name shorter than 3). It was fixed before the real red run.
+- The tests after `beforeAll` read the state of one link. Only the last one changes it (a new password), on purpose as the closing step.
+- Mutations, each caught by exactly its own test:
+  - the password kept;
+  - the sessions kept;
+  - the 2FA kept.
+
+**Checks:** backend unit 935/935, e2e 350/350, frontend Vitest 1230/1230, lint, type check, knip, dependency-cruiser.

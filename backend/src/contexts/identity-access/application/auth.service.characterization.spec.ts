@@ -33,6 +33,10 @@ describe("AuthService (characterization, M2)", () => {
     service = new AuthService(
       new PrismaUserRepository(prisma as unknown as PrismaService),
       jwt as unknown as JwtService,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
     );
   });
 
