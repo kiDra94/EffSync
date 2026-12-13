@@ -237,8 +237,11 @@ export class PrismaChatRoomRepository extends ChatRoomRepository {
     });
   }
 
-  update(roomId: number, data: { name?: string }) {
-    return this.db.chat_rooms.update({ where: { room_id: roomId }, data });
+  update(roomId: number, { name }: { name?: string }) {
+    return this.db.chat_rooms.update({
+      where: { room_id: roomId },
+      data: { name },
+    });
   }
 
   async delete(roomId: number) {

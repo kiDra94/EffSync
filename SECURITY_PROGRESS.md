@@ -28,3 +28,26 @@ Log of issue #174 (plan: [SECURITY_GOALS.md](SECURITY_GOALS.md), findings: [SECU
 **Noticed, not a security issue:** `GET /api/users/me` is a 500 (`me` taken as `:id`).
 
 **Checks:** unit 885/885, e2e 294/294, lint, type check, build, knip, dependency-cruiser.
+
+## 2026-12-13 – SR2: Taking over chats through PATCH (Vuln 1)
+
+**Done:**
+- `UpdateChatRoomDto` is its own class with `name` only; `task_id`, `class_id`, `is_private` or `direct_chat_hash` in a PATCH is a 400 (`forbidNonWhitelisted`).
+- `ChatRoomsService.updateRoom` and the repository write `{ name }` only, whatever they are handed.
+- The frontend never renames rooms, so nothing changes there.
+
+**Tests:**
+- e2e `test/security-chat-room-links.e2e-spec.ts`:
+  - red on the old code: all four PATCHes were 200, and the teacher opening the task chat landed in the attacker's room;
+  - each link field is refused with 400 and the room row stays as it was;
+  - the teacher's task chat and direct chat are other rooms; the attacker reading the direct chat gets 403 and not its message;
+  - renaming still works.
+- Unit (`chat-rooms.service.characterization.spec.ts`): `updateRoom` writes only the name, even when handed the links.
+
+**Test review:**
+- Mutation: the old DTO makes the four refusal tests fail. The other two still pass, because the service keeps only the name (second line).
+- Mutation: service and repository passing the data through make the unit test fail.
+- `status >= 403` would also have accepted a 500; it is now exactly 403.
+- The rename test runs after the refusals on the same room; it asserts the links are still empty, so it would also catch a refusal that wrote anyway.
+
+**Checks:** unit 886/886, chat and security e2e 53/53, lint, type check, knip, dependency-cruiser.

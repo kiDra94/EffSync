@@ -4,7 +4,7 @@ Issue #174, branch `174-complete-security-review` (from `development` at `078ac4
 
 The findings of [SECURITY_REVIEW.md](SECURITY_REVIEW.md) get fixed, one at a time. Progress is logged in [SECURITY_PROGRESS.md](SECURITY_PROGRESS.md).
 
-Status: **decisions made 2026-12-13 (S1–S10 below). SR1 done; SR2–SR13 open.**
+Status: **decisions made 2026-12-13 (S1–S10 below). SR1–SR2 done; SR3–SR13 open.**
 
 ## Workflow
 
@@ -47,8 +47,8 @@ For each finding, in this loop until it is fixed:
 
 ### SR2 – Taking over chats through PATCH (Vuln 1)
 
-- [ ] e2e: a student's `PATCH /api/chat-rooms/:id` with `task_id`, `class_id`, `is_private` or `direct_chat_hash` is refused (400 through `forbidNonWhitelisted`). Opening the task chat or the direct chat afterwards does not end up in the attacker's room.
-- [ ] Its own `UpdateChatRoomDto` with only `name`; the service and the repository write `{ name }`.
+- [x] e2e: a student's `PATCH /api/chat-rooms/:id` with `task_id`, `class_id`, `is_private` or `direct_chat_hash` is refused (400 through `forbidNonWhitelisted`). Opening the task chat or the direct chat afterwards does not end up in the attacker's room.
+- [x] Its own `UpdateChatRoomDto` with only `name`; the service and the repository write `{ name }`.
 
 ### SR3 – `GET /tasks/:id/documents` and the parent row (Vuln 4, L4)
 

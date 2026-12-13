@@ -188,8 +188,9 @@ export class ChatRoomsService {
     return this.rooms.findById(roomId);
   }
 
-  updateRoom(roomId: number, updateData: { name?: string }) {
-    return this.rooms.update(roomId, updateData);
+  // #174 SR2: only the name, whatever else the caller hands in
+  updateRoom(roomId: number, { name }: { name?: string }) {
+    return this.rooms.update(roomId, { name });
   }
 
   async deleteRoom(roomId: number, userId: number) {
