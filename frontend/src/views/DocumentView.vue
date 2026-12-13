@@ -14,7 +14,7 @@ import DocumentUploadPanel from '@/components/documents/DocumentUploadPanel.vue'
 import DocumentList from '@/components/documents/DocumentList.vue';
 import DocumentFilters from '@/components/documents/DocumentFilters.vue';
 import DocumentGradeDialog from '@/components/documents/DocumentGradeDialog.vue';
-import { NO_DOCUMENT_FILTERS, fileNameFromResponse, fileProblem, filterDocuments, isPreviewable, openBlob, saveBlob } from '@/components/documents/documentFiles';
+import { NO_DOCUMENT_FILTERS, fileNameFromResponse, fileProblem, filterDocuments, openBlob, saveBlob } from '@/components/documents/documentFiles';
 
 // The documents (UC-13, UC-23; T08, T73, T74, T96): upload (25 MB, the
 // formats, optionally linked to a task), the list with the actions each
@@ -185,12 +185,8 @@ async function open(doc) {
   try {
     const response = await documentStore.fetchDocumentBinary(doc.document_id);
     const fileName = fileNameFromResponse(response, doc.name);
-    if (isPreviewable(String(response.data?.type || doc.mime_type || '').toLowerCase())) {
-      openBlob(response.data, fileName);
-      return;
-    }
-    saveBlob(response.data, fileName);
-    say('status', { key: 'documents.downloadedInstead' });
+    // the answer's type decides (#174 SR4); anything else is downloaded
+    if (!openBlob(response.data, fileName)) say('status', { key: 'documents.downloadedInstead' });
   } catch (error) {
     fail(error, 'documents.openError');
   }

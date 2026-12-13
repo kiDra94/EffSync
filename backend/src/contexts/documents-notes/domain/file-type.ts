@@ -68,17 +68,58 @@ export function extensionOf(fileName: string): string {
   return dot > 0 ? name.slice(dot).toLowerCase() : "";
 }
 
-/** Whether detected content contradicts the extension. */
+/**
+ * #174 SR4: the types a browser shows itself. Their content must have their
+ * magic bytes, so an SVG or HTML file can't pass as one.
+ */
+const NEEDS_MAGIC_BYTES = new Set([
+  ".pdf",
+  ".jpg",
+  ".jpeg",
+  ".png",
+  ".gif",
+  ".bmp",
+  ".webp",
+]);
+
+/**
+ * Whether the content contradicts the extension: detected as another type,
+ * or not detected for a type that must be.
+ */
 export function contentContradictsExtension(
   extension: string,
   detectedMime: string | null,
 ): boolean {
+  if (!detectedMime) return NEEDS_MAGIC_BYTES.has(extension);
   const expected = EXPECTED_MIME_BY_EXTENSION[extension] ?? [];
-  return (
-    Boolean(detectedMime) &&
-    expected.length > 0 &&
-    !expected.includes(String(detectedMime).toLowerCase())
-  );
+  return expected.length > 0 && !expected.includes(detectedMime.toLowerCase());
+}
+
+/**
+ * #174 SR4 (SECURITY_REVIEW.md Vuln 3): the type an upload is stored with,
+ * from its extension alone. The client's Content-Type is never used: it was
+ * how a .txt became text/html.
+ */
+export function storedMimeType(extension: string): string {
+  return EXPECTED_MIME_BY_EXTENSION[extension]?.[0] ?? OCTET_STREAM;
+}
+
+const OCTET_STREAM = "application/octet-stream";
+const KNOWN_TYPES = Object.values(EXPECTED_MIME_BY_EXTENSION).flat();
+const PLAIN_TEXT = new Set(KNOWN_TYPES.filter((m) => m.startsWith("text/")));
+const DOWNLOADABLE_AS_IS = new Set(
+  KNOWN_TYPES.filter((mime) => !PLAIN_TEXT.has(mime)),
+);
+
+/**
+ * The Content-Type of a download: the known text types as plain text, the
+ * other known types as they are, anything else (an older row's text/html or image/svg+xml) as
+ * bytes. A browser never gets HTML or SVG from a document.
+ */
+export function downloadContentType(storedMime: string | null): string {
+  const base = (storedMime ?? "").split(";")[0].trim().toLowerCase();
+  if (PLAIN_TEXT.has(base)) return "text/plain; charset=utf-8";
+  return DOWNLOADABLE_AS_IS.has(base) ? base : OCTET_STREAM;
 }
 
 /** A file name without path parts or control and special characters. */

@@ -41,7 +41,11 @@ import type { AuthenticatedRequest } from "../../../shared/presentation/security
 import { DocumentGradingService } from "../application/document-grading.service";
 import { DocumentQueriesService } from "../application/document-queries.service";
 import { DocumentUploadsService } from "../application/document-uploads.service";
-import { ALLOWED_EXTENSIONS, extensionOf } from "../domain/file-type";
+import {
+  ALLOWED_EXTENSIONS,
+  downloadContentType,
+  extensionOf,
+} from "../domain/file-type";
 import { AllowResubmitDto } from "./dto/allow-resubmit.dto";
 import { GradeDocumentDto } from "./dto/grade-document.dto";
 import { ListDocumentsQueryDto } from "./dto/list-documents-query.dto";
@@ -99,7 +103,6 @@ export class DocumentsController {
     return this.uploads.create(
       file,
       req.user.userId,
-      file.mimetype,
       req.user.role,
       body.taskId,
     );
@@ -160,7 +163,9 @@ export class DocumentsController {
       req.user.role,
     );
 
-    res.setHeader("Content-Type", file.mimeType);
+    // #174 SR4: never HTML or SVG, and a sandbox should a browser render it
+    res.setHeader("Content-Type", downloadContentType(file.mimeType));
+    res.setHeader("Content-Security-Policy", "sandbox");
     res.setHeader(
       "Content-Disposition",
       `attachment; filename*=UTF-8''${encodeURIComponent(file.fileName)}`,

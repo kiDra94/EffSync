@@ -4,7 +4,7 @@ Issue #174, branch `174-complete-security-review` (from `development` at `078ac4
 
 The findings of [SECURITY_REVIEW.md](SECURITY_REVIEW.md) get fixed, one at a time. Progress is logged in [SECURITY_PROGRESS.md](SECURITY_PROGRESS.md).
 
-Status: **decisions made 2026-12-13 (S1–S10 below). SR1–SR3 done; SR4–SR13 open.**
+Status: **decisions made 2026-12-13 (S1–S10 below). SR1–SR4 done; SR5–SR13 open.**
 
 ## Workflow
 
@@ -58,11 +58,11 @@ For each finding, in this loop until it is fixed:
 
 ### SR4 – Stored XSS through uploads (Vuln 3, L10)
 
-- [ ] e2e: an upload `abgabe.txt` with `Content-Type: text/html` is stored as `text/plain`; SVG content as `.png` is refused; the download of text answers `text/plain; charset=utf-8` and carries `Content-Security-Policy: sandbox`.
-- [ ] Backend: the MIME type comes from the extension and the magic bytes, never from the client. Text types are forced to `text/plain`. Binary image and PDF types must match their magic bytes.
-- [ ] Migration: existing `documents.mime_type` values that don't fit their extension are set from the extension.
-- [ ] Frontend: `openBlob` only opens types from the allow-list in S6 and rebuilds the blob with that type, otherwise it downloads. `TaskSubmissions.vue` uses the same check. Vitest for the allow-list.
-- [ ] nginx: a CSP, `X-Frame-Options: DENY`/`frame-ancestors 'none'`, `X-Content-Type-Options: nosniff` and `Referrer-Policy` for the SPA. The Docker smoke test checks the headers.
+- [x] e2e: an upload `abgabe.txt` with `Content-Type: text/html` is stored as `text/plain`; SVG content as `.png` is refused; the download of text answers `text/plain; charset=utf-8` and carries `Content-Security-Policy: sandbox`.
+- [x] Backend: the MIME type comes from the extension and the magic bytes, never from the client. Text types are forced to `text/plain`. Binary image and PDF types must match their magic bytes.
+- [x] Migration: existing `documents.mime_type` values that don't fit their extension are set from the extension.
+- [x] Frontend: `openBlob` only opens types from the allow-list in S6 and rebuilds the blob with that type, otherwise it downloads. `TaskSubmissions.vue` uses the same check. Vitest for the allow-list.
+- [x] nginx: a CSP, `X-Frame-Options: DENY`/`frame-ancestors 'none'`, `X-Content-Type-Options: nosniff` and `Referrer-Policy` for the SPA. The Docker smoke test checks the headers.
 
 ### SR5 – Changing other people's tasks (Vuln 5)
 

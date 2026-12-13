@@ -74,3 +74,39 @@ Log of issue #174 (plan: [SECURITY_GOALS.md](SECURITY_GOALS.md), findings: [SECU
 - The full e2e run found an order dependency: `task-rules` read user 5's *first* "added to a task" notification, and the new test adds user 5 to a task. `task-rules` now reads the newest (the same cause as in #153 FG4).
 
 **Checks:** unit 885/885, e2e 312/312, lint, type check, knip, dependency-cruiser.
+
+## 2026-12-13 – SR4: Stored XSS through uploads (Vuln 3, L10)
+
+**Done:**
+- Backend (`domain/file-type.ts`):
+  - `storedMimeType(extension)`: an upload is stored with its extension's type; the client's `Content-Type` is no longer passed to the service at all.
+  - `contentContradictsExtension`: PDF and image types must have their magic bytes (an SVG named `.png` or text named `.pdf` is a 400).
+  - `downloadContentType`: the known text types go out as `text/plain; charset=utf-8`, the other known types as they are, anything else (an older `text/html` or `image/svg+xml` row) as `application/octet-stream`. Every download carries `Content-Security-Policy: sandbox`.
+- Migration `20261213100000_document_mime_from_extension`: every stored type is set from the name's extension (`application/octet-stream` without a known one). It is generated from the same table as `storedMimeType`.
+- Frontend (`documentFiles.js`): `previewType` allows PDF, PNG, JPEG, GIF, WebP, BMP and text (shown as `text/plain`); `openBlob` downloads anything else and opens an allowed file in a blob of its own with the allowed type. `DocumentView` relies on it; `TaskSubmissions` gets the same check through `openBlob`.
+- nginx (`frontend/security-headers.conf`, included in each app location; `/api/` and `/socket.io/` keep the backend's headers without a second copy): CSP with `script-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`; `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`. `style-src` keeps `'unsafe-inline'` for the style attributes Vue and Popper set.
+
+**Tests:**
+- e2e `test/security-uploads.e2e-spec.ts` (five uploads, the route's limit per minute):
+  - red on the old code: 9 of 10 failed (stored `text/html`, SVG as `.png` and text as `.pdf` taken, downloads as stored);
+  - a `.txt` sent as `text/html` is stored and downloaded as plain text, with `sandbox`, `nosniff` and `attachment`;
+  - SVG as `.png` and text as `.pdf` are refused, a real PNG keeps `image/png`, a `.docx` sent as `text/html` gets the Word type;
+  - older rows with HTML, SVG and XHTML types download as bytes, a Markdown row as plain text;
+  - the migration's statement fixes seven sample rows, including an upper-case extension and a name without one.
+- Unit `domain/file-type.spec.ts` (33 cases) for the three rules.
+- Vitest `documentFiles.spec.js`: the allow-list (HTML, SVG, XHTML, XML, JavaScript, empty never open), `openBlob` downloads HTML, SVG and untyped blobs and opens text in a new `text/plain` blob.
+- Docker smoke test: the five app paths and a built script carry the headers, `/api/` has no second copy, the download is `text/plain` with `sandbox`.
+- In Chromium against the stack (behind a throwaway Caddy with `tls internal`):
+  - nine pages without a CSP violation, and the WebSocket connects over `wss://`;
+  - an HTML blob opened from the app doesn't run its script ("Executing inline script violates … script-src 'self'"), so the CSP is a second line even for an older row.
+
+**Test review:**
+- Mutation: without the `sandbox` header 6 e2e tests fail; without the magic-byte rule the two refusals fail. The red run covered the rest.
+- The review changed two expectations before the fix was final:
+  - an older `text/html` row was first expected as plain text; plain text would be safe too, but the stricter rule (only the known text types become text) is now in the test and the code;
+  - the migration rows were created with `Promise.all` and compared by id, so their order was random; they are now created one by one.
+- Two older unit tests uploaded "pdf data" as a `.pdf`; they now start with `%PDF`, as the new rule requires.
+
+**Open for the manual check:** whether a PDF still opens in a tab under `object-src 'none'` (headless Chromium can't show PDFs).
+
+**Checks:** backend unit 918/918, e2e 323/323, frontend Vitest 1223/1223, lint, type check, knip, dependency-cruiser, Docker smoke 10/10.

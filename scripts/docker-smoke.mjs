@@ -106,6 +106,29 @@ await check('the app and its routes are the SPA', async () => {
   expect(sw.status === 200, `/sw.js: ${sw.status}`);
 });
 
+// #174 SR4 (L10): every page of the app carries the security headers, also
+// where a location sets its own (nginx drops the server's add_header there)
+await check('the app sends its security headers', async () => {
+  for (const path of ['/', '/tasks', '/index.html', '/sw.js', '/manifest.webmanifest']) {
+    const res = await call(path);
+    const csp = res.headers.get('content-security-policy') ?? '';
+    expect(/script-src 'self'(;|$)/.test(csp) && csp.includes("frame-ancestors 'none'") && csp.includes("object-src 'none'"),
+      `${path}: CSP "${csp}"`);
+    expect(res.headers.get('x-content-type-options') === 'nosniff', `${path}: no nosniff`);
+    expect(res.headers.get('x-frame-options') === 'DENY', `${path}: no X-Frame-Options`);
+    expect(Boolean(res.headers.get('referrer-policy')), `${path}: no Referrer-Policy`);
+  }
+  const html = await (await call('/')).text();
+  const asset = html.match(/\/assets\/[^"]+\.js/)?.[0];
+  expect(asset, 'no script in index.html');
+  const res = await call(asset);
+  expect(res.headers.get('x-content-type-options') === 'nosniff', `${asset}: no nosniff`);
+  // the API keeps the backend's headers alone, not a second copy from nginx
+  const api = await call('/api/health');
+  expect(!(api.headers.get('x-frame-options') ?? '').includes(','), 'two X-Frame-Options on /api');
+  expect(!(api.headers.get('content-security-policy') ?? '').includes(','), 'two CSPs on /api');
+});
+
 await check('plain HTTP is redirected to PUBLIC_URL', async () => {
   const res = await fetch(`${BASE}/api/tasks`, { redirect: 'manual' });
   expect(res.status === 308, `status ${res.status}`);
@@ -166,6 +189,9 @@ await check(AGAIN ? 'the file is still there and downloads' : 'the file download
   const res = await call(`/api/documents/${id}/download`, { headers: auth() });
   const text = await res.text();
   expect(res.status === 200 && text === FILE_TEXT, `status ${res.status}, ${text.length} bytes`);
+  // #174 SR4: text comes as plain text, sandboxed
+  expect(res.headers.get('content-type') === 'text/plain; charset=utf-8', `type ${res.headers.get('content-type')}`);
+  expect(res.headers.get('content-security-policy') === 'sandbox', 'no sandbox on the download');
 });
 
 console.log(failed ? `\n${failed} check(s) failed` : '\nall checks passed');
