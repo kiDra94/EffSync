@@ -4,7 +4,7 @@ Issue #174, branch `174-complete-security-review` (from `development` at `078ac4
 
 The findings of [SECURITY_REVIEW.md](SECURITY_REVIEW.md) get fixed, one at a time. Progress is logged in [SECURITY_PROGRESS.md](SECURITY_PROGRESS.md).
 
-Status: **decisions made 2026-12-13 (S1–S10 below). SR1–SR10 done; SR11–SR13 open.**
+Status: **decisions made 2026-12-13 (S1–S10 below). SR1–SR11 done; SR12–SR13 open.**
 
 ## Workflow
 
@@ -108,8 +108,8 @@ For each finding, in this loop until it is fixed:
 
 ### SR11 – Uploads route and mentions (L5, L6)
 
-- [ ] e2e: `/api/uploads/<file>` is gone (404); `file_path` is in no answer; legacy files are still downloadable through the checked download.
-- [ ] e2e: a mention of a user who can't see the task sends neither a notification nor a mail.
+- [x] e2e: `/api/uploads/<file>` is gone (404); `file_path` is in no answer; legacy files are still downloadable through the checked download.
+- [x] e2e: a mention of a user who can't see the task sends neither a notification nor a mail.
 
 ### SR12 – Small ones (L8, L9, L11)
 

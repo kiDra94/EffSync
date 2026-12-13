@@ -390,3 +390,31 @@ Log of issue #174 (plan: [SECURITY_GOALS.md](SECURITY_GOALS.md), findings: [SECU
   - frontend: the login message; the inbox state; errors shown as success.
 
 **Checks:** backend unit 946/946, e2e 371/371, lint, type check, knip, dependency-cruiser; frontend Vitest 1237/1237, lint, knip.
+
+## 2026-12-14 – SR11: Uploads route and mentions (L5, L6)
+
+**Done:**
+- L5:
+  - `app.setup.ts` no longer serves `UPLOAD_DIR` under `/api/uploads/`. Before, the route went out without a login, also after access was withdrawn.
+  - Documents stored as files are read only through the checked `GET /documents/:id/download`.
+  - `toDocumentView` leaves `file_path` out of every answer.
+- L6: `CommentsService` mails a mentioned user only if they see the task (`TaskVisibilityService.isVisible`; Admin and Superuser see all). Before, a mention sent anyone the task's title and the comment from the school's sender address.
+
+**Tests:**
+- e2e `test/security-uploads-mentions.e2e-spec.ts` (4):
+  - an old document as a file under `UPLOAD_DIR` gets 404 under `/api/uploads/`, with and without a login;
+  - its name is in no answer (detail, list);
+  - it still downloads through the checked route, with the same content;
+  - a comment mentioning a member and a student who doesn't see the task mails only the member, and the student gets no mail and no notification.
+- Red on the old code: 3 of 4 failed (the download was green before and after).
+- Unit: `comments.service.mails.spec.ts` sends no mention mail to someone who doesn't see the task.
+
+**Test review:**
+- The outbox keeps the mails of earlier runs, so a fixed task title could pass on an old mail. The new test and `task-comments.e2e-spec.ts` now use a title that is unique per run.
+- `task-comments` had passed only on such a stale mail: its mentioned student didn't see the task. The student is now a member, and the test fails without the membership (checked).
+- Mutations, all caught:
+  - the static route back;
+  - `file_path` in the answers;
+  - mentions to anyone.
+
+**Checks:** backend unit 947/947, e2e 375/375, lint, type check, knip, dependency-cruiser. No frontend change (it used neither `/api/uploads/` nor a document's `file_path`).

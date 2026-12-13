@@ -5,6 +5,7 @@ import {
   Notifier,
 } from "../../notifications/application";
 import { CommentsService } from "./comments.service";
+import { TaskVisibilityService } from "./task-visibility.service";
 import { CommentRepository } from "./ports/comment.repository";
 import { TaskRepository } from "./ports/task.repository";
 
@@ -12,6 +13,7 @@ import { TaskRepository } from "./ports/task.repository";
 // members in the app and mails those who want it; never the author, and no
 // comment mail to whoever got the mention mail for it (P2, P6)
 describe("CommentsService - comment notifications and mails", () => {
+  const visibility = { isVisible: jest.fn() };
   let service: CommentsService;
   const users: Record<string, { user_id: number; email: string }> = {
     anna: { user_id: 2, email: "anna@example.com" },
@@ -58,6 +60,7 @@ describe("CommentsService - comment notifications and mails", () => {
       Promise.resolve(ids.map((id) => ({ user_id: id, email: `u${id}@x.at` }))),
     );
     mentionMailer.sendMentionEmail.mockResolvedValue(true);
+    visibility.isVisible.mockResolvedValue(true);
     commentMailer.sendCommentMail.mockResolvedValue(true);
     notifier.notify.mockResolvedValue(undefined);
 
@@ -69,6 +72,7 @@ describe("CommentsService - comment notifications and mails", () => {
         { provide: MentionMailer, useValue: mentionMailer },
         { provide: CommentMailer, useValue: commentMailer },
         { provide: Notifier, useValue: notifier },
+        { provide: TaskVisibilityService, useValue: visibility },
       ],
     }).compile();
     service = module.get(CommentsService);
@@ -130,6 +134,16 @@ describe("CommentsService - comment notifications and mails", () => {
     expect(mailed().sort()).toEqual([3, 4]);
     // the in-app notification still goes to everyone involved
     expect(notified().sort()).toEqual([2, 3, 4]);
+  });
+
+  // #174 SR11 (L6): a mention mails nobody who can't see the task
+  it("sends no mention mail to someone who doesn't see the task", async () => {
+    visibility.isVisible.mockResolvedValue(false);
+
+    await create("@anna bitte ansehen");
+
+    expect(visibility.isVisible).toHaveBeenCalledWith(1, 2);
+    expect(mentionMailer.sendMentionEmail).not.toHaveBeenCalled();
   });
 
   it("still offers the comment mail to someone mentioned who wants no mention mails", async () => {
