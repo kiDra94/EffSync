@@ -9,7 +9,12 @@ import {
   PermissionsService,
   PRIVILEGED_ROLES,
 } from "../../identity-access/application";
-import { effectiveTaskFlags, TaskFlags } from "../domain/task-member-rights";
+import {
+  effectiveTaskFlags,
+  TaskEditAccess,
+  taskEditAccess,
+  TaskFlags,
+} from "../domain/task-member-rights";
 import {
   MemberUser,
   TaskMemberRepository,
@@ -343,6 +348,29 @@ export class TaskMembersService {
     if (!chain) return false;
     const flags = await this.flagsIn(chain, userId, requiredFlags);
     return (flags & requiredFlags) === requiredFlags;
+  }
+
+  /**
+   * How far the user may change the task's fields (#174 SR5, decision S1);
+   * `none` without the task. The role is asked only below `full`.
+   */
+  async editAccess(userId: number, taskId: number): Promise<TaskEditAccess> {
+    const chain = await this.members.findChain(taskId);
+    if (!chain) return "none";
+    const ofChain = (privileged: boolean) =>
+      taskEditAccess({
+        userId,
+        privileged,
+        chain: chain.map((link) => ({
+          createdBy: link.created_by,
+          assignedTo: link.assigned_to,
+          memberFlags:
+            link.members.find((member) => member.user_id === userId)?.flags ??
+            null,
+        })),
+      });
+    const own = ofChain(false);
+    return own === "full" ? own : ofChain(await this.isPrivileged(userId));
   }
 
   /** The requester's rwx on the task; 404 without the task. */

@@ -4,7 +4,7 @@ Issue #174, branch `174-complete-security-review` (from `development` at `078ac4
 
 The findings of [SECURITY_REVIEW.md](SECURITY_REVIEW.md) get fixed, one at a time. Progress is logged in [SECURITY_PROGRESS.md](SECURITY_PROGRESS.md).
 
-Status: **decisions made 2026-12-13 (S1–S10 below). SR1–SR4 done; SR5–SR13 open.**
+Status: **decisions made 2026-12-13 (S1–S10 below). SR1–SR5 done; SR6–SR13 open.**
 
 ## Workflow
 
@@ -66,10 +66,10 @@ For each finding, in this loop until it is fixed:
 
 ### SR5 – Changing other people's tasks (Vuln 5)
 
-- [ ] e2e by role, per S1: READ member, assignee, W member, creator, teacher, admin; each allowed and refused field; moving a task under one's own task is refused for anybody without W on it.
-- [ ] Service: a field-based permission check in `TaskService.update`.
-- [ ] `GET /tasks/:id/can-edit` gives the same answer as the PATCH rule.
-- [ ] Frontend: forms only offer the fields the user may change (check the existing code).
+- [x] e2e by role, per S1: READ member, assignee, W member, creator, teacher, admin; each allowed and refused field; moving a task under one's own task is refused for anybody without W on it.
+- [x] Service: a field-based permission check in `TaskService.update`.
+- [x] `GET /tasks/:id/can-edit` gives the same answer as the PATCH rule.
+- [x] Frontend: forms only offer the fields the user may change (check the existing code).
 
 ### SR6 – Live sockets after sign-out (Vuln 6)
 

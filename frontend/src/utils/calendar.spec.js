@@ -6,28 +6,39 @@ describe('calendar helpers', () => {
   const now = new Date(2026, 10, 17, 10, 0)
 
   describe('calendarEvent', () => {
-    const task = (extra) => ({ task_id: 4, title: 'Referat', deadline: new Date(2026, 10, 20, 9, 30).toISOString(), status: 'TODO', priority_id: 3, ...extra })
+    // the creator is user 5, who may move the deadline (#174 SR5)
+    const task = (extra) => ({ task_id: 4, title: 'Referat', deadline: new Date(2026, 10, 20, 9, 30).toISOString(), status: 'TODO', priority_id: 3, created_by: 5, ...extra })
 
     it('colours an open task by its priority, with its local date and time', () => {
-      expect(calendarEvent(task(), now)).toMatchObject({
+      expect(calendarEvent(task(), now, 5)).toMatchObject({
         id: 4, title: 'Referat', dateKey: '2026-11-20', time: '09:30', tone: 'prio-high', icon: 'flag', draggable: true,
       })
     })
 
     // decision K6: completed tasks show, green with a check, and stay put
     it('marks done, overdue and in-review tasks by their state', () => {
-      expect(calendarEvent(task({ status: 'COMPLETED' }), now)).toMatchObject({ tone: 'done', icon: 'done', draggable: false })
+      expect(calendarEvent(task({ status: 'COMPLETED' }), now, 5)).toMatchObject({ tone: 'done', icon: 'done', draggable: false })
       const overdue = task({ deadline: new Date(2026, 10, 13, 12, 0).toISOString() })
-      expect(calendarEvent(overdue, now)).toMatchObject({ tone: 'overdue', icon: 'overdue', draggable: true })
+      expect(calendarEvent(overdue, now, 5)).toMatchObject({ tone: 'overdue', icon: 'overdue', draggable: true })
       expect(calendarEvent(task({ status: 'IN_REVIEW' }), now)).toMatchObject({ tone: 'review', icon: 'review' })
     })
 
     // FE11 review: a locked task can't be dragged; a graded submission only by its creator
     it('keeps locked tasks in place, except a graded submission for its creator', () => {
-      expect(calendarEvent(task({ is_locked: true }), now).draggable).toBe(false)
+      expect(calendarEvent(task({ is_locked: true }), now, 5).draggable).toBe(false)
       const graded = task({ is_student_submission_locked: true, created_by: 5 })
       expect(calendarEvent(graded, now, 7).draggable).toBe(false)
       expect(calendarEvent(graded, now, '5').draggable).toBe(true)
+    })
+
+    // #174 SR5 (decision S1): moving the deadline is the creator's or an admin's
+    it('lets only the creator or an admin move a task to another day', () => {
+      const shared = task({ created_by: 5, assigned_to: 6, task_members: [{ user_id: 7, flags: 6 }] })
+      expect(calendarEvent(shared, now, 5, 'student').draggable).toBe(true)
+      expect(calendarEvent(shared, now, 9, 'admin').draggable).toBe(true)
+      expect(calendarEvent(shared, now, 6, 'student').draggable).toBe(false)
+      expect(calendarEvent(shared, now, 7, 'student').draggable).toBe(false)
+      expect(calendarEvent(shared, now, 8, 'teacher').draggable).toBe(false)
     })
 
     it('leaves out the time of a deadline at midnight', () => {

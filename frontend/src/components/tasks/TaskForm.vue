@@ -39,7 +39,7 @@
 
       <section class="task-form__section">
         <UiField v-slot="field" id="deadline" :label="t('form.deadline')" :error="errors.deadline ? t(errors.deadline) : ''">
-          <DeadlineField :id="field.id" v-model="formData.deadline" :invalid="field.invalid" :described-by="field.describedBy" :disabled="isTaskLocked"
+          <DeadlineField :id="field.id" v-model="formData.deadline" :invalid="field.invalid" :described-by="field.describedBy" :disabled="isTaskLocked || !canPlan"
             @update:model-value="onDeadline" />
         </UiField>
         <UiField v-if="task?.task_id" v-slot="field" id="progress" :label="t('detail.progress')" :error="errors.progress ? t(errors.progress) : ''">
@@ -112,6 +112,7 @@ import TaskMembersList from '@/components/tasks/TaskMembersList.vue';
 import TaskLockNotice from '@/components/tasks/TaskLockNotice.vue';
 import TaskMemberChips from '@/components/tasks/TaskMemberChips.vue';
 import { useTaskStore } from '@/stores/entities/taskStore';
+import { taskRights } from '@/utils/tasks';
 import { useAuthStore } from '@/stores/authStore';
 import { useUserStore } from '@/stores/entities/userStore';
 import { personLabel } from '@/utils/people';
@@ -156,6 +157,9 @@ const isTaskLocked = computed(() => {
 });
 
 const isTaskCreator = computed(() => props.task?.created_by === authStore.userId);
+// #174 SR5: the deadline of an existing task is its owner's (creator, admin)
+const canPlan = computed(() => !props.task?.task_id
+  || taskRights(props.task, authStore.userId, (authStore.userRole || '').toLowerCase(), taskStore.tasks).plan);
 const isTeacher = computed(() => ['teacher', 'admin', 'superuser'].includes((authStore.userRole || '').toLowerCase()));
 // T41, decision Q2 (M16): the backend lets only the root task's creator,
 // assignee and members add subtasks, so the builder shows only for them; a

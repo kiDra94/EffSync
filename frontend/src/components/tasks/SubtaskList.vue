@@ -13,6 +13,8 @@ const props = defineProps({
   tasks: { type: Array, default: () => [] },
   people: { type: Object, default: () => ({}) },
   canEdit: { type: Boolean, default: false },
+  // #174 SR5: ticking is a status change, which every participant may make
+  canTick: { type: Boolean, default: false },
 });
 const emit = defineEmits(['move', 'rule', 'add']);
 const { t } = useI18n();
@@ -24,7 +26,7 @@ const rule = computed(() => {
   if (!value) return null;
   try { return typeof value === 'string' ? JSON.parse(value) : value; } catch { return null; }
 });
-const canTick = (sub) => props.canEdit && (sub.status === 'COMPLETED' || (sub.progress ?? 0) >= 100);
+const canTick = (sub) => props.canTick && (sub.status === 'COMPLETED' || (sub.progress ?? 0) >= 100);
 
 // the box shows the data: a refused move leaves it as it was
 function tick(event, sub) {

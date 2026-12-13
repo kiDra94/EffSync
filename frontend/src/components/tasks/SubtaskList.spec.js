@@ -9,7 +9,7 @@ describe('SubtaskList', () => {
     { task_id: 3, title: 'Server', parent_task_id: 1, status: 'IN_PROGRESS', progress: 40 },
     { task_id: 4, title: 'Protokoll', parent_task_id: 1, status: 'IN_REVIEW', progress: 100 },
   ]
-  const mountIt = (props = {}) => mount(SubtaskList, { props: { task: tasks[0], tasks, people: { 4: 'Felix Fuchs' }, canEdit: true, ...props } })
+  const mountIt = (props = {}) => mount(SubtaskList, { props: { task: tasks[0], tasks, people: { 4: 'Felix Fuchs' }, canEdit: true, canTick: true, ...props } })
 
   it('counts the done subtasks and writes out the rule', () => {
     const wrapper = mountIt()
@@ -35,10 +35,14 @@ describe('SubtaskList', () => {
     await wrapper.find('[data-test="add-subtask"]').trigger('click')
     expect(wrapper.emitted('rule')).toHaveLength(1)
     expect(wrapper.emitted('add')).toHaveLength(1)
+    // #174 SR5: a member without W still ticks (a status change), but
+    // neither edits the rule nor adds a subtask
     const reader = mountIt({ canEdit: false })
     expect(reader.find('[data-test="edit-rule"]').exists()).toBe(false)
     expect(reader.find('[data-test="add-subtask"]').exists()).toBe(false)
-    expect(reader.find('input[type="checkbox"]').attributes('disabled')).toBeDefined()
+    expect(reader.findAll('input[type="checkbox"]')[2].attributes('disabled')).toBeUndefined()
+    const outsider = mountIt({ canEdit: false, canTick: false })
+    expect(outsider.findAll('input[type="checkbox"]').every((box) => box.attributes('disabled') !== undefined)).toBe(true)
   })
 
   it('says when there is no rule, and when there are no subtasks', () => {

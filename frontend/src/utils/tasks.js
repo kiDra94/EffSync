@@ -33,27 +33,50 @@ export function isMine(task, userId) {
         || (task.task_members ?? []).some((member) => String(member.user_id) === me);
 }
 
-/**
- * Who may see a task's structure (subtasks and rule), as the card showed it
- * before FE8: teachers, the creator, the assignee and the members.
- */
-function canViewStructure(task, userId, role) {
-    if (['teacher', 'admin', 'superuser'].includes(role)) return true;
-    return isMine(task, userId);
+const PRIVILEGED = ['admin', 'superuser'];
+const WRITE_FLAG = 2;
+
+/** The task and the tasks above it that the list holds, the task first. */
+function chainOf(task, tasks) {
+    const chain = [task];
+    const seen = new Set([String(task.task_id)]);
+    let current = task;
+    while (current.parent_task_id != null) {
+        const parent = (tasks ?? []).find((t) => String(t.task_id) === String(current.parent_task_id));
+        if (!parent || seen.has(String(parent.task_id))) break;
+        seen.add(String(parent.task_id));
+        chain.push(parent);
+        current = parent;
+    }
+    return chain;
 }
 
 /**
  * #147 FE9 review: what a user may do with a task, the same on the board's
- * menu, in the list and in the detail panel: edit (who may see its structure,
- * not while locked), delete (the creator or an admin), save as a template
- * (teachers and the creator).
+ * menu, in the list, the detail panel and the calendar. #174 SR5 (decision
+ * S1), the server's rule over the task and the tasks above it (`tasks`):
+ * - plan (deadline, assignee, parent): the creator, a creator above, Admin
+ *   and Superuser;
+ * - edit (the form, priority, rule): they and members with W;
+ * - status (and progress): they, the assignee and every member;
+ * nothing while the task is locked. Delete: the creator or an admin; save
+ * as a template: teachers and the creator.
  */
-export function taskRights(task, userId, role) {
-    const creator = userId != null && String(task.created_by) === String(userId);
+export function taskRights(task, userId, role, tasks = []) {
+    const me = userId == null ? null : String(userId);
+    const chain = chainOf(task, tasks);
+    const ownRows = chain.flatMap((t) => (t.task_members ?? []).filter((m) => String(m.user_id) === me));
+    const owner = PRIVILEGED.includes(role) || (me !== null && chain.some((t) => String(t.created_by) === me));
+    const writer = owner || ownRows.some((m) => (Number(m.flags) & WRITE_FLAG) !== 0);
+    const takesPart = writer || ownRows.length > 0 || (me !== null && chain.some((t) => String(t.assigned_to) === me));
+    const open = !isLocked(task);
+    const creator = me !== null && String(task.created_by) === me;
     return {
-        edit: canViewStructure(task, userId, role) && !isLocked(task),
-        delete: creator || ['admin', 'superuser'].includes(role),
-        template: creator || ['teacher', 'admin', 'superuser'].includes(role),
+        edit: writer && open,
+        status: takesPart && open,
+        plan: owner && open,
+        delete: creator || PRIVILEGED.includes(role),
+        template: creator || ['teacher', ...PRIVILEGED].includes(role),
     };
 }
 

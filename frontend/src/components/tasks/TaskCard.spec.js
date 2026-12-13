@@ -98,10 +98,20 @@ describe('TaskCard', () => {
   })
 
   it('offers the actions of the role in the same menu', async () => {
+    // #174 SR5: the assignee moves the task but doesn't edit it
     const student = (await menuItems(mountCard())).map((i) => i.textContent.trim())
     // delete only for the creator or an admin (FE9 review, see below)
-    expect(student).toEqual(expect.arrayContaining(['Bearbeiten', 'Abgabe hochladen', 'Chat zur Aufgabe']))
+    expect(student).toEqual(expect.arrayContaining(['Abgabe hochladen', 'Chat zur Aufgabe']))
+    expect(student.filter((label) => label.includes('verschieben'))).toHaveLength(5)
+    expect(student).not.toContain('Bearbeiten')
     expect(student).not.toContain('Bewerten')
+    document.body.innerHTML = ''
+    const writer = (await menuItems(mountCard({ task_members: [{ user_id: 4, flags: 6 }] }))).map((i) => i.textContent.trim())
+    expect(writer).toContain('Bearbeiten')
+    document.body.innerHTML = ''
+    // someone outside the task (seen through a list) is offered no move
+    const outsider = (await menuItems(mountCard({}, { userId: 9 }))).map((i) => i.textContent.trim())
+    expect(outsider.some((label) => label.includes('verschieben'))).toBe(false)
     document.body.innerHTML = ''
     const teacher = (await menuItems(mountCard({}, { role: 'teacher' }))).map((i) => i.textContent.trim())
     expect(teacher).toContain('Bewerten')
@@ -118,7 +128,7 @@ describe('TaskCard', () => {
   })
 
   it('hands the other actions to the board', async () => {
-    const wrapper = mountCard()
+    const wrapper = mountCard({ task_members: [{ user_id: 4, flags: 6 }] })
     const items = await menuItems(wrapper)
     items.find((i) => i.textContent.includes('Bearbeiten')).click()
     await flushPromises()

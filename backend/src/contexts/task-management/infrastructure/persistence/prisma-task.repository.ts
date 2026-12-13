@@ -27,7 +27,8 @@ const TASK_RELATIONS = {
   priorities: true,
   // the parent by id and title only: a subtask's reader may not see it (#174 SR3)
   tasks: { select: { task_id: true, title: true } },
-  task_members: { select: { user_id: true } },
+  // the flags too: the app offers only what the user may change (#174 SR5)
+  task_members: { select: { user_id: true, flags: true } },
   // T59 (M18): the task's tags
   task_tags: { select: { tags: { select: { tag_id: true, name: true } } } },
   // #147 FE8 (decision K3): the board's comment and file counts per card

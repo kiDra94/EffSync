@@ -110,3 +110,54 @@ Log of issue #174 (plan: [SECURITY_GOALS.md](SECURITY_GOALS.md), findings: [SECU
 **Open for the manual check:** whether a PDF still opens in a tab under `object-src 'none'` (headless Chromium can't show PDFs).
 
 **Checks:** backend unit 918/918, e2e 323/323, frontend Vitest 1223/1223, lint, type check, knip, dependency-cruiser, Docker smoke 10/10.
+
+## 2026-12-13 – SR5: Changing other people's tasks (Vuln 5)
+
+**Done:**
+- Domain (`task-member-rights.ts`): `taskEditAccess` sorts a user into four levels over the task and the tasks above it:
+  - `full`: Admin/Superuser, the creator, or a creator above (they already had every flag);
+  - `write`: a member row with W;
+  - `progress`: the assignee or a member without W. The assignee's READ+WRITE in `effectiveTaskFlags` stays for the member routes and does not count here;
+  - `none`: everyone else.
+- `fieldsBeyondAccess` names the fields a level may not change:
+  - `write` may change everything except the deadline, the assignee and the parent;
+  - `progress` may change only the status and the progress.
+- `changedTaskFields` (`task.ts`): a field sent with its stored value is no change, because the task form sends the whole task. Tags and rules count as changed whenever they are sent.
+- `TaskService.update` refuses the whole change (403) when one changed field is beyond the access. It checks this after the lock and before any other check. The level comes from `TaskMembersService.editAccess`, which reads the chain and asks for the role only below `full`.
+- `GET /tasks/:id/can-edit` follows the same rule: true for `full` and `write` while the task isn't locked. `mayEdit` (creator only) is gone.
+- The task list sends the members' `flags`, so the app knows who has W.
+- Frontend: `taskRights` applies the server's rule over the task and the tasks above it (`edit`, `status`, `plan`).
+  - The board offers moves and dragging only with `status`.
+  - The detail panel shows the status menu with `status`, and priority and editing with `edit`. Subtasks can be ticked with `status`.
+  - The calendar drags a task only with `plan`, and the form locks the deadline without `plan`.
+  - The store's silent update of a project after a part changed (`checkAffectedParents`) keeps the project's state when the server refuses it; the server completes projects itself.
+
+**Tests:**
+- e2e `test/security-task-edits.e2e-spec.ts` (16):
+  - a READ member, a teacher with READ and the assignee move status and progress, but title, description, priority, deadline and assignee are refused and the task stays exactly as it was;
+  - a mixed change is refused as a whole;
+  - the review's exploit (moving the task under one's own and then changing the classmate's flags) is refused;
+  - the W member changes title, description, priority and status, but not the deadline, the assignee or the parent; the form's unchanged values pass;
+  - the creator and the Superuser change every field;
+  - `can-edit` gives the same answer for all six.
+- Seven people: the tokens come from `AuthService.issueTokenFor`, as in `task-member-rights`, because the login allows only 3 sign-ins a minute.
+- Red on the old code: 9 of 16 failed (every refusal, and `can-edit` for the Superuser and the W member); the 7 allowed paths were green before and after.
+- Unit: `taskEditAccess`, `fieldsBeyondAccess`, `changedTaskFields`, and `canEditTask` with the four levels.
+- Vitest:
+  - `taskRights` per role and over the chain;
+  - the calendar drag by role;
+  - the card menu (assignee, W member, outsider), the panel (assignee status only, teacher outside nothing) and the board drag;
+  - subtask ticks for a member without W;
+  - the form's deadline;
+  - the store keeps a refused project's state.
+
+**Test review:**
+- The first red run failed for the wrong reason (the login's limit of 3); the tokens now come from the AuthService.
+- "Changes nothing else" compared single fields, one of them with `not.toBe(3)`. It now compares the whole task with the state before.
+- An unused membership of an outsider in the move test was removed.
+- Two fixtures sent an "assignee" that was already the assignee (no change). They now send someone else.
+- Mutations, all caught:
+  - backend: W allowed the owner's fields (3 e2e fail), the assignee counted as a writer (2 fail), every sent field counted as changed (the form case fails), `can-edit` for the creator only (fails);
+  - frontend: every member writes (2 fail), teachers own everything (3 fail), moves for everyone (fails), the board drags everything (fails), the deadline open in the form. That last one was missed at first, and the form test was added for it.
+
+**Checks:** backend unit 927/927, e2e 339/339, frontend Vitest 1229/1229, lint, type check, knip, dependency-cruiser.

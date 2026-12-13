@@ -111,12 +111,17 @@ export const useTaskStore = defineStore('task', () => {
             updates.progress = 0;
         }
 
-        tasks.value[index] = {
-            ...tasks.value[index],
-            ...updates,
-        };
+        const before = tasks.value[index];
+        tasks.value[index] = { ...before, ...updates };
 
-        await patchTask(taskId, updates);
+        try {
+            await patchTask(taskId, updates);
+        } catch {
+            // #174 SR5: e.g. the assignee of a part may not change the
+            // project; the server completes it itself, so keep its state
+            const now = tasks.value.findIndex(t => String(t.task_id) === String(taskId));
+            if (now !== -1) tasks.value[now] = before;
+        }
     }
 
     async function checkAffectedParents(changedTaskId, visited = new Set()) {

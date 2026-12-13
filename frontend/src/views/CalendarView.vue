@@ -60,7 +60,7 @@ const events = computed(() => taskStore.tasks
   .filter((task) => task.deadline && !Number.isNaN(new Date(task.deadline).getTime()))
   .filter((task) => !settingsStore.calendar.calendar_hide_completed || task.status !== 'COMPLETED')
   .filter((task) => !settingsStore.calendar.calendar_only_mine || isMine(task, authStore.userId))
-  .map((task) => calendarEvent(task, now.value, authStore.userId))
+  .map((task) => calendarEvent(task, now.value, authStore.userId, String(authStore.userRole || '').toLowerCase(), taskStore.tasks))
   .sort((a, b) => a.at - b.at));
 // built once per change, not filtered per day cell (FE11 review)
 const eventsByDay = computed(() => {

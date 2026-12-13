@@ -83,6 +83,7 @@ describe("TaskService paths", () => {
       notifications as unknown as TaskNotificationsService,
       {} as TaskVisibilityService,
       { assertOwner: jest.fn() } as unknown as TaskTemplatesService,
+      { editAccess: jest.fn().mockResolvedValue("full") } as never,
     );
   });
 

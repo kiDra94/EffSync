@@ -69,6 +69,17 @@ describe('TaskForm.vue with TaskMembersList Integration', () => {
     expect(wrapper.find('[role="dialog"]').exists()).toBe(true);
   });
 
+  // #174 SR5 (decision S1): the deadline is the creator's or an admin's,
+  // a member with W edits the rest; a new task's deadline is the user's own
+  it("locks the deadline for a member with W, not for the creator or a new task", () => {
+    const deadline = (task) => mount(TaskForm, { props: { task } }).find('#deadline').attributes('disabled');
+    const others = { ...mockExistingTask, created_by: 2, task_members: [{ user_id: 1, flags: 6 }] };
+    expect(deadline(others)).toBeDefined();
+    expect(deadline(mockExistingTask)).toBeUndefined();
+    expect(deadline(null)).toBeUndefined();
+    expect(mount(TaskForm, { props: { task: others } }).find('#title').attributes('disabled')).toBeUndefined();
+  });
+
   // #147 FE8: the column's "+" opens a new task in that column
   it('opens a new task with a preset status as new, not as an edit', () => {
     const wrapper = mount(TaskForm, { props: { task: { status: 'IN_REVIEW' } } });

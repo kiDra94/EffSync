@@ -6,17 +6,18 @@ vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 
 // #147 FE8 (frames 3-2, 22-2; decisions Q7, Q8, R1): the board
 describe('TaskBoard', () => {
+  // the student (user 4) created them (#174 SR5: who may move them)
   const tasks = [
-    { task_id: 1, title: 'Projekt', status: 'TODO', progress: 0, parent_task_id: null },
-    { task_id: 2, title: 'Teil', status: 'TODO', progress: 0, parent_task_id: 1 },
-    { task_id: 3, title: 'Referat', status: 'IN_PROGRESS', progress: 60, parent_task_id: null },
-    { task_id: 4, title: 'Fertig', status: 'COMPLETED', progress: 100, parent_task_id: null },
-    { task_id: 5, title: 'Gesperrt', status: 'IN_REVIEW', progress: 10, parent_task_id: null, is_locked: true },
+    { task_id: 1, title: 'Projekt', status: 'TODO', progress: 0, parent_task_id: null, created_by: 4 },
+    { task_id: 2, title: 'Teil', status: 'TODO', progress: 0, parent_task_id: 1, created_by: 4 },
+    { task_id: 3, title: 'Referat', status: 'IN_PROGRESS', progress: 60, parent_task_id: null, created_by: 4 },
+    { task_id: 4, title: 'Fertig', status: 'COMPLETED', progress: 100, parent_task_id: null, created_by: 4 },
+    { task_id: 5, title: 'Gesperrt', status: 'IN_REVIEW', progress: 10, parent_task_id: null, is_locked: true, created_by: 4 },
   ]
   let store
-  const mountBoard = () => {
+  const mountBoard = (list = tasks) => {
     store = useTaskStore()
-    store.tasks = tasks.map((t) => ({ ...t }))
+    store.tasks = list.map((t) => ({ ...t }))
     return mount(TaskBoard, { props: { tasks: store.tasks, userId: 4, role: 'student' }, attachTo: document.body })
   }
   afterEach(() => { document.body.innerHTML = '' })
@@ -67,6 +68,14 @@ describe('TaskBoard', () => {
   it("doesn't let a locked card be dragged", () => {
     const wrapper = mountBoard()
     expect(card(wrapper, 5).attributes('data-draggable')).toBe('false')
+    expect(card(wrapper, 1).attributes('data-draggable')).toBe('true')
+  })
+
+  // #174 SR5: a card moves only for who may change its status
+  it("doesn't let a card be dragged by someone who may not move it", () => {
+    const other = { task_id: 6, title: 'Fremd', status: 'TODO', progress: 0, parent_task_id: null, created_by: 2, task_members: [{ user_id: 9, flags: 4 }] }
+    const wrapper = mountBoard([...tasks, other])
+    expect(card(wrapper, 6).attributes('data-draggable')).toBe('false')
     expect(card(wrapper, 1).attributes('data-draggable')).toBe('true')
   })
 
