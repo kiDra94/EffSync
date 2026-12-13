@@ -80,7 +80,7 @@ Legende: ✅ umgesetzt · 🟡 teilweise umgesetzt · ❌ nicht umgesetzt
 
 | Feature | Verantwortlich | Status |
 |---|---|---|
-| Dateien hochladen, an Tasks anhängen, im Browser öffnen, herunterladen | Ereny | ✅ |
+| Dateien hochladen, an Tasks anhängen, PDFs, Bilder und Text im Browser öffnen, herunterladen | Ereny | ✅ |
 | Dateigröße auf 25 MB begrenzt (Frontend und Backend) | Ereny | ✅ |
 | Dokumente mit anderen Usern teilen | Ereny | ❌ |
 
@@ -88,7 +88,7 @@ Legende: ✅ umgesetzt · 🟡 teilweise umgesetzt · ❌ nicht umgesetzt
 
 | Feature | Verantwortlich | Status |
 |---|---|---|
-| Registrierung und Login (JWT mit Refresh-Tokens und Logout) | Ereny / Drazen | ✅ |
+| Registrierung mit E-Mail-Bestätigung und Login (JWT mit Refresh-Tokens und Logout) | Ereny / Drazen | ✅ |
 | Login mit Google (OAuth 2.0) und Passwort-Reset per E-Mail | Ereny / Drazen | ✅ |
 | Profilverwaltung (Name, Benutzername, E-Mail), Passwort ändern und Profilbild | Ereny / Drazen | ✅ |
 | Rollen und Berechtigungen (RBAC) inkl. Admin-Oberfläche | Ereny | ✅ |
@@ -162,7 +162,7 @@ npm run seed
 npm run start:dev
 ```
 
-Die API läuft unter `http://localhost:3000/api`, die Swagger-Dokumentation ebenfalls unter `http://localhost:3000/api`.
+Die API läuft unter `http://localhost:3000/api`, die Swagger-Dokumentation ebenfalls unter `http://localhost:3000/api`. In Produktion ist Swagger aus, außer mit `ENABLE_SWAGGER=true`.
 
 In der Entwicklung verschickt das Backend keine echten E-Mails. Um sie anzusehen (Kommentare, Erwähnungen, Fristen, die Zusammenfassung, Passwort-Links), den Mail-Catcher Mailpit starten und in `.env` `DEV_SMTP_HOST=localhost` setzen; die Weboberfläche läuft unter `http://localhost:8025`. `npm run digest:now` verschickt die fälligen Zusammenfassungen sofort statt um 7 Uhr (`-- --monday` auch die wöchentlichen):
 
@@ -195,16 +195,40 @@ Die API authentifiziert jede Anfrage mit einem kurzlebigen Access-Token (ein JWT
 **CSRF:**
 - Alle Routen außer Refresh und Logout akzeptieren nur den Header, und den kann eine fremde Seite den Browser nicht mitschicken lassen. Die Sitzungsliste liest das Cookie zwar auch, aber nur, um die aktuelle Sitzung zu markieren, und braucht ebenfalls den Header.
 - Die beiden Cookie-Routen schützt `SameSite=Strict`. Zusätzlich nehmen sie das Cookie nur vom Origin aus `FRONTEND_URL` an (Header `Origin`, sonst 403).
-- Die Routen, die das Cookie setzen (Login, Zwei-Faktor-Schritt, Passwortänderung), lehnen Anfragen von einem fremden Origin ab. So kann keine fremde Seite einen Browser mit einem Konto ihrer Wahl anmelden (Login-CSRF).
+- Die Routen, die das Cookie setzen (Login, Zwei-Faktor-Schritt, Passwortänderung), lehnen Anfragen von einem fremden Origin ab. So kann keine fremde Seite einen Browser mit einem Konto ihrer Wahl anmelden (Login-CSRF). Beim Login passiert das vor der Passwortprüfung und dem Rate Limit, damit eine fremde Seite auch diese nicht verbrauchen kann.
 - Den Google-Callback erreicht die Weiterleitung von Google, deshalb kann er den `Origin` nicht prüfen. Stattdessen legt jeder Start des Google-Logins einen zufälligen OAuth-`state` in das kurzlebige httpOnly-Cookie `effsync_oauth` (`SameSite=Lax`, damit es die Weiterleitung von Google zurück übersteht; `Path=/api/auth/google`, 10 Minuten) und schickt ihn an Google. Der Callback macht nur weiter, wenn Google denselben Wert zurückbringt, und prüft das, bevor der Code eingelöst wird; so kann die Callback-URL einer anderen Person keinen Browser anmelden. Ob der Start ein Login oder ein Passwort-Reset war, kommt ebenfalls aus diesem Cookie, nie aus der URL.
 - CORS lässt ebenfalls nur `FRONTEND_URL` zu.
 - Deshalb müssen **Frontend und API in Produktion auf einer Domain laufen**: Der Reverse Proxy unten liefert beides aus, und das Frontend ruft `/api` auf seinem eigenen Origin auf. Auf einer anderen Site würde der Browser das Cookie nie mitschicken.
 
-Der Login akzeptiert den Benutzernamen oder die E-Mail-Adresse. Nach dem Google-Login setzt der Callback das Cookie und leitet ohne Token in der URL auf `/auth-callback` weiter; bei Usern mit Zwei-Faktor-Authentifizierung enthält das URL-Fragment nur die Challenge für den Code-Schritt. Ein fehlgeschlagener Google-Login (falscher `state`, Abbruch bei Google, fehlgeschlagener Code-Tausch) führt mit einer Meldung zurück zur Login-Seite; ein Konto, das mit einem anderen Google-Konto verknüpft ist oder dessen E-Mail-Adresse zu einem anderen Konto gehört, bekommt eine eigene Meldung.
+Der Login akzeptiert den Benutzernamen oder die E-Mail-Adresse, sobald die Adresse bestätigt ist (siehe unten). Nach dem Google-Login setzt der Callback das Cookie und leitet ohne Token in der URL auf `/auth-callback` weiter; bei Usern mit Zwei-Faktor-Authentifizierung enthält das URL-Fragment nur die Challenge für den Code-Schritt. Ein fehlgeschlagener Google-Login (falscher `state`, Abbruch bei Google, fehlgeschlagener Code-Tausch) führt mit einer Meldung zurück zur Login-Seite; ein Konto, das mit einem anderen Google-Konto verknüpft ist oder dessen E-Mail-Adresse zu einem anderen Konto gehört, bekommt eine eigene Meldung.
 
 Das einzige andere Cookie ist `effsync_lang`, die vor dem Login gewählte Sprache (für die Seite lesbar, kein Token, `SameSite=Lax`, ein Jahr). Keines der beiden braucht eine Einwilligung: Das Anmelde-Cookie ist technisch notwendig, das Sprach-Cookie funktional; eine Datenschutzerklärung sollte es erwähnen.
 
 Das Ausrollen des Cookies (Issue #149) widerruft alle bestehenden Sitzungen (Migration `20261209100000_revoke_sessions_for_cookie`); alle melden sich einmal neu an.
+
+### Zugriffsregeln aus dem Security-Review (#174)
+
+Das Review in [SECURITY_REVIEW.md](SECURITY_REVIEW.md) hat zu diesen Regeln geführt; [SECURITY_PROGRESS.md](SECURITY_PROGRESS.md) nennt zu jeder den Test.
+
+- **Registrierung:**
+  - `POST /api/auth/register` antwortet immer mit `202` und derselben Antwort, egal ob die E-Mail-Adresse schon ein Konto hat. Ein vergebener Benutzername bleibt ein `409`.
+  - Ein neues Konto bekommt einen Link auf `/verify-email`, 24 Stunden gültig. Bis zur Bestätigung antwortet der Login mit `403` und `error: "EMAIL_NOT_VERIFIED"` und schickt den Link noch einmal (höchstens alle 5 Minuten).
+  - Hat die Adresse schon ein Konto, bekommt dessen Besitzer eine Mail darüber, und nichts wird angelegt.
+  - Bestehende Konten und Konten, die Admins anlegen, gelten als bestätigt. Auch ein Passwort-Reset per E-Mail oder ein Google-Login bestätigt eine Adresse.
+- **Google-Login mit einer Adresse, die schon ein Konto hat:** Das Konto wird verknüpft, sein Passwort gelöscht, seine Sitzungen und seine 2FA beendet. Wer die Adresse vorher registriert hat, behält so keinen Zugang. Das Profil verweist danach auf „Passwort vergessen“, um ein Passwort zu setzen.
+- **Tasks ändern** (`PATCH /api/tasks/:id`):
+  - der Ersteller (auch eines übergeordneten Tasks), Admins und Superuser ändern alles;
+  - Mitglieder mit W ändern alles außer der Frist, der zugewiesenen Person und dem übergeordneten Task;
+  - die zugewiesene Person und Mitglieder ohne W setzen nur Status und Fortschritt.
+- **Dokumente:**
+  - Lehrkräfte sehen die Dokumente eines Tasks nur, wenn sie den Task sehen. Eigene, geteilte und Dokumente ohne Task bleiben wie bisher. Admins und Superuser sehen alles.
+  - Dateien gibt es nur über `GET /api/documents/:id/download`; `UPLOAD_DIR` wird nicht als Ordner ausgeliefert.
+  - Der Typ eines Uploads kommt aus seiner Endung, und PDFs und Bilder müssen wirklich sein, was ihr Name sagt. Der Browser öffnet PDFs, Bilder und Textdateien, alles andere wird heruntergeladen. Downloads tragen `Content-Security-Policy: sandbox`.
+- **Erwähnungen:** Eine `@Erwähnung` schickt nur jemandem eine Mail, der den Task sieht.
+- **Superuser-Konten:** Nur ein Superuser ändert 2FA, Rollen oder direkte Berechtigungen eines Superusers.
+- **Rollen:** Das Backend liest die Rolle bei jeder Anfrage aus der Datenbank; eine entzogene Rolle zählt sofort.
+- **Live-Verbindungen:** Ein WebSocket gehört zu einer Sitzung. Er endet, wenn diese abgemeldet wird, wenn sich das Passwort ändert oder 2FA eingeschaltet wird und wenn sein Access-Token abläuft.
+- **Header:** nginx schickt mit der App eine CSP (`script-src 'self'`, `frame-ancestors 'none'`), `X-Frame-Options: DENY` und `nosniff` (`frontend/security-headers.conf`).
 
 ### Produktion: HTTPS hinter einem Reverse Proxy
 

@@ -451,3 +451,35 @@ Log of issue #174 (plan: [SECURITY_GOALS.md](SECURITY_GOALS.md), findings: [SECU
 - The test sets the environment only while the app is configured and restores it afterwards (like `https-redirect`).
 
 **Checks:** backend unit 949/949, e2e 378/378, lint, type check, knip, dependency-cruiser, `docker compose config`; frontend Vitest 1240/1240, lint, knip.
+
+## 2026-12-14 – SR13: Docs and full run
+
+**Done:**
+- `SECURITY_REVIEW.md` has a status table: every finding with its fix and milestone. L7 and L12 stay open.
+- README (en/de):
+  - a section on the access rules from the review: registration with confirmation, Google linking, task rights, documents, mentions, Superuser accounts, roles, live connections, headers;
+  - Swagger in production;
+  - the login's origin check before the password.
+- `backend/README.md`: Swagger in production, registration with confirmation.
+- `THESIS_ALIGNMENT.md`: notes on T02, T09, T49, T65, T76, T90, T96, T98, T128.
+  - T98 deviates on purpose: the thesis says an accepted registration answers `201 Created`; it is `202 Accepted` since SR10 (decision S8). The throttle the claim is about is unchanged.
+- The text for the L12 issue is drafted; it is opened once you say yes.
+
+**Found in the full run:**
+- `act -j backend-tests` failed on the coverage threshold of `auth.service.ts`: branches 88.23 % of 90 %.
+  - SR7 had added four constructor parameters, and each adds two branches of decorator metadata.
+  - Two real branches had no test. Both are now tested in `auth.service.google.spec.ts`:
+    - the 401 when a new Google account can't be read back;
+    - the role `student` for an account without roles.
+- `act -j backend-e2e` couldn't start while the local test database held port 5433. It was stopped for the run and started again afterwards.
+
+**Checks (`act`, every job):**
+
+| Job | Result |
+|---|---|
+| `frontend-tests` | passed |
+| `backend-tests` | 951/951, coverage thresholds met |
+| `backend-e2e` | 378/378 |
+| `frontend-e2e` | 117/117 in Chrome and in Edge, with `/verify-email` in the accessibility run |
+| `restore-drill` | passed |
+| `docker` | build and smoke test passed |

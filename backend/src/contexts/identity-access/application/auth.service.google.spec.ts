@@ -1,4 +1,4 @@
-import { ConflictException } from "@nestjs/common";
+import { ConflictException, UnauthorizedException } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import { AuthService } from "./auth.service";
 import { UserRepository } from "./ports/user.repository";
@@ -195,5 +195,24 @@ describe("AuthService.signInWithGoogle", () => {
       ConflictException,
     );
     expect(users.linkGoogleAccount).not.toHaveBeenCalled();
+  });
+
+  it("answers 401 when the new account can't be read back", async () => {
+    users.findByIdWithRoles.mockResolvedValue(null);
+
+    await expect(service.signInWithGoogle(profile)).rejects.toThrow(
+      UnauthorizedException,
+    );
+  });
+
+  it("calls an account without a role a student", async () => {
+    users.findByGoogleIdWithRoles.mockResolvedValue({
+      ...withRoles(4),
+      user_roles: [],
+    });
+
+    const result = await service.signInWithGoogle(profile);
+
+    expect(result.role).toBe("student");
   });
 });

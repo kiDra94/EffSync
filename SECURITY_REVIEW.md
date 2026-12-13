@@ -14,7 +14,34 @@
     - frontend and infrastructure
   - Every finding below the line "Findings" was then attacked live: a backend built from this branch, run on port 3001 against the throwaway test database (`effsynv_test`, dev seed). The development database was not touched.
   - The test traces are kept with each finding.
-- **Nothing is fixed.** This file only lists the problems.
+- **Nothing was fixed during the review.** The fixes came afterwards, one commit per milestone, following [SECURITY_GOALS.md](SECURITY_GOALS.md); the status below says where each one is.
+
+## Status (2026-12-14)
+
+Each fix has a test that replays the attack. That test failed on the old code and passes now, and a mutation check showed that it fails again without the fix. Details and test names are in [SECURITY_PROGRESS.md](SECURITY_PROGRESS.md).
+
+| # | Status | Milestone |
+|---|---|---|
+| Vuln 1 | Fixed: a PATCH changes only the room's name | SR2 |
+| Vuln 2 | Fixed: schedules give the students' names only; the database client leaves out password hash and Google id everywhere | SR1 |
+| Vuln 3 | Fixed: the stored type comes from the extension, the content must match it, downloads are sandboxed, the preview allows PDF, images and text only; the SPA has a CSP | SR4 |
+| Vuln 4 | Fixed: the route is gone; a task's documents only come through the documents' access rules | SR3 |
+| Vuln 5 | Fixed: graded rights (decision S1) | SR5 |
+| Vuln 6 | Fixed: a socket belongs to a session and ends with it and with its token | SR6 |
+| Vuln 7 | Fixed: linking Google clears the password and ends the sessions and the 2FA | SR7 |
+| L1 | Fixed: only a Superuser changes 2FA, permissions or roles of a Superuser | SR9 |
+| L2 | Fixed: the role comes from the database on every request | SR9 |
+| L3 | Fixed: registration with e-mail confirmation (decision S8) | SR10 |
+| L4 | Fixed: the parent comes as id and title only | SR3 |
+| L5 | Fixed: no static uploads route; `file_path` is in no answer | SR11 |
+| L6 | Fixed: a mention reaches only who sees the task | SR11 |
+| L7 | **Open, for the owner of the Google project:** delete the old OAuth client or rotate its secret in the Google Cloud Console | – |
+| L8 | Fixed: the frontend removes the old keys at start | SR12 |
+| L9 | Fixed: the check runs as middleware before the guards | SR12 |
+| L10 | Fixed: nginx sends CSP, `X-Frame-Options`, `nosniff` and more | SR4 |
+| L11 | Fixed: Swagger only outside production or with `ENABLE_SWAGGER=true` | SR12 |
+| L12 | **Open:** its own issue for the dependency updates | – |
+| Policy question | Decided: teachers see a task's documents only if they see the task (decision S3) | SR8 |
 
 ## Summary
 

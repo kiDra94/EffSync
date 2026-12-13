@@ -80,7 +80,7 @@ Legend: ✅ implemented · 🟡 partially implemented · ❌ not implemented
 
 | Feature | Responsible | Status |
 |---|---|---|
-| Upload files, attach them to tasks, open them in the browser, download | Ereny | ✅ |
+| Upload files, attach them to tasks, open PDFs, images and text in the browser, download | Ereny | ✅ |
 | File size limited to 25 MB (frontend and backend) | Ereny | ✅ |
 | Share documents with other users | Ereny | ❌ |
 
@@ -88,7 +88,7 @@ Legend: ✅ implemented · 🟡 partially implemented · ❌ not implemented
 
 | Feature | Responsible | Status |
 |---|---|---|
-| Registration and login (JWT with refresh tokens and logout) | Ereny / Drazen | ✅ |
+| Registration with e-mail confirmation and login (JWT with refresh tokens and logout) | Ereny / Drazen | ✅ |
 | Sign in with Google (OAuth 2.0) and password reset by e-mail | Ereny / Drazen | ✅ |
 | Profile management (name, username, email), password change and profile picture | Ereny / Drazen | ✅ |
 | Roles and permissions (RBAC) incl. admin interface | Ereny | ✅ |
@@ -162,7 +162,7 @@ npm run seed
 npm run start:dev
 ```
 
-The API runs at `http://localhost:3000/api`, and the Swagger documentation is served at the same URL.
+The API runs at `http://localhost:3000/api`, and the Swagger documentation is served at the same URL. In production Swagger is off unless `ENABLE_SWAGGER=true`.
 
 In development the backend sends no real mail. To see the mails (comments, mentions, deadlines, the digest, password resets), start the mail catcher Mailpit and set `DEV_SMTP_HOST=localhost` in `.env`; its web UI is at `http://localhost:8025`. `npm run digest:now` sends the due digests at once instead of at 07:00 (`-- --monday` includes the weekly ones):
 
@@ -195,16 +195,40 @@ The API authenticates every request with a short-lived access token (a JWT, 15 m
 **CSRF:**
 - Every route except refresh and logout accepts only the header, which another site can't make the browser send. The session list reads the cookie too, but only to mark the current session, and needs the header as well.
 - The two cookie routes are protected by `SameSite=Strict`. They also accept the cookie only from the origin in `FRONTEND_URL` (the `Origin` header; 403 otherwise).
-- The routes that set the cookie (login, the two-factor step, the password change) refuse a request from another origin, so another site can't sign a browser in to an account of its choosing (login CSRF).
+- The routes that set the cookie (login, the two-factor step, the password change) refuse a request from another origin, so another site can't sign a browser in to an account of its choosing (login CSRF). For the login this happens before the password check and the rate limit, so another site can't use them up either.
 - The Google callback is reached by Google's redirect, so it can't check the `Origin`. Instead, each start of the Google sign-in keeps a random OAuth `state` in the short-lived httpOnly cookie `effsync_oauth` (`SameSite=Lax`, so it survives the redirect back from Google; `Path=/api/auth/google`, 10 minutes) and sends it to Google. The callback goes on only when Google brings back the same value, checked before the code is exchanged; so another person's callback URL can't sign a browser in. Whether the start was a sign-in or a password reset also comes from that cookie, never from the URL.
 - CORS only allows `FRONTEND_URL` as well.
 - So **frontend and API must run on one domain** in production: the reverse proxy below serves both, and the frontend calls `/api` on its own origin. On another site the browser would never send the cookie.
 
-Login accepts the username or the e-mail address. After the Google sign-in, the callback sets the cookie and redirects to `/auth-callback` without any token in the URL; for a user with two-factor authentication, the URL fragment carries only the challenge for the code step. A failed Google sign-in (a wrong `state`, a cancel at Google, a failed code exchange) goes back to the login page with a message; an account that is linked to another Google account or whose e-mail address belongs to another account gets its own message.
+Login accepts the username or the e-mail address, once the address is confirmed (see below). After the Google sign-in, the callback sets the cookie and redirects to `/auth-callback` without any token in the URL; for a user with two-factor authentication, the URL fragment carries only the challenge for the code step. A failed Google sign-in (a wrong `state`, a cancel at Google, a failed code exchange) goes back to the login page with a message; an account that is linked to another Google account or whose e-mail address belongs to another account gets its own message.
 
 The only other cookie is `effsync_lang`, the language picked before login (readable by the page, no token, `SameSite=Lax`, one year). Neither cookie needs consent: the sign-in cookie is strictly necessary, and the language cookie is functional; a privacy policy should mention it.
 
 Deploying the cookie (issue #149) revokes all existing sessions (migration `20261209100000_revoke_sessions_for_cookie`), so everyone signs in once more.
+
+### Access rules from the security review (#174)
+
+The review in [SECURITY_REVIEW.md](SECURITY_REVIEW.md) led to these rules; [SECURITY_PROGRESS.md](SECURITY_PROGRESS.md) names the test for each.
+
+- **Registration:**
+  - `POST /api/auth/register` always answers `202` with the same body, whether the e-mail address has an account or not. A taken username is still a `409`.
+  - A new account gets a link to `/verify-email`, valid for 24 hours. Until it is confirmed, the login answers `403` with `error: "EMAIL_NOT_VERIFIED"` and sends the link again (at most every 5 minutes).
+  - If the address already has an account, its owner gets a mail saying so, and nothing is created.
+  - Accounts from before, and accounts that admins create, count as confirmed. A password reset by e-mail or a Google sign-in confirms an address too.
+- **Google sign-in with an address that has an account:** it links the account, clears its password and ends its sessions and its 2FA. Whoever registered the address first can't keep a way in. The profile then points to "Passwort vergessen" to set a password.
+- **Changing a task** (`PATCH /api/tasks/:id`):
+  - the creator (also of a task above), Admins and Superusers change everything;
+  - members with W change everything except the deadline, the assignee and the parent;
+  - the assignee and members without W only set status and progress.
+- **Documents:**
+  - Teachers see a task's documents only if they see the task. Their own, shared ones and documents without a task stay as before. Admins and Superusers see everything.
+  - Files are read only through `GET /api/documents/:id/download`; `UPLOAD_DIR` is not served as a folder.
+  - An upload's type comes from its extension, and PDFs and images must really be what their name says. The browser opens PDFs, images and text files; everything else is downloaded. Downloads carry `Content-Security-Policy: sandbox`.
+- **Mentions:** an `@mention` sends a mail only to someone who sees the task.
+- **Superuser accounts:** only a Superuser changes a Superuser's 2FA, roles or direct permissions.
+- **Roles:** the backend reads a user's role from the database on every request, so taking a role away counts at once.
+- **Live connections:** a WebSocket belongs to one session. It ends when that session is signed out, when the password changes or 2FA is turned on, and when its access token expires.
+- **Headers:** nginx sends a CSP (`script-src 'self'`, `frame-ancestors 'none'`), `X-Frame-Options: DENY` and `nosniff` with the app (`frontend/security-headers.conf`).
 
 ### Production: HTTPS behind a reverse proxy
 

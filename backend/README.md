@@ -18,7 +18,7 @@ npm run seed              # demo data, for development only
 npm run start:dev
 ```
 
-The API runs at `http://localhost:3000/api`. The Swagger documentation of every endpoint is served at the same address, and the OpenAPI document at `http://localhost:3000/api-json`.
+The API runs at `http://localhost:3000/api`. The Swagger documentation of every endpoint is served at the same address, and the OpenAPI document at `http://localhost:3000/api-json`. In production both are off unless `ENABLE_SWAGGER=true` (#174).
 
 The backend refuses to start without `DATABASE_URL`, `JWT_SECRET` or a valid `TWO_FACTOR_ENCRYPTION_KEY` (64 hex characters), and in production without an `https://` `PUBLIC_URL` (`src/shared/infrastructure/config/env.validation.ts`). All variables are described in [`.env.example`](.env.example).
 
@@ -58,7 +58,7 @@ All routes are under `/api`. Swagger lists every endpoint with its request and r
 
 | Context | Routes |
 |---|---|
-| `identity-access` | `/auth` (login, register, refresh, logout, Google, password reset and change), `/auth/2fa`, `/users` (incl. `/users/me/settings` and avatars), `/roles`, `/permissions` |
+| `identity-access` | `/auth` (login, register with e-mail confirmation, refresh, logout, Google, password reset and change), `/auth/2fa`, `/users` (incl. `/users/me/settings` and avatars), `/roles`, `/permissions` |
 | `task-management` | `/tasks`, with task-scoped sub-routes: `/tasks/:id/members`, `/tasks/:id/comments`, `/tasks/:id/grade-remarks`, `/tasks/:id/activity`, `/tasks/activity`, `/tasks/templates` |
 | `communication` | `/chat-rooms` (with `unread_count`), incl. `/chat-rooms/:id/messages` and `/chat-rooms/:id/read`; live messages and read receipts (`room:read`) over Socket.io |
 | `documents-notes` | `/documents` (upload, download, grading, `my-grades`), `/notes` |
