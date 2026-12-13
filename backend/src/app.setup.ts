@@ -47,7 +47,13 @@ export function configureApp(app: NestExpressApplication) {
   // went out without a login, also after access was withdrawn. Documents
   // stored as files are read only through GET /documents/:id/download.
 
-  setupSwagger(app);
+  // #174 SR12 (L11): a map of the API only outside production, or on purpose
+  if (swaggerEnabled(process.env)) setupSwagger(app);
+}
+
+/** Swagger UI outside production, or with ENABLE_SWAGGER=true (#174 SR12). */
+function swaggerEnabled(env: NodeJS.ProcessEnv): boolean {
+  return env.NODE_ENV !== "production" || env.ENABLE_SWAGGER === "true";
 }
 
 /** Every controller's @ApiTags, in the order Swagger UI shows them (M30). */

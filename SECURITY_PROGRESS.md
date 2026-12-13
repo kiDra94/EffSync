@@ -418,3 +418,36 @@ Log of issue #174 (plan: [SECURITY_GOALS.md](SECURITY_GOALS.md), findings: [SECU
   - mentions to anyone.
 
 **Checks:** backend unit 947/947, e2e 375/375, lint, type check, knip, dependency-cruiser. No frontend change (it used neither `/api/uploads/` nor a document's `file_path`).
+
+## 2026-12-14 – SR12: Small ones (L8, L9, L11)
+
+**Done:**
+- L8: `utils/legacySession.js` removes the session keys from before #149 (`authToken`, `refreshToken`, `userId`, `userRole`) from `localStorage`. The auth store calls it when it is created, so at every start.
+- L9:
+  - A login from another site is refused by `ForeignOriginMiddleware` on `POST /auth/login`, before every guard.
+  - In the handler, the check came after `LocalAuthGuard` and after the global throttler. A foreign page could run bcrypt and use up the login throttle of the victim's address with the victim's own browser.
+  - The password change keeps its check in the handler: it needs a login anyway.
+- L11:
+  - Swagger UI at `/api` is set up only outside production, or with `ENABLE_SWAGGER=true`.
+  - The flag is documented in both `.env` examples and passed in `docker-compose.prod.yml` (default `false`).
+  - `https-redirect.e2e-spec.ts` now checks `/api/health` instead of `/api`.
+- L10 was done with SR4 (the nginx security headers).
+
+**Tests:**
+- e2e `test/security-login-origin-swagger.e2e-spec.ts` (3):
+  - four logins from another origin with a wrong password, and one marked `Sec-Fetch-Site: cross-site`, all get 403. After them the real frontend still signs in, so the throttle was untouched;
+  - Swagger gets 404 in production;
+  - Swagger gets 200 in production with the flag, and outside production.
+- Red on the old code: 2 of 3 failed. The login got 401 instead of 403, so bcrypt ran first; Swagger was served in production.
+- Unit: `foreign-origin.middleware.spec.ts`; the controller spec keeps the password change's check.
+- Vitest:
+  - `legacySession.spec.js`;
+  - `authStore.spec.js`: a store created over an old session leaves `localStorage` empty.
+
+**Test review:**
+- Mutations, all caught:
+  - backend: no middleware; Swagger always on; the flag ignored;
+  - frontend: no cleanup in the store.
+- The test sets the environment only while the app is configured and restores it afterwards (like `https-redirect`).
+
+**Checks:** backend unit 949/949, e2e 378/378, lint, type check, knip, dependency-cruiser, `docker compose config`; frontend Vitest 1240/1240, lint, knip.

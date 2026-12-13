@@ -4,7 +4,7 @@ Issue #174, branch `174-complete-security-review` (from `development` at `078ac4
 
 The findings of [SECURITY_REVIEW.md](SECURITY_REVIEW.md) get fixed, one at a time. Progress is logged in [SECURITY_PROGRESS.md](SECURITY_PROGRESS.md).
 
-Status: **decisions made 2026-12-13 (S1–S10 below). SR1–SR11 done; SR12–SR13 open.**
+Status: **decisions made 2026-12-13 (S1–S10 below). SR1–SR12 done; SR13 open.**
 
 ## Workflow
 
@@ -113,9 +113,9 @@ For each finding, in this loop until it is fixed:
 
 ### SR12 – Small ones (L8, L9, L11)
 
-- [ ] L8: the frontend removes the old `localStorage` keys at start. Vitest.
-- [ ] L9: the login's Origin check runs before `LocalAuthGuard`. e2e: a cross-site login with a wrong password gets 403 and doesn't count against the throttle.
-- [ ] L11: Swagger only outside production or with `ENABLE_SWAGGER=true`. e2e.
+- [x] L8: the frontend removes the old `localStorage` keys at start. Vitest.
+- [x] L9: the login's Origin check runs before `LocalAuthGuard`. e2e: a cross-site login with a wrong password gets 403 and doesn't count against the throttle.
+- [x] L11: Swagger only outside production or with `ENABLE_SWAGGER=true`. e2e.
 
 ### SR13 – Docs and full run
 

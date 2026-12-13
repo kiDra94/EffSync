@@ -1,4 +1,10 @@
-import { Global, Module } from "@nestjs/common";
+import {
+  Global,
+  MiddlewareConsumer,
+  Module,
+  NestModule,
+  RequestMethod,
+} from "@nestjs/common";
 import { RealtimeAuthenticator } from "../../shared/application/realtime";
 import { JwtRealtimeAuthenticator } from "./infrastructure/jwt-realtime-authenticator";
 import { ConfigService } from "@nestjs/config";
@@ -61,6 +67,7 @@ import { AvatarController } from "./presentation/avatar.controller";
 import { PermissionsGuard } from "./presentation/security/permissions.guard";
 import { RolesGuard } from "./presentation/security/roles.guard";
 import { PasswordChangeGuard } from "./presentation/security/password-change.guard";
+import { ForeignOriginMiddleware } from "./presentation/security/foreign-origin.middleware";
 
 /**
  * identity-access (GOALS.md M11): authentication, users, roles and
@@ -136,4 +143,11 @@ import { PasswordChangeGuard } from "./presentation/security/password-change.gua
     PassportModule,
   ],
 })
-export class IdentityAccessModule {}
+export class IdentityAccessModule implements NestModule {
+  // #174 SR12 (L9): before the guards, so before the throttler and bcrypt
+  configure(consumer: MiddlewareConsumer) {
+    consumer
+      .apply(ForeignOriginMiddleware)
+      .forRoutes({ path: "auth/login", method: RequestMethod.POST });
+  }
+}

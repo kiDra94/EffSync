@@ -108,8 +108,8 @@ export class AuthController {
     @Body() _credentials: LoginDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    // login CSRF (decision C6): no other site signs this browser in
-    rejectForeignOrigin(req);
+    // login CSRF (decision C6): ForeignOriginMiddleware refused another
+    // site's login already, before the guards (#174 SR12)
     // #174 SR10: an unconfirmed account gets the link again and a 403
     this.registration.assertConfirmed(req.user);
     // UC-01b (M32): with 2FA on, the tokens wait for the code

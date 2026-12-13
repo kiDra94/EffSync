@@ -133,18 +133,12 @@ describe("AuthController", () => {
   });
 
   // decision C6 (login CSRF): another site's request starts no session
-  it("refuses a login and a password change from another site", async () => {
+  // the login's check is ForeignOriginMiddleware since #174 SR12
+  it("refuses a password change from another site", async () => {
     process.env.FRONTEND_URL = "http://localhost:5173";
     const res = { cookie: jest.fn() };
     const foreign = { headers: { origin: "https://evil.example" } };
 
-    await expect(
-      controller.login(
-        { ...foreign, user: { user_id: 1 } } as never,
-        { identifier: "x", password: "y" },
-        res as never,
-      ),
-    ).rejects.toBeInstanceOf(ForbiddenException);
     await expect(
       controller.changePassword(
         { ...foreign, user: { userId: 1 } } as never,

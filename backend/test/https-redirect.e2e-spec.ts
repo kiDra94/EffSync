@@ -48,7 +48,8 @@ describe("HTTPS only in production (e2e)", () => {
 
   it("serves a request that came in over https, with HSTS", async () => {
     const res = await request(app.getHttpServer())
-      .get("/api")
+      // not /api: Swagger UI is off in production (#174 SR12)
+      .get("/api/health")
       .set("X-Forwarded-Proto", "https")
       .expect(200);
 

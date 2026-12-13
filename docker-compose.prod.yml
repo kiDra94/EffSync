@@ -46,6 +46,8 @@ services:
       # the outer proxy and nginx (D6)
       TRUST_PROXY: ${TRUST_PROXY:-2}
       THROTTLE_LIMIT: ${THROTTLE_LIMIT:-}
+      # Swagger UI at /api, off unless true (#174 SR12)
+      ENABLE_SWAGGER: ${ENABLE_SWAGGER:-false}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_SECURE: ${SMTP_SECURE:-false}
