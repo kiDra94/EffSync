@@ -148,9 +148,9 @@ describe("UsersService.remove", () => {
     await expect(service.addRoleToUser(0, 2, 99)).rejects.toThrow(
       BadRequestException,
     );
-    await expect(service.addPermissionToUser(0, 3)).rejects.toThrow(
-      BadRequestException,
-    );
+    await expect(
+      service.addPermissionToUser(0, 3, null, null, 99),
+    ).rejects.toThrow(BadRequestException);
     expect(users.update).not.toHaveBeenCalled();
   });
 });

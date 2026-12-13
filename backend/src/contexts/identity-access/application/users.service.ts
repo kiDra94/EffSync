@@ -10,6 +10,7 @@ import { hash, genSalt } from "bcrypt";
 import { assertUnused } from "./account-uniqueness";
 import { UserRepository } from "./ports/user.repository";
 import { RoleName } from "../domain/role-permissions";
+import { assertMayManageAccount, isSuperuser } from "./superuser-accounts";
 import { GHOST_USER_ID } from "../domain/ghost-user";
 import { UnitOfWork } from "../../../shared/application/unit-of-work";
 import { RealtimeSessions } from "../../../shared/application/realtime";
@@ -126,26 +127,9 @@ export class UsersService {
     return deleted;
   }
 
-  private async isSuperuser(userId: number): Promise<boolean> {
-    const user = await this.users.findByIdWithRoles(userId);
-    return !!user?.user_roles?.some(
-      (userRole) => userRole.roles?.name === RoleName.SUPERUSER,
-    );
-  }
-
-  /**
-   * Review M35: only a Superuser changes or deletes a Superuser's account;
-   * otherwise an Admin could take it over (new e-mail, password reset).
-   */
-  private async assertMayManageAccount(userId: number, actingUserId: number) {
-    if (
-      (await this.isSuperuser(userId)) &&
-      !(await this.isSuperuser(actingUserId))
-    ) {
-      throw new ForbiddenException(
-        "Nur ein Superuser darf das Konto eines Superusers ändern",
-      );
-    }
+  /** Review M35, #174 SR9: see superuser-accounts.ts. */
+  private assertMayManageAccount(userId: number, actingUserId: number) {
+    return assertMayManageAccount(this.users, userId, actingUserId);
   }
 
   /**
@@ -156,7 +140,7 @@ export class UsersService {
   private async assertMayGrant(roleName: string | null, actingUserId: number) {
     if (
       roleName === RoleName.SUPERUSER &&
-      !(await this.isSuperuser(actingUserId))
+      !(await isSuperuser(this.users, actingUserId))
     ) {
       throw new ForbiddenException(
         "Nur ein Superuser darf die Superuser-Rolle vergeben oder entziehen",
@@ -252,8 +236,9 @@ export class UsersService {
   async addPermissionToUser(
     userId: number,
     permissionId: number,
-    validFrom?: Date | null,
-    validTo?: Date | null,
+    validFrom: Date | null,
+    validTo: Date | null,
+    actingUserId: number,
   ) {
     this.assertNotGhost(userId);
     // Check: the user exists
@@ -262,6 +247,7 @@ export class UsersService {
     if (!user) {
       throw new NotFoundException(`User ${userId} nicht gefunden`);
     }
+    await this.assertMayManageAccount(userId, actingUserId);
 
     // Check: the permission exists
     const permission = await this.users.findPermissionById(permissionId);
@@ -292,7 +278,12 @@ export class UsersService {
    * @param userId - the user ID
    * @param permissionId - the permission ID
    */
-  async removePermissionFromUser(userId: number, permissionId: number) {
+  async removePermissionFromUser(
+    userId: number,
+    permissionId: number,
+    actingUserId: number,
+  ) {
+    await this.assertMayManageAccount(userId, actingUserId);
     const userPerm = await this.users.findUserPermission(userId, permissionId);
 
     if (!userPerm) {
@@ -324,6 +315,7 @@ export class UsersService {
       throw new NotFoundException(`Role ${roleId} nicht gefunden`);
     }
     await this.assertMayGrant(role.name, actingUserId);
+    await this.assertMayManageAccount(userId, actingUserId);
 
     const existing = await this.users.findUserRole(userId, roleId);
 
@@ -356,6 +348,7 @@ export class UsersService {
     }
 
     await this.assertMayGrant(role.name, actingUserId);
+    await this.assertMayManageAccount(userId, actingUserId);
 
     const userRole = await this.users.findUserRole(userId, roleId);
 

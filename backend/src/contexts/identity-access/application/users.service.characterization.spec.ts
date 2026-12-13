@@ -312,25 +312,25 @@ describe("UsersService (characterization, M2)", () => {
 
     it("adds a permission with optional limits after checking user, permission and duplicates", async () => {
       prisma.users.findUnique.mockResolvedValueOnce(null);
-      await expect(service.addPermissionToUser(1, 2)).rejects.toThrow(
-        "User 1 nicht gefunden",
-      );
+      await expect(
+        service.addPermissionToUser(1, 2, null, null, 99),
+      ).rejects.toThrow("User 1 nicht gefunden");
 
       prisma.users.findUnique.mockResolvedValue({ user_id: 1 });
       prisma.permissions.findUnique.mockResolvedValueOnce(null);
-      await expect(service.addPermissionToUser(1, 2)).rejects.toThrow(
-        "Permission 2 nicht gefunden",
-      );
+      await expect(
+        service.addPermissionToUser(1, 2, null, null, 99),
+      ).rejects.toThrow("Permission 2 nicht gefunden");
 
       prisma.permissions.findUnique.mockResolvedValue({ permission_id: 2 });
       prisma.user_permissions.findUnique.mockResolvedValueOnce({ user_id: 1 });
-      await expect(service.addPermissionToUser(1, 2)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        service.addPermissionToUser(1, 2, null, null, 99),
+      ).rejects.toThrow(BadRequestException);
 
       prisma.user_permissions.findUnique.mockResolvedValue(null);
       const validTo = new Date(Date.now() + DAY);
-      await service.addPermissionToUser(1, 2, undefined, validTo);
+      await service.addPermissionToUser(1, 2, null, validTo, 99);
       expect(prisma.user_permissions.create).toHaveBeenCalledWith({
         data: {
           user_id: 1,
@@ -344,12 +344,12 @@ describe("UsersService (characterization, M2)", () => {
 
     it("removes a direct permission, or throws 404 when the user doesn't have it", async () => {
       prisma.user_permissions.findUnique.mockResolvedValueOnce(null);
-      await expect(service.removePermissionFromUser(1, 2)).rejects.toThrow(
+      await expect(service.removePermissionFromUser(1, 2, 99)).rejects.toThrow(
         NotFoundException,
       );
 
       prisma.user_permissions.findUnique.mockResolvedValue({ user_id: 1 });
-      await service.removePermissionFromUser(1, 2);
+      await service.removePermissionFromUser(1, 2, 99);
       expect(prisma.user_permissions.delete).toHaveBeenCalledWith({
         where: { user_id_permission_id: { user_id: 1, permission_id: 2 } },
       });

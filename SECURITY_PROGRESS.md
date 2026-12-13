@@ -289,3 +289,46 @@ Log of issue #174 (plan: [SECURITY_GOALS.md](SECURITY_GOALS.md), findings: [SECU
 - Uploads stay at 4, under the limit of 5 per minute.
 
 **Checks:** backend unit 937/937, e2e 357/357, lint, type check, knip, dependency-cruiser. No frontend change.
+
+## 2026-12-13 – SR9: Admin and Superuser, stale role (L1, L2)
+
+**Done:**
+- L1:
+  - `assertMayManageAccount` moved to `application/superuser-accounts.ts` (with `isSuperuser`). `UsersService` and `TwoFactorService` share it.
+  - Only a Superuser now changes these on a Superuser's account (before: only `update` and `remove` were checked):
+    - the 2FA reset (`DELETE /users/:id/two-factor`);
+    - adding and removing direct permissions;
+    - adding and removing roles.
+  - The routes pass the acting user.
+- L2: `JwtStrategy` takes the role from the database on every request (it already read the user there) and ignores the token's claim, so a demotion counts at once.
+
+**Tests:**
+- e2e `test/security-admin-superuser.e2e-spec.ts` (5). An Admin can't do any of these on the Superuser (403), and the state stays as it was:
+  - reset their 2FA;
+  - add or remove their direct permissions;
+  - add a role or remove one.
+- The Admin still manages a teacher's account.
+- L2: a teacher whose role is taken away loses a document at once, with the old token. The teacher keeps the dashboard through a direct grant, since the route's permission comes from the database.
+- Red on the old code: 4 of 5 failed.
+- Unit:
+  - `TwoFactorService.reset` refuses an Admin on a Superuser and lets a Superuser do it;
+  - `JwtStrategy` returns the DB role and not the token's.
+  - The controller and service specs pass the acting user.
+
+**Test review:**
+- The first L2 attempts passed on the old code for the wrong reasons:
+  - a Student role in the DB already made a student context;
+  - a user without roles already failed the route's permission.
+  - The teacher with a direct grant is the case where only the token's role decides.
+- The test DB is reset once per run, so `afterAll` restores the Superuser and pschmidt: no 2FA, no direct grants, the seed's roles.
+- Mutations, all caught:
+  - no check on the 2FA reset;
+  - no check on adding a permission;
+  - no check on removing a permission;
+  - no check on adding a role;
+  - no check on removing a role;
+  - the token role again.
+
+**Found on the way:** `chat-rooms.e2e-spec.ts` removed Laura from the class chat and never put her back. `chat-links.e2e-spec.ts` therefore failed whenever it ran after it, which the new file's position in the run brought out. Its `afterAll` now restores her. Checked with a sequencer that forces the order: red without the cleanup, green with it.
+
+**Checks:** backend unit 938/938, e2e 362/362, lint, type check, knip, dependency-cruiser.

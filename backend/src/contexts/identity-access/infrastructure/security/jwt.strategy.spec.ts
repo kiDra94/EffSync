@@ -22,8 +22,10 @@ describe("JwtStrategy.validate", () => {
 
   beforeEach(() => jest.clearAllMocks());
 
-  it("puts the user on the request, with the token's role first", async () => {
-    users.findSessionUser.mockResolvedValue(anna);
+  // #174 SR9 (L2): the role comes from the database, never from the token,
+  // so a demotion counts at once
+  it("puts the user on the request, with the role from the database", async () => {
+    users.findSessionUser.mockResolvedValue({ ...anna, role: "Student" });
 
     await expect(
       strategy.validate({ sub: 2, username: "alehrerin", role: "teacher" }),
@@ -34,12 +36,12 @@ describe("JwtStrategy.validate", () => {
       email: "anna@htl.at",
       firstname: "Anna",
       lastname: "Lehrer",
-      role: "teacher",
+      role: "student",
     });
     expect(users.findSessionUser).toHaveBeenCalledWith(2);
   });
 
-  it("falls back to the first role in the database, else 'user'", async () => {
+  it("takes the first role in the database, else 'user'", async () => {
     users.findSessionUser.mockResolvedValue(anna);
     await expect(
       strategy.validate({ sub: 2, username: "alehrerin" }),

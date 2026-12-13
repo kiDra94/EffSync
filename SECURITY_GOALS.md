@@ -4,7 +4,7 @@ Issue #174, branch `174-complete-security-review` (from `development` at `078ac4
 
 The findings of [SECURITY_REVIEW.md](SECURITY_REVIEW.md) get fixed, one at a time. Progress is logged in [SECURITY_PROGRESS.md](SECURITY_PROGRESS.md).
 
-Status: **decisions made 2026-12-13 (S1–S10 below). SR1–SR8 done; SR9–SR13 open.**
+Status: **decisions made 2026-12-13 (S1–S10 below). SR1–SR9 done; SR10–SR13 open.**
 
 ## Workflow
 
@@ -90,9 +90,9 @@ For each finding, in this loop until it is fixed:
 
 ### SR9 – Admin and Superuser, stale role (L1, L2)
 
-- [ ] e2e: an Admin can't reset a Superuser's 2FA, change their direct permissions or remove roles from them (403).
-- [ ] `assertMayManageAccount` in `resetTwoFactor`, the permission routes and `removeRoleFromUser`.
-- [ ] L2: `JwtStrategy` takes the role from the database only. e2e: a demoted teacher loses staff access to documents at once.
+- [x] e2e: an Admin can't reset a Superuser's 2FA, change their direct permissions or remove roles from them (403).
+- [x] `assertMayManageAccount` in `resetTwoFactor`, the permission routes and `removeRoleFromUser`.
+- [x] L2: `JwtStrategy` takes the role from the database only. e2e: a demoted teacher loses staff access to documents at once.
 
 ### SR10 – E-mail confirmation at registration (L3, S8)
 
