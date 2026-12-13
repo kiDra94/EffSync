@@ -95,6 +95,7 @@ describe("UsersService (characterization, M2)", () => {
       new PrismaUserRepository(prisma as unknown as PrismaService),
       { run: (work: () => Promise<unknown>) => work() } as never,
       accountDeletion,
+      { disconnectUser: jest.fn(), disconnectSession: jest.fn() } as never,
     );
   });
 

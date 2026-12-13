@@ -161,3 +161,52 @@ Log of issue #174 (plan: [SECURITY_GOALS.md](SECURITY_GOALS.md), findings: [SECU
   - frontend: every member writes (2 fail), teachers own everything (3 fail), moves for everyone (fails), the board drags everything (fails), the deadline open in the form. That last one was missed at first, and the form test was added for it.
 
 **Checks:** backend unit 927/927, e2e 339/339, frontend Vitest 1229/1229, lint, type check, knip, dependency-cruiser.
+
+## 2026-12-13 – SR6: Live sockets after sign-out (Vuln 6)
+
+**Done:**
+- The access token names its session (`sid`).
+  - `SessionService.signIn` picks the session id, signs the access token with it first and then opens the session. Login, 2FA login and the password change use it.
+  - `start` (Google) also picks the id itself.
+  - `refresh` signs with the session's id.
+- `JwtRealtimeAuthenticator` accepts only a token with `sid` whose session is active (`RefreshTokenRepository.isSessionActive`), and hands the gateway the session and the token's expiry.
+- The gateway (`SocketIoRealtime`):
+  - puts each socket into `session_<id>` as well;
+  - disconnects it when its token expires (one timer per socket, cleared on disconnect);
+  - implements the new port `RealtimeSessions` (`disconnectUser`, `disconnectSession`) in shared/application, so identity-access doesn't depend on the transport.
+- Sockets are disconnected after:
+  - a password change or reset (after the commit; a failed change keeps them);
+  - turning 2FA on;
+  - deleting an account;
+  - signing one session out (`DELETE /auth/sessions/:id`);
+  - logging out (`revokeSessionOfToken` now returns the session id).
+- The browser of a session that still lives reconnects with a fresh token, through the existing `reconnectWithFreshToken`; the comment in `socketAuth.js` now says what the gateway really does.
+- e2e tests that signed in through `AuthService.issueTokenFor` now use `SessionService.signIn`.
+
+**Tests:**
+- e2e `test/security-sockets.e2e-spec.ts` (7). Sessions come from `SessionService.start` and the real refresh route, as the app gets its tokens, past the login's limit:
+  - a password change ends the sockets of both sessions, the old token opens no new one, and the new session's token does;
+  - signing one session out, or logging it out, ends only its socket; the other stays open for 1.5 s and the old token is refused;
+  - turning 2FA on and deleting the account end the sockets;
+  - a token valid for two more seconds ends its socket;
+  - a token without `sid` is refused.
+- Red on the old code: all 7 failed ("still connected").
+- Unit tests:
+  - gateway: session channel, refusal without a session or with an ended one, expiry with fake timers, no timer after the socket closed, `disconnectUser` and `disconnectSession`;
+  - `SessionService`: `signIn` (token first, no session when it fails, the same id in the row), a new id per `start`, refresh with `sid`, logout and revoke end the session's sockets, and nothing for an unknown one;
+  - `PasswordResetService`: disconnects after the commit, not on a failed change;
+  - 2FA, deletion, and `issueTokenFor` signing `sid`.
+
+**Test review:**
+- The red run first used the `Promise.race` of a single promise; that was simplified.
+- A counter-check was added: the session the password change starts must still connect. Without it, a fix that refuses every socket would also pass.
+- Mutations, all caught:
+  - no active-session check: 4 fail;
+  - the password change keeps the sockets: 1 fails;
+  - revoking one session ends all sockets: "only that session" fails;
+  - no expiry timer: 1 fails;
+  - `sid` optional: 1 fails.
+
+**Live:** in the Docker stack the smoke test signs in and authenticates the socket; in Chromium behind Caddy the app connects its sockets after sign-in and after a reload (token from the refresh route).
+
+**Checks:** backend unit 933/933, e2e 346/346, frontend Vitest (socketAuth 4/4), lint, type check, knip, dependency-cruiser, Docker smoke 10/10.

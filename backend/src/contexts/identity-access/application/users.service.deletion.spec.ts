@@ -16,6 +16,7 @@ describe("UsersService.remove", () => {
   let users: Record<string, jest.Mock>;
   let unitOfWork: { run: jest.Mock };
   let accountDeletion: { assertDeletable: jest.Mock; anonymizeUser: jest.Mock };
+  let realtime: { disconnectUser: jest.Mock; disconnectSession: jest.Mock };
   let service: UsersService;
 
   beforeEach(() => {
@@ -39,6 +40,7 @@ describe("UsersService.remove", () => {
       assertDeletable: jest.fn().mockResolvedValue(undefined),
       anonymizeUser: jest.fn().mockResolvedValue(undefined),
     };
+    realtime = { disconnectUser: jest.fn(), disconnectSession: jest.fn() };
     unitOfWork = {
       run: jest.fn((work: (tx: Transaction) => Promise<unknown>) =>
         work({} as Transaction),
@@ -48,6 +50,7 @@ describe("UsersService.remove", () => {
       users as unknown as UserRepository,
       unitOfWork as unknown as UnitOfWork,
       accountDeletion as unknown as AccountDeletionRegistry,
+      realtime as never,
     );
   });
 
@@ -59,6 +62,8 @@ describe("UsersService.remove", () => {
     expect(unitOfWork.run).toHaveBeenCalledTimes(1);
     expect(users.lockForDeletion).toHaveBeenCalledWith(4);
     expect(users.anonymizeAndDelete).toHaveBeenCalledWith(4);
+    // #174 SR6: the deleted account's live sockets end
+    expect(realtime.disconnectUser).toHaveBeenCalledWith(4);
   });
 
   // M15 step 6: the other contexts' rows (tasks) go first, in the same unit of work

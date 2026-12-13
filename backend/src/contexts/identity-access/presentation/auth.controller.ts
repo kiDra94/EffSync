@@ -97,12 +97,12 @@ export class AuthController {
     }
     // T51: a 15-minute access token; the 7-day refresh token goes only into
     // the httpOnly cookie (#149), never into an answer
-    const refreshToken = await this.sessions.start(
+    const { access, refreshToken } = await this.sessions.signIn(
       req.user.user_id,
       req.headers["user-agent"],
     );
     setRefreshCookie(res, refreshToken);
-    return this.authService.issueToken(req.user);
+    return access;
   }
 
   // T51, decision Q8b: rotates the refresh token; an old one gets 401.
@@ -267,11 +267,11 @@ export class AuthController {
       body.new_password,
     );
     // the access token first: if it fails, no session and no cookie are left
-    const access = await this.authService.issueTokenFor(userId);
-    setRefreshCookie(
-      res,
-      await this.sessions.start(userId, req.headers["user-agent"]),
+    const { access, refreshToken } = await this.sessions.signIn(
+      userId,
+      req.headers["user-agent"],
     );
+    setRefreshCookie(res, refreshToken);
     return access;
   }
 

@@ -62,6 +62,7 @@ describe("AuthService", () => {
   const login = async (dto: { identifier: string; password: string }) =>
     service.issueToken(
       await service.validateCredentials(dto.identifier, dto.password),
+      "session-1",
     );
 
   it("should be defined", () => {
@@ -76,19 +77,26 @@ describe("AuthService", () => {
         user_roles: [{ roles: { name: "Student" } }],
       });
 
-      const result = await service.issueTokenFor(1);
+      const result = await service.issueTokenFor(1, "session-1");
 
       expect(result).toMatchObject({
         token: "mock.jwt.token",
         role: "student",
       });
       expect(result).not.toHaveProperty("password_hash");
+      // #174 SR6: the token names its session, for the socket
+      expect(mockJwtService.sign).toHaveBeenCalledWith({
+        sub: 1,
+        username: mockUser.username,
+        role: "student",
+        sid: "session-1",
+      });
     });
 
     it("answers 401 for a user that no longer exists", async () => {
       mockPrismaService.users.findUnique.mockResolvedValue(null);
 
-      await expect(service.issueTokenFor(99)).rejects.toThrow(
+      await expect(service.issueTokenFor(99, "session-1")).rejects.toThrow(
         UnauthorizedException,
       );
     });

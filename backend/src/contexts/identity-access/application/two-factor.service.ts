@@ -7,6 +7,7 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from "@nestjs/common";
+import { RealtimeSessions } from "../../../shared/application/realtime";
 import { GHOST_USER_ID } from "../domain/ghost-user";
 import { RefreshTokenRepository } from "./ports/refresh-token.repository";
 import { UserRepository } from "./ports/user.repository";
@@ -50,6 +51,7 @@ export class TwoFactorService {
     private readonly challenges: TwoFactorChallenges,
     private readonly users: UserRepository,
     private readonly refreshTokens: RefreshTokenRepository,
+    private readonly realtime: RealtimeSessions,
   ) {}
 
   async status(userId: number) {
@@ -85,8 +87,10 @@ export class TwoFactorService {
       throw new BadRequestException("Ungültiger Code");
     }
     await this.twoFactor.markEnabled(userId, new Date());
-    // sessions from before 2FA end, like after a password change (review M32)
+    // sessions from before 2FA end, like after a password change (review
+    // M32), and their live sockets (#174 SR6)
     await this.refreshTokens.revokeAllForUser(userId);
+    this.realtime.disconnectUser(userId);
   }
 
   async disable(userId: number, code: string) {

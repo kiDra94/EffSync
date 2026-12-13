@@ -40,6 +40,7 @@ describe("AuthService (characterization, M2)", () => {
   const login = async (dto: { identifier: string; password: string }) =>
     service.issueToken(
       await service.validateCredentials(dto.identifier, dto.password),
+      "session-1",
     );
 
   const hashCost = (hash: unknown) => Number(String(hash).split("$")[2]);
@@ -193,6 +194,7 @@ describe("AuthService (characterization, M2)", () => {
       sub: 7,
       username: "maxm",
       role: "teacher",
+      sid: "session-1",
     });
   });
 

@@ -27,6 +27,7 @@ describe("TwoFactorService", () => {
   let challenges: { sign: jest.Mock; verify: jest.Mock };
   let users: { findById: jest.Mock };
   let refreshTokens: { revokeAllForUser: jest.Mock };
+  let realtime: { disconnectUser: jest.Mock; disconnectSession: jest.Mock };
   let service: TwoFactorService;
 
   beforeEach(() => {
@@ -76,6 +77,7 @@ describe("TwoFactorService", () => {
       ),
     };
     refreshTokens = { revokeAllForUser: jest.fn() };
+    realtime = { disconnectUser: jest.fn(), disconnectSession: jest.fn() };
     service = new TwoFactorService(
       repository as unknown as TwoFactorRepository,
       totp as unknown as Totp,
@@ -83,6 +85,7 @@ describe("TwoFactorService", () => {
       challenges as unknown as TwoFactorChallenges,
       users as unknown as UserRepository,
       refreshTokens as unknown as RefreshTokenRepository,
+      realtime as never,
     );
   });
 
@@ -191,6 +194,8 @@ describe("TwoFactorService", () => {
     await enabled();
 
     expect(refreshTokens.revokeAllForUser).toHaveBeenCalledWith(4);
+    // #174 SR6: and their live sockets
+    expect(realtime.disconnectUser).toHaveBeenCalledWith(4);
   });
 
   it("opens a challenge only once", async () => {

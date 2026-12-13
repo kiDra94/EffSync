@@ -4,7 +4,7 @@ Issue #174, branch `174-complete-security-review` (from `development` at `078ac4
 
 The findings of [SECURITY_REVIEW.md](SECURITY_REVIEW.md) get fixed, one at a time. Progress is logged in [SECURITY_PROGRESS.md](SECURITY_PROGRESS.md).
 
-Status: **decisions made 2026-12-13 (S1–S10 below). SR1–SR5 done; SR6–SR13 open.**
+Status: **decisions made 2026-12-13 (S1–S10 below). SR1–SR6 done; SR7–SR13 open.**
 
 ## Workflow
 
@@ -73,10 +73,10 @@ For each finding, in this loop until it is fixed:
 
 ### SR6 – Live sockets after sign-out (Vuln 6)
 
-- [ ] e2e: after a password change, a session revoke, enabling 2FA or deleting the account, the user's sockets are disconnected; a socket is disconnected when its token expires.
-- [ ] The gateway stores `exp` and disconnects with a timer.
-- [ ] A port, so that identity-access can disconnect a user's sockets without depending on infrastructure.
-- [ ] Fix the comment in `frontend/src/api/socketAuth.js`.
+- [x] e2e: after a password change, a session revoke, enabling 2FA or deleting the account, the user's sockets are disconnected; a socket is disconnected when its token expires.
+- [x] The gateway stores `exp` and disconnects with a timer.
+- [x] A port, so that identity-access can disconnect a user's sockets without depending on infrastructure.
+- [x] Fix the comment in `frontend/src/api/socketAuth.js`.
 
 ### SR7 – Google linking keeps the attacker's password (Vuln 7)
 

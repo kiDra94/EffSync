@@ -3,7 +3,8 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from "@nestjs/common";
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { RealtimeSessions } from "../../../shared/application/realtime";
 import { UnitOfWork } from "../../../shared/application/unit-of-work";
 import { AuthService } from "./auth.service";
 import { deviceOf } from "./device";
@@ -40,14 +41,32 @@ export class SessionService {
     private readonly refreshTokens: RefreshTokenRepository,
     private readonly auth: AuthService,
     private readonly unitOfWork: UnitOfWork,
+    private readonly realtime: RealtimeSessions,
   ) {}
 
   /** Opens a session for the user and returns its refresh token. */
   start(userId: number, userAgent?: unknown): Promise<string> {
+    return this.open(userId, randomUUID(), userAgent);
+  }
+
+  /**
+   * Signs the user in: the session's access token, then the session with
+   * its refresh token. The access token carries the session's id (#174 SR6),
+   * and it comes first: if it fails, no session is left behind.
+   */
+  async signIn(userId: number, userAgent?: unknown) {
+    const sessionId = randomUUID();
+    const access = await this.auth.issueTokenFor(userId, sessionId);
+    const refreshToken = await this.open(userId, sessionId, userAgent);
+    return { access, refreshToken };
+  }
+
+  private open(userId: number, sessionId: string, userAgent?: unknown) {
     return this.issue({
       user_id: userId,
       expires_at: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
       device: deviceOf(userAgent),
+      session_id: sessionId,
     });
   }
 
@@ -64,7 +83,7 @@ export class SessionService {
       ) {
         throw new UnauthorizedException("Ungültiges Refresh-Token");
       }
-      const { token } = this.auth.issueToken(session.users);
+      const { token } = this.auth.issueToken(session.users, session.session_id);
       // the new row keeps the login's expiry: a session ends 7 days after login.
       // #165 D2, D3: it keeps the session's id and start too; the device is
       // the current one if it can be read (a browser update shows up)
@@ -84,7 +103,11 @@ export class SessionService {
    * session, so a cookie another tab just rotated still signs this one out.
    */
   async logout(refreshToken: string): Promise<void> {
-    await this.refreshTokens.revokeSessionOfToken(hash(refreshToken));
+    const sessionId = await this.refreshTokens.revokeSessionOfToken(
+      hash(refreshToken),
+    );
+    // #174 SR6: its live sockets end with it
+    if (sessionId) this.realtime.disconnectSession(sessionId);
   }
 
   /** #165: the user's active sessions; the one of `refreshToken` is marked current. */
@@ -112,6 +135,7 @@ export class SessionService {
     if (!(await this.refreshTokens.revokeSession(userId, sessionId))) {
       throw new NotFoundException("Sitzung nicht gefunden");
     }
+    this.realtime.disconnectSession(sessionId);
   }
 
   /** Deletes expired sessions (revoked or not); returns how many. */

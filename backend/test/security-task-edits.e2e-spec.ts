@@ -3,7 +3,7 @@ import { Test, TestingModule } from "@nestjs/testing";
 import request from "supertest";
 import { App } from "supertest/types";
 import { AppModule } from "../src/app.module";
-import { AuthService } from "../src/contexts/identity-access/application/auth.service";
+import { SessionService } from "../src/contexts/identity-access/application/session.service";
 import { PrismaService } from "../src/shared/infrastructure/prisma/prisma.service";
 import { createTestApp } from "./setup/create-test-app";
 
@@ -26,12 +26,15 @@ describe("Security: who may change a task (e2e)", () => {
   const READ = 4;
   const READ_WRITE = 6;
 
-  // seven people: tokens from the AuthService, past the login's limit of 3
+  // seven people: sessions from the SessionService, past the login's limit of 3
   const login = async (username: string): Promise<Who> => {
     const { user_id: id } = await app
       .get(PrismaService)
       .users.findUniqueOrThrow({ where: { username } });
-    return { token: (await app.get(AuthService).issueTokenFor(id)).token, id };
+    return {
+      token: (await app.get(SessionService).signIn(id)).access.token,
+      id,
+    };
   };
   const call = (
     method: "get" | "post" | "patch",

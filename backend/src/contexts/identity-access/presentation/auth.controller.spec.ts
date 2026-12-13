@@ -24,6 +24,7 @@ describe("AuthController", () => {
   };
   const mockSessions = {
     start: jest.fn(),
+    signIn: jest.fn(),
     refresh: jest.fn(),
     logout: jest.fn(),
   };
@@ -77,11 +78,10 @@ describe("AuthController", () => {
   it("issues the access token and a refresh token for the user LocalAuthGuard validated", async () => {
     const dto = { identifier: "testuser", password: "password123" };
     const user = { user_id: 1, username: "testuser" };
-    mockAuthService.issueToken.mockReturnValue({
-      token: "jwt.token",
-      user_id: 1,
+    mockSessions.signIn.mockResolvedValue({
+      access: { token: "jwt.token", user_id: 1 },
+      refreshToken: "refresh.token",
     });
-    mockSessions.start.mockResolvedValue("refresh.token");
 
     const res = { cookie: jest.fn() };
     const result = await controller.login(
@@ -90,9 +90,9 @@ describe("AuthController", () => {
       res as never,
     );
 
-    expect(mockAuthService.issueToken).toHaveBeenCalledWith(user);
-    // #165: the session learns its device from the user agent
-    expect(mockSessions.start).toHaveBeenCalledWith(1, UA);
+    // #165: the session learns its device from the user agent; #174 SR6:
+    // the access token is the session's
+    expect(mockSessions.signIn).toHaveBeenCalledWith(1, UA);
     // #149 CK4: the refresh token only in the httpOnly cookie
     expect(result).toEqual({ token: "jwt.token", user_id: 1 });
     expect(res.cookie).toHaveBeenCalledWith(
@@ -143,7 +143,7 @@ describe("AuthController", () => {
       two_factor_required: true,
       challenge_token: "challenge.jwt",
     });
-    expect(mockAuthService.issueToken).not.toHaveBeenCalled();
+    expect(mockSessions.signIn).not.toHaveBeenCalled();
     expect(mockSessions.start).not.toHaveBeenCalled();
   });
 

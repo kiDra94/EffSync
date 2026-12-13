@@ -22,6 +22,8 @@ export interface JwtPayload {
   sub: number;
   username: string;
   role?: string;
+  /** the session the token belongs to; a socket needs it (#174 SR6) */
+  sid?: string;
 }
 
 /** What GoogleStrategy reads from the Google profile. */
@@ -151,17 +153,17 @@ export class AuthService {
     return user;
   }
 
-  /** The app token for a user by id: the login's 2FA step (M32, UC-01b). */
-  async issueTokenFor(userId: number) {
+  /** The app token of a session, for a user by id (SessionService.signIn). */
+  async issueTokenFor(userId: number, sessionId: string) {
     const user = await this.users.findByIdWithRoles(userId);
     if (!user) {
       throw new UnauthorizedException();
     }
-    return this.issueToken(user);
+    return this.issueToken(user, sessionId);
   }
 
-  /** Issues the app token for a user returned by validateCredentials. */
-  issueToken(user: UserWithRoles) {
+  /** Issues the app token of a session (#174 SR6: `sid`) for a user with roles. */
+  issueToken(user: UserWithRoles, sessionId: string) {
     // Take the user's first role (primary role)
     const primaryRole =
       user.user_roles && user.user_roles.length > 0
@@ -173,6 +175,7 @@ export class AuthService {
       sub: user.user_id,
       username: user.username,
       role: primaryRole, // Add the role!
+      sid: sessionId,
     };
     return {
       ...userWithNoPassword,

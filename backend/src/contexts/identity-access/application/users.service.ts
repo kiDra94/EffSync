@@ -12,6 +12,7 @@ import { UserRepository } from "./ports/user.repository";
 import { RoleName } from "../domain/role-permissions";
 import { GHOST_USER_ID } from "../domain/ghost-user";
 import { UnitOfWork } from "../../../shared/application/unit-of-work";
+import { RealtimeSessions } from "../../../shared/application/realtime";
 import { AccountDeletionRegistry } from "./account-deletion";
 import { BCRYPT_COST } from "./password-hashing";
 import { withoutPasswordHash } from "./public-user";
@@ -31,6 +32,7 @@ export class UsersService {
     private readonly users: UserRepository,
     private readonly unitOfWork: UnitOfWork,
     private readonly accountDeletion: AccountDeletionRegistry,
+    private readonly realtime: RealtimeSessions,
   ) {}
 
   async create(createUserDto: CreateUserInput) {
@@ -108,7 +110,7 @@ export class UsersService {
       );
     }
     await this.assertMayManageAccount(id, actingUserId);
-    return this.unitOfWork.run(async () => {
+    const deleted = await this.unitOfWork.run(async () => {
       if (!(await this.users.lockForDeletion(id))) {
         throw new NotFoundException(`User ${id} nicht gefunden`);
       }
@@ -119,6 +121,9 @@ export class UsersService {
       await this.accountDeletion.anonymizeUser(id);
       return withoutPasswordHash(await this.users.anonymizeAndDelete(id));
     });
+    // #174 SR6: the deleted account's live sockets end with it
+    this.realtime.disconnectUser(id);
+    return deleted;
   }
 
   private async isSuperuser(userId: number): Promise<boolean> {
