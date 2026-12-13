@@ -216,10 +216,13 @@ export class DocumentsController {
   allowResubmit(
     @Param("id", ParseIntPipe) id: number,
     @Body() body: AllowResubmitDto,
+    @Req() req: AuthenticatedRequest,
   ) {
     return this.grading.allowResubmit(
       id,
       body.new_deadline ? new Date(body.new_deadline) : undefined,
+      req.user.userId,
+      req.user.role,
     );
   }
 

@@ -4,6 +4,8 @@ import { createDocumentServices } from "./documents.fixtures";
 describe("uploads use cases", () => {
   const mockPrismaService = {
     $transaction: jest.fn(),
+    // #174 SR8: a teacher's document scope reads the visible tasks in SQL
+    $queryRaw: jest.fn().mockResolvedValue([]),
     documents: {
       create: jest.fn(),
       findMany: jest.fn(),
@@ -207,6 +209,8 @@ describe("uploads use cases", () => {
       task_documents: [],
     });
 
+    // #174 SR8: the document is in the teacher's scope
+    mockPrismaService.documents.count.mockResolvedValue(1);
     const payload = await queries.getDownloadPayload(42, 4, "teacher");
     const chunks: Buffer[] = [];
 

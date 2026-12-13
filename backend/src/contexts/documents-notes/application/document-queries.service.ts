@@ -9,6 +9,7 @@ import { toDocumentView } from "./document-view";
 import { DocumentRepository } from "./ports/document.repository";
 import { DocumentStorage } from "./ports/document-storage";
 import { studentMaySee } from "../domain/document-access";
+import { TaskVisibilityService } from "../../task-management/application";
 
 /** Reading documents: lists, one document, grades, downloads, a task's documents. */
 @Injectable()
@@ -17,19 +18,18 @@ export class DocumentQueriesService {
     private readonly documents: DocumentRepository,
     private readonly access: DocumentAccessService,
     private readonly storage: DocumentStorage,
+    private readonly taskVisibility: TaskVisibilityService,
   ) {}
 
   /** The documents the user may see; with a task id, only that task's (#153 FG2). */
   async findAll(userId: number, role?: string, taskId?: number) {
-    const studentContext = await this.access.isStudentContext(userId, role);
-    const readsAll = await this.access.canReadAll(userId, role);
-    // canReadAll is false in a student context
-    const scope = studentContext ? "student" : readsAll ? "all" : "related";
+    const scope = await this.access.scope(userId, role);
 
     const documents = await this.documents.findAll(scope, userId, taskId);
-    const visible = studentContext
-      ? documents.filter((document) => studentMaySee(document, userId))
-      : documents;
+    const visible =
+      scope === "student"
+        ? documents.filter((document) => studentMaySee(document, userId))
+        : documents;
 
     const who = this.access.requester(userId, role);
     return visible.map((document) =>
@@ -95,13 +95,20 @@ export class DocumentQueriesService {
     };
   }
 
-  /** The documents linked to a task: for staff and the task's creator. */
+  /**
+   * The documents linked to a task: for Admin and Superuser, the task's
+   * creator, and a teacher who sees the task (#174 SR8, decision S3).
+   */
   async getDocumentsByTask(taskId: number, userId: number, role?: string) {
     const task = await this.documents.findTask(taskId);
     if (!task) throw new NotFoundException("Task nicht gefunden");
 
     const who = this.access.requester(userId, role);
-    if (!who.isTeacher && !who.isPrivileged && task.created_by !== userId) {
+    const allowed =
+      who.isPrivileged ||
+      task.created_by === userId ||
+      (who.isTeacher && (await this.taskVisibility.isVisible(taskId, userId)));
+    if (!allowed) {
       throw new ForbiddenException(
         "Keine Berechtigung zum Einsehen dieser Task-Dokumente",
       );

@@ -244,3 +244,48 @@ Log of issue #174 (plan: [SECURITY_GOALS.md](SECURITY_GOALS.md), findings: [SECU
   - the 2FA kept.
 
 **Checks:** backend unit 935/935, e2e 350/350, frontend Vitest 1230/1230, lint, type check, knip, dependency-cruiser.
+
+## 2026-12-13 – SR8: Teachers and documents of private tasks (S3)
+
+**Done:**
+- `DocumentAccessService.scope` replaces `canReadAll` and returns:
+  - `all` for Admin and Superuser;
+  - `staff` for teachers;
+  - `student` in a student context;
+  - `related` for everyone else.
+- The repository turns the scope into one filter (`inScope`). For `staff` that is:
+  - what anyone reaches (own, shared, the teacher's tasks and notes);
+  - documents without a task;
+  - documents linked to a task the teacher sees. Those tasks come from the task list's visible set (`taskScopeSql`, decision I5), and only among tasks that have documents.
+- The list, `?task_id=`, the detail, the download and grading all go through it.
+- `GET /documents/by-task/:id`: Admin, Superuser, the creator, or a teacher who sees the task (`TaskVisibilityService.isVisible`).
+- `PATCH /documents/:id/allow-resubmit` now checks the document access too. Before, any teacher could reopen any graded submission's task.
+- `accessLevel` checks the scope before the uploader, so a hit needs one query less.
+
+**Tests:**
+- e2e `test/security-teacher-documents.e2e-spec.ts` (7). A student's private to-do has a file graded by the Superuser. Then:
+  - the teacher doesn't list it, also not with `?task_id=`;
+  - the detail, the download and by-task answer 403;
+  - grading and the release answer 403, and the grade and the task stay unchanged.
+- What stays:
+  - the teacher reads a file without a task and the files of their own task;
+  - the teacher reads a task they see only as a member;
+  - the Superuser and the student read everything of theirs.
+- Red on the old code: 3 of 6 failed (list, read routes, grade and release).
+- Unit (characterization):
+  - the teacher's filter with the visible task ids;
+  - Admin and Superuser without a filter and without the SQL;
+  - by-task refuses a teacher who doesn't see the task and serves one who does.
+  - The existing grading and download specs now say that the document is in the teacher's scope.
+
+**Test review:**
+- Mutations:
+  - teachers read all again;
+  - by-task ignores visibility;
+  - the release without the access check;
+  - no exception for documents without a task;
+  - the admin treated as a teacher.
+- All were caught except one: an empty visible set survived the first version, because the teacher's own task was already reached as creator. The member case was added, and now that mutation is caught too.
+- Uploads stay at 4, under the limit of 5 per minute.
+
+**Checks:** backend unit 937/937, e2e 357/357, lint, type check, knip, dependency-cruiser. No frontend change.

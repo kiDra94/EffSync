@@ -11,7 +11,10 @@ import {
 } from "../../identity-access/application";
 import type { Requester } from "../domain/document-access";
 import { DocumentRepository } from "./ports/document.repository";
-import type { DocumentWithRelations } from "./ports/document-records";
+import type {
+  DocumentScope,
+  DocumentWithRelations,
+} from "./ports/document-records";
 
 /**
  * Who the requester is and which documents they reach (T96), shared by the
@@ -62,21 +65,28 @@ export class DocumentAccessService {
     return Boolean(user.students?.student_id) || hasStudentRole;
   }
 
-  async canReadAll(userId: number, role?: string) {
-    if (await this.isStudentContext(userId, role)) return false;
-    if (isRoleIn(role, STAFF_ROLES)) return true;
-
-    const user = await this.documents.findRoleNames(userId);
-    return Array.isArray(user?.user_roles)
-      ? user.user_roles.some((entry) =>
-          isRoleIn(entry.roles?.name, STAFF_ROLES),
-        )
-      : false;
+  /**
+   * Which documents the user reaches (DocumentScope). A student context
+   * comes first; the role from the JWT counts if it is a staff role, else
+   * the DB roles decide.
+   */
+  async scope(userId: number, role?: string): Promise<DocumentScope> {
+    if (await this.isStudentContext(userId, role)) return "student";
+    const roles: (string | null | undefined)[] = isRoleIn(role, STAFF_ROLES)
+      ? [role]
+      : ((await this.documents.findRoleNames(userId))?.user_roles ?? []).map(
+          (entry) => entry.roles?.name,
+        );
+    if (roles.some((name) => isRoleIn(name, PRIVILEGED_ROLES))) return "all";
+    // #174 SR8 (decision S3): teachers no longer read every document
+    if (roles.some((name) => isRoleIn(name, STAFF_ROLES))) return "staff";
+    return "related";
   }
 
   /**
-   * How the user reaches a document: "full" by the rules of T96 (staff read
-   * all; a student their own and shared ones; others also those of their
+   * How the user reaches a document: "full" by the rules of T96 (Admin and
+   * Superuser read all; teachers all but those of tasks they don't see, #174
+   * SR8; a student their own and shared ones; others also those of their
    * tasks and notes), "chat" only because it was sent in a chat room they are
    * an active member of (#147 FE12, K12), or null.
    */
@@ -86,18 +96,13 @@ export class DocumentAccessService {
     role?: string,
     { viaChat = true }: { viaChat?: boolean } = {},
   ): Promise<"full" | "chat" | null> {
-    if (await this.canReadAll(userId, role)) return "full";
+    const scope = await this.scope(userId, role);
+    if (scope === "all") return "full";
 
-    const studentContext = await this.isStudentContext(userId, role);
-    if (!(await this.documents.findUploader(documentId))) return null;
-    if (
-      (await this.documents.countAccessible(
-        documentId,
-        userId,
-        studentContext,
-      )) > 0
-    )
+    // a document in the scope exists; the uploader check is for the chat grant
+    if ((await this.documents.countAccessible(documentId, userId, scope)) > 0)
       return "full";
+    if (!(await this.documents.findUploader(documentId))) return null;
     if (!viaChat) return null;
     return (await this.documents.countSentToRoomsOf(documentId, userId)) > 0
       ? "chat"

@@ -32,6 +32,39 @@ describe("DocumentQueriesService (characterization, M1)", () => {
     (prisma.documents.findMany.mock.calls as [{ where: unknown }][])[0][0]
       .where;
 
+  // #174 SR8 (decision S3): a teacher's scope, with the tasks they see among
+  // those with documents (the SQL mocked as $queryRaw)
+  const related = (userId: number) => [
+    { added_by: userId },
+    { document_shares: { some: { user_id: userId } } },
+    {
+      task_documents: {
+        some: {
+          tasks: { OR: [{ assigned_to: userId }, { created_by: userId }] },
+        },
+      },
+    },
+    {
+      note_documents: {
+        some: {
+          notes: {
+            OR: [
+              { created_by: userId },
+              { notes_users: { some: { user_id: userId } } },
+            ],
+          },
+        },
+      },
+    },
+  ];
+  const staffScope = (userId: number, visibleTaskIds: number[] = []) => ({
+    OR: [
+      ...related(userId),
+      { task_documents: { none: {} } },
+      { task_documents: { some: { task_id: { in: visibleTaskIds } } } },
+    ],
+  });
+
   // #153 FG2 (G5, decision P2): the task filter narrows the same query, next
   // to the access scope
   describe("findAll with a task filter", () => {
@@ -42,7 +75,7 @@ describe("DocumentQueriesService (characterization, M1)", () => {
 
       await queries.findAll(4, "teacher", 5);
 
-      expect(findManyWhere()).toEqual(forTask);
+      expect(findManyWhere()).toEqual({ ...staffScope(4), ...forTask });
     });
 
     it("keeps a student's own-and-shared scope and adds the task", async () => {
@@ -63,8 +96,10 @@ describe("DocumentQueriesService (characterization, M1)", () => {
   });
 
   describe("findAll access rules", () => {
-    it("lets a teacher read every document", async () => {
+    // #174 SR8 (decision S3): no longer every document
+    it("lets a teacher read all but the documents of tasks they don't see", async () => {
       prisma.users.findUnique.mockResolvedValue(teacherUploader(4));
+      prisma.$queryRaw.mockResolvedValue([{ task_id: 7 }, { task_id: 9 }]);
       prisma.documents.findMany.mockResolvedValue([
         doc(),
         doc({ document_id: 2, added_by: 30 }),
@@ -72,8 +107,19 @@ describe("DocumentQueriesService (characterization, M1)", () => {
 
       const result = await queries.findAll(4, "teacher");
 
-      expect(findManyWhere()).toBeUndefined();
+      expect(findManyWhere()).toEqual(staffScope(4, [7, 9]));
       expect(result).toHaveLength(2);
+    });
+
+    it("lets Admin and Superuser read every document", async () => {
+      await queries.findAll(1, "superuser");
+      await queries.findAll(1, "admin");
+
+      for (const [{ where }] of prisma.documents.findMany.mock.calls as [
+        { where: unknown },
+      ][])
+        expect(where).toBeUndefined();
+      expect(prisma.$queryRaw).not.toHaveBeenCalled();
     });
 
     it("limits a student to own and shared documents, and filters again in memory", async () => {
@@ -108,12 +154,12 @@ describe("DocumentQueriesService (characterization, M1)", () => {
       });
     });
 
-    it("lets a user read everything when the DB gives them a teacher role, even without a role claim", async () => {
+    it("gives a user the teacher's scope when the DB gives them a teacher role, even without a role claim", async () => {
       prisma.users.findUnique.mockResolvedValue(teacherUploader(4));
 
       await queries.findAll(4);
 
-      expect(findManyWhere()).toBeUndefined();
+      expect(findManyWhere()).toEqual(staffScope(4));
     });
 
     it("gives other users their own, shared, task-linked and note-linked documents", async () => {
@@ -169,7 +215,7 @@ describe("DocumentQueriesService (characterization, M1)", () => {
 
       await queries.findAll(4, "Teacher");
 
-      expect(findManyWhere()).toBeUndefined();
+      expect(findManyWhere()).toEqual(staffScope(4));
     });
   });
 
@@ -256,6 +302,7 @@ describe("DocumentQueriesService (characterization, M1)", () => {
 
     it("throws 404 when a document has neither a blob nor a file path", async () => {
       prisma.users.findUnique.mockResolvedValue(teacherUploader(4));
+      prisma.documents.count.mockResolvedValue(1); // in scope (#174 SR8)
       prisma.documents.findUnique.mockResolvedValue(
         doc({ file_blob: null, file_path: null }),
       );
@@ -268,6 +315,7 @@ describe("DocumentQueriesService (characterization, M1)", () => {
       // absolute path inside a fresh empty temp dir, so the result doesn't depend on the cwd
       const emptyDir = mkdtempSync(join(tmpdir(), "m1-download-"));
       prisma.users.findUnique.mockResolvedValue(teacherUploader(4));
+      prisma.documents.count.mockResolvedValue(1); // in scope (#174 SR8)
       prisma.documents.findUnique.mockResolvedValue(
         doc({ file_blob: null, file_path: join(emptyDir, "missing.pdf") }),
       );
@@ -338,6 +386,20 @@ describe("DocumentQueriesService (characterization, M1)", () => {
       await expect(
         queries.getDocumentsByTask(7, 21, "student"),
       ).rejects.toThrow(ForbiddenException);
+    });
+
+    // #174 SR8 (decision S3): a teacher only for a task they see
+    it("rejects a teacher who doesn't see the task, and serves one who does", async () => {
+      prisma.tasks.findUnique.mockResolvedValue({ task_id: 7, created_by: 21 });
+      prisma.$queryRaw.mockResolvedValueOnce([{ visible: false }]);
+      await expect(queries.getDocumentsByTask(7, 4, "teacher")).rejects.toThrow(
+        ForbiddenException,
+      );
+
+      prisma.$queryRaw.mockResolvedValueOnce([{ visible: true }]);
+      await expect(
+        queries.getDocumentsByTask(7, 4, "teacher"),
+      ).resolves.toEqual([]);
     });
 
     // fixed in M19 (problem 10): `users` is a single relation object, so
