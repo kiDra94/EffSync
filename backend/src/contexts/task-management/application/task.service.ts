@@ -442,11 +442,6 @@ export class TaskService {
     });
   }
 
-  async getDocuments(taskId: number) {
-    await this.findOne(taskId, false);
-    return this.tasks.findDocuments(taskId);
-  }
-
   /** The discussion comments, oldest first (decision Q16: `comments`). */
   async getComments(taskId: number) {
     await this.findOne(taskId, false);

@@ -6,7 +6,7 @@
 import type { Prisma } from "@prisma/client";
 
 const userSummary = {
-  select: { user_id: true, email: true, firstname: true, lastname: true },
+  select: { user_id: true, firstname: true, lastname: true },
 } as const;
 
 /** The relations a task is read with (creator, assignee, priority, parent, members). */
@@ -14,7 +14,7 @@ type TaskRelations = {
   users_tasks_created_byTousers: typeof userSummary;
   users_tasks_assigned_toTousers: typeof userSummary;
   priorities: true;
-  tasks: true;
+  tasks: { select: { task_id: true; title: true } };
   task_members: { select: { user_id: true } };
   task_tags: { select: { tags: { select: { tag_id: true; name: true } } } };
 };
@@ -51,8 +51,6 @@ export type ParticipantProfile = Prisma.usersGetPayload<{
 export type StudentSubmission = Prisma.documentsGetPayload<{
   select: { document_id: true; graded_at: true; grade: true; feedback: true };
 }>;
-
-export type DocumentRecord = Prisma.documentsGetPayload<object>;
 
 /** Filters of GET /tasks (QueryTasksDto without the paging). */
 export interface TaskListFilter {

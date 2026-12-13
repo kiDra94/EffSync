@@ -393,15 +393,6 @@ describe("TaskService: update, delete and subtasks (characterization, M1)", () =
       ).rejects.toThrow("Task cannot be its own parent");
     });
 
-    it("returns the documents linked to a task", async () => {
-      prisma.task_documents.findMany.mockResolvedValue([
-        { documents: { document_id: 3 } },
-      ]);
-      await expect(service.getDocuments(1)).resolves.toEqual([
-        { document_id: 3 },
-      ]);
-    });
-
     // M15 (decision Q16): the discussion comments are in `comments`
     it("returns comments oldest first and the activity log newest first", async () => {
       await service.getComments(1);

@@ -51,3 +51,26 @@ Log of issue #174 (plan: [SECURITY_GOALS.md](SECURITY_GOALS.md), findings: [SECU
 - The rename test runs after the refusals on the same room; it asserts the links are still empty, so it would also catch a refusal that wrote anyway.
 
 **Checks:** unit 886/886, chat and security e2e 53/53, lint, type check, knip, dependency-cruiser.
+
+## 2026-12-13 – SR3: Task documents, parent and e-mails (Vuln 4, L4)
+
+**Done:**
+- `GET /tasks/:id/documents` is gone (route, service, port and repository method; the frontend never used it). A task's documents come only from `GET /documents?task_id=`, under the documents' access rules.
+- Task reads give the parent as `{ task_id, title }` only.
+- Found while fixing: task reads also sent the creator's and the assignee's **e-mail** to every reader of the task. They now give `user_id`, `firstname`, `lastname` (the frontend only shows the names).
+
+**Test** `test/security-task-reads.e2e-spec.ts` (a teacher's task with students A and B; B hands in, the teacher grades):
+- red on the old code: the route answered 200, the parent came with all its fields, the people with their e-mail;
+- the route is a 404;
+- eight read routes of member A show nothing of B's feedback, file content, file name or `file_blob`;
+- control: B sees the own feedback, so the data the checks look for exists;
+- a subtask of A names its parent (a 404 for A) by id and title only, without the parent's description;
+- creator and assignee come without e-mail, also in the task list.
+
+**Test review:**
+- The red run is the mutation check: each of the three tests failed on the old code for the expected reason (200 instead of 404, 16 extra parent fields, the `email` key).
+- The checks on eight routes were green before the fix too. They guard the neighbouring routes; the 404 test guards the fix itself.
+- The sweep's names showed `[Function anonymous]`; they now show the route.
+- The full e2e run found an order dependency: `task-rules` read user 5's *first* "added to a task" notification, and the new test adds user 5 to a task. `task-rules` now reads the newest (the same cause as in #153 FG4).
+
+**Checks:** unit 885/885, e2e 312/312, lint, type check, knip, dependency-cruiser.
