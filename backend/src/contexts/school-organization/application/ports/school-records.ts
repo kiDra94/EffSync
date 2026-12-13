@@ -11,7 +11,22 @@ export type ScheduleWithClassesAndSlots = Prisma.schedulesGetPayload<{
 }> & { lesson_slots: SlotWithTeacher[] };
 export type ScheduleDetails = Prisma.schedulesGetPayload<{
   include: {
-    classes: { include: { students: { include: { users: true } } } };
+    classes: {
+      include: {
+        students: {
+          include: {
+            users: {
+              select: {
+                user_id: true;
+                firstname: true;
+                lastname: true;
+                username: true;
+              };
+            };
+          };
+        };
+      };
+    };
   };
 }> & { lesson_slots: SlotWithTeacher[] };
 export type LessonSlotRecord = Prisma.lesson_slotsGetPayload<object>;

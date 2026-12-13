@@ -3,9 +3,23 @@ import { PrismaClient } from "@prisma/client";
 import { Pool } from "pg";
 import { PrismaPg } from "@prisma/adapter-pg";
 
+/**
+ * #174 SR1: a user's password hash and Google id never leave the database
+ * unless a query asks for them (`omit: { password_hash: false }`), so an
+ * `include: { users: true }` can't leak them into an answer.
+ */
+const USER_SECRETS_OMITTED = {
+  users: { password_hash: true, google_id: true },
+} as const;
+
+type PrismaOptions = {
+  adapter: PrismaPg;
+  omit: typeof USER_SECRETS_OMITTED;
+};
+
 @Injectable()
 export class PrismaService
-  extends PrismaClient
+  extends PrismaClient<PrismaOptions>
   implements OnModuleInit, OnModuleDestroy
 {
   constructor() {
@@ -13,7 +27,7 @@ export class PrismaService
     // without disposeExternalPool, $disconnect leaves the pool open and its
     // idle clients keep the process alive (E2E open-handle warning, M3)
     const adapter = new PrismaPg(pool, { disposeExternalPool: true });
-    super({ adapter });
+    super({ adapter, omit: USER_SECRETS_OMITTED });
   }
 
   async onModuleInit() {

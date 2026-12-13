@@ -118,6 +118,7 @@ describe("AuthService", () => {
           email: "new@example.com",
           password_hash: "hashedPassword123",
         }) as unknown,
+        omit: { password_hash: false, google_id: false },
       });
       expect(result).toHaveProperty("username", "newuser");
     });
@@ -199,6 +200,7 @@ describe("AuthService", () => {
       expect(result).toEqual(mockUser);
       expect(mockPrismaService.users.findUnique).toHaveBeenCalledWith({
         where: { user_id: 1 },
+        omit: { password_hash: false, google_id: false },
       });
     });
 

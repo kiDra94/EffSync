@@ -27,6 +27,10 @@ export class PrismaUnitOfWork extends UnitOfWork {
 
   /** For repositories: the open transaction, or the plain client outside one. */
   client(): Prisma.TransactionClient {
-    return this.current.getStore() ?? this.prisma;
+    // the client's type doesn't carry PrismaService's omit, its rows do
+    return (
+      this.current.getStore() ??
+      (this.prisma as unknown as Prisma.TransactionClient)
+    );
   }
 }

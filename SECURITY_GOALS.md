@@ -4,7 +4,7 @@ Issue #174, branch `174-complete-security-review` (from `development` at `078ac4
 
 The findings of [SECURITY_REVIEW.md](SECURITY_REVIEW.md) get fixed, one at a time. Progress is logged in [SECURITY_PROGRESS.md](SECURITY_PROGRESS.md).
 
-Status: **decisions made 2026-12-13 (S1–S10 below). SR1–SR13 open.**
+Status: **decisions made 2026-12-13 (S1–S10 below). SR1 done; SR2–SR13 open.**
 
 ## Workflow
 
@@ -40,10 +40,10 @@ For each finding, in this loop until it is fixed:
 
 ### SR1 – Schedules leak password hashes (Vuln 2)
 
-- [ ] e2e: as a student, `GET /api/schedules/:id` of a schedule with classes contains no `password_hash`, `google_id` or `email` (red first).
-- [ ] `findDetailed`: `users` with the `PERSON` select.
-- [ ] Defence in depth: a global Prisma `omit` for `users.password_hash` and `users.google_id`. Places that need them ask for them explicitly.
-- [ ] Unit tests and e2e for login, password change and Google sign-in still pass.
+- [x] e2e: as a student, `GET /api/schedules/:id` of a schedule with classes contains no `password_hash`, `google_id` or `email` (red first).
+- [x] `findDetailed`: `users` with the `PERSON` select.
+- [x] Defence in depth: a global Prisma `omit` for `users.password_hash` and `users.google_id`. Places that need them ask for them explicitly.
+- [x] Unit tests and e2e for login, password change and Google sign-in still pass.
 
 ### SR2 – Taking over chats through PATCH (Vuln 1)
 

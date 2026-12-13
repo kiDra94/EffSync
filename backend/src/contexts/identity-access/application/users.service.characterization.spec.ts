@@ -132,9 +132,11 @@ describe("UsersService (characterization, M2)", () => {
 
     expect(prisma.users.findUnique).toHaveBeenNthCalledWith(1, {
       where: { email: "a@b.at" },
+      omit: { password_hash: false, google_id: false },
     });
     expect(prisma.users.findUnique).toHaveBeenNthCalledWith(2, {
       where: { username: "abc" },
+      omit: { password_hash: false, google_id: false },
     });
   });
 
@@ -193,6 +195,7 @@ describe("UsersService (characterization, M2)", () => {
     expect(prisma.users.update).toHaveBeenCalledWith({
       where: { user_id: 3 },
       data: { firstname: "Neu" },
+      omit: { password_hash: false, google_id: false },
     });
   });
 
@@ -210,6 +213,7 @@ describe("UsersService (characterization, M2)", () => {
     expect(prisma.users.update).toHaveBeenCalledWith({
       where: { user_id: 3 },
       data: { firstname: "Neu" },
+      omit: { password_hash: false, google_id: false },
     });
     await expect(
       service.updateOwn(GHOST_USER_ID, { firstname: "X" }),
@@ -229,7 +233,10 @@ describe("UsersService (characterization, M2)", () => {
       where: { user_id: 3 },
       data: { user_id: 0 },
     });
-    expect(prisma.users.delete).toHaveBeenCalledWith({ where: { user_id: 3 } });
+    expect(prisma.users.delete).toHaveBeenCalledWith({
+      where: { user_id: 3 },
+      omit: { password_hash: false, google_id: false },
+    });
   });
 
   describe("permissions and roles", () => {

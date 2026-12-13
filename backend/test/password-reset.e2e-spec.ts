@@ -120,9 +120,10 @@ describe("Password reset by e-mail (e2e)", () => {
   });
 
   it("rejects an expired reset link with 401", async () => {
-    const user = await app
-      .get(PrismaService)
-      .users.findUniqueOrThrow({ where: { email } });
+    const user = await app.get(PrismaService).users.findUniqueOrThrow({
+      where: { email },
+      omit: { password_hash: false },
+    });
     const expired = app.get(JwtService).sign(
       { sub: user.user_id, purpose: "reset" },
       {
