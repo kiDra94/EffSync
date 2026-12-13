@@ -26,14 +26,19 @@ describe('RegisterView', () => {
     expect(wrapper.find('[name="password"]').attributes('maxlength')).toBe('32')
   })
 
-  it('creates the account and opens the dashboard', async () => {
-    register.mockResolvedValue({})
+  // #174 SR10: the account signs in once the mailed link confirms it
+  it('creates the account and asks to check the inbox', async () => {
+    register.mockResolvedValue({ message: 'Fast geschafft' })
     const wrapper = mountIt()
     await fill(wrapper)
     await wrapper.find('form').trigger('submit')
     await flushPromises()
     expect(register).toHaveBeenCalledWith({ firstname: 'Mia', lastname: 'Berger', username: 'mberger1', email: 'mia@schule.at', password: 'geheim123' })
-    expect(pushMock).toHaveBeenCalledWith({ name: 'Dashboard' })
+    expect(pushMock).not.toHaveBeenCalled()
+    expect(wrapper.find('h1').text()).toBe('Postfach prüfen')
+    expect(wrapper.text()).toContain('mia@schule.at')
+    expect(wrapper.find('[data-test="register-sent"]').exists()).toBe(true)
+    expect(wrapper.find('form').exists()).toBe(false)
   })
 
   it('stops at different passwords', async () => {

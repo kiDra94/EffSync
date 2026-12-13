@@ -57,22 +57,6 @@ export class AuthService {
     private readonly unitOfWork: UnitOfWork,
     private readonly realtime: RealtimeSessions,
   ) {}
-  async register(createUserDto: CreateUserInput) {
-    await assertUnused(this.users, createUserDto);
-    const hashedPassword = await bcrypt.hash(
-      createUserDto.password,
-      BCRYPT_COST,
-    );
-    const { password, ...userWithoutPassword } = createUserDto;
-    const user = await this.users.create({
-      ...userWithoutPassword,
-      password_hash: hashedPassword,
-    });
-
-    await this.assignDefaultRole(user.user_id);
-    return withoutPasswordHash(user);
-  }
-
   /**
    * Google sign-in (M13 step 5): the account linked to the Google id, else a
    * local account with the same verified e-mail (which gets linked if it has
@@ -140,8 +124,9 @@ export class AuthService {
     this.realtime.disconnectUser(userId);
   }
 
-  // Default role for new accounts: Student (role_id=2)
-  private async assignDefaultRole(userId: number) {
+  // Default role for new accounts: Student (role_id=2); also for the
+  // registration (RegistrationService)
+  async assignDefaultRole(userId: number) {
     try {
       const studentRole = await this.users.findRoleByName(RoleName.STUDENT);
       const roleId = studentRole?.role_id ?? 2;

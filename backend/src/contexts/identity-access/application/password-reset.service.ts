@@ -113,6 +113,9 @@ export class PasswordResetService {
     await this.unitOfWork.run(async () => {
       await this.auth.setNewPassword(userId, password);
       await this.refreshTokens.revokeAllForUser(userId);
+      // #174 SR10: the reset link came by mail (or Google proved the
+      // address), so an unconfirmed account is confirmed with it
+      await this.users.confirmEmail(userId);
     });
     this.realtime.disconnectUser(userId);
   }

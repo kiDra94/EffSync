@@ -167,7 +167,10 @@
       "confirm": "Confirm password",
       "rule": "7 to 32 characters",
       "submit": "Create account",
-      "haveAccount": "Already have an account?"
+      "haveAccount": "Already have an account?",
+      "sentTitle": "Check your inbox",
+      "sentLead": "We sent an e-mail to {email}.",
+      "sent": "Confirm your address in it, then you can sign in. The link is valid for 24 hours."
     },
     "forgot": {
       "title": "Forgot your password?",
@@ -201,7 +204,15 @@
       "google": "Logging in with Google didn't work. Please try again.",
       "googleAccount": "This Google account doesn't match a free account. Sign in with your username and password, or contact the administrator.",
       "offline": "The server can't be reached right now. Please check your connection.",
-      "length": "The password must be 7 to 32 characters long."
+      "length": "The password must be 7 to 32 characters long.",
+      "unverified": "Please confirm your e-mail address first. We sent you the link again."
+    },
+    "verify": {
+      "title": "Confirm e-mail",
+      "checking": "Checking your link …",
+      "done": "Your e-mail address is confirmed. You can sign in now.",
+      "badLink": "The link is invalid or has expired. Sign in with your password and we will send you a new one.",
+      "toLogin": "Go to sign in"
     }
   },
   "dashboard": {

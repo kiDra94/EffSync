@@ -332,3 +332,61 @@ Log of issue #174 (plan: [SECURITY_GOALS.md](SECURITY_GOALS.md), findings: [SECU
 **Found on the way:** `chat-rooms.e2e-spec.ts` removed Laura from the class chat and never put her back. `chat-links.e2e-spec.ts` therefore failed whenever it ran after it, which the new file's position in the run brought out. Its `afterAll` now restores her. Checked with a sequencer that forces the order: red without the cleanup, green with it.
 
 **Checks:** backend unit 938/938, e2e 362/362, lint, type check, knip, dependency-cruiser.
+
+## 2026-12-13 – SR10: E-mail confirmation at registration (L3, S8)
+
+**Done (backend):**
+- Migration `20261213110000_email_verification`: `users.email_verified_at`, default `now()`.
+  - Every existing account counts as confirmed.
+  - So does every account made another way: admins, the bootstrap, Google and the seed.
+  - Only the registration stores `NULL`.
+- `RegistrationService` (registration moved out of `AuthService`; `assignDefaultRole` is now public):
+  - `POST /auth/register` always answers 202 with the same body.
+    - A free e-mail: the account is created unconfirmed (Student role) and gets the link.
+    - A taken e-mail (case-insensitive): its owner gets a notice mail ("Du hast bereits ein Konto"), and nothing is created.
+    - The password is hashed in both cases, so the timing doesn't tell them apart. The mails are not awaited.
+    - A taken username stays a 409.
+  - `POST /auth/verify-email` `{ token }` confirms the account and answers 204; a used link stays valid. The token:
+    - is a JWT with purpose `verify-email`, valid 24 h;
+    - is signed with `JWT_SECRET` plus the address, so it stops working when the address changes;
+    - is never accepted as an access or reset token, and those are never accepted here.
+  - The login checks the confirmation after the password and before 2FA or any token. An unconfirmed account gets 403 `{ error: "EMAIL_NOT_VERIFIED" }`, and the link is mailed again (at most one every 5 minutes).
+- The address counts as confirmed after:
+  - a Google link by e-mail (with SR7);
+  - a password reset by e-mail or through Google.
+- Mails: `RegistrationMail` in notifications, with `EmailService.sendEmailConfirmation` and `sendAccountExistsEmail` (both with a 5-minute cooldown per account). The links carry the token in the URL fragment (decision Q9).
+
+**Done (frontend):**
+- The registration shows "Postfach prüfen" with the address instead of opening the dashboard.
+- New page `/verify-email#token=…` (`VerifyEmailView`). It takes the token out of the address bar and shows one of: confirmed, invalid/expired link, try later.
+- The login explains an unconfirmed account.
+- Texts in German and English; `/verify-email` added to the accessibility run.
+
+**Tests:**
+- e2e `test/security-registration.e2e-spec.ts` (9):
+  - a free address gets 202, an unconfirmed Student account and the mail;
+  - a taken address (upper case) gets the same body, nothing is created, and the owner gets the notice;
+  - a taken username gets 409;
+  - the login of an unconfirmed account gets 403 with the code;
+  - an access token, a reset token and a confirmation link for another address are refused (401), and the account stays unconfirmed;
+  - the mailed link confirms the account (twice in a row is fine), and the login works after it;
+  - a password reset and a Google link confirm the account;
+  - accounts made another way, the seed's included, are confirmed.
+- Red on the old code: 7 of 9 failed. The taken address got 409, which was the enumeration.
+- Unit:
+  - `registration.service.spec.ts` (bcrypt cost 12 moved here from the AuthService specs), the controller, `password-reset.service.spec.ts`;
+  - the AuthService specs test `assignDefaultRole` directly.
+- Existing e2e files moved to the 202: `api-auth-endpoints`, `auth-throttle` (now mocks `RegistrationService`), `permissions`, `mitgliederverwaltung` and `security-google-link`. Those that sign in confirm the account in the database first.
+- Vitest:
+  - `RegisterView` shows the inbox state;
+  - `VerifyEmailView` (4 cases);
+  - `LoginView` gives the 403 code its own message and keeps other 403s generic.
+- Cypress `email-confirmation.cy.js` (4, backend stubbed): run green against a local Vite server.
+
+**Test review:**
+- The first version of the foreign-token case only used tokens of another purpose, so a missing signature check survived. A confirmation link signed for another address was added.
+- Mutations, all caught:
+  - backend: 409 for a taken e-mail; no login check; no signature check; created confirmed; the reset doesn't confirm; Google doesn't confirm;
+  - frontend: the login message; the inbox state; errors shown as success.
+
+**Checks:** backend unit 946/946, e2e 371/371, lint, type check, knip, dependency-cruiser; frontend Vitest 1237/1237, lint, knip.

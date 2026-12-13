@@ -1,4 +1,3 @@
-import { ConflictException } from "@nestjs/common";
 import { UserRepository } from "./ports/user.repository";
 import { PrismaUserRepository } from "../infrastructure/persistence/prisma-user.repository";
 import { Test, TestingModule } from "@nestjs/testing";
@@ -111,51 +110,8 @@ describe("AuthService", () => {
     });
   });
 
-  describe("register", () => {
-    it("sollte User mit gehashtem Passwort erstellen", async () => {
-      const createUserDto = {
-        username: "newuser",
-        email: "new@example.com",
-        password: "password123",
-        firstname: "New",
-        lastname: "User",
-        role: "STUDENT" as never,
-      };
-      (bcrypt.hash as jest.Mock).mockResolvedValue("hashedPassword123");
-      mockPrismaService.users.create.mockResolvedValue({
-        ...mockUser,
-        username: "newuser",
-        email: "new@example.com",
-      });
-      const result = await service.register(createUserDto);
-      expect(bcrypt.hash).toHaveBeenCalledWith("password123", 12);
-      expect(mockPrismaService.users.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({
-          username: "newuser",
-          email: "new@example.com",
-          password_hash: "hashedPassword123",
-        }) as unknown,
-        omit: { password_hash: false, google_id: false },
-      });
-      expect(result).toHaveProperty("username", "newuser");
-    });
-
-    // M29 (endpoint matrix): a taken username or e-mail is a 409, not a 500
-    it("refuses a taken username or e-mail with 409 and creates nothing", async () => {
-      mockPrismaService.users.findFirst.mockResolvedValueOnce(mockUser);
-
-      await expect(
-        service.register({
-          username: "testuser",
-          email: "other@example.com",
-          password: "password123",
-          firstname: "T",
-          lastname: "U",
-        }),
-      ).rejects.toThrow(ConflictException);
-      expect(mockPrismaService.users.create).not.toHaveBeenCalled();
-    });
-  });
+  // #174 SR10: registration moved to RegistrationService
+  // (registration.service.spec.ts)
 
   describe("login", () => {
     it("sollte Token zurückgeben bei korrekten Credentials", async () => {

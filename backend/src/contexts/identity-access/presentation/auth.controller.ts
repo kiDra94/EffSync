@@ -23,12 +23,17 @@ import { AuthService, GoogleUser } from "../application/auth.service";
 import { SessionService } from "../application/session.service";
 import { PasswordResetService } from "../application/password-reset.service";
 import { TwoFactorService } from "../application/two-factor.service";
+import {
+  REGISTRATION_ACCEPTED,
+  RegistrationService,
+} from "../application/registration.service";
 import type { UserWithRoles } from "../application/ports/identity-records";
 import type { AuthenticatedRequest } from "./security/authenticated-request";
 import type { Request, Response } from "express";
 import { CreateUserDto } from "./dto/create-user.dto";
 import { LoginDto } from "./dto/login.dto";
 import { ForgotPasswordDto } from "./dto/forgot-password.dto";
+import { VerifyEmailDto } from "./dto/verify-email.dto";
 import { NewPasswordDto } from "./dto/new-password.dto";
 import { ChangePasswordDto } from "./dto/change-password.dto";
 import {
@@ -63,13 +68,30 @@ export class AuthController {
     private readonly sessions: SessionService,
     private readonly passwordReset: PasswordResetService,
     private readonly twoFactor: TwoFactorService,
+    private readonly registration: RegistrationService,
   ) {}
 
+  // #174 SR10 (L3, decision S8): always 202 with the same body, whether the
+  // e-mail is free or not; the mail tells the two apart. A taken username
+  // is a 409
   @Throttle({ default: { limit: 3, ttl: 60000 } })
-  @ApiOperation({ summary: "Register an account (default role Student)" })
+  @ApiOperation({
+    summary:
+      "Register an account (default role Student); it signs in once the e-mail is confirmed",
+  })
   @Post("register")
-  register(@Body() CreateUserDto: CreateUserDto) {
-    return this.authService.register(CreateUserDto);
+  @HttpCode(HttpStatus.ACCEPTED)
+  async register(@Body() dto: CreateUserDto) {
+    await this.registration.register(dto);
+    return REGISTRATION_ACCEPTED;
+  }
+
+  @ApiUnauthorizedResponse({ description: "Ungültiger oder abgelaufener Link" })
+  @ApiOperation({ summary: "Confirm the e-mail address with the mail's token" })
+  @Post("verify-email")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async verifyEmail(@Body() body: VerifyEmailDto) {
+    await this.registration.verifyEmail(body.token);
   }
 
   // LocalAuthGuard checks username-or-e-mail and password (T116, T49);
@@ -88,6 +110,8 @@ export class AuthController {
   ) {
     // login CSRF (decision C6): no other site signs this browser in
     rejectForeignOrigin(req);
+    // #174 SR10: an unconfirmed account gets the link again and a 403
+    this.registration.assertConfirmed(req.user);
     // UC-01b (M32): with 2FA on, the tokens wait for the code
     if (await this.twoFactor.isEnabled(req.user.user_id)) {
       return {

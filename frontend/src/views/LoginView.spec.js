@@ -206,6 +206,20 @@ describe('LoginView (Google OAuth)', () => {
     expect(wrapper.find('[role="alert"]').text()).toContain('Benutzername, E-Mail oder Passwort ist falsch.')
   })
 
+  // #174 SR10: the password was right, the address isn't confirmed yet
+  it('asks an unconfirmed account to confirm its address (403)', async () => {
+    loginMock.mockRejectedValue({ response: { status: 403, data: { error: 'EMAIL_NOT_VERIFIED' } } })
+    const wrapper = await signInWithPassword()
+    expect(wrapper.find('[role="alert"]').text()).toContain('Bitte bestätige zuerst deine E-Mail-Adresse.')
+    expect(pushMock).not.toHaveBeenCalled()
+  })
+
+  it('keeps another 403 generic', async () => {
+    loginMock.mockRejectedValue({ response: { status: 403, data: { message: 'Origin' } } })
+    const wrapper = await signInWithPassword()
+    expect(wrapper.find('[role="alert"]').text()).not.toContain('bestätige')
+  })
+
   it('shows a failed Google sign-in that came back from the callback', async () => {
     route.query = { error: 'google' }
     const wrapper = await mountLogin()

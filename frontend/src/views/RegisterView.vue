@@ -1,6 +1,5 @@
 <script setup>
 import { ref, reactive } from 'vue';
-import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '@/stores/authStore';
 import { serverMessage, messageText } from '@/utils/serverMessage';
@@ -13,13 +12,14 @@ import UiButton from '@/components/ui/UiButton.vue';
 // FA-01, UC-01; #147 FE6: the backend's rules (CreateUserDto) as help and
 // as attributes, its own messages when it still rejects something
 const { t } = useI18n();
-const router = useRouter();
 const authStore = useAuthStore();
 
 const form = reactive({ firstname: '', lastname: '', username: '', email: '', password: '', confirm: '' });
 const isLoading = ref(false);
 // a message key, or a text from the server (decision L3)
 const error = ref(null);
+// #174 SR10: the account signs in once the mailed link confirms the address
+const sentTo = ref('');
 
 async function handleRegister() {
   if (form.password !== form.confirm) {
@@ -31,7 +31,7 @@ async function handleRegister() {
   try {
     const { firstname, lastname, username, email, password } = form;
     await authStore.register({ firstname, lastname, username, email, password });
-    router.push({ name: 'Dashboard' });
+    sentTo.value = email;
   } catch (err) {
     const text = serverMessage(err);
     error.value = text ? { text } : { key: 'auth.error.generic' };
@@ -42,7 +42,13 @@ async function handleRegister() {
 </script>
 
 <template>
-  <AuthLayout :title="t('auth.register.title')" :lead="t('auth.register.lead')">
+  <AuthLayout v-if="sentTo" :title="t('auth.register.sentTitle')" :lead="t('auth.register.sentLead', { email: sentTo })">
+    <p class="auth-form__ok" role="status" data-test="register-sent">{{ t('auth.register.sent') }}</p>
+    <template #footer>
+      <router-link :to="{ name: 'Login' }" class="auth-link">{{ t('auth.backToLogin') }}</router-link>
+    </template>
+  </AuthLayout>
+  <AuthLayout v-else :title="t('auth.register.title')" :lead="t('auth.register.lead')">
     <form class="auth-form" @submit.prevent="handleRegister">
       <div class="auth-form__pair">
         <UiField v-slot="field" :label="t('auth.register.firstname')">

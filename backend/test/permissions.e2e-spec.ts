@@ -3,6 +3,7 @@ import { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { App } from "supertest/types";
 import { AppModule } from "../src/app.module";
+import { PrismaService } from "../src/shared/infrastructure/prisma/prisma.service";
 import { createTestApp } from "./setup/create-test-app";
 
 // THESIS: T54 (M8) – every endpoint needs a permission; a missing one returns 403.
@@ -44,10 +45,14 @@ describe("Endpoint permissions (e2e)", () => {
         firstname: "Nobody",
         lastname: "Permissions",
       })
-      .expect(201);
-    const userId = (registered.body as { user_id: number }).user_id;
+      .expect(202);
     // M11 review: no response carries the password hash
     expect(registered.body).not.toHaveProperty("password_hash");
+    // #174 SR10: the answer names no account; the mail's link confirms it
+    const { user_id: userId } = await app.get(PrismaService).users.update({
+      where: { username: "no_permissions" },
+      data: { email_verified_at: new Date() },
+    });
     noPermissionsId = userId;
     // registration gives the Student role; taking it away leaves no permission at all
     await request(app.getHttpServer())

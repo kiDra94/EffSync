@@ -83,6 +83,12 @@ describe("Mitgliederverwaltung E2E", () => {
       }
     }
 
+    // #174 SR10: registered accounts sign in once confirmed
+    await prisma.users.updateMany({
+      where: { username: { in: users.map((user) => user.username) } },
+      data: { email_verified_at: new Date() },
+    });
+
     // Grant manage_users permission to all test users
     const manageUsersPermission = await prisma.permissions.findFirst({
       where: { name: "manage_users" },

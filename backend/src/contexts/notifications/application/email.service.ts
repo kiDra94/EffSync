@@ -1,3 +1,4 @@
+import { frontendUrl } from "../../../shared/application/frontend-url";
 import { Injectable, Logger } from "@nestjs/common";
 import { daysUntil } from "../domain/days-until";
 import type { DigestFrequency, DigestSection } from "../domain/digest";
@@ -7,6 +8,8 @@ import {
   generateDeadlineEmailHtml,
   generateMentionEmailHtml,
   generatePasswordResetEmailHtml,
+  generateEmailConfirmationHtml,
+  generateAccountExistsHtml,
 } from "./mail-templates";
 import { MentionMailer } from "./mention-mailer";
 import { EmailLogRepository } from "./ports/email.repository";
@@ -128,6 +131,40 @@ export class EmailService extends MentionMailer {
       subject,
       generatePasswordResetEmailHtml(link),
       "password_reset",
+      subject,
+    );
+  }
+
+  /** #174 SR10: the confirmation link, at most one every 5 minutes. */
+  async sendEmailConfirmation(userId: number, userEmail: string, link: string) {
+    const subject = "EffSync: E-Mail-Adresse bestätigen";
+    const since = new Date(Date.now() - PASSWORD_RESET_COOLDOWN_MS);
+    if (await this.logs.sentSince(userId, "email_confirmation", since))
+      return true;
+    return this.sendAndLog(
+      userId,
+      userEmail,
+      subject,
+      generateEmailConfirmationHtml(link),
+      "email_confirmation",
+      subject,
+    );
+  }
+
+  /** #174 SR10: the notice to an address that has an account. */
+  async sendAccountExistsEmail(userId: number, userEmail: string) {
+    const subject = "EffSync: Du hast bereits ein Konto";
+    const since = new Date(Date.now() - PASSWORD_RESET_COOLDOWN_MS);
+    if (await this.logs.sentSince(userId, "account_exists", since)) return true;
+    return this.sendAndLog(
+      userId,
+      userEmail,
+      subject,
+      generateAccountExistsHtml(
+        `${frontendUrl()}/login`,
+        `${frontendUrl()}/forgot-password`,
+      ),
+      "account_exists",
       subject,
     );
   }

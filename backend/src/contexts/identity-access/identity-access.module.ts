@@ -44,6 +44,9 @@ import { JwtStrategy } from "./infrastructure/security/jwt.strategy";
 import { LocalStrategy } from "./infrastructure/security/local.strategy";
 import { SessionCleanupJob } from "./infrastructure/session-cleanup.job";
 import { JwtResetTokens } from "./infrastructure/security/jwt-reset-tokens";
+import { JwtEmailVerificationTokens } from "./infrastructure/security/jwt-email-verification-tokens";
+import { EmailVerificationTokens } from "./application/ports/email-verification-tokens";
+import { RegistrationService } from "./application/registration.service";
 import { AesGcmSecretCipher } from "./infrastructure/security/aes-gcm-secret-cipher";
 import { JwtTwoFactorChallenges } from "./infrastructure/security/jwt-two-factor-challenges";
 import { OtplibTotp } from "./infrastructure/security/otplib-totp";
@@ -105,6 +108,12 @@ import { PasswordChangeGuard } from "./presentation/security/password-change.gua
     AccountDeletionRegistry,
     { provide: RealtimeAuthenticator, useClass: JwtRealtimeAuthenticator },
     { provide: ResetTokens, useClass: JwtResetTokens },
+    // #174 SR10: registration with e-mail confirmation
+    RegistrationService,
+    {
+      provide: EmailVerificationTokens,
+      useClass: JwtEmailVerificationTokens,
+    },
     { provide: UserRepository, useClass: PrismaUserRepository },
     { provide: PermissionRepository, useClass: PrismaPermissionRepository },
     { provide: RoleRepository, useClass: PrismaRoleRepository },

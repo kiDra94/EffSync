@@ -31,6 +31,11 @@ export const authApi = {
     // Expects: { email, password, username?, firstname?, lastname? }
     return apiClient.post('/auth/register', userData)
   },
+
+  // #174 SR10: the token from the confirmation mail's link
+  verifyEmail(token) {
+    return apiClient.post('/auth/verify-email', { token })
+  },
   
   // #165: the own active sessions, under /auth where the browser sends the
   // session cookie that marks "dieses Gerät" (SESSIONS_GOALS.md D1)

@@ -4,7 +4,7 @@ Issue #174, branch `174-complete-security-review` (from `development` at `078ac4
 
 The findings of [SECURITY_REVIEW.md](SECURITY_REVIEW.md) get fixed, one at a time. Progress is logged in [SECURITY_PROGRESS.md](SECURITY_PROGRESS.md).
 
-Status: **decisions made 2026-12-13 (S1–S10 below). SR1–SR9 done; SR10–SR13 open.**
+Status: **decisions made 2026-12-13 (S1–S10 below). SR1–SR10 done; SR11–SR13 open.**
 
 ## Workflow
 
@@ -96,15 +96,15 @@ For each finding, in this loop until it is fixed:
 
 ### SR10 – E-mail confirmation at registration (L3, S8)
 
-- [ ] Migration: `users.email_verified_at`. Existing accounts count as confirmed.
-- [ ] `POST /auth/register` always answers 202 with the same body:
+- [x] Migration: `users.email_verified_at`. Existing accounts count as confirmed.
+- [x] `POST /auth/register` always answers 202 with the same body:
   - the e-mail is free: the account is created unconfirmed, and a confirmation mail with a signed token goes out;
   - the e-mail is taken: the owner gets a notice mail, and no account is created.
 
   A taken username stays a 409, because usernames are visible in the app anyway.
-- [ ] `POST /auth/verify-email` confirms with the token. Login refuses an unconfirmed account with its own message.
-- [ ] Accounts created by admins, the bootstrap and Google count as confirmed. Google on an unconfirmed account confirms it (together with SR7).
-- [ ] Frontend: the registration says "check your mailbox"; a new page `/verify-email#token=…`; the login shows the message for unconfirmed accounts. Vitest and Cypress.
+- [x] `POST /auth/verify-email` confirms with the token. Login refuses an unconfirmed account with its own message.
+- [x] Accounts created by admins, the bootstrap and Google count as confirmed. Google on an unconfirmed account confirms it (together with SR7).
+- [x] Frontend: the registration says "check your mailbox"; a new page `/verify-email#token=…`; the login shows the message for unconfirmed accounts. Vitest and Cypress.
 
 ### SR11 – Uploads route and mentions (L5, L6)
 

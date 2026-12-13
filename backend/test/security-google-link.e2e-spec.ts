@@ -57,7 +57,7 @@ describe("Security: linking Google to an account by e-mail (e2e)", () => {
         firstname: "Nina",
         lastname: "Neubauer",
       })
-      .expect(201);
+      .expect(202);
     userId = (
       await prisma.users.findUniqueOrThrow({
         where: { username: "nneulehrer" },

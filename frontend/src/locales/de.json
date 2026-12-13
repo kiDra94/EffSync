@@ -167,7 +167,10 @@
       "confirm": "Passwort bestätigen",
       "rule": "7 bis 32 Zeichen",
       "submit": "Konto erstellen",
-      "haveAccount": "Schon ein Konto?"
+      "haveAccount": "Schon ein Konto?",
+      "sentTitle": "Postfach prüfen",
+      "sentLead": "Wir haben eine E-Mail an {email} geschickt.",
+      "sent": "Bestätige darin deine Adresse, dann kannst du dich anmelden. Der Link ist 24 Stunden gültig."
     },
     "forgot": {
       "title": "Passwort vergessen?",
@@ -201,7 +204,15 @@
       "google": "Die Anmeldung mit Google hat nicht geklappt. Bitte versuche es noch einmal.",
       "googleAccount": "Dieses Google-Konto passt zu keinem freien Konto. Melde dich mit Benutzername und Passwort an oder wende dich an die Administration.",
       "offline": "Der Server ist gerade nicht erreichbar. Bitte prüfe deine Verbindung.",
-      "length": "Das Passwort muss 7 bis 32 Zeichen lang sein."
+      "length": "Das Passwort muss 7 bis 32 Zeichen lang sein.",
+      "unverified": "Bitte bestätige zuerst deine E-Mail-Adresse. Wir haben dir den Link noch einmal geschickt."
+    },
+    "verify": {
+      "title": "E-Mail bestätigen",
+      "checking": "Wir prüfen deinen Link …",
+      "done": "Deine E-Mail-Adresse ist bestätigt. Du kannst dich jetzt anmelden.",
+      "badLink": "Der Link ist ungültig oder abgelaufen. Melde dich mit deinem Passwort an, dann schicken wir dir einen neuen.",
+      "toLogin": "Zur Anmeldung"
     }
   },
   "dashboard": {

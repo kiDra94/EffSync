@@ -5,14 +5,22 @@ import { AuthService } from "../application/auth.service";
 import { SessionService } from "../application/session.service";
 import { PasswordResetService } from "../application/password-reset.service";
 import { TwoFactorService } from "../application/two-factor.service";
+import {
+  REGISTRATION_ACCEPTED,
+  RegistrationService,
+} from "../application/registration.service";
 
 describe("AuthController", () => {
   const UA =
     "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0";
   let controller: AuthController;
 
+  const mockRegistration = {
+    register: jest.fn().mockResolvedValue(undefined),
+    verifyEmail: jest.fn().mockResolvedValue(undefined),
+    assertConfirmed: jest.fn(),
+  };
   const mockAuthService = {
-    register: jest.fn(),
     login: jest.fn(),
     issueToken: jest.fn(),
   };
@@ -44,6 +52,7 @@ describe("AuthController", () => {
         { provide: SessionService, useValue: mockSessions },
         { provide: PasswordResetService, useValue: mockPasswordReset },
         { provide: TwoFactorService, useValue: mockTwoFactor },
+        { provide: RegistrationService, useValue: mockRegistration },
       ],
     }).compile();
 
@@ -56,7 +65,8 @@ describe("AuthController", () => {
     expect(controller).toBeDefined();
   });
 
-  it("sollte register an AuthService weiterleiten", async () => {
+  // #174 SR10: always 202 with the same body; the service decides the mail
+  it("passes register to the RegistrationService and answers the same body", async () => {
     const dto = {
       username: "newuser",
       email: "new@example.com",
@@ -64,13 +74,33 @@ describe("AuthController", () => {
       firstname: "New",
       lastname: "User",
     };
-    const expected = { user_id: 1, ...dto };
-    mockAuthService.register.mockResolvedValue(expected);
 
-    const result = await controller.register(dto as never);
+    await expect(controller.register(dto as never)).resolves.toEqual(
+      REGISTRATION_ACCEPTED,
+    );
+    expect(mockRegistration.register).toHaveBeenCalledWith(dto);
+  });
 
-    expect(mockAuthService.register).toHaveBeenCalledWith(dto);
-    expect(result).toEqual(expected);
+  it("passes verify-email to the RegistrationService", async () => {
+    await controller.verifyEmail({ token: "a.b.c" });
+    expect(mockRegistration.verifyEmail).toHaveBeenCalledWith("a.b.c");
+  });
+
+  // #174 SR10: the login checks the confirmation before 2FA and tokens
+  it("refuses an unconfirmed account before any token", async () => {
+    mockRegistration.assertConfirmed.mockImplementationOnce(() => {
+      throw new ForbiddenException();
+    });
+
+    await expect(
+      controller.login(
+        { user: { user_id: 4 }, headers: {} } as never,
+        { identifier: "ffuchs", password: "password123" },
+        { cookie: jest.fn() } as never,
+      ),
+    ).rejects.toThrow(ForbiddenException);
+    expect(mockTwoFactor.challenge).not.toHaveBeenCalled();
+    expect(mockSessions.signIn).not.toHaveBeenCalled();
   });
 
   // M9: LocalAuthGuard validates the credentials; the handler issues the token for req.user

@@ -3,7 +3,7 @@
 // backend, in the light and the dark theme on a laptop and light on a phone;
 // axe-core with the WCAG 2.0/2.1 A and AA rules must find nothing.
 const ROUTES = {
-  public: ['/login', '/register', '/forgot-password', '/reset-password?token=x', '/gibt-es-nicht'],
+  public: ['/login', '/register', '/forgot-password', '/reset-password?token=x', '/verify-email', '/gibt-es-nicht'],
   teacher: [
     '/dashboard', '/tasks', '/tasks?ansicht=liste', '/tasks/1', '/calendar', '/chat', '/documents', '/notes',
     '/templates', '/classes', '/classes/1', '/schedules', '/profile/2', '/settings', '/permissions',

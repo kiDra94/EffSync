@@ -20,3 +20,4 @@ export {
   type AccountDeletionParticipant,
 } from "./account-deletion";
 export { PasswordResetMailer } from "./ports/password-reset-mailer";
+export { RegistrationMailer } from "./ports/registration-mailer";

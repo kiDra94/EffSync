@@ -49,26 +49,7 @@ describe("AuthService (characterization, M2)", () => {
 
   const hashCost = (hash: unknown) => Number(String(hash).split("$")[2]);
 
-  // THESIS: T50 (flipped in M9) – bcrypt cost factor 12
-  it("hashes the password with bcrypt cost 12 on registration", async () => {
-    prisma.users.create.mockResolvedValue({ user_id: 7 });
-    prisma.roles.findFirst.mockResolvedValue({ role_id: 2 });
-
-    await service.register({
-      username: "maxm",
-      email: "m@htl.at",
-      password: "geheim123",
-    } as never);
-
-    const data = (
-      (prisma.users.create.mock.calls as unknown[][])[0][0] as {
-        data: Record<string, unknown>;
-      }
-    ).data;
-    expect(hashCost(data.password_hash)).toBe(12);
-    expect(data).not.toHaveProperty("password");
-  });
-
+  // THESIS: T50 – registration's cost factor: registration.service.spec.ts (#174 SR10)
   // THESIS: T50 (flipped in M9)
   it("hashes a new password with bcrypt cost 12", async () => {
     await service.setNewPassword(7, "neuesPasswort1");
@@ -81,15 +62,11 @@ describe("AuthService (characterization, M2)", () => {
     expect(hashCost(data.password_hash)).toBe(12);
   });
 
-  it("assigns the Student role found by name on registration", async () => {
-    prisma.users.create.mockResolvedValue({ user_id: 7 });
+  it("assigns the Student role found by name to a new account", async () => {
     prisma.roles.findFirst.mockResolvedValue({ role_id: 3 });
 
-    await service.register({
-      username: "maxm",
-      email: "m@htl.at",
-      password: "geheim123",
-    } as never);
+    // #174 SR10: the registration assigns it through AuthService
+    await service.assignDefaultRole(7);
 
     expect(prisma.roles.findFirst).toHaveBeenCalledWith({
       // DECISION: Q10 (M7) – looked up by RoleName only, no lower-case variant
@@ -101,14 +78,10 @@ describe("AuthService (characterization, M2)", () => {
   });
 
   it("falls back to role id 2 when no Student role exists", async () => {
-    prisma.users.create.mockResolvedValue({ user_id: 7 });
     prisma.roles.findFirst.mockResolvedValue(null);
 
-    await service.register({
-      username: "maxm",
-      email: "m@htl.at",
-      password: "geheim123",
-    } as never);
+    // #174 SR10: the registration assigns it through AuthService
+    await service.assignDefaultRole(7);
 
     expect(prisma.user_roles.create).toHaveBeenCalledWith({
       data: { user_id: 7, role_id: 2 },

@@ -253,6 +253,11 @@ export const useAuthStore = defineStore('auth', () => {
         }
     }
 
+    // #174 SR10: confirms the address of a registered account
+    async function verifyEmail(token) {
+        await authApi.verifyEmail(token)
+    }
+
     if (isDevMode) {
         console.log('Dev mode aktiviert: Automatischer Login mit Dev-Token')
         initDevMode()
@@ -287,5 +292,6 @@ export const useAuthStore = defineStore('auth', () => {
         logout,
         loadUser,
         register,
+        verifyEmail,
     }
 })

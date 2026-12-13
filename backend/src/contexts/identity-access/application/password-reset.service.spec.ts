@@ -18,7 +18,11 @@ describe("PasswordResetService", () => {
     password_hash: "$2b$12$current",
   };
 
-  let users: { findByEmailWithRoles: jest.Mock; findById: jest.Mock };
+  let users: {
+    findByEmailWithRoles: jest.Mock;
+    findById: jest.Mock;
+    confirmEmail: jest.Mock;
+  };
   let tokens: Record<keyof ResetTokens, jest.Mock>;
   let mailer: { sendResetLink: jest.Mock };
   let refreshTokens: { revokeAllForUser: jest.Mock };
@@ -28,7 +32,11 @@ describe("PasswordResetService", () => {
   let service: PasswordResetService;
 
   beforeEach(() => {
-    users = { findByEmailWithRoles: jest.fn(), findById: jest.fn() };
+    users = {
+      findByEmailWithRoles: jest.fn(),
+      findById: jest.fn(),
+      confirmEmail: jest.fn().mockResolvedValue(undefined),
+    };
     tokens = {
       sign: jest.fn().mockReturnValue("reset.jwt"),
       subjectOf: jest.fn(),
@@ -198,6 +206,8 @@ describe("PasswordResetService", () => {
         expect(auth.setNewPassword).not.toHaveBeenCalled();
         await work({} as Transaction);
         expect(refreshTokens.revokeAllForUser).toHaveBeenCalledWith(9);
+        // #174 SR10: the reset proves the address
+        expect(users.confirmEmail).toHaveBeenCalledWith(9);
       },
     );
 
