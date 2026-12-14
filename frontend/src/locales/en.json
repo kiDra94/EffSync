@@ -170,7 +170,16 @@
       "haveAccount": "Already have an account?",
       "sentTitle": "Check your inbox",
       "sentLead": "We sent an e-mail to {email}.",
-      "sent": "Confirm your address in it, then you can sign in. The link is valid for 24 hours."
+      "sent": "Confirm your address in it, then you can sign in. The link is valid for 24 hours.",
+      "invalid": {
+        "firstnameShort": "The first name is too short: at least {min} characters.",
+        "lastnameShort": "The last name is too short: at least {min} characters.",
+        "usernameShort": "The username is too short: at least {min} characters.",
+        "usernameLong": "The username is too long: at most {max} characters.",
+        "email": "Enter a valid e-mail address.",
+        "passwordShort": "The password is too short: at least {min} characters.",
+        "passwordLong": "The password is too long: at most {max} characters."
+      }
     },
     "forgot": {
       "title": "Forgot your password?",

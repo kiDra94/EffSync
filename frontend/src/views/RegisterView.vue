@@ -1,5 +1,5 @@
 <script setup>
-import { ref, reactive } from 'vue';
+import { ref, reactive, watch, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '@/stores/authStore';
 import { serverMessage, messageText } from '@/utils/serverMessage';
@@ -21,9 +21,50 @@ const error = ref(null);
 // #174 SR10: the account signs in once the mailed link confirms the address
 const sentTo = ref('');
 
+// the form checks the server's rules (CreateUserDto) itself and says at the
+// field what is wrong: the browser's own bubble can hide behind the password
+// manager's pop-up, and maxlength cut long input off without a word
+const LIMITS = { firstname: [3], lastname: [3], username: [7, 32], password: [7, 32] };
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const fieldErrors = reactive({});
+
+function problemOf(name) {
+  // lengths as the server counts them, without trimming
+  const value = form[name];
+  if (name === 'email') return EMAIL.test(value.trim()) ? null : { key: 'auth.register.invalid.email' };
+  if (name === 'confirm') return form.confirm === form.password ? null : { key: 'auth.error.mismatch' };
+  const [min, max] = LIMITS[name];
+  if (value.length < min) return { key: `auth.register.invalid.${name}Short`, min };
+  if (max && value.length > max) return { key: `auth.register.invalid.${name}Long`, max };
+  return null;
+}
+
+// a message goes away as soon as its field is fixed
+watch(form, () => {
+  for (const name of Object.keys(fieldErrors)) {
+    if (!problemOf(name)) delete fieldErrors[name];
+  }
+});
+
+const errorText = (name) => {
+  const problem = fieldErrors[name];
+  return problem ? t(problem.key, problem) : '';
+};
+
+async function focusFirstProblem() {
+  await nextTick();
+  const first = Object.keys(form).find((name) => fieldErrors[name]);
+  document.querySelector(`[name="${first}"]`)?.focus();
+}
+
 async function handleRegister() {
-  if (form.password !== form.confirm) {
-    error.value = { key: 'auth.error.mismatch' };
+  for (const name of Object.keys(form)) {
+    const problem = problemOf(name);
+    if (problem) fieldErrors[name] = problem;
+    else delete fieldErrors[name];
+  }
+  if (Object.keys(fieldErrors).length) {
+    await focusFirstProblem();
     return;
   }
   isLoading.value = true;
@@ -49,28 +90,32 @@ async function handleRegister() {
     </template>
   </AuthLayout>
   <AuthLayout v-else :title="t('auth.register.title')" :lead="t('auth.register.lead')">
-    <form class="auth-form" @submit.prevent="handleRegister">
+    <form class="auth-form" novalidate @submit.prevent="handleRegister">
       <div class="auth-form__pair">
-        <UiField v-slot="field" :label="t('auth.register.firstname')">
-          <UiInput :id="field.id" v-model="form.firstname" name="firstname" required minlength="3" autocomplete="given-name" />
+        <UiField v-slot="field" :label="t('auth.register.firstname')" :error="errorText('firstname')">
+          <UiInput :id="field.id" v-model="form.firstname" :described-by="field.describedBy" :invalid="field.invalid"
+            name="firstname" required minlength="3" autocomplete="given-name" />
         </UiField>
-        <UiField v-slot="field" :label="t('auth.register.lastname')">
-          <UiInput :id="field.id" v-model="form.lastname" name="lastname" required minlength="3" autocomplete="family-name" />
+        <UiField v-slot="field" :label="t('auth.register.lastname')" :error="errorText('lastname')">
+          <UiInput :id="field.id" v-model="form.lastname" :described-by="field.describedBy" :invalid="field.invalid"
+            name="lastname" required minlength="3" autocomplete="family-name" />
         </UiField>
       </div>
-      <UiField v-slot="field" :label="t('auth.register.username')" :help="t('auth.register.rule')">
-        <UiInput :id="field.id" v-model="form.username" :described-by="field.describedBy" name="username" required
-          minlength="7" maxlength="32" autocomplete="username" />
+      <UiField v-slot="field" :label="t('auth.register.username')" :help="t('auth.register.rule')" :error="errorText('username')">
+        <UiInput :id="field.id" v-model="form.username" :described-by="field.describedBy" :invalid="field.invalid"
+          name="username" required minlength="7" autocomplete="username" />
       </UiField>
-      <UiField v-slot="field" :label="t('auth.register.email')">
-        <UiInput :id="field.id" v-model="form.email" type="email" name="email" required autocomplete="email" />
+      <UiField v-slot="field" :label="t('auth.register.email')" :error="errorText('email')">
+        <UiInput :id="field.id" v-model="form.email" :described-by="field.describedBy" :invalid="field.invalid"
+          type="email" name="email" required autocomplete="email" />
       </UiField>
-      <UiField v-slot="field" :label="t('auth.login.password')" :help="t('auth.register.rule')">
-        <UiPasswordInput :id="field.id" v-model="form.password" :described-by="field.describedBy" name="password" required
-          minlength="7" maxlength="32" autocomplete="new-password" />
+      <UiField v-slot="field" :label="t('auth.login.password')" :help="t('auth.register.rule')" :error="errorText('password')">
+        <UiPasswordInput :id="field.id" v-model="form.password" :described-by="field.describedBy" :invalid="field.invalid"
+          name="password" required minlength="7" autocomplete="new-password" />
       </UiField>
-      <UiField v-slot="field" :label="t('auth.register.confirm')">
-        <UiPasswordInput :id="field.id" v-model="form.confirm" name="confirm" required maxlength="32" autocomplete="new-password" />
+      <UiField v-slot="field" :label="t('auth.register.confirm')" :error="errorText('confirm')">
+        <UiPasswordInput :id="field.id" v-model="form.confirm" :described-by="field.describedBy" :invalid="field.invalid"
+          name="confirm" required autocomplete="new-password" />
       </UiField>
       <p v-if="error" class="auth-form__error" role="alert">{{ messageText(error, t) }}</p>
       <UiButton type="submit" variant="primary" block :loading="isLoading">{{ t('auth.register.submit') }}</UiButton>

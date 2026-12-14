@@ -170,7 +170,16 @@
       "haveAccount": "Schon ein Konto?",
       "sentTitle": "Postfach prüfen",
       "sentLead": "Wir haben eine E-Mail an {email} geschickt.",
-      "sent": "Bestätige darin deine Adresse, dann kannst du dich anmelden. Der Link ist 24 Stunden gültig."
+      "sent": "Bestätige darin deine Adresse, dann kannst du dich anmelden. Der Link ist 24 Stunden gültig.",
+      "invalid": {
+        "firstnameShort": "Der Vorname ist zu kurz: mindestens {min} Zeichen.",
+        "lastnameShort": "Der Nachname ist zu kurz: mindestens {min} Zeichen.",
+        "usernameShort": "Der Benutzername ist zu kurz: mindestens {min} Zeichen.",
+        "usernameLong": "Der Benutzername ist zu lang: höchstens {max} Zeichen.",
+        "email": "Gib eine gültige E-Mail-Adresse ein.",
+        "passwordShort": "Das Passwort ist zu kurz: mindestens {min} Zeichen.",
+        "passwordLong": "Das Passwort ist zu lang: höchstens {max} Zeichen."
+      }
     },
     "forgot": {
       "title": "Passwort vergessen?",

@@ -23,7 +23,30 @@ describe('RegisterView', () => {
     expect(wrapper.findAll('label').map((l) => l.text())).toEqual(['Vorname', 'Nachname', 'Benutzername', 'E-Mail', 'Passwort', 'Passwort bestätigen'])
     expect(wrapper.text()).toContain('7 bis 32 Zeichen')
     expect(wrapper.find('[name="username"]').attributes('minlength')).toBe('7')
-    expect(wrapper.find('[name="password"]').attributes('maxlength')).toBe('32')
+    // no maxlength: it cut long input off without a word; the form says it
+    expect(wrapper.find('[name="password"]').attributes('maxlength')).toBeUndefined()
+    expect(wrapper.find('form').attributes('novalidate')).toBeDefined()
+  })
+
+  // the form names what is wrong at the field, not only in the browser's bubble
+  it('says at the field that the username is too short, and sends nothing', async () => {
+    const wrapper = mountIt()
+    await fill(wrapper, { username: 'kiDra' })
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(register).not.toHaveBeenCalled()
+    expect(wrapper.find('[role="alert"]').text()).toContain('Der Benutzername ist zu kurz: mindestens 7 Zeichen.')
+    expect(wrapper.find('[name="username"]').attributes('aria-invalid')).toBe('true')
+  })
+
+  it('says a password over 32 characters is too long', async () => {
+    const wrapper = mountIt()
+    const long = 'p'.repeat(33)
+    await fill(wrapper, { password: long, confirm: long })
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(register).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('Das Passwort ist zu lang: höchstens 32 Zeichen.')
   })
 
   // #174 SR10: the account signs in once the mailed link confirms it
