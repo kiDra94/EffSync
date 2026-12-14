@@ -9,8 +9,10 @@ export default defineConfig({
     // FE2: a common laptop size instead of the 1000x660 default
     viewportWidth: 1280,
     viewportHeight: 800,
-    // FE2: the API of the test backend; CYPRESS_apiUrl overrides it
-    env: { apiUrl: 'http://localhost:3001/api' },
+    // FE2: the API of the test backend; CYPRESS_apiUrl overrides it.
+    // #176: Cypress 16 hands public values to the specs through `expose`
+    // (Cypress.expose); CYPRESS_* variables only fill the private `env`
+    expose: { apiUrl: process.env.CYPRESS_apiUrl || 'http://localhost:3001/api' },
     supportFile: 'cypress/support/e2e.js',
     specPattern: 'cypress/e2e/**/*.cy.js',
     fixturesFolder: 'cypress/fixtures',

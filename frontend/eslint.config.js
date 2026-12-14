@@ -57,4 +57,9 @@ export default defineConfig([
     files: ["cypress/**/*.js", "cypress.config.js"],
     extends: [pluginCypress.configs.globals],
   },
+  {
+    // #176: the Cypress config runs in Node (it reads CYPRESS_apiUrl)
+    files: ["cypress.config.js"],
+    languageOptions: { globals: globals.node },
+  },
 ]);

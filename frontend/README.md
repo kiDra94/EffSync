@@ -67,7 +67,7 @@ Data flows **view/component → store → `api/` → backend**. Views and compon
   - `accessibility.cy.js` (issue #47) visits every route against that backend, light and dark on a laptop and light on a phone, and runs axe-core with the WCAG 2.0/2.1 A and AA rules (`cy.checkA11y(label)`). Any violation fails the job, and the log names the rule and the elements.
   - The other specs are fully stubbed: `cy.isolateFromBackend()` turns every unstubbed `/api` call into a network error, and `cy.visitAs(path, user)` opens a page with a fake session (a stubbed `POST /auth/refresh`).
   - Locally: start the backend on the test database and the frontend as in "Screenshots" below, then `npm run test:e2e:dev -- --browser chromium`. For the CI setup, build the frontend with `VITE_API_URL` and `VITE_WS_URL` set, serve it with `npm run preview -- --port 5173`, and run `npm run test:e2e -- --browser chromium`. Cypress's built-in Electron browser may paint no text in headless setups.
-  - Page and API must be on the same host: `localhost` here, `127.0.0.1` in CI. The `SameSite=Strict` cookie counts only as same-site there; ports don't matter. Other addresses: `CYPRESS_baseUrl`, `CYPRESS_apiUrl`; the backend's `FRONTEND_URL` must be the `CYPRESS_baseUrl` origin exactly, or the cookie routes answer 403.
+  - Page and API must be on the same host: `localhost` here, `127.0.0.1` in CI. The `SameSite=Strict` cookie counts only as same-site there; ports don't matter. Other addresses: `CYPRESS_baseUrl`, `CYPRESS_apiUrl` (`cypress.config.js` hands it to the specs as `Cypress.expose('apiUrl')`); the backend's `FRONTEND_URL` must be the `CYPRESS_baseUrl` origin exactly, or the cookie routes answer 403.
 
 ## Checks for the redesign (#147)
 

@@ -2,7 +2,7 @@
 // real backend on the seeded database. The admin and Felix (student) have a direct chat in the
 // seed; the messages carry a unique text, so a rerun finds its own.
 describe('Ungelesene Nachrichten (#160)', () => {
-  const API = () => Cypress.env('apiUrl') || 'http://localhost:3001/api';
+  const API = () => Cypress.expose('apiUrl');
   const auth = (token) => ({ Authorization: `Bearer ${token}` });
 
   // an access token for a role; the rotated cookie is kept for cy.loginAs

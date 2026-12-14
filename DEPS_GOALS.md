@@ -6,7 +6,7 @@ Every dependency of both apps is on its newest major version, `npm audit --omit=
 
 Progress is logged in [DEPS_PROGRESS.md](DEPS_PROGRESS.md), created in milestone DU1.
 
-Status: **you decided 2026-12-14: Node 24 LTS everywhere, every package to its newest major. DU1–DU5 done; DU6 next.**
+Status: **you decided 2026-12-14: Node 24 LTS everywhere, every package to its newest major. DU1–DU6 done; DU7 next.**
 
 ## 1. Analysis
 
@@ -85,9 +85,9 @@ Status: **you decided 2026-12-14: Node 24 LTS everywhere, every package to its n
 - [x] `vue`, `axios`, `socket.io-client`, pinia 4, vue-router 5, vue-i18n, chart.js, bootstrap, the rest
 - [x] frontend: lint, knip, size, colors, i18n, Vitest with coverage, Cypress
 
-### DU6 – Frontend tooling
-- [ ] vite 8, vitest 5, cypress 16, eslint 10 with its plugins, knip 6, jsdom, concurrently 10, json-server, Playwright
-- [ ] frontend checks as in DU5
+### DU6 – Frontend tooling ✓
+- [x] vite 8, vitest 5, cypress 16, eslint 10 with its plugins, knip 6, jsdom, concurrently 10, json-server, Playwright
+- [x] frontend checks as in DU5
 
 ### DU7 – Audit, docs, CI, your check
 - [ ] `npm audit --omit=dev`: no high or critical, or written here why one stays

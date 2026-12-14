@@ -6,7 +6,7 @@ import { SEED_USERS as USERS, SEED_PASSWORD } from '../../scripts/seed-users.mjs
 //   fails with a network error, so a stray call never reaches a backend (a 401
 //   from a real one would end the fake session).
 
-const API = () => Cypress.env('apiUrl') || 'http://localhost:3001/api';
+const API = () => Cypress.expose('apiUrl');
 
 // #149: the refresh token lives in the httpOnly cookie effsync_rt; the app
 // takes its access token from it on every page load (and rotates it)

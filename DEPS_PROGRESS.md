@@ -168,3 +168,38 @@ Log of issue #176 (plan: [DEPS_GOALS.md](DEPS_GOALS.md)).
 - `build` green
 - Cypress, locally as in CI (test backend on 3001, preview build, Chromium): 121/121
 - `act` frontend-tests green; `act` frontend-e2e before the fix: 118/121 (the two storage specs)
+
+## 2026-12-14 – DU6: Frontend tooling
+
+**Done:**
+- Build and unit tests:
+  - Vite 7 → 8.4 (Rolldown and Oxc); `vite.config.js` unchanged, no `rollupOptions` or `esbuild` options in it
+  - `@vitejs/plugin-vue` 6.1
+  - Vitest 4 → 5.1 with `@vitest/ui` and `@vitest/coverage-v8` 5.1
+  - jsdom 27 → 31, `@vue/test-utils` 2.6
+- Cypress 15 → 16.5:
+  - `Cypress.env()` is gone, so public values reach the specs through `expose` (`Cypress.expose()`)
+  - `CYPRESS_*` variables now fill only the private `env`, so `cypress.config.js` reads `CYPRESS_apiUrl` itself: the documented variable (CI, `frontend/README`) keeps working
+  - `commands.js`, `lesson-editor.cy.js` and `chat-unread.cy.js` read `Cypress.expose('apiUrl')`
+  - the eslint config gives `cypress.config.js` the Node globals
+  - no `cy.exec`, `cy.end` or `Cypress.config()` setter in the specs; the cookie queries are only read
+- Lint: eslint 9 → 10.17, `@eslint/js` 10, `eslint-plugin-cypress` 5 → 7, `eslint-plugin-vue` 10.13, `globals` 17.15, `jsonc-eslint-parser` 3.3.2.
+- Other tools: knip 5 → 6.56 (pinned), `concurrently` 9 → 10, `json-server` beta.15, Playwright 1.66 with `@axe-core/playwright` 4.14.1.
+
+**Checks of what the majors change:**
+- Vitest 5 coverage thresholds still apply: `authStore.js` raised to 100 % failed the run (exit 1), then restored.
+- `CYPRESS_apiUrl` reaches `expose` (loaded the config with and without it).
+- `concurrently` 10 and `json-server` beta.15 start (the `npm run dev` pair; json-server on a spare port, then stopped).
+- Playwright 1.66 needed its browser build (`npx playwright install chromium`, local cache); `npm run icons` then renders the four icons byte-identical to the committed ones.
+- Bundle with Vite 8: main chunk 498 → 491 kB, gzip 172 → 167 kB.
+
+**Verified:**
+- `lint:check`, knip, `check:size`, `check:colors`, `check:i18n` green
+- Vitest with coverage: 1242/1242, thresholds met
+- `build` green
+- Cypress 16, locally as in CI (Chromium): 121/121
+
+**Audit:** `npm audit --omit=dev` (frontend) finds nothing. All 6 moderate findings left are in dev tools:
+- `@intlify/eslint-plugin-vue-i18n` 4.5.1 (its newest) → `glob`, `minimatch`
+- `@vue/test-utils` 2.6 (its newest) → `js-beautify` → `editorconfig`
+- npm's only fix is a downgrade to an older major; they stay.
