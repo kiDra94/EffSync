@@ -203,3 +203,34 @@ Log of issue #176 (plan: [DEPS_GOALS.md](DEPS_GOALS.md)).
 - `@intlify/eslint-plugin-vue-i18n` 4.5.1 (its newest) → `glob`, `minimatch`
 - `@vue/test-utils` 2.6 (its newest) → `js-beautify` → `editorconfig`
 - npm's only fix is a downgrade to an older major; they stay.
+
+## 2026-12-14 – DU7: Audit, docs, CI
+
+**Audit (`npm audit`, 2026-12-14):**
+
+| App | Production (`--omit=dev`) | All, with dev tools |
+|---|---|---|
+| backend | 3 high (was 2 critical, 26 high, 5 moderate) | 3 high, 18 moderate, 1 low |
+| frontend | none (was 11 high, 2 moderate) | 6 moderate |
+
+- The 3 high findings are one: `effect` under Prisma 7.10's CLI config loader. It stays, for the reasons in DU3.
+- The moderate and low ones are dev tools, all through `glob` and `minimatch`:
+  - backend: Jest's coverage (`test-exclude`) and the Nest CLI
+  - frontend: `@intlify/eslint-plugin-vue-i18n` and `@vue/test-utils` (`js-beautify`)
+- npm's only fix for each of them is a downgrade (Jest 30.4, Nest CLI 12.0.13, older majors of the two frontend tools). They run only on developer machines and in CI, on our own files.
+
+**Docs:**
+- `README.md`, `README.de.md`, `backend/README.md`: NestJS 12 (Node 24 and the storage note came in DU1 and DU5).
+- `backend/README.md`: run single test files through `npm test -- <file>`, because Jest needs the `--experimental-vm-modules` flag of the scripts.
+- `SECURITY_REVIEW.md`: L12 fixed in #176, with the `effect` finding that stays.
+- `THESIS_ALIGNMENT.md`: #176 notes on T31 (otplib 13) and T61 (measured again).
+
+**`act`, every CI job on the final state:**
+- frontend-tests: `check:i18n` ok, 1242/1242
+- backend-tests: 951/951, thresholds met
+- backend-e2e: 378/378
+- frontend-e2e Chrome: 121/121
+- frontend-e2e Edge: 121/121
+- restore drill: 41 tables, 192 rows
+- docker: smoke test passed
+- No act container left.

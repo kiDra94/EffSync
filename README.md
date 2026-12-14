@@ -111,7 +111,7 @@ Legend: ✅ implemented · 🟡 partially implemented · ❌ not implemented
 | Area | Technologies |
 |---|---|
 | Frontend | Vue 3, Vite, Pinia, Vue Router, Bootstrap 5, Chart.js, Socket.io client, vue-i18n (German and English), Lucide icons, Inter; a design system of tokens (`frontend/src/styles/tokens.css`, light and dark) and base components, see [frontend/README.md](frontend/README.md#design-system-and-languages-147) |
-| Backend | NestJS 11 (TypeScript), Passport (JWT, Google OAuth 2.0), Socket.io, Nodemailer, Swagger |
+| Backend | NestJS 12 (TypeScript), Passport (JWT, Google OAuth 2.0), Socket.io, Nodemailer, Swagger |
 | Database | PostgreSQL with Prisma 7 (migrations and seed in `backend/prisma/`) |
 | Testing | Vitest and Cypress (frontend), Jest incl. E2E tests (backend) |
 | CI | GitHub Actions on every push and PR: lint, unused code (`knip`), dependency rules (`dependency-cruiser`), unit tests with coverage thresholds, build, backend E2E tests and the restore drill |
