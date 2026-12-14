@@ -56,7 +56,7 @@ describe("ChatRoomsService (characterization, M2)", () => {
   // ignored; the server builds it for POST /chat-rooms/direct
   it("creates a room with the creator as first member and ignores a client-supplied DM hash", async () => {
     await service.createRoom(
-      { name: "DM", is_private: true, direct_chat_hash: "abc" } as never,
+      { name: "DM", is_private: true, direct_chat_hash: "abc" },
       5,
     );
 
@@ -72,7 +72,7 @@ describe("ChatRoomsService (characterization, M2)", () => {
   });
 
   it("defaults is_private to false", async () => {
-    await service.createRoom({ name: "Gruppe" } as never, 5);
+    await service.createRoom({ name: "Gruppe" }, 5);
     expect(prisma.chat_rooms.create).toHaveBeenCalledWith({
       data: expect.objectContaining({ is_private: false }) as unknown,
     });

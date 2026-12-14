@@ -40,7 +40,7 @@ export class GoogleStrategy extends PassportStrategy(Strategy, "google") {
       });
       return done(null, user);
     } catch (error) {
-      return done(error as Error, false);
+      return done(error, false);
     }
   }
 }

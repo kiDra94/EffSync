@@ -48,9 +48,9 @@ describe("UsersService.remove", () => {
     };
     service = new UsersService(
       users as unknown as UserRepository,
-      unitOfWork as unknown as UnitOfWork,
+      unitOfWork,
       accountDeletion as unknown as AccountDeletionRegistry,
-      realtime as never,
+      realtime,
     );
   });
 

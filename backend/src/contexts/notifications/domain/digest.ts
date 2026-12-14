@@ -37,11 +37,7 @@ export function digestWindowStart(
 }
 
 export type DigestGroup =
-  | "tasks"
-  | "deadlines"
-  | "documents"
-  | "chat"
-  | "other";
+  "tasks" | "deadlines" | "documents" | "chat" | "other";
 
 /** The bell's groups (frontend `utils/notifications.js`), in the mail's order. */
 const DIGEST_GROUPS: DigestGroup[] = [
@@ -70,7 +66,7 @@ export interface DigestNotification {
 }
 
 /** One line of the mail; `count` > 1 for a chat room's messages. */
-export interface DigestLine {
+interface DigestLine {
   text: string;
   count: number;
 }

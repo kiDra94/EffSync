@@ -1,10 +1,10 @@
 # EffSync Backend
 
-The REST and WebSocket API of EffSync, built with **NestJS 11**, **Prisma 7** and **PostgreSQL 17**. Setup, production operation (HTTPS, backups, 2FA) and the feature list are in the [main README](../README.md); this file covers what you need when working on the backend itself.
+The REST and WebSocket API of EffSync, built with **NestJS 12**, **Prisma 7** and **PostgreSQL 17**. Setup, production operation (HTTPS, backups, 2FA) and the feature list are in the [main README](../README.md); this file covers what you need when working on the backend itself.
 
 ## Requirements
 
-- Node.js 22
+- Node.js 24 (`nvm use` reads `.nvmrc`)
 - PostgreSQL 17 (for development; the E2E tests bring their own in Docker)
 - Docker, for the E2E test database
 
@@ -86,6 +86,8 @@ Every request needs a JWT in `Authorization: Bearer …`, except login, registra
 | `npm run depcruise` | check the dependency rules |
 | `npm run depcruise:contexts` | check for cycles between contexts |
 | `npm run load-test` | load test of the main endpoints (`scripts/load-test.mjs`, see its header) |
+
+NestJS 12 ships as ES modules, which Jest loads only when Node runs with `--experimental-vm-modules`. The test scripts pass that flag, so run single files through them (`npm test -- src/swagger-docs.spec.ts`), not with a bare `npx jest`.
 
 `scripts/` also holds `backup.sh`, `restore.sh` and `restore-drill.sh`; how to use them is in the [main README](../README.md#backup-and-restore-runbook).
 

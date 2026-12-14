@@ -111,7 +111,7 @@ Legende: ✅ umgesetzt · 🟡 teilweise umgesetzt · ❌ nicht umgesetzt
 | Bereich | Technologien |
 |---|---|
 | Frontend | Vue 3, Vite, Pinia, Vue Router, Bootstrap 5, Chart.js, Socket.io-Client, vue-i18n (Deutsch und Englisch), Lucide-Icons, Inter; ein Designsystem aus Tokens (`frontend/src/styles/tokens.css`, hell und dunkel) und Grundbausteinen, siehe [frontend/README.de.md](frontend/README.de.md#designsystem-und-sprachen-147) |
-| Backend | NestJS 11 (TypeScript), Passport (JWT, Google OAuth 2.0), Socket.io, Nodemailer, Swagger |
+| Backend | NestJS 12 (TypeScript), Passport (JWT, Google OAuth 2.0), Socket.io, Nodemailer, Swagger |
 | Datenbank | PostgreSQL mit Prisma 7 (Migrationen und Seed unter `backend/prisma/`) |
 | Tests | Vitest und Cypress (Frontend), Jest inkl. E2E-Tests (Backend) |
 | CI | GitHub Actions bei jedem Push und PR: Lint, ungenutzter Code (`knip`), Abhängigkeitsregeln (`dependency-cruiser`), Unit-Tests mit Coverage-Schwellen, Build, Backend-E2E-Tests und die Restore-Probe |
@@ -137,7 +137,7 @@ Das Frontend hält die Daten in Pinia-Stores (`frontend/src/stores/`), die den e
 
 ## Projekt lokal starten
 
-Voraussetzungen: Node.js 22 und eine laufende PostgreSQL-Datenbank.
+Voraussetzungen: Node.js 24 (siehe `.nvmrc`) und eine laufende PostgreSQL-Datenbank.
 
 ### Backend
 
@@ -190,7 +190,7 @@ Die API authentifiziert jede Anfrage mit einem kurzlebigen Access-Token (ein JWT
 - **Refresh:** `POST /api/auth/refresh` rotiert es und liefert einen neuen Access-Token.
 - **Logout:** `POST /api/auth/logout` widerruft die Sitzung und löscht das Cookie.
 - **Sitzungen:** `GET /api/auth/sessions` listet die eigenen aktiven Sitzungen mit ihrem Gerät (nur Browser und System, keine IP-Adresse) und markiert die des Cookies dieses Browsers; `DELETE /api/auth/sessions/:id` meldet eine ab. Beide brauchen den Access-Token. Das Profil zeigt sie im Tab „Sitzungen“.
-- **Frontend:** Der Access-Token liegt nur im Speicher. Nach einem Reload holt das Frontend über das Cookie einen neuen; der Speicher des Browsers (`localStorage`, `sessionStorage`) enthält nichts.
+- **Frontend:** Der Access-Token liegt nur im Speicher. Nach einem Reload holt das Frontend über das Cookie einen neuen; der Speicher des Browsers (`localStorage`, `sessionStorage`) enthält keinen Token und keine Benutzerdaten. Der einzige Eintrag sind die Scroll-Positionen von Vue Router (`vue-router:scroll` im `sessionStorage`, nur Pfade und Koordinaten).
 
 **CSRF:**
 - Alle Routen außer Refresh und Logout akzeptieren nur den Header, und den kann eine fremde Seite den Browser nicht mitschicken lassen. Die Sitzungsliste liest das Cookie zwar auch, aber nur, um die aktuelle Sitzung zu markieren, und braucht ebenfalls den Header.

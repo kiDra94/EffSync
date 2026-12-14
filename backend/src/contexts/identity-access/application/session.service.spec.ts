@@ -49,10 +49,10 @@ describe("SessionService", () => {
       ),
     };
     sessions = new SessionService(
-      repository as unknown as RefreshTokenRepository,
+      repository,
       auth as unknown as AuthService,
-      unitOfWork as unknown as UnitOfWork,
-      realtime as unknown as RealtimeSessions,
+      unitOfWork,
+      realtime,
     );
   });
 

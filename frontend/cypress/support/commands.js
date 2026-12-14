@@ -6,7 +6,7 @@ import { SEED_USERS as USERS, SEED_PASSWORD } from '../../scripts/seed-users.mjs
 //   fails with a network error, so a stray call never reaches a backend (a 401
 //   from a real one would end the fake session).
 
-const API = () => Cypress.env('apiUrl') || 'http://localhost:3001/api';
+const API = () => Cypress.expose('apiUrl');
 
 // #149: the refresh token lives in the httpOnly cookie effsync_rt; the app
 // takes its access token from it on every page load (and rotates it)
@@ -193,5 +193,24 @@ Cypress.Commands.add('checkA11y', (label) => {
           .join('\n');
         expect(violations, `axe on ${label}${report ? `:\n${report}` : ''}`).to.have.length(0);
       });
+  });
+});
+
+// #149: the browser's storage holds nothing of the sign-in or the user.
+// #176: Vue Router 5 keeps scroll positions in sessionStorage under
+// vue-router:scroll ({ "<history index><path>": { left, top } }), without an
+// option to turn it off; that key alone is allowed, and only with positions
+const ROUTER_SCROLL_KEY = 'vue-router:scroll';
+Cypress.Commands.add('expectNoAppStorage', () => {
+  cy.window({ log: false }).then((win) => {
+    expect(win.localStorage.length, 'localStorage entries').to.eq(0);
+    const keys = Array.from({ length: win.sessionStorage.length }, (_, i) => win.sessionStorage.key(i));
+    expect(keys.filter((key) => key !== ROUTER_SCROLL_KEY), 'sessionStorage entries besides the router\'s').to.deep.eq([]);
+    const positions = JSON.parse(win.sessionStorage.getItem(ROUTER_SCROLL_KEY) ?? '{}');
+    Object.entries(positions).forEach(([entry, position]) => {
+      expect(Object.keys(position).sort(), `scroll position of ${entry}`).to.deep.eq(['left', 'top']);
+      expect(position.left, `left of ${entry}`).to.be.a('number');
+      expect(position.top, `top of ${entry}`).to.be.a('number');
+    });
   });
 });

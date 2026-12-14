@@ -230,7 +230,7 @@ describe("TaskService paths", () => {
     // review M33: the creator is set once, by the database rule never null
     it("ignores a creator in the update, as the create does", async () => {
       await service.update(1, { title: "Neu", created_by: null } as never, 2);
-      await service.update(1, { created_by: 7 } as never, 2);
+      await service.update(1, { created_by: 7 }, 2);
 
       for (const [, changes] of tasks.update.mock.calls as [number, object][]) {
         expect(changes).not.toHaveProperty("created_by");

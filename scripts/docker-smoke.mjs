@@ -9,7 +9,7 @@
 // SMOKE_URL (default http://127.0.0.1:8080) is the published port; PUBLIC_URL
 // the address in .env.prod. Every request says it came over HTTPS, as the
 // outer proxy would (X-Forwarded-Proto), except the one that checks the redirect.
-// Needs Node 22 (fetch, WebSocket).
+// Needs Node 22 or later (fetch, WebSocket); CI runs it on Node 24.
 
 const BASE = (process.env.SMOKE_URL ?? 'http://127.0.0.1:8080').replace(/\/$/, '');
 const PUBLIC_URL = (process.env.PUBLIC_URL ?? '').replace(/\/$/, '');

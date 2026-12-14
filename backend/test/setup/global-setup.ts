@@ -17,6 +17,7 @@ async function assertDatabaseReachable(url: string) {
     const reason = error instanceof Error ? error.message : String(error);
     throw new Error(
       `E2E: test database not reachable (${reason}). Start it with: docker compose -f docker-compose.test.yml up -d`,
+      { cause: error },
     );
   } finally {
     await client.end().catch(() => undefined);
@@ -29,7 +30,7 @@ function run(command: string) {
   } catch (error) {
     const output = (error as { stdout?: Buffer; stderr?: Buffer }) ?? {};
     console.error(output.stdout?.toString(), output.stderr?.toString());
-    throw new Error(`E2E setup failed: ${command}`);
+    throw new Error(`E2E setup failed: ${command}`, { cause: error });
   }
 }
 

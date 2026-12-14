@@ -2,7 +2,7 @@
 # The EffSync frontend for production (#173, DOCKER_GOALS.md D2, D5): the
 # Vite build, served by nginx, which also forwards /api and /socket.io to
 # the backend, so the app runs on one origin.
-FROM node:22-bookworm-slim AS build
+FROM node:24-bookworm-slim AS build
 WORKDIR /app
 # the test browsers of Cypress and Playwright aren't needed for the build
 ENV CYPRESS_INSTALL_BINARY=0 \

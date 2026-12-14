@@ -2,7 +2,7 @@
 // "Semester 2020WS" has no lessons in the seed; the spec adds one, changes its
 // room and deletes it, and removes what it created even when a step fails.
 describe('Stunden bearbeiten (#156)', () => {
-  const API = () => Cypress.env('apiUrl') || 'http://localhost:3001/api';
+  const API = () => Cypress.expose('apiUrl');
   const created = [];
 
   beforeEach(() => {

@@ -4,7 +4,6 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import type { Prisma } from "@prisma/client";
 import {
   PermissionFlag,
   PermissionsService,
@@ -280,9 +279,7 @@ export class TaskService {
         priority_id,
         deadline: taskData.deadline ? new Date(taskData.deadline) : undefined,
         updated_at: new Date(),
-        completion_rule: completion_rule
-          ? (completion_rule as unknown as Prisma.InputJsonValue)
-          : undefined,
+        completion_rule: completion_rule || undefined,
       });
 
       if (descendantIds.length > 0) {
@@ -320,10 +317,7 @@ export class TaskService {
     const access = await this.members.editAccess(userId, task.task_id);
     const beyond = fieldsBeyondAccess(
       access,
-      changedTaskFields(
-        task as unknown as Record<string, unknown>,
-        input as Record<string, unknown>,
-      ),
+      changedTaskFields(task, input as Record<string, unknown>),
     );
     if (access === "none" || beyond.length > 0) {
       throw new ForbiddenException(

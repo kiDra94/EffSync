@@ -1,6 +1,9 @@
-import { SCHEDULE_CRON_OPTIONS } from "@nestjs/schedule/dist/schedule.constants";
 import type { DigestService } from "../application/digest.service";
 import { DigestJobs } from "./digest.jobs";
+
+// @nestjs/schedule 12 exports only its public API, so the metadata key that
+// @Cron() writes is spelled out (a renamed key leaves the options undefined)
+const SCHEDULE_CRON_OPTIONS = "SCHEDULE_CRON_OPTIONS";
 
 // #161 (P5): the digest runs daily at 07:00 Vienna time, and a failing run
 // doesn't crash the scheduler

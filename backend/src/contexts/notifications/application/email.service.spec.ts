@@ -16,10 +16,7 @@ describe("EmailService", () => {
   beforeEach(() => {
     transport = { send: jest.fn().mockResolvedValue("m-1") };
     logs = { log: jest.fn(), sentSince: jest.fn().mockResolvedValue(false) };
-    service = new EmailService(
-      logs as unknown as EmailLogRepository,
-      transport as unknown as MailTransport,
-    );
+    service = new EmailService(logs, transport);
   });
 
   it("mails a mentioned user with the commenter, task and excerpt (T09)", async () => {

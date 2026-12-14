@@ -20,11 +20,8 @@ describe("CommentMailService", () => {
     logs = { log: jest.fn(), sentSince: jest.fn() };
     preferences = { find: jest.fn(), upsert: jest.fn() };
     service = new CommentMailService(
-      new EmailService(
-        logs as unknown as EmailLogRepository,
-        transport as unknown as MailTransport,
-      ),
-      preferences as unknown as EmailPreferenceRepository,
+      new EmailService(logs, transport),
+      preferences,
     );
   });
 

@@ -22,7 +22,7 @@ describe("GradeRemarksService", () => {
     members = { isMember: jest.fn().mockResolvedValue(false) };
     permissions = { hasAnyRole: jest.fn().mockResolvedValue(false) };
     service = new GradeRemarksService(
-      remarks as unknown as GradeRemarkRepository,
+      remarks,
       tasks as unknown as TaskRepository,
       members as unknown as TaskMembersService,
       permissions as unknown as PermissionsService,

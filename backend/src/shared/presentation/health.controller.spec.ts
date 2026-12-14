@@ -8,7 +8,7 @@ describe("HealthController", () => {
   const controller = (reachable: boolean) =>
     new HealthController({
       reachable: jest.fn().mockResolvedValue(reachable),
-    } as DatabaseHealth);
+    });
 
   it("says ok when the database answers", async () => {
     await expect(controller(true).check()).resolves.toEqual({ status: "ok" });

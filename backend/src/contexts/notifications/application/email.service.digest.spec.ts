@@ -11,10 +11,7 @@ describe("EmailService.sendDigestEmail", () => {
   beforeEach(() => {
     transport = { send: jest.fn().mockResolvedValue("m-1") };
     logs = { log: jest.fn(), sentSince: jest.fn() };
-    service = new EmailService(
-      logs as unknown as EmailLogRepository,
-      transport as unknown as MailTransport,
-    );
+    service = new EmailService(logs, transport);
   });
 
   const sentMail = () =>

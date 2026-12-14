@@ -8,9 +8,7 @@ describe("EmailPreferencesService.update", () => {
 
   beforeEach(() => {
     preferences = { find: jest.fn(), upsert: jest.fn() };
-    service = new EmailPreferencesService(
-      preferences as unknown as EmailPreferenceRepository,
-    );
+    service = new EmailPreferencesService(preferences);
   });
 
   it("clears the last digest when the digest is switched on", async () => {

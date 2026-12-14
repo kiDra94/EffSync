@@ -75,7 +75,7 @@ describe("AuthController", () => {
       lastname: "User",
     };
 
-    await expect(controller.register(dto as never)).resolves.toEqual(
+    await expect(controller.register(dto)).resolves.toEqual(
       REGISTRATION_ACCEPTED,
     );
     expect(mockRegistration.register).toHaveBeenCalledWith(dto);
@@ -142,7 +142,7 @@ describe("AuthController", () => {
     await expect(
       controller.changePassword(
         { ...foreign, user: { userId: 1 } } as never,
-        { current_password: "a", new_password: "b" } as never,
+        { current_password: "a", new_password: "b" },
         res as never,
       ),
     ).rejects.toBeInstanceOf(ForbiddenException);

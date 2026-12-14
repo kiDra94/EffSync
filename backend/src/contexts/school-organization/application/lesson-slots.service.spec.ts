@@ -169,10 +169,7 @@ describe("LessonSlotService", () => {
         update: jest.fn().mockResolvedValue(first),
         delete: jest.fn(),
       };
-      checked = new LessonSlotService(
-        repo as unknown as LessonSlotRepository,
-        inline,
-      );
+      checked = new LessonSlotService(repo, inline);
     });
 
     it("adds a lesson after the day's last one", async () => {
