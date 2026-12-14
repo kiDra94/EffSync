@@ -10,6 +10,7 @@ import { mayDelete, mayEdit } from "../domain/document-access";
 import {
   ALLOWED_EXTENSIONS,
   contentContradictsExtension,
+  storedMimeType,
   extensionOf,
   sanitizeFileName,
 } from "../domain/file-type";
@@ -41,7 +42,6 @@ export class DocumentUploadsService {
   async create(
     file: UploadedFile,
     userId: number,
-    mimeType: string,
     role?: string,
     taskId?: number,
   ) {
@@ -73,7 +73,7 @@ export class DocumentUploadsService {
         name: safeFileName,
         file_blob: new Uint8Array(buffer),
         file_size: file.size,
-        mime_type: detectedMime || mimeType || "application/octet-stream",
+        mime_type: storedMimeType(extension),
         added_by: userId,
       });
       if (normalizedTaskId) {

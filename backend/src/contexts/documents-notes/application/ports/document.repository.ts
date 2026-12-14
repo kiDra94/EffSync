@@ -23,11 +23,11 @@ export abstract class DocumentRepository {
   abstract findUploader(
     documentId: number,
   ): Promise<{ added_by: number | null } | null>;
-  /** Whether the document is the user's, shared with them, or (not for a student) linked to their task or note. */
+  /** 1 if the document is in the user's scope (see DocumentScope), else 0. */
   abstract countAccessible(
     documentId: number,
     userId: number,
-    studentContext: boolean,
+    scope: DocumentScope,
   ): Promise<number>;
   /**
    * #147 FE12 (decision K12): how many messages name the document

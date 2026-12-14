@@ -30,6 +30,8 @@ describe("DocumentGradingService (characterization, M1)", () => {
     beforeEach(() => {
       prisma.users.findUnique.mockResolvedValue(teacherUploader(4));
       prisma.documents.update.mockResolvedValue({ document_id: 1 });
+      // #174 SR8: the documents are in the grader's scope
+      prisma.documents.count.mockResolvedValue(1);
     });
 
     // M7: the role is checked by RolesGuard on PATCH /documents/:id/grade from the
@@ -153,28 +155,29 @@ describe("DocumentGradingService (characterization, M1)", () => {
   });
 
   describe("allowResubmit", () => {
-    // M7: the role is checked by RolesGuard on the route (DB roles), not from the JWT role
+    // M7: the role is checked by RolesGuard on the route (DB roles), not from
+    // the JWT role; #174 SR8 adds the document access (an admin reads all)
     it("no longer rejects by the JWT role; the route guard does", async () => {
       prisma.documents.findUnique.mockResolvedValue(doc());
-      await expect(grading.allowResubmit(1, undefined)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        grading.allowResubmit(1, undefined, 1, "admin"),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it("rejects an ungraded document", async () => {
       prisma.documents.findUnique.mockResolvedValue(doc());
-      await expect(grading.allowResubmit(1, undefined)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        grading.allowResubmit(1, undefined, 1, "admin"),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it("throws 404 when no task is linked", async () => {
       prisma.documents.findUnique.mockResolvedValue(
         doc({ graded_at: new Date() }),
       );
-      await expect(grading.allowResubmit(1, undefined)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        grading.allowResubmit(1, undefined, 1, "admin"),
+      ).rejects.toThrow(NotFoundException);
     });
 
     // fixed in M19: locked_until was set to the new deadline, so anything
@@ -188,7 +191,7 @@ describe("DocumentGradingService (characterization, M1)", () => {
         tasks: { task_id: 7, title: "Mathe", deadline: null },
       });
 
-      const result = await grading.allowResubmit(1, deadline);
+      const result = await grading.allowResubmit(1, deadline, 1, "admin");
 
       expect(prisma.tasks.update).toHaveBeenCalledWith({
         where: { task_id: 7 },

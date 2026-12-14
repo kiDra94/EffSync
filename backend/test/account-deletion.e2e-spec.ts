@@ -108,6 +108,7 @@ describe("Account deletion with the ghost user (e2e)", () => {
   it("seeds the ghost user 0, which can't sign in", async () => {
     const ghost = await prisma.users.findUniqueOrThrow({
       where: { user_id: 0 },
+      omit: { password_hash: false, google_id: false },
     });
     expect(ghost.password_hash).toBeNull();
     expect(ghost.google_id).toBeNull();

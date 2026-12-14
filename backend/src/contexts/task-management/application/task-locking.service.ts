@@ -9,10 +9,11 @@ import {
   STAFF_ROLES,
 } from "../../identity-access/application";
 import { UnitOfWork } from "../../../shared/application/unit-of-work";
-import { LOCK_DURATION_MS, mayEdit, mayLock } from "../domain/task";
+import { LOCK_DURATION_MS, mayLock } from "../domain/task";
 import { TaskActivityLogService } from "./activity-log.service";
 import { TaskRealtime } from "./ports/task-realtime";
 import { TaskRepository } from "./ports/task.repository";
+import { TaskMembersService } from "./task-members.service";
 import { TaskService } from "./task.service";
 
 /** Locking a task (feature #27): overdue, by hand, and unlocking with a new deadline. */
@@ -25,6 +26,7 @@ export class TaskLockingService {
     private readonly realtime: TaskRealtime,
     private readonly permissionsService: PermissionsService,
     private readonly unitOfWork: UnitOfWork,
+    private readonly members: TaskMembersService,
   ) {}
 
   /**
@@ -110,7 +112,9 @@ export class TaskLockingService {
 
   async canEditTask(taskId: number, userId: number): Promise<boolean> {
     const task = await this.tasks.findById(taskId);
-    return task ? mayEdit(task, userId) : false;
+    if (!task || task.is_locked) return false;
+    const access = await this.members.editAccess(userId, taskId);
+    return access === "full" || access === "write";
   }
 
   private async lock(taskId: number, reason: string) {

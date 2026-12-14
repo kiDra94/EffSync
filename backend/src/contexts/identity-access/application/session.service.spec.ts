@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { SessionService, REFRESH_TOKEN_TTL_MS } from "./session.service";
 import { RefreshTokenRepository } from "./ports/refresh-token.repository";
 import { AuthService } from "./auth.service";
+import { RealtimeSessions } from "../../../shared/application/realtime";
 import { UnitOfWork } from "../../../shared/application/unit-of-work";
 import type { Transaction } from "../../../shared/domain/transaction";
 
@@ -18,7 +19,8 @@ describe("SessionService", () => {
     createHash("sha256").update(value).digest("hex");
 
   let repository: Record<keyof RefreshTokenRepository, jest.Mock>;
-  let auth: { issueToken: jest.Mock };
+  let auth: { issueToken: jest.Mock; issueTokenFor: jest.Mock };
+  let realtime: { disconnectUser: jest.Mock; disconnectSession: jest.Mock };
   let unitOfWork: { run: jest.Mock };
   let sessions: SessionService;
 
@@ -27,14 +29,20 @@ describe("SessionService", () => {
       create: jest.fn().mockResolvedValue({ id: 1 }),
       findActiveByHash: jest.fn(),
       revokeIfActive: jest.fn().mockResolvedValue(true),
-      revokeSessionOfToken: jest.fn().mockResolvedValue(undefined),
+      revokeSessionOfToken: jest.fn().mockResolvedValue("session-of-current"),
+      isSessionActive: jest.fn().mockResolvedValue(true),
       revokeAllForUser: jest.fn(),
       listActive: jest.fn(),
       sessionIdOf: jest.fn().mockResolvedValue(null),
       revokeSession: jest.fn().mockResolvedValue(true),
       deleteExpired: jest.fn().mockResolvedValue(4),
     };
-    auth = { issueToken: jest.fn().mockReturnValue({ token: "access.jwt" }) };
+    auth = {
+      issueToken: jest.fn().mockReturnValue({ token: "access.jwt" }),
+      issueTokenFor: jest.fn().mockResolvedValue({ token: "access.jwt" }),
+    };
+    realtime = { disconnectUser: jest.fn(), disconnectSession: jest.fn() };
+
     unitOfWork = {
       run: jest.fn((work: (tx: Transaction) => Promise<unknown>) =>
         work({} as Transaction),
@@ -44,6 +52,7 @@ describe("SessionService", () => {
       repository as unknown as RefreshTokenRepository,
       auth as unknown as AuthService,
       unitOfWork as unknown as UnitOfWork,
+      realtime as unknown as RealtimeSessions,
     );
   });
 
@@ -69,11 +78,39 @@ describe("SessionService", () => {
     );
   });
 
+  // #174 SR6: the access token names the session its refresh token opens
+  it("signs in with an access token of the session it opens, the token first", async () => {
+    const { access, refreshToken } = await sessions.signIn(7, undefined);
+
+    expect(access).toEqual({ token: "access.jwt" });
+    const [[userId, sessionId]] = auth.issueTokenFor.mock.calls as [
+      [number, string],
+    ];
+    expect(userId).toBe(7);
+    expect(sessionId).toMatch(/^[0-9a-f-]{36}$/);
+    const [[row]] = repository.create.mock.calls as [
+      [{ session_id: string; token_hash: string }],
+    ];
+    expect(row.session_id).toBe(sessionId);
+    expect(row.token_hash).toBe(sha256(refreshToken));
+    expect(auth.issueTokenFor.mock.invocationCallOrder[0]).toBeLessThan(
+      repository.create.mock.invocationCallOrder[0],
+    );
+  });
+
+  it("opens no session when the access token fails", async () => {
+    auth.issueTokenFor.mockRejectedValue(new Error("gone"));
+
+    await expect(sessions.signIn(7)).rejects.toThrow("gone");
+    expect(repository.create).not.toHaveBeenCalled();
+  });
+
   it("rotates on refresh: revokes the old row and issues a new access and refresh token in one unit of work", async () => {
     const loginExpiry = new Date("2026-11-14T08:00:00Z");
     repository.findActiveByHash.mockResolvedValue({
       id: 3,
       user_id: 7,
+      session_id: "session-7",
       expires_at: loginExpiry,
       users: user,
     });
@@ -87,7 +124,7 @@ describe("SessionService", () => {
     expect(repository.revokeIfActive).toHaveBeenCalledWith(3, 7);
     expect(repository.create).toHaveBeenCalledTimes(1);
     expect(unitOfWork.run).toHaveBeenCalledTimes(1);
-    expect(auth.issueToken).toHaveBeenCalledWith(user);
+    expect(auth.issueToken).toHaveBeenCalledWith(user, "session-7");
     expect(result.token).toBe("access.jwt");
     expect(result.refreshToken).not.toBe("old-refresh-token");
     // T51: the session ends 7 days after the login, rotation doesn't extend it
@@ -122,6 +159,10 @@ describe("SessionService", () => {
     expect(repository.revokeSessionOfToken).toHaveBeenCalledWith(
       sha256("current"),
     );
+    // #174 SR6: and its live sockets
+    expect(realtime.disconnectSession).toHaveBeenCalledWith(
+      "session-of-current",
+    );
     expect(repository.findActiveByHash).not.toHaveBeenCalled();
   });
 
@@ -133,13 +174,20 @@ describe("SessionService", () => {
   const createdRow = () =>
     (repository.create.mock.calls as [[Record<string, unknown>]])[0][0];
 
-  it("stores only the short device label on sign-in and leaves the session id and start to the database", async () => {
+  // #174 SR6: the session's id is chosen before the row, for the access token
+  it("stores only the short device label on sign-in, a new session id, and leaves the start to the database", async () => {
+    await sessions.start(7, FIREFOX);
     await sessions.start(7, FIREFOX);
 
     const row = createdRow();
     expect(row.device).toBe("Firefox · Linux");
     expect(JSON.stringify(row)).not.toContain("Mozilla");
-    expect(row).not.toHaveProperty("session_id");
+    expect(row.session_id).toMatch(/^[0-9a-f-]{36}$/);
+    const [, [second]] = repository.create.mock.calls as [
+      [Record<string, unknown>],
+      [Record<string, unknown>],
+    ];
+    expect(second.session_id).not.toBe(row.session_id);
     expect(row).not.toHaveProperty("created_at");
   });
 
@@ -234,12 +282,14 @@ describe("SessionService", () => {
     await sessions.revoke(7, "id-1");
 
     expect(repository.revokeSession).toHaveBeenCalledWith(7, "id-1");
+    expect(realtime.disconnectSession).toHaveBeenCalledWith("id-1");
   });
 
   it("answers someone else's or an unknown session with 404", async () => {
     repository.revokeSession.mockResolvedValue(false);
 
     await expect(sessions.revoke(7, "id-x")).rejects.toThrow(NotFoundException);
+    expect(realtime.disconnectSession).not.toHaveBeenCalled();
   });
 
   it("deletes expired sessions, so the table doesn't grow without limit", async () => {

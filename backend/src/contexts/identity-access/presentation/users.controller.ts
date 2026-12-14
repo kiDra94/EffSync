@@ -270,8 +270,11 @@ export class UsersController {
   @Delete(":id/two-factor")
   @Permissions("manage_users", PermissionFlag.EXECUTE)
   @HttpCode(HttpStatus.NO_CONTENT)
-  resetTwoFactor(@Param("id", ParseIntPipe) id: number) {
-    return this.twoFactor.reset(id);
+  resetTwoFactor(
+    @Param("id", ParseIntPipe) id: number,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.twoFactor.reset(id, req.user.userId);
   }
 
   /**
@@ -303,6 +306,7 @@ export class UsersController {
       valid_from?: string;
       valid_to?: string;
     },
+    @Req() req: AuthenticatedRequest,
   ) {
     const validFrom = dto.valid_from ? new Date(dto.valid_from) : null;
     const validTo = dto.valid_to ? new Date(dto.valid_to) : null;
@@ -312,6 +316,7 @@ export class UsersController {
       dto.permission_id,
       validFrom,
       validTo,
+      req.user.userId,
     );
   }
 
@@ -331,8 +336,13 @@ export class UsersController {
   async removePermissionFromUser(
     @Param("id") userId: string,
     @Param("permissionId") permissionId: string,
+    @Req() req: AuthenticatedRequest,
   ) {
-    return this.usersService.removePermissionFromUser(+userId, +permissionId);
+    return this.usersService.removePermissionFromUser(
+      +userId,
+      +permissionId,
+      req.user.userId,
+    );
   }
 
   /**

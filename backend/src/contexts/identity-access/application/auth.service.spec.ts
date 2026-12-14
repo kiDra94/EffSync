@@ -1,8 +1,11 @@
-import { ConflictException } from "@nestjs/common";
 import { UserRepository } from "./ports/user.repository";
 import { PrismaUserRepository } from "../infrastructure/persistence/prisma-user.repository";
 import { Test, TestingModule } from "@nestjs/testing";
 import { AuthService } from "./auth.service";
+import { RefreshTokenRepository } from "./ports/refresh-token.repository";
+import { TwoFactorRepository } from "./ports/two-factor.repository";
+import { UnitOfWork } from "../../../shared/application/unit-of-work";
+import { RealtimeSessions } from "../../../shared/application/realtime";
 import { PrismaService } from "../../../shared/infrastructure/prisma/prisma.service";
 import { JwtService } from "@nestjs/jwt";
 import { UnauthorizedException } from "@nestjs/common";
@@ -43,6 +46,11 @@ describe("AuthService", () => {
       providers: [
         { provide: UserRepository, useClass: PrismaUserRepository },
         AuthService,
+        // #174 SR7: the Google link's ports, see auth.service.google.spec.ts
+        { provide: RefreshTokenRepository, useValue: {} },
+        { provide: TwoFactorRepository, useValue: {} },
+        { provide: UnitOfWork, useValue: {} },
+        { provide: RealtimeSessions, useValue: {} },
         {
           provide: PrismaService,
           useValue: mockPrismaService,
@@ -62,6 +70,7 @@ describe("AuthService", () => {
   const login = async (dto: { identifier: string; password: string }) =>
     service.issueToken(
       await service.validateCredentials(dto.identifier, dto.password),
+      "session-1",
     );
 
   it("should be defined", () => {
@@ -76,68 +85,33 @@ describe("AuthService", () => {
         user_roles: [{ roles: { name: "Student" } }],
       });
 
-      const result = await service.issueTokenFor(1);
+      const result = await service.issueTokenFor(1, "session-1");
 
       expect(result).toMatchObject({
         token: "mock.jwt.token",
         role: "student",
       });
       expect(result).not.toHaveProperty("password_hash");
+      // #174 SR6: the token names its session, for the socket
+      expect(mockJwtService.sign).toHaveBeenCalledWith({
+        sub: 1,
+        username: mockUser.username,
+        role: "student",
+        sid: "session-1",
+      });
     });
 
     it("answers 401 for a user that no longer exists", async () => {
       mockPrismaService.users.findUnique.mockResolvedValue(null);
 
-      await expect(service.issueTokenFor(99)).rejects.toThrow(
+      await expect(service.issueTokenFor(99, "session-1")).rejects.toThrow(
         UnauthorizedException,
       );
     });
   });
 
-  describe("register", () => {
-    it("sollte User mit gehashtem Passwort erstellen", async () => {
-      const createUserDto = {
-        username: "newuser",
-        email: "new@example.com",
-        password: "password123",
-        firstname: "New",
-        lastname: "User",
-        role: "STUDENT" as never,
-      };
-      (bcrypt.hash as jest.Mock).mockResolvedValue("hashedPassword123");
-      mockPrismaService.users.create.mockResolvedValue({
-        ...mockUser,
-        username: "newuser",
-        email: "new@example.com",
-      });
-      const result = await service.register(createUserDto);
-      expect(bcrypt.hash).toHaveBeenCalledWith("password123", 12);
-      expect(mockPrismaService.users.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({
-          username: "newuser",
-          email: "new@example.com",
-          password_hash: "hashedPassword123",
-        }) as unknown,
-      });
-      expect(result).toHaveProperty("username", "newuser");
-    });
-
-    // M29 (endpoint matrix): a taken username or e-mail is a 409, not a 500
-    it("refuses a taken username or e-mail with 409 and creates nothing", async () => {
-      mockPrismaService.users.findFirst.mockResolvedValueOnce(mockUser);
-
-      await expect(
-        service.register({
-          username: "testuser",
-          email: "other@example.com",
-          password: "password123",
-          firstname: "T",
-          lastname: "U",
-        }),
-      ).rejects.toThrow(ConflictException);
-      expect(mockPrismaService.users.create).not.toHaveBeenCalled();
-    });
-  });
+  // #174 SR10: registration moved to RegistrationService
+  // (registration.service.spec.ts)
 
   describe("login", () => {
     it("sollte Token zurückgeben bei korrekten Credentials", async () => {
@@ -199,6 +173,7 @@ describe("AuthService", () => {
       expect(result).toEqual(mockUser);
       expect(mockPrismaService.users.findUnique).toHaveBeenCalledWith({
         where: { user_id: 1 },
+        omit: { password_hash: false, google_id: false },
       });
     });
 

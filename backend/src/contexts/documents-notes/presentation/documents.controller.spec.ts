@@ -54,7 +54,6 @@ describe("DocumentsController", () => {
     expect(mockUploads.create).toHaveBeenCalledWith(
       expect.objectContaining({ originalname: "arbeit.pdf" }),
       17,
-      "application/pdf",
       "student",
       undefined,
     );

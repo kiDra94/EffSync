@@ -6,6 +6,7 @@ import { formatDateKey, getWeekStart, weekdayIndex } from '@/composables/useCale
 import { timeOfDay } from '@/components/calendar/timetable';
 import { PRIORITY_TONES } from '@/config/taskStatus';
 import { intlLocale } from '@/i18n';
+import { taskRights } from '@/utils/tasks';
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -14,9 +15,10 @@ const pad = (n) => String(n).padStart(2, '0');
  * unless it is midnight. The tone: done (green, check, decision K6), overdue
  * (red, warning), in review (purple, eye), else the priority's flag. A
  * locked task stays where it is; a graded submission only moves for its
- * creator (Feature #27, FE11 review).
+ * creator (Feature #27, FE11 review). Only who may change the deadline
+ * drags it (#174 SR5): the creator, a creator above, Admin and Superuser.
  */
-export function calendarEvent(task, now = new Date(), userId = null) {
+export function calendarEvent(task, now = new Date(), userId = null, role = null, tasks = []) {
   const deadline = new Date(task.deadline);
   const done = task.status === 'COMPLETED';
   const ownSubmission = String(task.created_by) === String(userId);
@@ -36,7 +38,7 @@ export function calendarEvent(task, now = new Date(), userId = null) {
     tone,
     icon,
     // a completed task stays where it is (K6), a locked one too
-    draggable: !done && !locked,
+    draggable: !done && !locked && taskRights({ ...task, is_locked: false, is_student_submission_locked: false }, userId, role, tasks).plan,
     task,
   };
 }

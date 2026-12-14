@@ -33,30 +33,20 @@ describe("DocumentUploadsService (characterization, M1)", () => {
   describe("create", () => {
     it("rejects an empty upload", async () => {
       await expect(
-        uploads.create(
-          pdfFile({ buffer: Buffer.alloc(0) }),
-          21,
-          "application/pdf",
-          "student",
-        ),
+        uploads.create(pdfFile({ buffer: Buffer.alloc(0) }), 21, "student"),
       ).rejects.toThrow(BadRequestException);
     });
 
     it("rejects a file extension that is not allowed", async () => {
       await expect(
-        uploads.create(
-          pdfFile({ originalname: "virus.exe" }),
-          21,
-          "application/octet-stream",
-          "student",
-        ),
+        uploads.create(pdfFile({ originalname: "virus.exe" }), 21, "student"),
       ).rejects.toThrow("Dateiformat nicht erlaubt");
     });
 
     it("throws 404 when the task to link does not exist", async () => {
-      await expect(
-        uploads.create(pdfFile(), 21, "application/pdf", "student", 7),
-      ).rejects.toThrow(NotFoundException);
+      await expect(uploads.create(pdfFile(), 21, "student", 7)).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it("rejects linking to a task the student neither owns, is assigned to nor is a member of", async () => {
@@ -67,13 +57,13 @@ describe("DocumentUploadsService (characterization, M1)", () => {
         task_members: [],
       });
 
-      await expect(
-        uploads.create(pdfFile(), 21, "application/pdf", "student", 7),
-      ).rejects.toThrow(ForbiddenException);
+      await expect(uploads.create(pdfFile(), 21, "student", 7)).rejects.toThrow(
+        ForbiddenException,
+      );
       expect(prisma.documents.create).not.toHaveBeenCalled();
     });
 
-    it("stores the blob with the detected MIME type and links a task member upload in one transaction", async () => {
+    it("stores the blob with its extension's MIME type and links a task member upload in one transaction", async () => {
       prisma.tasks.findUnique.mockResolvedValue({
         task_id: 7,
         created_by: 4,
@@ -83,7 +73,7 @@ describe("DocumentUploadsService (characterization, M1)", () => {
       prisma.documents.create.mockResolvedValue({ document_id: 12 });
       prisma.documents.findUnique.mockResolvedValue(doc({ document_id: 12 }));
 
-      await uploads.create(pdfFile(), 21, "text/plain", "student", 7);
+      await uploads.create(pdfFile(), 21, "student", 7);
 
       expect(prisma.$transaction).toHaveBeenCalledTimes(1);
       expect(prisma.documents.create).toHaveBeenCalledWith({
@@ -105,7 +95,7 @@ describe("DocumentUploadsService (characterization, M1)", () => {
         doc({ document_id: 12, added_by: 4, users: teacherUploader(4) }),
       );
 
-      await uploads.create(pdfFile(), 4, "application/pdf", "teacher");
+      await uploads.create(pdfFile(), 4, "teacher");
 
       expect(prisma.user_roles.findMany).not.toHaveBeenCalled();
       expect(notifications.create).not.toHaveBeenCalled();

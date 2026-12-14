@@ -1,4 +1,5 @@
 import {
+  changedTaskFields,
   involvedUsers,
   isCompletionWithoutFullProgress,
   normalizeTags,
@@ -36,5 +37,72 @@ describe("normalizeTags", () => {
     expect(
       normalizeTags([" Mathe ", "mathe", "", "Projekt  Woche", "   "]),
     ).toEqual(["mathe", "projekt woche"]);
+  });
+});
+
+// #174 SR5: the task form sends the whole task; only real changes count
+describe("changedTaskFields", () => {
+  const stored = {
+    title: "Aufgabe",
+    description: null,
+    deadline: new Date("2030-01-01T10:00:00.000Z"),
+    assigned_to: 6,
+    parent_task_id: null,
+    status: "TODO",
+    completion_rule: { type: "AND" },
+  };
+
+  it("leaves out what is sent as it is stored", () => {
+    expect(
+      changedTaskFields(stored, {
+        title: "Aufgabe",
+        deadline: "2030-01-01T10:00:00.000Z",
+        assigned_to: 6,
+        parent_task_id: null,
+        description: undefined,
+      }),
+    ).toEqual([]);
+  });
+
+  it("names what differs, with null and a date taken as values", () => {
+    expect(
+      changedTaskFields(stored, {
+        title: "Neu",
+        deadline: "2031-01-01T10:00:00.000Z",
+        assigned_to: 7,
+        parent_task_id: 3,
+        description: "",
+        status: "TODO",
+      }),
+    ).toEqual([
+      "title",
+      "deadline",
+      "assigned_to",
+      "parent_task_id",
+      "description",
+    ]);
+    expect(changedTaskFields(stored, { assigned_to: null })).toEqual([
+      "assigned_to",
+    ]);
+  });
+
+  it("counts tags and rules as changed whenever they are sent", () => {
+    expect(
+      changedTaskFields(stored, {
+        tags: [],
+        completion_rule: { type: "AND" },
+      }),
+    ).toEqual(["tags", "completion_rule"]);
+  });
+
+  it("ignores the creator and the lock, which have use cases of their own", () => {
+    expect(
+      changedTaskFields(stored, {
+        created_by: 9,
+        is_locked: true,
+        locked_reason: "x",
+        locked_until: new Date(),
+      }),
+    ).toEqual([]);
   });
 });

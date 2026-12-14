@@ -21,6 +21,7 @@ describe("PrismaUserRepository.updatePasswordHash", () => {
     expect(tx.users.update).toHaveBeenCalledWith({
       where: { user_id: 9 },
       data: { password_hash: "hash" },
+      omit: { password_hash: false, google_id: false },
     });
     expect(prisma.users.update).not.toHaveBeenCalled();
   });

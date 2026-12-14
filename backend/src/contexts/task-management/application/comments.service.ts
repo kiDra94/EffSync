@@ -16,6 +16,7 @@ import {
   type CommentedTask,
 } from "./ports/comment.repository";
 import { TaskRepository } from "./ports/task.repository";
+import { TaskVisibilityService } from "./task-visibility.service";
 
 const EXCERPT_LENGTH = 200;
 
@@ -34,6 +35,7 @@ export class CommentsService {
     private readonly mailer: MentionMailer,
     private readonly commentMailer: CommentMailer,
     private readonly notifier: Notifier,
+    private readonly visibility: TaskVisibilityService,
   ) {}
 
   /** The usernames mentioned with @ in a comment, without duplicates. */
@@ -48,7 +50,8 @@ export class CommentsService {
   }
 
   /**
-   * Mails every mentioned user except the commenter, if they want mention
+   * Mails every mentioned user who sees the task (#174 SR11) except the
+   * commenter, if they want mention
    * mails. Returns who got one, so they get no comment mail too (#161 P6);
    * a failed send doesn't count.
    */
@@ -67,6 +70,9 @@ export class CommentsService {
           mentionedUser &&
           mentionedUser.user_id !== commenterUserId &&
           mentionedUser.user_id !== GHOST_USER_ID &&
+          // #174 SR11 (L6): only someone who sees the task; else a mention
+          // mails anyone the task's title and the comment
+          (await this.visibility.isVisible(taskId, mentionedUser.user_id)) &&
           (await this.comments.wantsMentionMail(mentionedUser.user_id))
         ) {
           const sent = await this.mailer.sendMentionEmail(

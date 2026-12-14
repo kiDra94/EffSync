@@ -4,6 +4,7 @@ import {
   submissionsOf,
   fileProblem,
   isPreviewable,
+  previewType,
   simpleType,
   formatBytes,
   uploaderRole,
@@ -28,7 +29,27 @@ describe('documentFiles', () => {
   it('opens images, text and PDFs in the browser', () => {
     expect(isPreviewable('application/pdf')).toBe(true)
     expect(isPreviewable('image/png')).toBe(true)
+    expect(isPreviewable('text/plain; charset=utf-8')).toBe(true)
     expect(isPreviewable('application/vnd.ms-excel')).toBe(false)
+  })
+
+  // #174 SR4 (SECURITY_REVIEW.md Vuln 3): a blob: tab runs on the app's
+  // origin, so HTML or SVG in one would run script as the reader
+  it.each(['text/html', 'image/svg+xml', 'application/xhtml+xml', 'text/xml', 'text/javascript', '', undefined])(
+    'never opens %s in the browser', (mime) => {
+      expect(isPreviewable(mime)).toBe(false)
+      expect(previewType(mime)).toBeNull()
+    })
+
+  it.each([
+    ['application/pdf', 'application/pdf'],
+    ['image/jpeg', 'image/jpeg'],
+    ['IMAGE/PNG', 'image/png'],
+    ['text/plain; charset=utf-8', 'text/plain'],
+    ['text/markdown', 'text/plain'],
+    ['text/csv', 'text/plain'],
+  ])('opens %s as %s', (mime, type) => {
+    expect(previewType(mime)).toBe(type)
   })
 
   it('names the file type as a message key', () => {
@@ -74,11 +95,13 @@ describe('documentFiles', () => {
       return click
     }
 
+    const pdf = () => new Blob(['%PDF'], { type: 'application/pdf' })
+
     it('opens the file in a new tab without a download, cut off from this page', () => {
       const tab = { opener: window }
       const click = setUp(tab)
 
-      openBlob(new Blob(['%PDF']), 'abgabe.pdf')
+      expect(openBlob(pdf(), 'abgabe.pdf')).toBe(true)
 
       expect(window.open).toHaveBeenCalledWith('blob:file', '_blank')
       expect(tab.opener).toBeNull()
@@ -88,9 +111,33 @@ describe('documentFiles', () => {
     it('downloads the file when the tab is blocked', () => {
       const click = setUp(null)
 
-      openBlob(new Blob(['%PDF']), 'abgabe.pdf')
+      expect(openBlob(pdf(), 'abgabe.pdf')).toBe(false)
 
       expect(click).toHaveBeenCalledTimes(1)
+    })
+
+    // #174 SR4: HTML or SVG is downloaded, never opened on the app's origin
+    it.each(['text/html', 'image/svg+xml', ''])('downloads a "%s" blob instead of opening it', (type) => {
+      const click = setUp({ opener: window })
+
+      expect(openBlob(new Blob(['<script>alert(1)</script>'], { type }), 'abgabe.txt')).toBe(false)
+
+      expect(window.open).not.toHaveBeenCalled()
+      expect(click).toHaveBeenCalledTimes(1)
+      const saved = URL.createObjectURL.mock.calls[0][0]
+      expect(saved.type).toBe(type)
+    })
+
+    it('opens text as plain text in a blob of its own', () => {
+      setUp({ opener: window })
+      const original = new Blob(['# Notizen'], { type: 'text/markdown; charset=utf-8' })
+
+      expect(openBlob(original, 'notizen.md')).toBe(true)
+
+      const opened = URL.createObjectURL.mock.calls[0][0]
+      expect(opened).not.toBe(original)
+      expect(opened.type).toBe('text/plain')
+      expect(opened.size).toBe(original.size)
     })
   })
 

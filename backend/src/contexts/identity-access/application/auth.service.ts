@@ -13,6 +13,10 @@ import { RoleName } from "../domain/role-permissions";
 import { GHOST_USER_ID } from "../domain/ghost-user";
 import { BCRYPT_COST } from "./password-hashing";
 import { withoutPasswordHash } from "./public-user";
+import { RealtimeSessions } from "../../../shared/application/realtime";
+import { UnitOfWork } from "../../../shared/application/unit-of-work";
+import { RefreshTokenRepository } from "./ports/refresh-token.repository";
+import { TwoFactorRepository } from "./ports/two-factor.repository";
 
 // compared against when no account matches, so a failed login always costs one bcrypt run
 const DUMMY_HASH = bcrypt.hashSync("no-such-account", BCRYPT_COST);
@@ -22,6 +26,8 @@ export interface JwtPayload {
   sub: number;
   username: string;
   role?: string;
+  /** the session the token belongs to; a socket needs it (#174 SR6) */
+  sid?: string;
 }
 
 /** What GoogleStrategy reads from the Google profile. */
@@ -46,28 +52,16 @@ export class AuthService {
   constructor(
     private readonly users: UserRepository,
     private jwtService: JwtService,
+    private readonly refreshTokens: RefreshTokenRepository,
+    private readonly twoFactor: TwoFactorRepository,
+    private readonly unitOfWork: UnitOfWork,
+    private readonly realtime: RealtimeSessions,
   ) {}
-  async register(createUserDto: CreateUserInput) {
-    await assertUnused(this.users, createUserDto);
-    const hashedPassword = await bcrypt.hash(
-      createUserDto.password,
-      BCRYPT_COST,
-    );
-    const { password, ...userWithoutPassword } = createUserDto;
-    const user = await this.users.create({
-      ...userWithoutPassword,
-      password_hash: hashedPassword,
-    });
-
-    await this.assignDefaultRole(user.user_id);
-    return withoutPasswordHash(user);
-  }
-
   /**
    * Google sign-in (M13 step 5): the account linked to the Google id, else a
    * local account with the same verified e-mail (which gets linked if it has
-   * no Google id yet), else a new user with the same default role as
-   * register. An e-mail or username that another account already uses ends
+   * no Google id yet, see linkByEmail), else a new user with the same
+   * default role as register. An e-mail or username that another account already uses ends
    * in 409, not in a unique-constraint error.
    */
   async signInWithGoogle(profile: GoogleProfile): Promise<GoogleUser> {
@@ -80,7 +74,7 @@ export class AuthService {
           "Dieses Konto ist mit einem anderen Google-Konto verknüpft",
         );
       }
-      if (user) await this.users.linkGoogleId(user.user_id, profile.googleId);
+      if (user) await this.linkByEmail(user.user_id, profile.googleId);
     }
 
     if (!user) {
@@ -114,8 +108,25 @@ export class AuthService {
     };
   }
 
-  // Default role for new accounts: Student (role_id=2)
-  private async assignDefaultRole(userId: number) {
+  /**
+   * #174 SR7 (Vuln 7, decision S2): registration doesn't prove the address,
+   * so whoever registered with it may not be its owner. Google proves it:
+   * the link clears the password, ends every session and its sockets, and
+   * resets 2FA, in one unit of work. The owner can set a password through
+   * the reset.
+   */
+  private async linkByEmail(userId: number, googleId: string) {
+    await this.unitOfWork.run(async () => {
+      await this.users.linkGoogleAccount(userId, googleId);
+      await this.refreshTokens.revokeAllForUser(userId);
+      await this.twoFactor.delete(userId);
+    });
+    this.realtime.disconnectUser(userId);
+  }
+
+  // Default role for new accounts: Student (role_id=2); also for the
+  // registration (RegistrationService)
+  async assignDefaultRole(userId: number) {
     try {
       const studentRole = await this.users.findRoleByName(RoleName.STUDENT);
       const roleId = studentRole?.role_id ?? 2;
@@ -151,17 +162,17 @@ export class AuthService {
     return user;
   }
 
-  /** The app token for a user by id: the login's 2FA step (M32, UC-01b). */
-  async issueTokenFor(userId: number) {
+  /** The app token of a session, for a user by id (SessionService.signIn). */
+  async issueTokenFor(userId: number, sessionId: string) {
     const user = await this.users.findByIdWithRoles(userId);
     if (!user) {
       throw new UnauthorizedException();
     }
-    return this.issueToken(user);
+    return this.issueToken(user, sessionId);
   }
 
-  /** Issues the app token for a user returned by validateCredentials. */
-  issueToken(user: UserWithRoles) {
+  /** Issues the app token of a session (#174 SR6: `sid`) for a user with roles. */
+  issueToken(user: UserWithRoles, sessionId: string) {
     // Take the user's first role (primary role)
     const primaryRole =
       user.user_roles && user.user_roles.length > 0
@@ -173,6 +184,7 @@ export class AuthService {
       sub: user.user_id,
       username: user.username,
       role: primaryRole, // Add the role!
+      sid: sessionId,
     };
     return {
       ...userWithNoPassword,

@@ -9,8 +9,22 @@ const ALLOWED_EXTENSIONS = [
   'doc', 'docx', 'odt', 'rtf', 'txt', 'md', 'csv',
   'xls', 'xlsx', 'ppt', 'pptx', 'ods', 'odp',
 ];
-const PREVIEWABLE_MIME_PREFIXES = ['image/', 'text/'];
-const PREVIEWABLE_MIME_SUBSTRINGS = ['pdf'];
+/**
+ * #174 SR4 (SECURITY_REVIEW.md Vuln 3): the only types a file opens as in a
+ * tab. A blob: tab runs on the app's origin, so HTML or SVG there would run
+ * script as the reader; everything not listed is downloaded.
+ */
+const PREVIEW_TYPES = {
+  'application/pdf': 'application/pdf',
+  'image/png': 'image/png',
+  'image/jpeg': 'image/jpeg',
+  'image/gif': 'image/gif',
+  'image/webp': 'image/webp',
+  'image/bmp': 'image/bmp',
+  'text/plain': 'text/plain',
+  'text/markdown': 'text/plain',
+  'text/csv': 'text/plain',
+};
 
 /**
  * #147 FE9: why a file can't be uploaded, as a message key (upload.*), or ''
@@ -25,10 +39,14 @@ export function fileProblem(file) {
 }
 
 
+/** The type a file opens as in a tab, or null when it is downloaded. */
+export function previewType(mimeType) {
+  const base = String(mimeType ?? '').split(';')[0].trim().toLowerCase();
+  return PREVIEW_TYPES[base] ?? null;
+}
+
 /** Whether the browser can show the file itself. */
-export const isPreviewable = (mimeType) =>
-  PREVIEWABLE_MIME_PREFIXES.some((prefix) => mimeType.startsWith(prefix))
-  || PREVIEWABLE_MIME_SUBSTRINGS.some((part) => mimeType.includes(part));
+export const isPreviewable = (mimeType) => previewType(mimeType) !== null;
 
 /** #147 FE13: the kind of file as a message key (documents.kind.*). */
 export function simpleType(mime = '') {
@@ -96,13 +114,20 @@ export function fileNameFromResponse(response, fallbackName) {
 }
 
 /**
- * Opens a downloaded file in a new tab, or saves it when that is blocked.
+ * Opens a downloaded file in a new tab, or saves it when that is blocked or
+ * its type isn't one to show (#174 SR4); true when it opened. The tab gets a
+ * blob of its own with the allowed type, whatever the answer said.
  * Without 'noopener' in the features, because with it window.open always
  * returns null and every file was downloaded as well (review); the tab is
  * cut off from this page by hand instead.
  */
 export function openBlob(blob, fileName) {
-  const objectUrl = URL.createObjectURL(blob);
+  const type = previewType(blob?.type);
+  if (!type) {
+    saveBlob(blob, fileName);
+    return false;
+  }
+  const objectUrl = URL.createObjectURL(new Blob([blob], { type }));
   const newWindow = window.open(objectUrl, '_blank');
   if (newWindow) {
     newWindow.opener = null;
@@ -113,6 +138,7 @@ export function openBlob(blob, fileName) {
     link.click();
   }
   window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+  return Boolean(newWindow);
 }
 
 export function saveBlob(blob, fileName) {

@@ -167,7 +167,19 @@
       "confirm": "Confirm password",
       "rule": "7 to 32 characters",
       "submit": "Create account",
-      "haveAccount": "Already have an account?"
+      "haveAccount": "Already have an account?",
+      "sentTitle": "Check your inbox",
+      "sentLead": "We sent an e-mail to {email}.",
+      "sent": "Confirm your address in it, then you can sign in. The link is valid for 24 hours.",
+      "invalid": {
+        "firstnameShort": "The first name is too short: at least {min} characters.",
+        "lastnameShort": "The last name is too short: at least {min} characters.",
+        "usernameShort": "The username is too short: at least {min} characters.",
+        "usernameLong": "The username is too long: at most {max} characters.",
+        "email": "Enter a valid e-mail address.",
+        "passwordShort": "The password is too short: at least {min} characters.",
+        "passwordLong": "The password is too long: at most {max} characters."
+      }
     },
     "forgot": {
       "title": "Forgot your password?",
@@ -201,7 +213,15 @@
       "google": "Logging in with Google didn't work. Please try again.",
       "googleAccount": "This Google account doesn't match a free account. Sign in with your username and password, or contact the administrator.",
       "offline": "The server can't be reached right now. Please check your connection.",
-      "length": "The password must be 7 to 32 characters long."
+      "length": "The password must be 7 to 32 characters long.",
+      "unverified": "Please confirm your e-mail address first. We sent you the link again."
+    },
+    "verify": {
+      "title": "Confirm e-mail",
+      "checking": "Checking your link …",
+      "done": "Your e-mail address is confirmed. You can sign in now.",
+      "badLink": "The link is invalid or has expired. Sign in with your password and we will send you a new one.",
+      "toLogin": "Go to sign in"
     }
   },
   "dashboard": {
@@ -1147,6 +1167,8 @@
     "next": "New password",
     "confirm": "Repeat new password",
     "lengthHint": "7 to 32 characters. Your other devices are signed out afterwards.",
+    "noPassword": "Signed in with Google and no password?",
+    "setPassword": "Set one through \"Forgot password\"",
     "changePassword": "Change password",
     "changed": "Password changed.",
     "mismatch": "The passwords do not match.",

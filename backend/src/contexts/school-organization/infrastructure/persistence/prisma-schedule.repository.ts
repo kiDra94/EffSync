@@ -29,6 +29,14 @@ function withTeacherNames<S extends { teachers: TeacherNames }, T>({
 }
 
 /** Schedules on Prisma: the queries SchedulesService made before M22. */
+
+/** A student in a schedule's classes: who it is, nothing more (#174 SR1). */
+const STUDENT = {
+  user_id: true,
+  firstname: true,
+  lastname: true,
+  username: true,
+} as const;
 @Injectable()
 export class PrismaScheduleRepository extends ScheduleRepository {
   constructor(private readonly unitOfWork: PrismaUnitOfWork) {
@@ -60,7 +68,10 @@ export class PrismaScheduleRepository extends ScheduleRepository {
     const schedule = await this.db.schedules.findUnique({
       where: { schedule_id: scheduleId },
       include: {
-        classes: { include: { students: { include: { users: true } } } },
+        // #174 SR1: the students' names only, never their e-mail or hash
+        classes: {
+          include: { students: { include: { users: { select: STUDENT } } } },
+        },
         lesson_slots: SLOTS,
       },
     });

@@ -53,6 +53,15 @@ describe('authStore sessions', () => {
     expect(sessionStorage.length).toBe(0)
   }
 
+  // #174 SR12 (L8): a browser that last ran a version before #149
+  it('forgets the session an old version left in localStorage', async () => {
+    for (const key of ['authToken', 'refreshToken', 'userId', 'userRole']) localStorage.setItem(key, 'old')
+
+    await loadStore()
+
+    storageIsEmpty()
+  })
+
   it('keeps the session of a login in memory only', async () => {
     authApi.login.mockResolvedValue({
       data: { token: 'access', user_id: 3, role: 'Teacher' },

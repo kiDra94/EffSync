@@ -7,8 +7,11 @@ import { useSocket } from './useSocket'
 import { useSettingsStore } from './settingsStore'
 import { useSearchStore } from './searchStore'
 import { useAvatarStore } from './entities/avatarStore'
+import { forgetLegacySession } from '@/utils/legacySession'
 
 export const useAuthStore = defineStore('auth', () => {
+    // #174 SR12 (L8): an old version's tokens don't stay in localStorage
+    forgetLegacySession()
     // #149: the session lives in memory only; after a page load the httpOnly
     // refresh cookie brings it back (restoreSession)
     const token = ref(null)
@@ -253,6 +256,11 @@ export const useAuthStore = defineStore('auth', () => {
         }
     }
 
+    // #174 SR10: confirms the address of a registered account
+    async function verifyEmail(token) {
+        await authApi.verifyEmail(token)
+    }
+
     if (isDevMode) {
         console.log('Dev mode aktiviert: Automatischer Login mit Dev-Token')
         initDevMode()
@@ -287,5 +295,6 @@ export const useAuthStore = defineStore('auth', () => {
         logout,
         loadUser,
         register,
+        verifyEmail,
     }
 })

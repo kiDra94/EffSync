@@ -10,8 +10,10 @@ import { InAppNotifier } from "../../notifications/application/in-app-notifier";
 import {
   TaskCompletionService,
   TaskResubmissionService,
+  TaskVisibilityService,
   type TaskRealtime,
 } from "../../task-management/application";
+import type { PermissionsService } from "../../identity-access/application";
 import type { TaskNotificationsService } from "../../task-management/application/task-notifications.service";
 import { PrismaTaskRepository } from "../../task-management/infrastructure/persistence/prisma-task.repository";
 import { LocalDocumentStorage } from "../infrastructure/local-document-storage";
@@ -55,6 +57,8 @@ export function createPrismaMock() {
     // #147 FE12 (K12): no chat message names the document unless a test says so
     chat_messages: { count: jest.fn().mockResolvedValue(0) },
     chat_room_users: { findMany: jest.fn().mockResolvedValue([]) },
+    // #174 SR8: a teacher's document scope reads the visible tasks in SQL
+    $queryRaw: jest.fn().mockResolvedValue([]),
     $transaction: jest.fn(),
   };
   prisma.$transaction.mockImplementation(
@@ -135,7 +139,15 @@ export function createDocumentServices(
   );
   const tasks = new PrismaTaskRepository(unitOfWork);
   return {
-    queries: new DocumentQueriesService(documents, access, storage),
+    queries: new DocumentQueriesService(
+      documents,
+      access,
+      storage,
+      // #174 SR8: nobody holds a privileged DB role unless a test says so
+      new TaskVisibilityService(tasks, {
+        hasAnyRole: jest.fn().mockResolvedValue(false),
+      } as unknown as PermissionsService),
+    ),
     uploads: new DocumentUploadsService(
       documents,
       access,

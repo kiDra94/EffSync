@@ -7,9 +7,11 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from "@nestjs/common";
+import { RealtimeSessions } from "../../../shared/application/realtime";
 import { GHOST_USER_ID } from "../domain/ghost-user";
 import { RefreshTokenRepository } from "./ports/refresh-token.repository";
 import { UserRepository } from "./ports/user.repository";
+import { assertMayManageAccount } from "./superuser-accounts";
 import { SecretCipher } from "./ports/secret-cipher";
 import { Totp } from "./ports/totp";
 import { TwoFactorChallenges } from "./ports/two-factor-challenges";
@@ -50,6 +52,7 @@ export class TwoFactorService {
     private readonly challenges: TwoFactorChallenges,
     private readonly users: UserRepository,
     private readonly refreshTokens: RefreshTokenRepository,
+    private readonly realtime: RealtimeSessions,
   ) {}
 
   async status(userId: number) {
@@ -85,8 +88,10 @@ export class TwoFactorService {
       throw new BadRequestException("Ungültiger Code");
     }
     await this.twoFactor.markEnabled(userId, new Date());
-    // sessions from before 2FA end, like after a password change (review M32)
+    // sessions from before 2FA end, like after a password change (review
+    // M32), and their live sockets (#174 SR6)
     await this.refreshTokens.revokeAllForUser(userId);
+    this.realtime.disconnectUser(userId);
   }
 
   async disable(userId: number, code: string) {
@@ -101,11 +106,15 @@ export class TwoFactorService {
     this.lastStep.delete(userId);
   }
 
-  /** The admin reset (decision Q8d): the user signs in with the password alone. */
-  async reset(userId: number) {
+  /**
+   * The admin reset (decision Q8d): the user signs in with the password
+   * alone. A Superuser's only by a Superuser (#174 SR9, L1).
+   */
+  async reset(userId: number, actingUserId: number) {
     if (userId === GHOST_USER_ID || !(await this.users.findById(userId))) {
       throw new NotFoundException(`Benutzer ${userId} nicht gefunden`);
     }
+    await assertMayManageAccount(this.users, userId, actingUserId);
     await this.twoFactor.delete(userId);
     this.lastStep.delete(userId);
     this.failures.delete(userId);

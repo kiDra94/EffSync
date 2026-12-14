@@ -95,6 +95,7 @@ describe("UsersService (characterization, M2)", () => {
       new PrismaUserRepository(prisma as unknown as PrismaService),
       { run: (work: () => Promise<unknown>) => work() } as never,
       accountDeletion,
+      { disconnectUser: jest.fn(), disconnectSession: jest.fn() } as never,
     );
   });
 
@@ -132,9 +133,11 @@ describe("UsersService (characterization, M2)", () => {
 
     expect(prisma.users.findUnique).toHaveBeenNthCalledWith(1, {
       where: { email: "a@b.at" },
+      omit: { password_hash: false, google_id: false },
     });
     expect(prisma.users.findUnique).toHaveBeenNthCalledWith(2, {
       where: { username: "abc" },
+      omit: { password_hash: false, google_id: false },
     });
   });
 
@@ -193,6 +196,7 @@ describe("UsersService (characterization, M2)", () => {
     expect(prisma.users.update).toHaveBeenCalledWith({
       where: { user_id: 3 },
       data: { firstname: "Neu" },
+      omit: { password_hash: false, google_id: false },
     });
   });
 
@@ -210,6 +214,7 @@ describe("UsersService (characterization, M2)", () => {
     expect(prisma.users.update).toHaveBeenCalledWith({
       where: { user_id: 3 },
       data: { firstname: "Neu" },
+      omit: { password_hash: false, google_id: false },
     });
     await expect(
       service.updateOwn(GHOST_USER_ID, { firstname: "X" }),
@@ -229,7 +234,10 @@ describe("UsersService (characterization, M2)", () => {
       where: { user_id: 3 },
       data: { user_id: 0 },
     });
-    expect(prisma.users.delete).toHaveBeenCalledWith({ where: { user_id: 3 } });
+    expect(prisma.users.delete).toHaveBeenCalledWith({
+      where: { user_id: 3 },
+      omit: { password_hash: false, google_id: false },
+    });
   });
 
   describe("permissions and roles", () => {
@@ -304,25 +312,25 @@ describe("UsersService (characterization, M2)", () => {
 
     it("adds a permission with optional limits after checking user, permission and duplicates", async () => {
       prisma.users.findUnique.mockResolvedValueOnce(null);
-      await expect(service.addPermissionToUser(1, 2)).rejects.toThrow(
-        "User 1 nicht gefunden",
-      );
+      await expect(
+        service.addPermissionToUser(1, 2, null, null, 99),
+      ).rejects.toThrow("User 1 nicht gefunden");
 
       prisma.users.findUnique.mockResolvedValue({ user_id: 1 });
       prisma.permissions.findUnique.mockResolvedValueOnce(null);
-      await expect(service.addPermissionToUser(1, 2)).rejects.toThrow(
-        "Permission 2 nicht gefunden",
-      );
+      await expect(
+        service.addPermissionToUser(1, 2, null, null, 99),
+      ).rejects.toThrow("Permission 2 nicht gefunden");
 
       prisma.permissions.findUnique.mockResolvedValue({ permission_id: 2 });
       prisma.user_permissions.findUnique.mockResolvedValueOnce({ user_id: 1 });
-      await expect(service.addPermissionToUser(1, 2)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        service.addPermissionToUser(1, 2, null, null, 99),
+      ).rejects.toThrow(BadRequestException);
 
       prisma.user_permissions.findUnique.mockResolvedValue(null);
       const validTo = new Date(Date.now() + DAY);
-      await service.addPermissionToUser(1, 2, undefined, validTo);
+      await service.addPermissionToUser(1, 2, null, validTo, 99);
       expect(prisma.user_permissions.create).toHaveBeenCalledWith({
         data: {
           user_id: 1,
@@ -336,12 +344,12 @@ describe("UsersService (characterization, M2)", () => {
 
     it("removes a direct permission, or throws 404 when the user doesn't have it", async () => {
       prisma.user_permissions.findUnique.mockResolvedValueOnce(null);
-      await expect(service.removePermissionFromUser(1, 2)).rejects.toThrow(
+      await expect(service.removePermissionFromUser(1, 2, 99)).rejects.toThrow(
         NotFoundException,
       );
 
       prisma.user_permissions.findUnique.mockResolvedValue({ user_id: 1 });
-      await service.removePermissionFromUser(1, 2);
+      await service.removePermissionFromUser(1, 2, 99);
       expect(prisma.user_permissions.delete).toHaveBeenCalledWith({
         where: { user_id_permission_id: { user_id: 1, permission_id: 2 } },
       });

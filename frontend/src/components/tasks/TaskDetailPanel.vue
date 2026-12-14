@@ -60,8 +60,10 @@ const me = computed(() => (props.userId == null ? null : String(props.userId)));
 const isTeacher = computed(() => ['teacher', 'admin', 'superuser'].includes(props.role));
 const isCreator = computed(() => me.value !== null && String(task.value?.created_by) === me.value);
 // the same rights as the board's menu (utils/tasks.js)
-const rights = computed(() => (task.value ? taskRights(task.value, props.userId, props.role) : {}));
+// #174 SR5: over the tasks above it too, as the server decides
+const rights = computed(() => (task.value ? taskRights(task.value, props.userId, props.role, taskStore.tasks) : {}));
 const canEdit = computed(() => Boolean(rights.value.edit));
+const canMove = computed(() => Boolean(rights.value.status));
 const canDelete = computed(() => Boolean(rights.value.delete));
 const canTemplate = computed(() => Boolean(rights.value.template));
 const subtaskCount = computed(() => taskStore.tasks.filter((t) => t.parent_task_id === id.value).length);
@@ -233,7 +235,7 @@ onBeforeUnmount(() => {
             <DeadlineBox :deadline="task.deadline" :done="task.status === 'COMPLETED'" :now="now" />
             <dl class="meta">
               <div><dt><CircleDot aria-hidden="true" />{{ t('detail.status') }}</dt><dd data-test="status">
-                <UiMenu v-if="canEdit" chip align="start" :label="t('detail.status')" :text="t(statusOf(task.status).labelKey)" :items="statusItems" @select="change({ status: $event })" />
+                <UiMenu v-if="canMove" chip align="start" :label="t('detail.status')" :text="t(statusOf(task.status).labelKey)" :items="statusItems" @select="change({ status: $event })" />
                 <StatusChip v-else :status="task.status" /></dd></div>
               <div><dt><Flag aria-hidden="true" />{{ t('toolbar.priority') }}</dt><dd data-test="priority">
                 <UiMenu v-if="canEdit" chip align="start" :label="t('toolbar.priority')" :text="PRIORITIES.find((p) => p.id === task.priority_id)?.label ?? '–'" :items="priorityItems" @select="change({ priority_id: $event })" />
@@ -251,7 +253,7 @@ onBeforeUnmount(() => {
             </template>
           </section>
           <section id="detail-subtasks" class="detail__section">
-            <SubtaskList :task="task" :tasks="taskStore.tasks" :people="people" :can-edit="canEdit"
+            <SubtaskList :task="task" :tasks="taskStore.tasks" :people="people" :can-edit="canEdit" :can-tick="canMove"
               @move="moveSubtask" @rule="emit('rule', task)" @add="emit('edit', task)" />
           </section>
           <section class="detail__section">

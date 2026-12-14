@@ -29,7 +29,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException();
     }
 
-    // Take the user's first role
+    // the user's first role, from the database on every request (#174 SR9,
+    // L2): the token's role claim would outlast a demotion by up to 15 min
     const primaryRole = user.role?.toLowerCase() ?? "user";
 
     return {
@@ -39,7 +40,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       email: user.email,
       firstname: user.firstname,
       lastname: user.lastname,
-      role: payload.role || primaryRole, // Use the JWT role or the DB role
+      role: primaryRole,
     };
   }
 }

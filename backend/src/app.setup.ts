@@ -2,9 +2,7 @@ import { ValidationPipe } from "@nestjs/common";
 import { NestExpressApplication } from "@nestjs/platform-express";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import cookieParser from "cookie-parser";
-import * as fs from "fs";
 import helmet from "helmet";
-import { join } from "path";
 import { httpsOnly } from "./shared/presentation/https-only";
 import { trustProxyHops } from "./shared/presentation/trust-proxy";
 
@@ -45,16 +43,17 @@ export function configureApp(app: NestExpressApplication) {
     }),
   );
 
-  const uploadDir = process.env.UPLOAD_DIR || "./uploads";
-  if (!fs.existsSync(uploadDir)) {
-    fs.mkdirSync(uploadDir, { recursive: true });
-    console.log(`📁 Ordner ${uploadDir} wurde automatisch erstellt.`);
-  }
-  app.useStaticAssets(join(process.cwd(), uploadDir), {
-    prefix: "/api/uploads/",
-  });
+  // #174 SR11 (L5): UPLOAD_DIR is no longer served as static files: they
+  // went out without a login, also after access was withdrawn. Documents
+  // stored as files are read only through GET /documents/:id/download.
 
-  setupSwagger(app);
+  // #174 SR12 (L11): a map of the API only outside production, or on purpose
+  if (swaggerEnabled(process.env)) setupSwagger(app);
+}
+
+/** Swagger UI outside production, or with ENABLE_SWAGGER=true (#174 SR12). */
+function swaggerEnabled(env: NodeJS.ProcessEnv): boolean {
+  return env.NODE_ENV !== "production" || env.ENABLE_SWAGGER === "true";
 }
 
 /** Every controller's @ApiTags, in the order Swagger UI shows them (M30). */

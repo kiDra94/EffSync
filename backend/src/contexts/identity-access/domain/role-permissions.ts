@@ -15,7 +15,11 @@ export enum RoleName {
   STUDENT = "Student",
 }
 
-/** Roles that see all tasks and documents and grade submissions. */
+/**
+ * Roles that grade submissions and read documents beyond their own. Teachers
+ * see only their visible tasks (decision I5) and those tasks' documents
+ * (#174 SR8, decision S3); Admin and Superuser see everything.
+ */
 export const STAFF_ROLES: readonly RoleName[] = [
   RoleName.TEACHER,
   RoleName.ADMIN,

@@ -3,23 +3,21 @@ import { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { App } from "supertest/types";
 import { AppModule } from "../src/app.module";
-import { AuthService } from "../src/contexts/identity-access/application/auth.service";
+import { RegistrationService } from "../src/contexts/identity-access/application/registration.service";
 import { createTestApp } from "./setup/create-test-app";
 
 describe("AuthController Throttling (e2e)", () => {
   let app: INestApplication<App>;
 
   // register is mocked: this test is about the throttler, not about creating users
-  const authServiceMock = {
-    register: () => Promise.resolve({ id: 1, email: "test@example.com" }),
-  };
+  const registrationMock = { register: () => Promise.resolve() };
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     })
-      .overrideProvider(AuthService)
-      .useValue(authServiceMock)
+      .overrideProvider(RegistrationService)
+      .useValue(registrationMock)
       .compile();
 
     app = await createTestApp(moduleFixture);
@@ -47,7 +45,7 @@ describe("AuthController Throttling (e2e)", () => {
       await request(app.getHttpServer())
         .post("/api/auth/register")
         .send(dto)
-        .expect(201);
+        .expect(202); // #174 SR10
     }
 
     // the 4th request within the window is blocked by the throttler (HTTP 429)

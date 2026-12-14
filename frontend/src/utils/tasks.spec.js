@@ -29,16 +29,39 @@ describe('task helpers', () => {
     expect(isLocked({})).toBe(false)
   })
 
-  // FE9 review: the board's menu and the panel decide the same way
-  it('decides edit, delete and template the same way everywhere', async () => {
+  // FE9 review: the board's menu and the panel decide the same way;
+  // #174 SR5 (decision S1): the same rule as the server's PATCH
+  it('decides edit, status, plan, delete and template the same way everywhere', async () => {
     const { taskRights } = await import('./tasks')
-    const task = { created_by: 2, assigned_to: 4, task_members: [{ user_id: 5 }] }
-    expect(taskRights(task, 2, 'teacher')).toEqual({ edit: true, delete: true, template: true })
-    expect(taskRights(task, 3, 'teacher')).toEqual({ edit: true, delete: false, template: true })
-    expect(taskRights(task, 4, 'student')).toEqual({ edit: true, delete: false, template: false })
-    expect(taskRights(task, 8, 'student')).toEqual({ edit: false, delete: false, template: false })
-    expect(taskRights(task, 9, 'admin')).toMatchObject({ delete: true })
-    expect(taskRights({ ...task, is_locked: true }, 2, 'teacher')).toMatchObject({ edit: false })
+    const task = { task_id: 1, created_by: 2, assigned_to: 4, task_members: [{ user_id: 5, flags: 4 }, { user_id: 6, flags: 6 }] }
+    const all = { edit: true, status: true, plan: true }
+    const writeOnly = { edit: true, status: true, plan: false }
+    const statusOnly = { edit: false, status: true, plan: false }
+    const nothing = { edit: false, status: false, plan: false }
+    expect(taskRights(task, 2, 'teacher')).toEqual({ ...all, delete: true, template: true })
+    expect(taskRights(task, 9, 'admin')).toEqual({ ...all, delete: true, template: true })
+    expect(taskRights(task, 9, 'superuser')).toMatchObject(all)
+    expect(taskRights(task, 6, 'student')).toEqual({ ...writeOnly, delete: false, template: false })
+    expect(taskRights(task, 4, 'student')).toEqual({ ...statusOnly, delete: false, template: false })
+    expect(taskRights(task, 5, 'student')).toMatchObject(statusOnly)
+    // a teacher is no owner of other people's tasks
+    expect(taskRights(task, 5, 'teacher')).toEqual({ ...statusOnly, delete: false, template: true })
+    expect(taskRights(task, 3, 'teacher')).toEqual({ ...nothing, delete: false, template: true })
+    expect(taskRights(task, 8, 'student')).toEqual({ ...nothing, delete: false, template: false })
+    expect(taskRights({ ...task, is_locked: true }, 2, 'teacher')).toMatchObject(nothing)
+  })
+
+  // the server reads the rights over the task and every task above it
+  it('takes the rights from the tasks above, as the server does', async () => {
+    const { taskRights } = await import('./tasks')
+    const project = { task_id: 1, created_by: 2, parent_task_id: null, task_members: [{ user_id: 5, flags: 4 }, { user_id: 6, flags: 6 }] }
+    const part = { task_id: 3, created_by: 7, parent_task_id: 1, task_members: [] }
+    const tasks = [project, part]
+    expect(taskRights(part, 2, 'teacher', tasks)).toMatchObject({ edit: true, status: true, plan: true })
+    expect(taskRights(part, 6, 'student', tasks)).toMatchObject({ edit: true, status: true, plan: false })
+    expect(taskRights(part, 5, 'student', tasks)).toMatchObject({ edit: false, status: true, plan: false })
+    // without the list only the task itself counts
+    expect(taskRights(part, 5, 'student')).toMatchObject({ edit: false, status: false })
   })
 })
 

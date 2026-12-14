@@ -94,8 +94,15 @@ export class DocumentGradingService {
    * Lets the student upload again: unlocks the graded document's task. The
    * role is checked by RolesGuard on PATCH /documents/:id/allow-resubmit.
    */
-  async allowResubmit(documentId: number, newDeadline?: Date) {
+  async allowResubmit(
+    documentId: number,
+    newDeadline: Date | undefined,
+    userId: number,
+    role?: string,
+  ) {
     const document = await this.access.getDocument(documentId);
+    // #174 SR8: only a teacher who reaches the document
+    await this.access.assertAccess(documentId, userId, role);
     if (!document.graded_at) {
       throw new BadRequestException(
         "Nur bewertete Dokumente können für Wiedereinreichung freigegeben werden",

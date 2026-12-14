@@ -37,8 +37,11 @@ export abstract class RefreshTokenRepository {
    * rotation finishes before anyone else touches the user's sessions.
    */
   abstract revokeIfActive(id: number, userId: number): Promise<boolean>;
-  /** Ends the session this token belongs to, even if another tab rotated it already. */
-  abstract revokeSessionOfToken(tokenHash: string): Promise<void>;
+  /**
+   * Ends the session this token belongs to, even if another tab rotated it
+   * already; its id, or null for an unknown token (#174 SR6: its sockets end).
+   */
+  abstract revokeSessionOfToken(tokenHash: string): Promise<string | null>;
   /** Revokes all active sessions of the user (password change, M13); returns how many. */
   abstract revokeAllForUser(userId: number): Promise<number>;
   /** #165: the user's not revoked, not expired sessions, the latest use first. */
@@ -48,6 +51,8 @@ export abstract class RefreshTokenRepository {
     userId: number,
     tokenHash: string,
   ): Promise<string | null>;
+  /** #174 SR6: whether the user's session with this id is neither revoked nor expired. */
+  abstract isSessionActive(userId: number, sessionId: string): Promise<boolean>;
   /** #165: revokes the user's active session with this id; false if there is none. */
   abstract revokeSession(userId: number, sessionId: string): Promise<boolean>;
   /** Deletes the rows whose expiry has passed; returns how many. */

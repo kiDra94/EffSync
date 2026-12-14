@@ -167,7 +167,19 @@
       "confirm": "Passwort bestätigen",
       "rule": "7 bis 32 Zeichen",
       "submit": "Konto erstellen",
-      "haveAccount": "Schon ein Konto?"
+      "haveAccount": "Schon ein Konto?",
+      "sentTitle": "Postfach prüfen",
+      "sentLead": "Wir haben eine E-Mail an {email} geschickt.",
+      "sent": "Bestätige darin deine Adresse, dann kannst du dich anmelden. Der Link ist 24 Stunden gültig.",
+      "invalid": {
+        "firstnameShort": "Der Vorname ist zu kurz: mindestens {min} Zeichen.",
+        "lastnameShort": "Der Nachname ist zu kurz: mindestens {min} Zeichen.",
+        "usernameShort": "Der Benutzername ist zu kurz: mindestens {min} Zeichen.",
+        "usernameLong": "Der Benutzername ist zu lang: höchstens {max} Zeichen.",
+        "email": "Gib eine gültige E-Mail-Adresse ein.",
+        "passwordShort": "Das Passwort ist zu kurz: mindestens {min} Zeichen.",
+        "passwordLong": "Das Passwort ist zu lang: höchstens {max} Zeichen."
+      }
     },
     "forgot": {
       "title": "Passwort vergessen?",
@@ -201,7 +213,15 @@
       "google": "Die Anmeldung mit Google hat nicht geklappt. Bitte versuche es noch einmal.",
       "googleAccount": "Dieses Google-Konto passt zu keinem freien Konto. Melde dich mit Benutzername und Passwort an oder wende dich an die Administration.",
       "offline": "Der Server ist gerade nicht erreichbar. Bitte prüfe deine Verbindung.",
-      "length": "Das Passwort muss 7 bis 32 Zeichen lang sein."
+      "length": "Das Passwort muss 7 bis 32 Zeichen lang sein.",
+      "unverified": "Bitte bestätige zuerst deine E-Mail-Adresse. Wir haben dir den Link noch einmal geschickt."
+    },
+    "verify": {
+      "title": "E-Mail bestätigen",
+      "checking": "Wir prüfen deinen Link …",
+      "done": "Deine E-Mail-Adresse ist bestätigt. Du kannst dich jetzt anmelden.",
+      "badLink": "Der Link ist ungültig oder abgelaufen. Melde dich mit deinem Passwort an, dann schicken wir dir einen neuen.",
+      "toLogin": "Zur Anmeldung"
     }
   },
   "dashboard": {
@@ -1147,6 +1167,8 @@
     "next": "Neues Passwort",
     "confirm": "Neues Passwort wiederholen",
     "lengthHint": "7 bis 32 Zeichen. Deine anderen Geräte werden danach abgemeldet.",
+    "noPassword": "Mit Google angemeldet und kein Passwort?",
+    "setPassword": "Passwort über „Passwort vergessen“ festlegen",
     "changePassword": "Passwort ändern",
     "changed": "Passwort geändert.",
     "mismatch": "Die Passwörter stimmen nicht überein.",

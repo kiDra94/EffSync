@@ -1,6 +1,5 @@
 import type { TaskScope } from "../../../../shared/application/task-scope";
 import type {
-  DocumentRecord,
   NewTask,
   ParentLinkRecord,
   ParticipantProfile,
@@ -106,7 +105,6 @@ export abstract class TaskRepository {
     taskId: number,
     userId: number,
   ): Promise<StudentSubmission[]>;
-  abstract findDocuments(taskId: number): Promise<DocumentRecord[]>;
 }
 
 /** A task the deadline jobs work on, with its assignee (M23). */

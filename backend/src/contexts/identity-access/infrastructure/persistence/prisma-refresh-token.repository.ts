@@ -59,9 +59,22 @@ export class PrismaRefreshTokenRepository extends RefreshTokenRepository {
       where: { token_hash: tokenHash },
       select: { user_id: true, session_id: true },
     });
-    if (row) {
-      await this.revokeSession(row.user_id, row.session_id);
-    }
+    if (!row) return null;
+    await this.revokeSession(row.user_id, row.session_id);
+    return row.session_id;
+  }
+
+  async isSessionActive(userId: number, sessionId: string) {
+    const row = await this.unitOfWork.client().refresh_tokens.findFirst({
+      where: {
+        user_id: userId,
+        session_id: sessionId,
+        revoked_at: null,
+        expires_at: { gt: new Date() },
+      },
+      select: { id: true },
+    });
+    return row !== null;
   }
 
   async revokeAllForUser(userId: number) {

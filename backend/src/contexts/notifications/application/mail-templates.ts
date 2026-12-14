@@ -30,6 +30,33 @@ export function generatePasswordResetEmailHtml(link: string): string {
     </div>
   `;
 }
+/** #174 SR10: the link that confirms a registered address. */
+export function generateEmailConfirmationHtml(link: string): string {
+  return `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+      <h2>E-Mail-Adresse bestätigen</h2>
+      <p>Mit dieser Adresse wurde ein EffSync-Konto registriert.</p>
+      <p><a href="${link}" style="background: #667eea; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;">Adresse bestätigen</a></p>
+      <p>Der Link ist 24 Stunden gültig. Wenn du dich nicht registriert hast, kannst du diese E-Mail ignorieren.</p>
+    </div>
+  `;
+}
+
+/** #174 SR10: someone registered with an address that has an account. */
+export function generateAccountExistsHtml(
+  loginLink: string,
+  resetLink: string,
+): string {
+  return `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+      <h2>Du hast schon ein Konto</h2>
+      <p>Jemand wollte mit dieser Adresse ein neues EffSync-Konto anlegen. Zu ihr gibt es bereits ein Konto, deshalb wurde kein neues erstellt.</p>
+      <p><a href="${loginLink}">Zur Anmeldung</a> · <a href="${resetLink}">Passwort vergessen?</a></p>
+      <p>Wenn du das nicht warst, kannst du diese E-Mail ignorieren.</p>
+    </div>
+  `;
+}
+
 /** The deadline reminder (T46). */
 export function generateDeadlineEmailHtml(
   taskTitle: string,

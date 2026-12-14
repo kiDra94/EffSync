@@ -239,5 +239,21 @@ describe("ChatRoomsService (characterization, M2)", () => {
         where: { room_id: 1 },
       });
     });
+
+    // #174 SR2: a rename never writes the room's links, whatever comes in
+    it("writes only the name, even when handed the links", async () => {
+      await service.updateRoom(1, {
+        name: "Neu",
+        task_id: 9,
+        class_id: 1,
+        is_private: false,
+        direct_chat_hash: "direct_2_5",
+      } as { name: string });
+
+      expect(prisma.chat_rooms.update).toHaveBeenCalledWith({
+        where: { room_id: 1 },
+        data: { name: "Neu" },
+      });
+    });
   });
 });

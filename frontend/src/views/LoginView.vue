@@ -51,6 +51,8 @@ onMounted(() => {
 function failure(err, { codeStep = false } = {}) {
   const status = err?.response?.status;
   if (status === 401) return { key: codeStep ? 'auth.error.code' : 'auth.error.credentials' };
+  // #174 SR10: the password was right, the address isn't confirmed yet
+  if (status === 403 && err.response.data?.error === 'EMAIL_NOT_VERIFIED') return { key: 'auth.error.unverified' };
   // httpClient turns a 429 into an Error marked rateLimited
   if (status === 429 || err?.rateLimited) return { key: 'auth.error.tooMany' };
   if (status === 400) return codeStep ? { key: 'auth.error.codeFormat' } : (serverMessage(err) ? { text: serverMessage(err) } : { key: 'auth.error.invalid' });

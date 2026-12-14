@@ -61,7 +61,11 @@ describe("CommentsService - @mention Email Notifications", () => {
         // the visibility rule has its own tests (task.service.spec.ts)
         {
           provide: TaskVisibilityService,
-          useValue: { assertVisible: jest.fn() },
+          // #174 SR11: the mentioned users see the task
+          useValue: {
+            assertVisible: jest.fn(),
+            isVisible: jest.fn().mockResolvedValue(true),
+          },
         },
       ],
     }).compile();

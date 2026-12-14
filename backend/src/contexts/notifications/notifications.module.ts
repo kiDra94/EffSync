@@ -1,5 +1,9 @@
 import { Global, Module } from "@nestjs/common";
-import { PasswordResetMailer } from "../identity-access/application";
+import {
+  PasswordResetMailer,
+  RegistrationMailer,
+} from "../identity-access/application";
+import { RegistrationMail } from "./application/registration-mail";
 import { PrismaModule } from "../../shared/infrastructure/prisma/prisma.module";
 import { CommentMailer } from "./application/comment-mailer";
 import { CommentMailService } from "./application/comment-mail.service";
@@ -54,6 +58,7 @@ import { NotificationsController } from "./presentation/notifications.controller
     { provide: DeadlineMailer, useClass: DeadlineMailService },
     { provide: CommentMailer, useClass: CommentMailService },
     { provide: PasswordResetMailer, useClass: PasswordResetMail },
+    { provide: RegistrationMailer, useClass: RegistrationMail },
     { provide: NotificationRepository, useClass: PrismaNotificationRepository },
     { provide: DigestRepository, useClass: PrismaDigestRepository },
     { provide: EmailLogRepository, useClass: PrismaEmailLogRepository },
@@ -69,6 +74,7 @@ import { NotificationsController } from "./presentation/notifications.controller
     DeadlineMailer,
     CommentMailer,
     PasswordResetMailer,
+    RegistrationMailer,
   ],
 })
 export class NotificationsModule {}

@@ -4,6 +4,8 @@ import { createDocumentServices } from "./documents.fixtures";
 describe("uploads use cases", () => {
   const mockPrismaService = {
     $transaction: jest.fn(),
+    // #174 SR8: a teacher's document scope reads the visible tasks in SQL
+    $queryRaw: jest.fn().mockResolvedValue([]),
     documents: {
       create: jest.fn(),
       findMany: jest.fn(),
@@ -74,7 +76,7 @@ describe("uploads use cases", () => {
   it("notifies teachers when a student uploads a document", async () => {
     const file = {
       originalname: "abgabe.pdf",
-      buffer: Buffer.from("pdf data"),
+      buffer: Buffer.from("%PDF-1.4 data"), // a PDF needs its magic bytes (#174 SR4)
       size: 8,
       mimetype: "application/pdf",
     } as Express.Multer.File;
@@ -104,7 +106,7 @@ describe("uploads use cases", () => {
       { user_id: 3 },
     ]);
 
-    await uploads.create(file, 15, "application/pdf", "student");
+    await uploads.create(file, 15, "student");
 
     expect(mockNotificationsService.create).toHaveBeenCalledTimes(2);
     expect(mockNotificationsService.create).toHaveBeenNthCalledWith(
@@ -207,6 +209,8 @@ describe("uploads use cases", () => {
       task_documents: [],
     });
 
+    // #174 SR8: the document is in the teacher's scope
+    mockPrismaService.documents.count.mockResolvedValue(1);
     const payload = await queries.getDownloadPayload(42, 4, "teacher");
     const chunks: Buffer[] = [];
 
@@ -229,9 +233,9 @@ describe("uploads use cases", () => {
       mimetype: "image/png",
     } as Express.Multer.File;
 
-    await expect(
-      uploads.create(fakePng, 15, "image/png", "student"),
-    ).rejects.toThrow("Dateiinhalt passt nicht zur Endung (.png)");
+    await expect(uploads.create(fakePng, 15, "student")).rejects.toThrow(
+      "Dateiinhalt passt nicht zur Endung (.png)",
+    );
 
     expect(mockPrismaService.documents.create).not.toHaveBeenCalled();
   });
@@ -239,7 +243,7 @@ describe("uploads use cases", () => {
   it("sanitizes uploaded file names before persisting", async () => {
     const file = {
       originalname: "../../boese<script>.pdf",
-      buffer: Buffer.from("pdf data"),
+      buffer: Buffer.from("%PDF-1.4 data"), // a PDF needs its magic bytes (#174 SR4)
       size: 8,
       mimetype: "application/pdf",
     } as Express.Multer.File;
@@ -266,7 +270,7 @@ describe("uploads use cases", () => {
     });
     mockPrismaService.user_roles.findMany.mockResolvedValue([]);
 
-    await uploads.create(file, 15, "application/pdf", "student");
+    await uploads.create(file, 15, "student");
 
     expect(mockPrismaService.documents.create).toHaveBeenCalledWith(
       expect.objectContaining({

@@ -100,8 +100,21 @@ describe('TaskDetailPanel', () => {
       return [...document.querySelectorAll('[role="menuitem"]')].map((i) => i.textContent.trim())
     }
     expect(await items({ role: 'teacher', userId: 2 })).toEqual(['Bearbeiten', 'Als Vorlage speichern', 'Löschen'])
-    expect(await items({ role: 'student', userId: 4 })).toEqual(['Bearbeiten'])
+    // #174 SR5: the assignee doesn't edit the task, a member with W does
+    expect(await items({ role: 'student', userId: 4 })).toEqual([])
+    const withWriter = [{ ...task, task_members: [{ user_id: 6, flags: 6 }] }]
+    expect(await items({ role: 'student', userId: 6, tasks: withWriter })).toEqual(['Bearbeiten'])
     expect(await items({ role: 'student', userId: 8 })).toEqual([])
+  })
+
+  // #174 SR5 (decision S1): the status is everybody's on the task, the rest isn't
+  it('lets the assignee change the status but not the priority', async () => {
+    const assignee = await mountAt(1, { role: 'student', userId: 4 })
+    expect(assignee.find('[data-test="status"] .ui-menu__button').exists()).toBe(true)
+    expect(assignee.find('[data-test="priority"] .ui-menu__button').exists()).toBe(false)
+    document.body.innerHTML = ''
+    const outsider = await mountAt(1, { role: 'teacher', userId: 3 })
+    expect(outsider.find('[data-test="status"] .ui-menu__button').exists()).toBe(false)
   })
 
   it('saves a template from the task', async () => {

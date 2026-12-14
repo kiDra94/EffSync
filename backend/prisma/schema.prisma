@@ -425,6 +425,8 @@ model users {
   username                               String              @unique @db.VarChar
   password_hash                          String?             @db.VarChar
   google_id                              String?             @unique @db.VarChar
+  /// #174 SR10: NULL until a registered account confirms its e-mail
+  email_verified_at                      DateTime?           @default(now()) @db.Timestamp(6)
   created_at                             DateTime?           @default(now()) @db.Timestamp(6)
   updated_at                             DateTime?           @updatedAt @db.Timestamp(6)
   chat_messages                          chat_messages[]

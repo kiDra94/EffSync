@@ -193,6 +193,27 @@ describe('TaskStore', () => {
             // review M16: a refused change (e.g. COMPLETED below 100 %) is rolled back
             expect(store.tasks[0].status).toBe('TODO');
         });
+
+        // #174 SR5: the assignee of a part may not change the project; the
+        // server completes the project itself, so its refusal is no error
+        it('keeps the change of a part when the server refuses its project', async () => {
+            const store = useTaskStore();
+            const rule = { type: 'operator', operator: 'AND', operands: [{ type: 'leaf', task_id: 2 }] };
+            store.tasks = [
+                createMockTask({ task_id: 1, status: 'IN_PROGRESS', progress: 50, auto_complete: true, completion_rule: rule }),
+                createMockTask({ task_id: 2, parent_task_id: 1, status: 'IN_PROGRESS', progress: 100 }),
+            ];
+            vi.mocked(tasksApi.patchTask).mockImplementation(async (id) => {
+                if (String(id) === '1') throw { response: { status: 403 } };
+                return {};
+            });
+
+            await expect(store.changeStatus(2, 'COMPLETED')).resolves.toBeUndefined();
+
+            expect(tasksApi.patchTask).toHaveBeenCalledWith(1, { status: 'COMPLETED', progress: 100 });
+            expect(store.tasks[1].status).toBe('COMPLETED');
+            expect(store.tasks[0]).toMatchObject({ status: 'IN_PROGRESS', progress: 50 });
+        });
     });
 
     describe('getSubtasks', () => {

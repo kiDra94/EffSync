@@ -1,4 +1,10 @@
-import { Global, Module } from "@nestjs/common";
+import {
+  Global,
+  MiddlewareConsumer,
+  Module,
+  NestModule,
+  RequestMethod,
+} from "@nestjs/common";
 import { RealtimeAuthenticator } from "../../shared/application/realtime";
 import { JwtRealtimeAuthenticator } from "./infrastructure/jwt-realtime-authenticator";
 import { ConfigService } from "@nestjs/config";
@@ -44,6 +50,9 @@ import { JwtStrategy } from "./infrastructure/security/jwt.strategy";
 import { LocalStrategy } from "./infrastructure/security/local.strategy";
 import { SessionCleanupJob } from "./infrastructure/session-cleanup.job";
 import { JwtResetTokens } from "./infrastructure/security/jwt-reset-tokens";
+import { JwtEmailVerificationTokens } from "./infrastructure/security/jwt-email-verification-tokens";
+import { EmailVerificationTokens } from "./application/ports/email-verification-tokens";
+import { RegistrationService } from "./application/registration.service";
 import { AesGcmSecretCipher } from "./infrastructure/security/aes-gcm-secret-cipher";
 import { JwtTwoFactorChallenges } from "./infrastructure/security/jwt-two-factor-challenges";
 import { OtplibTotp } from "./infrastructure/security/otplib-totp";
@@ -58,6 +67,7 @@ import { AvatarController } from "./presentation/avatar.controller";
 import { PermissionsGuard } from "./presentation/security/permissions.guard";
 import { RolesGuard } from "./presentation/security/roles.guard";
 import { PasswordChangeGuard } from "./presentation/security/password-change.guard";
+import { ForeignOriginMiddleware } from "./presentation/security/foreign-origin.middleware";
 
 /**
  * identity-access (GOALS.md M11): authentication, users, roles and
@@ -105,6 +115,12 @@ import { PasswordChangeGuard } from "./presentation/security/password-change.gua
     AccountDeletionRegistry,
     { provide: RealtimeAuthenticator, useClass: JwtRealtimeAuthenticator },
     { provide: ResetTokens, useClass: JwtResetTokens },
+    // #174 SR10: registration with e-mail confirmation
+    RegistrationService,
+    {
+      provide: EmailVerificationTokens,
+      useClass: JwtEmailVerificationTokens,
+    },
     { provide: UserRepository, useClass: PrismaUserRepository },
     { provide: PermissionRepository, useClass: PrismaPermissionRepository },
     { provide: RoleRepository, useClass: PrismaRoleRepository },
@@ -127,4 +143,11 @@ import { PasswordChangeGuard } from "./presentation/security/password-change.gua
     PassportModule,
   ],
 })
-export class IdentityAccessModule {}
+export class IdentityAccessModule implements NestModule {
+  // #174 SR12 (L9): before the guards, so before the throttler and bcrypt
+  configure(consumer: MiddlewareConsumer) {
+    consumer
+      .apply(ForeignOriginMiddleware)
+      .forRoutes({ path: "auth/login", method: RequestMethod.POST });
+  }
+}

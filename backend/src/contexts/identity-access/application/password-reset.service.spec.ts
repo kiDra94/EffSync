@@ -18,22 +18,32 @@ describe("PasswordResetService", () => {
     password_hash: "$2b$12$current",
   };
 
-  let users: { findByEmailWithRoles: jest.Mock; findById: jest.Mock };
+  let users: {
+    findByEmailWithRoles: jest.Mock;
+    findById: jest.Mock;
+    confirmEmail: jest.Mock;
+  };
   let tokens: Record<keyof ResetTokens, jest.Mock>;
   let mailer: { sendResetLink: jest.Mock };
   let refreshTokens: { revokeAllForUser: jest.Mock };
   let auth: { setNewPassword: jest.Mock };
   let unitOfWork: { run: jest.Mock };
+  let realtime: { disconnectUser: jest.Mock; disconnectSession: jest.Mock };
   let service: PasswordResetService;
 
   beforeEach(() => {
-    users = { findByEmailWithRoles: jest.fn(), findById: jest.fn() };
+    users = {
+      findByEmailWithRoles: jest.fn(),
+      findById: jest.fn(),
+      confirmEmail: jest.fn().mockResolvedValue(undefined),
+    };
     tokens = {
       sign: jest.fn().mockReturnValue("reset.jwt"),
       subjectOf: jest.fn(),
       verify: jest.fn(),
     };
     mailer = { sendResetLink: jest.fn().mockResolvedValue(undefined) };
+    realtime = { disconnectUser: jest.fn(), disconnectSession: jest.fn() };
     refreshTokens = { revokeAllForUser: jest.fn().mockResolvedValue(2) };
     auth = { setNewPassword: jest.fn().mockResolvedValue(undefined) };
     unitOfWork = {
@@ -48,6 +58,7 @@ describe("PasswordResetService", () => {
       refreshTokens as unknown as RefreshTokenRepository,
       auth as unknown as AuthService,
       unitOfWork as unknown as UnitOfWork,
+      realtime as never,
     );
   });
 
@@ -195,6 +206,8 @@ describe("PasswordResetService", () => {
         expect(auth.setNewPassword).not.toHaveBeenCalled();
         await work({} as Transaction);
         expect(refreshTokens.revokeAllForUser).toHaveBeenCalledWith(9);
+        // #174 SR10: the reset proves the address
+        expect(users.confirmEmail).toHaveBeenCalledWith(9);
       },
     );
 
@@ -202,5 +215,19 @@ describe("PasswordResetService", () => {
 
     expect(unitOfWork.run).toHaveBeenCalledTimes(1);
     expect(auth.setNewPassword).toHaveBeenCalledWith(9, "neues-passwort");
+    // #174 SR6: the live sockets end after the commit
+    expect(realtime.disconnectUser).toHaveBeenCalledWith(9);
+    expect(realtime.disconnectUser.mock.invocationCallOrder[0]).toBeGreaterThan(
+      refreshTokens.revokeAllForUser.mock.invocationCallOrder[0],
+    );
+  });
+
+  it("keeps the sockets when the password change fails", async () => {
+    refreshTokens.revokeAllForUser.mockRejectedValue(new Error("db down"));
+
+    await expect(service.changePassword(9, "neues-passwort")).rejects.toThrow(
+      "db down",
+    );
+    expect(realtime.disconnectUser).not.toHaveBeenCalled();
   });
 });

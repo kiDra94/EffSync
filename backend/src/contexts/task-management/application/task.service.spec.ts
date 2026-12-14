@@ -17,6 +17,7 @@ import { TaskService } from "./task.service";
 import { TaskNotificationsService } from "./task-notifications.service";
 import { TaskVisibilityService } from "./task-visibility.service";
 import { TaskTemplatesService } from "./task-templates.service";
+import { TaskMembersService } from "./task-members.service";
 import {
   BadRequestException,
   ForbiddenException,
@@ -80,6 +81,11 @@ describe("TaskService", () => {
         TaskCompletionService,
         TaskVisibilityService,
         { provide: TaskTemplatesService, useValue: { assertOwner: jest.fn() } },
+        // #174 SR5: who may change which field has its own specs
+        {
+          provide: TaskMembersService,
+          useValue: { editAccess: jest.fn().mockResolvedValue("full") },
+        },
         PrismaUnitOfWork,
         { provide: UnitOfWork, useExisting: PrismaUnitOfWork },
         { provide: TaskRepository, useClass: PrismaTaskRepository },

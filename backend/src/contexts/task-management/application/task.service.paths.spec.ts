@@ -57,7 +57,6 @@ describe("TaskService paths", () => {
       delete: jest.fn(),
       findSubmissionsOf: jest.fn().mockResolvedValue([]),
       findSubtasks: jest.fn().mockResolvedValue([]),
-      findDocuments: jest.fn().mockResolvedValue([]),
       findAllByCreator: jest.fn().mockResolvedValue([]),
     };
     completion = {
@@ -84,6 +83,7 @@ describe("TaskService paths", () => {
       notifications as unknown as TaskNotificationsService,
       {} as TaskVisibilityService,
       { assertOwner: jest.fn() } as unknown as TaskTemplatesService,
+      { editAccess: jest.fn().mockResolvedValue("full") } as never,
     );
   });
 
@@ -393,12 +393,10 @@ describe("TaskService paths", () => {
     });
   });
 
-  it("reads documents, comments and the activity log of an existing task", async () => {
-    await service.getDocuments(1);
+  it("reads comments and the activity log of an existing task", async () => {
     await service.getComments(1);
     await service.getActivityLog(1);
 
-    expect(tasks.findDocuments).toHaveBeenCalledWith(1);
     expect(comments.findForTask).toHaveBeenCalledWith(1);
     expect(activityEntries.findForTask).toHaveBeenCalledWith(1, true);
   });

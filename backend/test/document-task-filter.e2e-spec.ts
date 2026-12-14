@@ -3,7 +3,7 @@ import { Test, TestingModule } from "@nestjs/testing";
 import request from "supertest";
 import { App } from "supertest/types";
 import { AppModule } from "../src/app.module";
-import { AuthService } from "../src/contexts/identity-access/application/auth.service";
+import { SessionService } from "../src/contexts/identity-access/application/session.service";
 import { PrismaService } from "../src/shared/infrastructure/prisma/prisma.service";
 import { createTestApp } from "./setup/create-test-app";
 
@@ -28,7 +28,7 @@ describe("Documents filtered by task (e2e)", () => {
   // four users: tokens straight from the service, past the login's limit of
   // 3 a minute (as task-member-rights.e2e-spec.ts does)
   const login = async (username: string) =>
-    (await app.get(AuthService).issueTokenFor(await idOf(username))).token;
+    (await app.get(SessionService).signIn(await idOf(username))).access.token;
   const get = (url: string, token: string) =>
     request(app.getHttpServer())
       .get(url)
