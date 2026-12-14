@@ -24,6 +24,8 @@ npm run dev        # http://localhost:5174/help/, with the operations manual: DO
 npm run build      # .vitepress/dist; a dead link fails the build
 ```
 
+**With the app:** run the app's Vite dev server as usual (`cd frontend && npm run frontend`) and `npm run dev` here; Vite forwards `/help` to port 5174, so the app's help link opens the manual. The dev server serves the help API of the last build, so run `npm run build` once (and again after changing a page's front matter).
+
 ## Writing
 
 - **App labels:** name a button, menu or field with `<Ui k="nav.tasks" />`. It shows the label from the app's own `frontend/src/locales/de.json` or `en.json`, in the page's language, so the manual says what the app says. Placeholders: `<Ui k="nav.countOpen" :p="{ n: 3 }" />`. An unknown key fails the build.
@@ -31,6 +33,8 @@ npm run build      # .vitepress/dist; a dead link fails the build
 - **Both languages:** a page in `src/manual/` has its twin with the same file name in `src/en/manual/`.
 
 ## The help API
+
+`npm run check:pages` (after a build, in CI too) checks it: every page has a title and a description, its `appRoutes` exist in the app's router, and every page of the user manual has its twin in the other language. `npm run check:pages -- --complete` also wants every screen of the app explained in both languages.
 
 `GET /help/api/v1/pages.json`, public and read-only, written at build time:
 

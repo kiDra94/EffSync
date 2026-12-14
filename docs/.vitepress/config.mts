@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitepress';
 import { sidebarDe, sidebarEn } from './sidebar.ts';
@@ -24,6 +25,27 @@ export default defineConfig({
   // no outside requests: fonts come from the system (school data protection)
   vite: {
     resolve: { alias: { '@app-locales': appLocales } },
+    plugins: [
+      {
+        // the dev server has no buildEnd: it serves the help API of the last
+        // build (npm run build once), so the app's help link works in dev too
+        name: 'effsync-help-api-dev',
+        configureServer(server) {
+          const built = fileURLToPath(new URL('./dist/api/v1/pages.json', import.meta.url));
+          server.middlewares.use(async (req, res, next) => {
+            if (req.url?.split('?')[0] !== '/help/api/v1/pages.json') return next();
+            try {
+              const body = await readFile(built);
+              res.setHeader('Content-Type', 'application/json');
+              res.end(body);
+            } catch {
+              res.statusCode = 404;
+              res.end('{"error":"run npm run build once for the help API"}');
+            }
+          });
+        },
+      },
+    ],
   },
   // H3: the help API (api/v1/pages.json)
   transformPageData(pageData, { siteConfig }) {

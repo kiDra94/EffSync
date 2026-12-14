@@ -85,6 +85,11 @@ jobs:
           DOCS_OPERATIONS: 'true'
         run: npm run build
 
+      # H3-H6: every page has a title and a description, names only app
+      # routes that exist, and has its twin in the other language
+      - name: Help API and pages (check:pages)
+        run: npm run check:pages
+
   backend-tests:
     name: Backend Tests
     runs-on: ubuntu-latest

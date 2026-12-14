@@ -13,3 +13,10 @@ export const API_URL = import.meta.env.VITE_API_URL || '/api'
  * ('') when the API address is relative.
  */
 export const WS_URL = import.meta.env.VITE_WS_URL || API_URL.replace(/\/api\/?$/, '')
+
+/**
+ * #49, #50 (DOCS_GOALS.md H2): the manuals, served by their own container
+ * and forwarded under /help/ by the app's nginx (Vite's dev proxy forwards
+ * it to the docs dev server). VITE_HELP_URL points elsewhere if needed.
+ */
+export const HELP_URL = (import.meta.env.VITE_HELP_URL || '/help/').replace(/\/?$/, '/')

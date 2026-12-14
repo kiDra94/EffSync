@@ -51,3 +51,35 @@ Issues #49 (AP 9.2) and #50 (AP 9.3); plan and decisions in [DOCS_GOALS.md](DOCS
 **`act`:**
 - `docs`: succeeded.
 - `docker`: succeeded. `docs` runs as 101, and the smoke test passed before and after `down`/`up`, including "the manuals and the help API answer through nginx (4 pages)".
+
+## 2026-12-15 – DO3: The help API and the app's help links
+
+**Check of the API (`docs/scripts/check-pages.mjs`, `npm run check:pages`, a CI step of the docs job):**
+- every page has a title and a description, and its URL is under `/help/`
+- each `appRoutes` entry is a route name in `frontend/src/router/index.js`
+- every user manual page has its twin in the other language, with the same app routes
+- `--complete` (from DO6 on): every screen of the app is explained in both languages; `AuthCallback`, `NotFound` and `UiCatalog` are no screens of their own
+- Mutation checks: a misspelled route ("Dashbord") and a missing English twin each fail it.
+
+**The app (H4):**
+- `components/help/HelpLink.vue`: "Hilfe" / "Help" with an icon. It opens in a new tab (`rel="noopener"`) and its name says so for screen readers.
+  - in the account menu, between "Meine Rechte" and the language; clicking it closes the menu
+  - top left on every page in the sign-in frame (`AuthLayout`: login, registration, password, e-mail confirmation, 404). Below 400 px it shows the icon only, so language and theme keep one line; checked at 320, 375 and 420 px, no overflow.
+- `stores/helpStore.js` asks the API once per page load. Components get data through a store (decision Q19); the lint rule found my first version calling the API from the component.
+- `utils/helpPage.js`: the page whose `appRoutes` name the current route, in the app's language. If several pages name it, the one with the fewest routes (the most specific). Otherwise the start page of the language; that is also the link until the API answers, or when it can't.
+- `config/urls.js`: `HELP_URL`, by default `/help/`. With `VITE_HELP_URL` on another host, the page paths are put on that host.
+- The first version built absolute URLs from `window.location`. `ForgotPasswordView.spec.js` replaces `window.location`, and `new URL` threw there. Now a relative `HELP_URL` keeps the API's paths as they are, which needs no `window.location`.
+- `vite.config.js`: the dev server forwards `/help` (with WebSocket for the docs' hot reload) to the docs dev server on 5174. The docs dev server serves the `pages.json` of the last build (a small middleware in `config.mts`), since only the build writes it.
+
+**Tests:**
+- New unit tests: `helpPage.spec.js` (6), `help.spec.js` (3), `helpStore.spec.js` (2), `HelpLink.spec.js` (4), `AccountMenu.spec.js` (2), and one more in `AuthLayout.spec.js`.
+- Mutation checks, each caught:
+  - no sorting by most specific page
+  - no language filter (2 tests)
+  - no retry after a failed request
+  - two requests at the same time
+- Cypress `help-link.cy.js` (3), with the API's answer stubbed in its real format: the login page links the sign-in page; the account menu on `/tasks` links the tasks page; the start page when the API answers 502. Against the backend on the test database: 3 of 3, and `accessibility.cy.js` all green with the new link in the frame.
+
+**Frontend checks:** lint, knip, `check:size`, `check:colors`, `check:i18n` ok; Vitest 1260 of 1260 (was 1242) with the thresholds; build ok.
+
+**Dev flow checked:** the docs dev server on 5174, the app's Vite on 5173. `/help/`, `/help/manual/quick-start` and `/help/api/v1/pages.json` answer through the app's port.

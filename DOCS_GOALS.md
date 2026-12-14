@@ -53,10 +53,10 @@ Each milestone ends with its checks green and a local commit. No push before you
 - [x] CI: a `docs` job (build, dead links fail it); the Docker smoke test checks `/help/` through nginx
 - [x] `DOCS_PROGRESS.md`
 
-### DO3 – The help API and the app's help links
-- [ ] `pages.json` written at build time (H3), with a check that every page has a title, a description and valid app routes
-- [ ] the app: "Hilfe" in the account menu and on the login page, contextual (H4); unit tests and Cypress
-- [ ] Vite dev server forwards `/help` to the docs dev server
+### DO3 – The help API and the app's help links ✓
+- [x] `pages.json` written at build time (H3), with a check that every page has a title, a description and valid app routes
+- [x] the app: "Hilfe" in the account menu and on the login page, contextual (H4); unit tests and Cypress
+- [x] Vite dev server forwards `/help` to the docs dev server
 
 ### DO4 – Operations manual (AP 9.2, #49)
 - [ ] overview, requirements and setup (every variable), start/stop/update/rollback, backup and restore, security, monitoring and logs, mail and Google, troubleshooting, the help container and its API

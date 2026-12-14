@@ -110,6 +110,10 @@
     "permissions": "My permissions",
     "logout": "Log out"
   },
+  "help": {
+    "link": "Help",
+    "newTab": " (opens in a new tab)"
+  },
   "role": {
     "student": "Student",
     "teacher": "Teacher",

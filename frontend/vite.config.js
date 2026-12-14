@@ -21,6 +21,11 @@ export default defineConfig({
         target: 'http://localhost:3000',
         ws: true,
       },
+      // #49, #50: the manuals' dev server (cd docs && npm run dev)
+      '/help': {
+        target: 'http://localhost:5174',
+        ws: true,
+      },
     }
   },
   test: {
