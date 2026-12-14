@@ -122,3 +122,24 @@ Issues #49 (AP 9.2) and #50 (AP 9.3); plan and decisions in [DOCS_GOALS.md](DOCS
 - `check:pages` now also checks links to sections: VitePress checks only links to pages. It resolves relative links (`./setup#…`, `#…`) as the browser does: 83 links, all found. A mutation (`#moving-elsewhere`) fails it.
 - `cron` is no language in VitePress's highlighter: `text` instead.
 - Build with the operations manual: no warning.
+
+## 2026-12-15 – DO5: User manual in German (AP 9.3, #50)
+
+**14 pages** under `docs/src/manual/`, in four groups: Erste Schritte (Kurzanleitung, Anmelden und Konto, Übersicht und Navigation), Arbeiten (Aufgaben und Projekte, Abgaben und Bewertungen, Kalender und Stundenplan, Chat, Dokumente und Notizen), Schule (Klassen, Verwaltung), Mehr (Profil und Einstellungen, Als App installieren, Abläufe nach Rolle, Probleme und Fragen).
+- Every route of the app except `AuthCallback`, `NotFound` and `UiCatalog` is named in the front matter of one page, so the app's help link lands on the right page.
+- Every label of the app comes from `de.json` through `<Ui>` (H5): a renamed button changes the manual with it; an unknown key fails the build.
+- Every rule in the text was read in the code, not guessed. Corrected while writing: Google sign-in also creates a new student account; an account created by an admin gets the Student role too; only the creator sees "Entsperren"; teachers see all classes, and only the admin moves a student out of another class; notes are private; a teacher can't delete documents; the reset link lives 30 minutes; the offline page doesn't reload by itself; the class chat is created when first opened; a student upload notifies every teacher and admin.
+
+**Screenshots (H8):** 26, all from the test database (test backend on 3001, Vite on 5173, seed users), light theme, 1280 px (one at 390 px for the phone), taken with `frontend/scripts/screenshots.mjs`, converted to WebP (quality 80, about 1 MB together) under `docs/src/public/screenshots/de/`. A frame sets them apart from the page; the phone shot keeps phone width.
+
+**Checked:**
+- `check:pages`: all routes exist, all 14 pages resolve their links to sections; the only failures are the missing English twins (DO6).
+- In Chromium on the preview: tables, labels and screenshots render, no console errors, no broken image, phone width (390 px) fine.
+- `pages.json`: 14 German manual pages with their sections.
+
+**Found (for the report, not fixed here):**
+- The reset page always says "Google hat bestätigt, dass du es bist", also after the link from the mail.
+- Every student upload notifies **every** teacher and admin, not only the teacher of the task.
+- A teacher can't delete a document, not even their own upload (only admins and the student who uploaded it, before grading).
+- The admin list shows role names from the database in English ("Teacher", "Student") in the German interface.
+- There is no way in the interface to assign a person to a task (`assigned_to`); only members.

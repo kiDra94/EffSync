@@ -62,9 +62,9 @@ Each milestone ends with its checks green and a local commit. No push before you
 - [x] overview, requirements and setup (every variable), start/stop/update/rollback, backup and restore, security, monitoring and logs, mail and Google, troubleshooting, the help container and its API
 - [x] every command checked against `docker-compose.prod.yml` and the scripts
 
-### DO5 – User manual in German (AP 9.3, #50)
-- [ ] quick start, the areas of the app, workflows per role (student, teacher, admin), troubleshooting and FAQ
-- [ ] screenshots from the test database (H8)
+### DO5 – User manual in German (AP 9.3, #50) ✓
+- [x] quick start, the areas of the app, workflows per role (student, teacher, admin), troubleshooting and FAQ
+- [x] screenshots from the test database (H8)
 
 ### DO6 – User manual in English
 - [ ] the same pages and screenshots in English

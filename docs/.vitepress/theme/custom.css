@@ -21,3 +21,15 @@
   font-weight: 600;
   white-space: nowrap;
 }
+
+/* screenshots of the app stand apart from the page */
+.vp-doc img[src*='/screenshots/'] {
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  box-shadow: 0 2px 12px rgb(0 0 0 / 6%);
+}
+
+/* a phone screenshot at a phone's size, not the column's */
+.vp-doc img[src*='-phone.'] {
+  max-width: 280px;
+}
