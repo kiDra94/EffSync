@@ -483,3 +483,30 @@ Log of issue #174 (plan: [SECURITY_GOALS.md](SECURITY_GOALS.md), findings: [SECU
 | `frontend-e2e` | 117/117 in Chrome and in Edge, with `/verify-email` in the accessibility run |
 | `restore-drill` | passed |
 | `docker` | build and smoke test passed |
+
+## 2026-12-14 – Manual check
+
+**Passed (by the user, against the development database with Mailpit):**
+- Registration of a new account: stored unconfirmed with the Student role, and the confirmation mail arrived.
+- The link confirmed the address, and the login worked afterwards.
+- The two new migrations were applied with `prisma migrate deploy`, without a reset. Existing accounts kept signing in, and the stored document types were rewritten from the extension.
+
+**Found and fixed:** a username of 5 characters did nothing on "Konto erstellen".
+- The form relied on the browser's validation bubble, and the password manager's pop-up covered it.
+- `maxlength` cut long input off without a word.
+- Now `RegisterView` checks the server's rules itself (`novalidate`):
+  - a message at each wrong field, for too short and too long;
+  - `aria-invalid` on the field, and the first wrong field gets the focus;
+  - the message goes away once the field is fixed.
+- Tests:
+  - Cypress `register-validation.cy.js` (4): red on the old form;
+  - two Vitest cases in `RegisterView.spec.js`.
+- Mutations, all caught:
+  - sending despite the messages;
+  - messages that never clear;
+  - no focus;
+  - `maxlength` back;
+  - no `aria-invalid`.
+- A first run of "messages that never clear" survived only because Vite still served the old module. Repeated after Vite had reloaded, it was caught.
+
+**Checks:** Vitest 1242/1242, lint, knip; `act -j frontend-e2e` (Chrome) 121/121.
