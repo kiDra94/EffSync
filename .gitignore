@@ -1,10 +1,6 @@
 # IDEs and Editors
 *.dbdiagram
 .vscode/
-!.vscode/settings.json
-!.vscode/tasks.json
-!.vscode/launch.json
-!.vscode/extensions.json
 .idea/
 .DS_Store
 Thumbs.db
