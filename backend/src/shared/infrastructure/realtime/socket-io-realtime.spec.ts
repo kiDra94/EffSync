@@ -50,7 +50,7 @@ describe("SocketIoRealtime", () => {
     chat = new ChatRealtime(
       rooms as unknown as ChatRoomRepository,
       registry,
-      realtime as RealtimePublisher,
+      realtime,
     );
     chat.onModuleInit();
     socketsLeave = jest.fn();

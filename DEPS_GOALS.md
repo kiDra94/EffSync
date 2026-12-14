@@ -6,7 +6,7 @@ Every dependency of both apps is on its newest major version, `npm audit --omit=
 
 Progress is logged in [DEPS_PROGRESS.md](DEPS_PROGRESS.md), created in milestone DU1.
 
-Status: **you decided 2026-12-14: Node 24 LTS everywhere, every package to its newest major. DU1 done; DU2 next.**
+Status: **you decided 2026-12-14: Node 24 LTS everywhere, every package to its newest major. DU1–DU2 done; DU3 next.**
 
 ## 1. Analysis
 
@@ -65,10 +65,10 @@ Status: **you decided 2026-12-14: Node 24 LTS everywhere, every package to its n
 - [x] CI, both Dockerfiles, the smoke test image
 - [x] all checks green on the current packages (backend unit + e2e, frontend Vitest + Cypress)
 
-### DU2 – NestJS 12 and TypeScript 6
-- [ ] every `@nestjs/*` at once, TypeScript 6, `ts-jest`, `typescript-eslint`
-- [ ] fix the build, the type errors, the lifecycle order, logger output, Swagger, the gateway, the tests
-- [ ] backend: lint, `tsc`, knip, depcruise, unit with thresholds, e2e
+### DU2 – NestJS 12 and TypeScript 6 ✓
+- [x] every `@nestjs/*` at once, TypeScript 6, `ts-jest`, `typescript-eslint`
+- [x] fix the build, the type errors, the lifecycle order, logger output, Swagger, the gateway, the tests
+- [x] backend: lint, `tsc`, knip, depcruise, unit with thresholds, e2e
 
 ### DU3 – Backend runtime packages
 - [ ] `nodemailer` 10 (`@types/nodemailer` only if still needed): SMTP, Mailpit, the JSON outbox in tests

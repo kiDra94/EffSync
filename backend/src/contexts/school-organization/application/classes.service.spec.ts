@@ -55,7 +55,7 @@ describe("ClassesService", () => {
       departments as unknown as DepartmentRepository,
       schedules as unknown as ScheduleRepository,
       permissions as unknown as PermissionsService,
-      unitOfWork as unknown as UnitOfWork,
+      unitOfWork,
     );
   });
 

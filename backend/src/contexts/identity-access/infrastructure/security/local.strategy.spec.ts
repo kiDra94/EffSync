@@ -36,9 +36,9 @@ describe("LocalStrategy", () => {
   ])(
     "rejects %p / %p with 400 before any lookup",
     async (identifier, password) => {
-      await expect(
-        strategy.validate(identifier as string, password as string),
-      ).rejects.toThrow(BadRequestException);
+      await expect(strategy.validate(identifier, password)).rejects.toThrow(
+        BadRequestException,
+      );
       expect(validateCredentials).not.toHaveBeenCalled();
     },
   );

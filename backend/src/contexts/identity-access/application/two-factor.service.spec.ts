@@ -90,12 +90,12 @@ describe("TwoFactorService", () => {
     realtime = { disconnectUser: jest.fn(), disconnectSession: jest.fn() };
     service = new TwoFactorService(
       repository as unknown as TwoFactorRepository,
-      totp as unknown as Totp,
-      cipher as unknown as SecretCipher,
-      challenges as unknown as TwoFactorChallenges,
+      totp,
+      cipher,
+      challenges,
       users as unknown as UserRepository,
       refreshTokens as unknown as RefreshTokenRepository,
-      realtime as never,
+      realtime,
     );
   });
 

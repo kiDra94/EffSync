@@ -34,3 +34,38 @@ Log of issue #176 (plan: [DEPS_GOALS.md](DEPS_GOALS.md)).
   - Cypress in Chrome on the new image: 121/121
   - Docker: both images built on `node:24-bookworm-slim`; the smoke test passed
   - restore drill: 41 tables, 192 rows restored identically
+
+## 2026-12-14 – DU2: NestJS 12 and TypeScript 6
+
+**Done:**
+- `@nestjs/common`, `core`, `platform-express`, `platform-socket.io`, `websockets`, `testing` 12.6; `config` 12.1, `swagger` 12.1, `jwt` 12.0, `passport` 12.0, `schedule` 12.0, `mapped-types` 12.0, `cli` 12.0, `schematics` 12.0; `throttler` 6.8 (its newest, accepts Nest 12).
+- TypeScript 6.0.3, `ts-jest` 29.4.15, `typescript-eslint` 8.76, Jest 30.5.
+- The install order matters: the old lockfile pinned `typescript-eslint` 8.55 (TypeScript `<6`), so it was updated first, as the NestJS guide says.
+- **Jest and the ESM packages:**
+  - Jest loads the ESM-only Nest packages only when Node runs with `--experimental-vm-modules` (Jest 30.5 then uses `require(esm)`); without it every suite fails with "Cannot use import statement outside a module".
+  - All `test*` scripts start Jest as `node --experimental-vm-modules --disable-warning=ExperimentalWarning node_modules/jest/bin/jest.js`, so they work on any shell.
+  - e2e: Jest's VM keeps every loaded module, so the run grew past the 2 GB heap after ~200 s. `workerIdleMemoryLimit: "1GB"` in `test/jest-e2e.json` runs the specs in one worker that is replaced when it outgrows 1 GB; the database is still reset once (`globalSetup`).
+  - knip doesn't read `node … jest.js` as Jest, so `knip.jsonc` names both Jest configs.
+- **TypeScript 6:**
+  - `strict` is on by default now. Only `strictPropertyInitialization` failed (24 DTO fields, which class-transformer fills); it is off in `tsconfig.json`. The other strict checks pass and stay on.
+  - `rootDir` must be set when `outDir` is: `"./"`, so the output stays `dist/src/…` (`start:prod`, the Docker entrypoint).
+- **Deep imports:** Nest 12's packages export only their public API.
+  - `swagger-docs.spec.ts` imports `DECORATORS` from `@nestjs/swagger`.
+  - `digest.jobs.spec.ts`, `task-deadline.jobs.spec.ts`: the `SCHEDULE_CRON_OPTIONS` key is spelled out; a renamed key would leave the read options `undefined` and fail the test.
+- **Lint (typescript-eslint 8.76 with TypeScript 6):**
+  - 50 × `no-unnecessary-type-assertion` fixed by `--fix`, reviewed:
+    - three in production code: `role-permissions.ts`, `google.strategy.ts`, `task.service.ts` (now `completion_rule || undefined`; its unused `Prisma` import removed)
+    - the two `Reflect.get(...) as () => void` in `roles.guard.spec.ts` dropped by hand
+  - 34 × `unbound-method`, all Jest mocks handed to `expect()` (`expect(res.cookie)`): the rule is off for `*.spec.ts` and `test/**` only.
+- Checked against the guide, nothing to change:
+  - `@Optional()` is used once, in `PrismaUserRepository`, which no class extends
+  - no custom pipes
+  - logger calls pass only strings and `Error`s, so the new structured params don't change the output
+  - the lifecycle order: the account-deletion participants register in `onModuleInit`; the deletion e2e tests pass
+
+**Verified:**
+- `tsc`, `lint:check`, knip, depcruise, the context cycles, `build` (output in `dist/src/`) all green
+- unit tests with coverage: 951/951, thresholds met
+- e2e: 378/378 (3 min 26 s)
+- `npm audit --omit=dev` (backend): 33 → 21 findings (1 critical, 18 high, 2 moderate). All left are from Prisma, nodemailer and socket.io: DU3.
+- `act`: backend-tests (951/951, thresholds met), backend-e2e (378/378), docker (images built, smoke test passed)

@@ -35,7 +35,7 @@ describe("ChatMessagesService", () => {
       new PrismaChatMessageRepository(unitOfWork),
       unitOfWork,
       { notify: jest.fn() } as unknown as Notifier,
-      attachments as unknown as AttachmentAccess,
+      attachments,
     );
   });
 

@@ -46,10 +46,7 @@ describe("DigestService", () => {
       markDigested: jest.fn(),
     };
     email = { sendDigestEmail: jest.fn().mockResolvedValue(true) };
-    service = new DigestService(
-      digests as unknown as DigestRepository,
-      email as unknown as EmailService,
-    );
+    service = new DigestService(digests, email as unknown as EmailService);
   });
 
   it("mails a daily user their unread notifications of the last day", async () => {

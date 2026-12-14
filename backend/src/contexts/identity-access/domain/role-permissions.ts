@@ -117,5 +117,5 @@ export function getPermissionsForRole(roleName: string): string[] {
     console.warn(`Rolle "${roleName}" nicht in Konfiguration gefunden`);
     return [];
   }
-  return ROLE_PERMISSIONS_CONFIG[role as RoleName] || [];
+  return ROLE_PERMISSIONS_CONFIG[role] || [];
 }

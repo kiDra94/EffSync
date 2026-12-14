@@ -147,7 +147,7 @@ describe("TaskService: update, delete and subtasks (characterization, M1)", () =
     it("ignores is_locked, locked_reason and locked_until from the body", async () => {
       await service.update(
         1,
-        { is_locked: true, locked_reason: "x", title: "y" } as never,
+        { is_locked: true, locked_reason: "x", title: "y" },
         5,
       );
 

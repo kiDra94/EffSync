@@ -1,7 +1,7 @@
 import { readdirSync, statSync } from "fs";
 import { join } from "path";
 import { GUARDS_METADATA } from "@nestjs/common/constants";
-import { DECORATORS } from "@nestjs/swagger/dist/constants";
+import { DECORATORS } from "@nestjs/swagger";
 import { API_TAGS } from "./app.setup";
 
 // T65 (NFA-10, GOALS.md M30): every controller is documented in Swagger with

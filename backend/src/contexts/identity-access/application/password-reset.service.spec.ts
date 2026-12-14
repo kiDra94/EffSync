@@ -53,12 +53,12 @@ describe("PasswordResetService", () => {
     };
     service = new PasswordResetService(
       users as unknown as UserRepository,
-      tokens as unknown as ResetTokens,
-      mailer as unknown as PasswordResetMailer,
+      tokens,
+      mailer,
       refreshTokens as unknown as RefreshTokenRepository,
       auth as unknown as AuthService,
-      unitOfWork as unknown as UnitOfWork,
-      realtime as never,
+      unitOfWork,
+      realtime,
     );
   });
 

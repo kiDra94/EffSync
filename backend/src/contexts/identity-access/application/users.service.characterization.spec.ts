@@ -95,7 +95,7 @@ describe("UsersService (characterization, M2)", () => {
       new PrismaUserRepository(prisma as unknown as PrismaService),
       { run: (work: () => Promise<unknown>) => work() } as never,
       accountDeletion,
-      { disconnectUser: jest.fn(), disconnectSession: jest.fn() } as never,
+      { disconnectUser: jest.fn(), disconnectSession: jest.fn() },
     );
   });
 
@@ -110,7 +110,7 @@ describe("UsersService (characterization, M2)", () => {
       email: "max@htl.at",
       username: "maxm",
       password: "geheim123",
-    } as never);
+    });
 
     const data = (
       (prisma.users.create.mock.calls as unknown[][])[0][0] as {
@@ -192,7 +192,7 @@ describe("UsersService (characterization, M2)", () => {
   });
 
   it("updates the user with the DTO as is", async () => {
-    await service.update(3, { firstname: "Neu" } as never, 99);
+    await service.update(3, { firstname: "Neu" }, 99);
     expect(prisma.users.update).toHaveBeenCalledWith({
       where: { user_id: 3 },
       data: { firstname: "Neu" },

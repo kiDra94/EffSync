@@ -14,9 +14,7 @@ describe("UserSettingsService", () => {
       find: jest.fn().mockResolvedValue(null),
       save: jest.fn(),
     };
-    service = new UserSettingsService(
-      repository as unknown as UserSettingsRepository,
-    );
+    service = new UserSettingsService(repository);
   });
 
   it("answers light and no language for a user who never chose", async () => {
