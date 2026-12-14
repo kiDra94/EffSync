@@ -58,9 +58,9 @@ Each milestone ends with its checks green and a local commit. No push before you
 - [x] the app: "Hilfe" in the account menu and on the login page, contextual (H4); unit tests and Cypress
 - [x] Vite dev server forwards `/help` to the docs dev server
 
-### DO4 – Operations manual (AP 9.2, #49)
-- [ ] overview, requirements and setup (every variable), start/stop/update/rollback, backup and restore, security, monitoring and logs, mail and Google, troubleshooting, the help container and its API
-- [ ] every command checked against `docker-compose.prod.yml` and the scripts
+### DO4 – Operations manual (AP 9.2, #49) ✓
+- [x] overview, requirements and setup (every variable), start/stop/update/rollback, backup and restore, security, monitoring and logs, mail and Google, troubleshooting, the help container and its API
+- [x] every command checked against `docker-compose.prod.yml` and the scripts
 
 ### DO5 – User manual in German (AP 9.3, #50)
 - [ ] quick start, the areas of the app, workflows per role (student, teacher, admin), troubleshooting and FAQ

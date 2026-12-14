@@ -83,3 +83,42 @@ Issues #49 (AP 9.2) and #50 (AP 9.3); plan and decisions in [DOCS_GOALS.md](DOCS
 **Frontend checks:** lint, knip, `check:size`, `check:colors`, `check:i18n` ok; Vitest 1260 of 1260 (was 1242) with the thresholds; build ok.
 
 **Dev flow checked:** the docs dev server on 5174, the app's Vite on 5173. `/help/`, `/help/manual/quick-start` and `/help/api/v1/pages.json` answer through the app's port.
+
+## 2026-12-15 – DO4: Operations manual (AP 9.2, #49)
+
+**Pages** under `docs/src/en/operations/`, English (H6), in the image only with `DOCS_OPERATIONS=true` (H7):
+- overview: what runs where, the scheduled jobs
+- setup: every variable of `.env.prod`, the first start, the reverse proxy for nginx and Caddy, the first sign-in, checking the installation, Google sign-in
+- operating: everyday commands, update, rollback, moving to another server
+- backup and restore: schedule, off-site copy, restore, drill, and without Docker
+- security: network, secrets with what a leak means and how to change each, roles, the 2FA reset, rate limits, headers, uploads, sessions (ending all of them), updates, data protection
+- monitoring and logs: the health route, the containers' checks, the backend's log lines, log size limits, what to watch
+- troubleshooting: 502, `/help/` 502, sign-in loops, 429, chat not live, mails, Google, 2FA codes, uploads, wrong hours, full disk
+- the manuals' container and the help API
+
+**Checked against the code, and corrected while writing:**
+- Every limit, lifetime and job time: the throttle per route (sign-in, registration, "forgot password", password change and 2FA: 3/min; uploads: 5/min; others `THROTTLE_LIMIT`, counted per route and address); access token 15 min; refresh cookie 7 days; OAuth state 10 min; TOTP 30 s ± 30 s; jobs at 08:00, hourly, 07:00 Vienna time, 03:00.
+- Changing the password ends all *other* sessions. Turning on 2FA ends *all* of them, not "the other ones" as I first wrote. An admin's change of an account ends none: roles are read on every request. Deleting an account moves messages and task work to a placeholder user.
+- `JWT_SECRET` only signs the 15-minute tokens; the sessions are random tokens stored hashed. So a new secret signs nobody out, and "end all sessions" is `DELETE FROM refresh_tokens;`.
+- Two upload error messages I had made up were replaced by the app's own texts.
+
+**Found while writing (fixed in their own commit `#49: fix: …`):**
+- The backend image runs on UTC. The deadline reminder "every day at 08:00" came at 09:00 or 10:00 Vienna time. The day boundaries of "due in n days", "overdue" and the date in reminder mails used UTC too: a deadline at 00:30 Vienna time showed the day before. Development runs on Vienna time, so it never showed.
+- `docker-compose.prod.yml` now passes `TZ` to the backend, default `Europe/Vienna` (the digest already used it). `.env.prod.example` explains it. The CI Docker job checks the backend's time zone.
+
+**Found while checking (fixed in the manual; the README follows in DO7):**
+- Uploaded files are stored **in the database** (`documents.file_blob`; profile pictures in `user_avatars`), not in the `uploads` volume. That volume only holds files of older versions. The README (#173) says "Uploads are on the volume `uploads`".
+- My first backup page had a tar backup of the volume as a must. Now: the dump holds the files, and the tar is only for older installations, with a check whether the volume holds anything.
+
+**Every command tried on a real stack** (`docker-compose.prod.yml`, project `effsync` with the documented volume names, throwaway secrets, port 18081, `DOCS_OPERATIONS=true`), then removed with `down -v`:
+- `up -d --build --wait`: all five services healthy; log lines as documented (41 migrations, roles, Superuser created). Health 200; `/help/`, `/help/en/operations/…` and `pages.json` (12 pages, 8 of them operations) 200; the app's CSP; backend time zone `Europe/Vienna`.
+- Smoke test: task and upload created.
+- `run --rm backup`: the dump in `BACKUP_HOST_DIR`, `-rw------- root`.
+- Then `DELETE FROM documents;`, the documented restore (`stop backend`, `run --rm backup /scripts/restore.sh …`, `start backend`): the document is back with its 26 bytes, and the smoke test downloads it.
+- The tar command for the volume works (the volume was empty, as found above).
+- The SQL of the security page: the 2FA reset by username (`DELETE 0`, valid) and ending all sessions (`DELETE 2`). `grep ' 429 '` matches nginx's log format.
+
+**Check of the site:**
+- `check:pages` now also checks links to sections: VitePress checks only links to pages. It resolves relative links (`./setup#…`, `#…`) as the browser does: 83 links, all found. A mutation (`#moving-elsewhere`) fails it.
+- `cron` is no language in VitePress's highlighter: `text` instead.
+- Build with the operations manual: no warning.

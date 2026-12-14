@@ -3,11 +3,13 @@
 // - every page has a title and a description
 // - every app route a page names exists in frontend/src/router/index.js
 // - every page of the user manual has its twin in the other language
+// - every link to a section (#anchor) on the site finds its heading
 // - with --complete: every screen of the app has a page in both languages
 //
 //   npm run build && npm run check:pages [-- --complete]
 
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
+import { dirname, join, relative } from 'node:path';
 import { parseArgs } from 'node:util';
 
 const { values: opts } = parseArgs({
@@ -47,6 +49,40 @@ for (const page of pages.filter((candidate) => candidate.section === 'manual')) 
   }
 }
 
+// VitePress checks links to pages, not to their sections: the built HTML does
+const dist = dirname(dirname(dirname(opts.pages)));
+async function htmlFiles(dir) {
+  const entries = await readdir(dir, { withFileTypes: true });
+  const nested = await Promise.all(entries.map((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return htmlFiles(path);
+    return entry.name.endsWith('.html') ? [path] : [];
+  }));
+  return nested.flat();
+}
+const urlOfFile = (file) => `/help/${relative(dist, file).replace(/\\/g, '/').replace(/(^|\/)index\.html$/, '$1').replace(/\.html$/, '')}`;
+const idsByUrl = new Map();
+const files = await htmlFiles(dist);
+for (const file of files) {
+  const html = await readFile(file, 'utf8');
+  idsByUrl.set(urlOfFile(file), new Set([...html.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id)));
+}
+let anchorLinks = 0;
+for (const file of files) {
+  const main = (await readFile(file, 'utf8')).match(/<main[\s\S]*<\/main>/)?.[0] ?? '';
+  for (const [, href] of main.matchAll(/href="([^"]*#[^"]+)"/g)) {
+    if (/^[a-z]+:/i.test(href)) continue;
+    // relative links (./setup#…, #…) as the browser resolves them
+    const target = new URL(href, `http://site${urlOfFile(file)}`);
+    const page = target.pathname.replace(/\.html$/, '');
+    const anchor = decodeURIComponent(target.hash.slice(1));
+    anchorLinks += 1;
+    const ids = idsByUrl.get(page);
+    if (!ids) problems.push(`${urlOfFile(file)}: link to ${page}#${anchor}: no such page`);
+    else if (!ids.has(anchor)) problems.push(`${urlOfFile(file)}: link to ${page}#${anchor}: no such section`);
+  }
+}
+
 if (opts.complete) {
   for (const lang of ['de', 'en']) {
     const covered = new Set(pages.filter((page) => page.lang === lang && page.section === 'manual').flatMap((page) => page.appRoutes));
@@ -60,4 +96,4 @@ if (problems.length) {
   console.error(problems.map((problem) => `FAIL ${problem}`).join('\n'));
   process.exit(1);
 }
-console.log(`ok: ${pages.length} pages, ${routes.size} app routes${opts.complete ? ', every screen has a page in both languages' : ''}`);
+console.log(`ok: ${pages.length} pages, ${routes.size} app routes, ${anchorLinks} links to sections${opts.complete ? ', every screen has a page in both languages' : ''}`);
