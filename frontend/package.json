@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.0.0",
   "license": "MIT",
+  "engines": {
+    "node": ">=24.15.0"
+  },
   "type": "module",
   "scripts": {
     "frontend": "vite --port 5173 --strictPort",
@@ -66,5 +69,10 @@
     "vite": "^7.2.4",
     "vitest": "^4.0.17",
     "yaml-eslint-parser": "^2.1.0"
+  },
+  "allowScripts": {
+    "cypress": true,
+    "esbuild": true,
+    "@parcel/watcher": false
   }
 }

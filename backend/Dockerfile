@@ -3,7 +3,7 @@
 # Built by docker-compose.prod.yml; on its own: docker build -t effsync-backend backend
 # Debian (glibc), as in CI and development, so Prisma's engine and bcrypt's
 # prebuilt binary fit without a compiler.
-FROM node:22-bookworm-slim AS base
+FROM node:24-bookworm-slim AS base
 # Prisma's engine needs OpenSSL
 RUN apt-get update \
   && apt-get install -y --no-install-recommends openssl \

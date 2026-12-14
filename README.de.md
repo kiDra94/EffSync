@@ -137,7 +137,7 @@ Das Frontend hält die Daten in Pinia-Stores (`frontend/src/stores/`), die den e
 
 ## Projekt lokal starten
 
-Voraussetzungen: Node.js 22 und eine laufende PostgreSQL-Datenbank.
+Voraussetzungen: Node.js 24 (siehe `.nvmrc`) und eine laufende PostgreSQL-Datenbank.
 
 ### Backend
 

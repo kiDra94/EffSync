@@ -4,7 +4,7 @@ The REST and WebSocket API of EffSync, built with **NestJS 11**, **Prisma 7** an
 
 ## Requirements
 
-- Node.js 22
+- Node.js 24 (`nvm use` reads `.nvmrc`)
 - PostgreSQL 17 (for development; the E2E tests bring their own in Docker)
 - Docker, for the E2E test database
 

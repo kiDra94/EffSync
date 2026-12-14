@@ -5,6 +5,9 @@
   "author": "Dražen Plavšić, Ereny Micail",
   "private": true,
   "license": "MIT",
+  "engines": {
+    "node": ">=24.15.0"
+  },
   "scripts": {
     "build": "nest build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
@@ -153,5 +156,13 @@
         "branches": 75
       }
     }
+  },
+  "allowScripts": {
+    "bcrypt": true,
+    "prisma": true,
+    "@prisma/engines": true,
+    "unrs-resolver": true,
+    "@nestjs/core": false,
+    "@scarf/scarf": false
   }
 }
