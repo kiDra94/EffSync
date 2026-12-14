@@ -115,6 +115,7 @@ Legend: ✅ implemented · 🟡 partially implemented · ❌ not implemented
 | Database | PostgreSQL with Prisma 7 (migrations and seed in `backend/prisma/`) |
 | Testing | Vitest and Cypress (frontend), Jest incl. E2E tests (backend) |
 | CI | GitHub Actions on every push and PR: lint, unused code (`knip`), dependency rules (`dependency-cruiser`), unit tests with coverage thresholds, build, backend E2E tests and the restore drill |
+| Manuals | VitePress 2 (static site in its own nginx container under `/help/`, with a JSON help API) |
 | Thesis | LaTeX (`thesis/main.tex`) |
 
 ## Architecture
@@ -238,10 +239,11 @@ In production (`NODE_ENV=production`) the backend expects a reverse proxy (for e
 
 ### Deployment with Docker
 
-`docker-compose.prod.yml` (issue #173, plan in [DOCKER_GOALS.md](DOCKER_GOALS.md)) runs EffSync with three containers:
+`docker-compose.prod.yml` (issue #173, plan in [DOCKER_GOALS.md](DOCKER_GOALS.md)) runs EffSync with four containers:
 - **`db`**: PostgreSQL 17, with its data on the volume `db-data`
-- **`backend`**: on every start it applies the migrations, writes the base data and starts the API. The base data is the roles, the permissions and, once, the first Superuser. Uploads are on the volume `uploads`.
-- **`frontend`**: nginx serves the app and forwards `/api` and `/socket.io` to the backend. It is the only container with a port.
+- **`backend`**: on every start it applies the migrations, writes the base data and starts the API. The base data is the roles, the permissions and, once, the first Superuser. Uploaded files and profile pictures are stored in the database, so the database backup holds them too; the volume `uploads` only keeps files of older versions. The container runs in the school's time zone (`TZ`, default `Europe/Vienna`), so reminders come at 08:00 local time.
+- **`frontend`**: nginx serves the app and forwards `/api` and `/socket.io` to the backend, and `/help/` to `docs`. It is the only container with a port.
+- **`docs`**: the manuals and their help API under `/help/` (see [Manuals](#manuals)).
 
 HTTPS stays with your reverse proxy, which forwards to that port.
 
@@ -257,6 +259,7 @@ You need Docker Engine with the Compose plugin (v2) and a reverse proxy with a c
    - the first Superuser (`INITIAL_SUPERUSER_*`)
    - SMTP
    - Google (the backend needs values even without Google sign-in; placeholders will do)
+   - `TZ`, only if the school isn't on Vienna time
 
    `.env.prod` stays off git.
 2. **Start:**
@@ -288,7 +291,7 @@ You need Docker Engine with the Compose plugin (v2) and a reverse proxy with a c
 | Task | Command |
 |---|---|
 | Status and health | `… ps` |
-| Logs | `… logs -f backend` (or `frontend`, `db`) |
+| Logs | `… logs -f backend` (or `frontend`, `docs`, `db`) |
 | Stop (data stays) | `… down` |
 | Update | `git pull`, then `… up -d --build`; the backend applies new migrations on start |
 | Back up | `… run --rm backup` writes `effsync-<time>.dump` to `./backups` (`BACKUP_HOST_DIR`, kept `BACKUP_KEEP_DAYS` days) |
@@ -297,7 +300,17 @@ You need Docker Engine with the Compose plugin (v2) and a reverse proxy with a c
 
 - The dumps belong to root and only root can read them, as they hold password hashes.
 - Back up `.env.prod` too, above all `TWO_FACTOR_ENCRYPTION_KEY`.
-- CI builds both images on every pull request, starts the stack and runs `scripts/docker-smoke.mjs` through nginx. It checks sign-in, the live connection, a task, an upload, and that the data survives `down` and `up`.
+- CI builds the images on every pull request, starts the stack and runs `scripts/docker-smoke.mjs` through nginx. It checks sign-in, the live connection, a task, an upload, and that the data survives `down` and `up`.
+
+### Manuals
+
+The user manual (German and English) and the operations manual (English) are a [VitePress](https://vitepress.dev) site in `docs/` (issues #49 and #50, plan in [DOCS_GOALS.md](DOCS_GOALS.md), details in [docs/README.md](docs/README.md)):
+
+- **Where:** under `/help/` of the app, served by the container `docs` (nginx, static files, no database). In development `cd docs && npm run dev` serves it on port 5174, and the app's Vite forwards `/help` there.
+- **In the app:** "Hilfe" in the account menu and on the sign-in pages opens the page for the screen you are on, in your language.
+- **Help API:** `GET /help/api/v1/pages.json` lists every page with its language, title, description, URL, sections and the app screens (`appRoutes`) it explains. It is static JSON, versioned, readable from other origins (CORS `*`), so another tool or a chatbot can link into the manuals.
+- **Labels:** the manuals take the app's button and field names from `frontend/src/locales/`, so they always match the app; an unknown key fails the build. CI builds the site and checks that every screen of the app has a page in both languages.
+- **Operations manual:** setup, operating, backup and restore, security, monitoring and troubleshooting, every command tried on a real stack. It is left out of the image unless built with `DOCS_OPERATIONS=true` in `.env.prod`, so it isn't public by default; it is readable in `docs/src/en/operations/` either way.
 
 ### Backup and restore (runbook)
 
@@ -356,6 +369,8 @@ The project documentation in `documents/` is written in German.
 - [Git workflow](documents/git-flow.md)
 - [Roles and permissions](documents/RBAC_ABAC.md)
 - [ERD (dbdiagram.io)](https://dbdiagram.io/d/685e55b0f413ba3508290b48)
+
+The manuals are in `docs/src/`: the [user manual](docs/src/manual/quick-start.md) in German ([English](docs/src/en/manual/quick-start.md)) and the [operations manual](docs/src/en/operations/index.md); in a running app under `/help/` (see [Manuals](#manuals)).
 
 The backend refactor that aligned the code with the thesis is documented in English:
 

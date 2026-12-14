@@ -37,7 +37,7 @@ A change here applies at once to everyone with the role. Don't take permissions 
 
 ## Resetting two-factor authentication
 
-If someone has lost the phone with their authenticator app, they can't sign in any more. The interface can't reset it yet; the operations team does it with one database command (operations manual, section "Security"). Then the person signs in with the password only and sets up 2FA again.
+If someone has lost the phone with their authenticator app, they can't sign in any more. There is no button for it in the interface yet: the operations team resets the 2FA through the app's API or with one database command (operations manual, section "Security"). Then the person signs in with the password only and sets up 2FA again.
 
 ## Audit log
 

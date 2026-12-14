@@ -115,6 +115,7 @@ Legende: ✅ umgesetzt · 🟡 teilweise umgesetzt · ❌ nicht umgesetzt
 | Datenbank | PostgreSQL mit Prisma 7 (Migrationen und Seed unter `backend/prisma/`) |
 | Tests | Vitest und Cypress (Frontend), Jest inkl. E2E-Tests (Backend) |
 | CI | GitHub Actions bei jedem Push und PR: Lint, ungenutzter Code (`knip`), Abhängigkeitsregeln (`dependency-cruiser`), Unit-Tests mit Coverage-Schwellen, Build, Backend-E2E-Tests und die Restore-Probe |
+| Handbücher | VitePress 2 (statische Website in einem eigenen nginx-Container unter `/help/`, mit einer JSON-Hilfe-API) |
 | Diplomarbeit | LaTeX (`thesis/main.tex`) |
 
 ## Architektur
@@ -238,10 +239,11 @@ Im Produktivbetrieb (`NODE_ENV=production`) erwartet das Backend einen vorgescha
 
 ### Deployment mit Docker
 
-`docker-compose.prod.yml` (Issue #173, Plan in [DOCKER_GOALS.md](DOCKER_GOALS.md)) betreibt EffSync mit drei Containern:
+`docker-compose.prod.yml` (Issue #173, Plan in [DOCKER_GOALS.md](DOCKER_GOALS.md)) betreibt EffSync mit vier Containern:
 - **`db`**: PostgreSQL 17, die Daten liegen auf dem Volume `db-data`
-- **`backend`**: Bei jedem Start spielt es die Migrationen ein, schreibt die Grunddaten und startet die API. Grunddaten sind die Rollen, die Rechte und einmalig der erste Superuser. Uploads liegen auf dem Volume `uploads`.
-- **`frontend`**: nginx liefert die App aus und leitet `/api` und `/socket.io` an das Backend weiter. Es ist der einzige Container mit Port.
+- **`backend`**: Bei jedem Start spielt es die Migrationen ein, schreibt die Grunddaten und startet die API. Grunddaten sind die Rollen, die Rechte und einmalig der erste Superuser. Hochgeladene Dateien und Profilbilder liegen in der Datenbank, das Datenbank-Backup enthält sie also; das Volume `uploads` hält nur Dateien älterer Versionen. Der Container läuft in der Zeitzone der Schule (`TZ`, Standard `Europe/Vienna`), damit Erinnerungen um 08:00 Ortszeit kommen.
+- **`frontend`**: nginx liefert die App aus und leitet `/api` und `/socket.io` an das Backend weiter, `/help/` an `docs`. Es ist der einzige Container mit Port.
+- **`docs`**: die Handbücher und ihre Hilfe-API unter `/help/` (siehe [Handbücher](#handbücher)).
 
 HTTPS bleibt bei deinem Reverse Proxy, der auf diesen Port weiterleitet.
 
@@ -257,6 +259,7 @@ Nötig sind Docker Engine mit dem Compose-Plugin (v2) und ein Reverse Proxy mit 
    - den ersten Superuser (`INITIAL_SUPERUSER_*`)
    - SMTP
    - Google (das Backend braucht Werte auch ohne Google-Anmeldung; Platzhalter genügen)
+   - `TZ`, nur wenn die Schule nicht in der Wiener Zeitzone ist
 
    `.env.prod` kommt nie ins Git.
 2. **Starten:**
@@ -288,7 +291,7 @@ Nötig sind Docker Engine mit dem Compose-Plugin (v2) und ein Reverse Proxy mit 
 | Aufgabe | Befehl |
 |---|---|
 | Status und Health | `… ps` |
-| Logs | `… logs -f backend` (oder `frontend`, `db`) |
+| Logs | `… logs -f backend` (oder `frontend`, `docs`, `db`) |
 | Stoppen (Daten bleiben) | `… down` |
 | Update | `git pull`, dann `… up -d --build`; das Backend spielt neue Migrationen beim Start ein |
 | Sichern | `… run --rm backup` schreibt `effsync-<Zeit>.dump` nach `./backups` (`BACKUP_HOST_DIR`, aufbewahrt `BACKUP_KEEP_DAYS` Tage) |
@@ -297,7 +300,17 @@ Nötig sind Docker Engine mit dem Compose-Plugin (v2) und ein Reverse Proxy mit 
 
 - Die Dumps gehören root und sind nur für root lesbar, weil sie Passwort-Hashes enthalten.
 - `.env.prod` ebenfalls sichern, vor allem `TWO_FACTOR_ENCRYPTION_KEY`.
-- CI baut bei jedem Pull Request beide Images, startet den Stack und prüft ihn mit `scripts/docker-smoke.mjs` über nginx. Geprüft werden Anmeldung, Live-Verbindung, eine Aufgabe, ein Upload und dass die Daten `down` und `up` überstehen.
+- CI baut bei jedem Pull Request die Images, startet den Stack und prüft ihn mit `scripts/docker-smoke.mjs` über nginx. Geprüft werden Anmeldung, Live-Verbindung, eine Aufgabe, ein Upload und dass die Daten `down` und `up` überstehen.
+
+### Handbücher
+
+Das Benutzerhandbuch (Deutsch und Englisch) und das Betriebshandbuch (Englisch) sind eine [VitePress](https://vitepress.dev)-Website in `docs/` (Issues #49 und #50, Plan in [DOCS_GOALS.md](DOCS_GOALS.md), Details in [docs/README.md](docs/README.md)):
+
+- **Wo:** unter `/help/` der App, ausgeliefert vom Container `docs` (nginx, statische Dateien, keine Datenbank). In der Entwicklung liefert `cd docs && npm run dev` sie auf Port 5174 aus, und Vite leitet `/help` dorthin weiter.
+- **In der App:** „Hilfe“ im Kontomenü und auf den Anmeldeseiten öffnet die Seite zum aktuellen Bildschirm, in der eigenen Sprache.
+- **Hilfe-API:** `GET /help/api/v1/pages.json` listet jede Seite mit Sprache, Titel, Beschreibung, URL, Abschnitten und den Bildschirmen der App (`appRoutes`), die sie erklärt. Statisches, versioniertes JSON, von anderen Origins lesbar (CORS `*`), damit ein anderes Werkzeug oder ein Chatbot in die Handbücher verlinken kann.
+- **Beschriftungen:** Die Handbücher nehmen die Namen der Knöpfe und Felder aus `frontend/src/locales/` und stimmen so immer mit der App überein; ein unbekannter Schlüssel lässt den Build scheitern. CI baut die Website und prüft, dass jeder Bildschirm der App in beiden Sprachen eine Seite hat.
+- **Betriebshandbuch:** Einrichtung, Betrieb, Backup und Wiederherstellung, Sicherheit, Überwachung und Fehlersuche; jeder Befehl wurde an einem echten Stack ausprobiert. Es kommt nur mit `DOCS_OPERATIONS=true` in `.env.prod` ins Image und ist damit standardmäßig nicht öffentlich; lesbar ist es immer in `docs/src/en/operations/`.
 
 ### Backup und Wiederherstellung (Runbook)
 
@@ -354,6 +367,8 @@ Weitere Details zum Backend stehen in [`backend/README.md`](backend/README.md).
 - [Git-Workflow](documents/git-flow.md)
 - [Rollen und Berechtigungen](documents/RBAC_ABAC.md)
 - [ERD (dbdiagram.io)](https://dbdiagram.io/d/685e55b0f413ba3508290b48)
+
+Die Handbücher liegen in `docs/src/`: das [Benutzerhandbuch](docs/src/manual/quick-start.md) auf Deutsch ([Englisch](docs/src/en/manual/quick-start.md)) und das [Betriebshandbuch](docs/src/en/operations/index.md); in einer laufenden App unter `/help/` (siehe [Handbücher](#handbücher)).
 
 Das Backend-Refactoring, das den Code an die Diplomarbeit angeglichen hat, ist auf Englisch dokumentiert:
 
