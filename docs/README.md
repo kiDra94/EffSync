@@ -32,9 +32,23 @@ npm run build      # .vitepress/dist; a dead link fails the build
 - **Front matter:** every manual page has a `description` and, where it explains a screen of the app, `appRoutes` with the app's route names (`frontend/src/router/index.js`). The app's help link opens the page whose `appRoutes` contain the current route.
 - **Both languages:** a page in `src/manual/` has its twin with the same file name in `src/en/manual/`.
 
+### Screenshots
+
+The screenshots under `src/public/screenshots/{de,en}/` come from the **test database** only (never real data): start the test database, the backend against it and the frontend as `frontend/README.md` describes under "Screenshots", then use the frontend's screenshot script, for example
+
+```bash
+cd frontend
+node scripts/screenshots.mjs --routes 'teacher:/tasks!board,student:/grades!grades' \
+  --widths 1280 --themes light --axe-widths 0 --lang en --out /tmp/shots
+magick /tmp/shots/teacher-tasks-board-en-light-1280.png -quality 80 \
+  ../docs/src/public/screenshots/en/tasks-board.webp
+```
+
+Light theme, 1280 px wide (390 px for a phone, with `-phone` in the name), WebP at quality 80, the same file name in both languages. The script sets the language through the seed users' settings and puts them back afterwards.
+
 ## The help API
 
-`npm run check:pages` (after a build, in CI too) checks it: every page has a title and a description, its `appRoutes` exist in the app's router, and every page of the user manual has its twin in the other language. `npm run check:pages -- --complete` also wants every screen of the app explained in both languages.
+`npm run check:pages` (after a build, in CI too) checks it: every page has a title and a description, its `appRoutes` exist in the app's router, and every page of the user manual has its twin in the other language. `npm run check:pages -- --complete` also wants every screen of the app explained in both languages; CI runs it like that, so a new screen in the router needs a page.
 
 `GET /help/api/v1/pages.json`, public and read-only, written at build time:
 

@@ -66,8 +66,8 @@ Each milestone ends with its checks green and a local commit. No push before you
 - [x] quick start, the areas of the app, workflows per role (student, teacher, admin), troubleshooting and FAQ
 - [x] screenshots from the test database (H8)
 
-### DO6 – User manual in English
-- [ ] the same pages and screenshots in English
+### DO6 – User manual in English ✓
+- [x] the same pages and screenshots in English
 
 ### DO7 – Docs, CI, your check
 - [ ] README (en/de), `THESIS_ALIGNMENT.md` where AP 9.2 / 9.3 are named

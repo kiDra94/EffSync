@@ -143,3 +143,12 @@ Issues #49 (AP 9.2) and #50 (AP 9.3); plan and decisions in [DOCS_GOALS.md](DOCS
 - A teacher can't delete a document, not even their own upload (only admins and the student who uploaded it, before grading).
 - The admin list shows role names from the database in English ("Teacher", "Student") in the German interface.
 - There is no way in the interface to assign a person to a task (`assigned_to`); only members.
+
+## 2026-12-15 – DO6: User manual in English
+
+- The 14 twins under `docs/src/en/manual/`, the same sections, appRoutes and corrections as the German pages; links to sections point at the English anchors.
+- 26 screenshots in English from the test database (the script switches the seed users' language and puts it back), same names under `screenshots/en/`.
+- CI runs `check:pages -- --complete`: every screen of the app has a page in both languages, so a new route without a page fails the build. Mutation: `Chat` taken out of both chat pages → "app route Chat has no de/en manual page".
+- `<Ui>` shows a whole sentence of the app (a hint, an error message: ends in `.`, `!`, `?` or `:` and has more than three words) as text, and only names (buttons, tabs, fields) as chips; long sentences in chips read badly.
+- `docs/README.md`: how the screenshots are made.
+- Checked: `check:pages --complete` ok (38 pages, 28 routes, 367 links to sections); every English page loads in Chromium without a console error or a broken image.

@@ -9,8 +9,11 @@ import { appLabel } from './appLabel';
 const props = defineProps<{ k: string; p?: Record<string, string | number> }>();
 const { lang } = useData();
 const text = computed(() => appLabel(lang.value.startsWith('en') ? en : de, props.k, props.p));
+// a button, tab or field name is a chip; a whole sentence of the app (a hint,
+// an error message) reads as part of the text
+const sentence = computed(() => /[.!?:]$/.test(text.value.trim()) && text.value.trim().split(/\s+/).length > 3);
 </script>
 
 <template>
-  <span class="ui-label">{{ text }}</span>
+  <span :class="sentence ? 'ui-text' : 'ui-label'">{{ text }}</span>
 </template>

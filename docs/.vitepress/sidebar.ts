@@ -45,7 +45,37 @@ export const sidebarDe: DefaultTheme.Sidebar = {
 const manualEn: DefaultTheme.SidebarItem[] = [
   {
     text: 'Getting started',
-    items: [{ text: 'Quick start', link: '/en/manual/quick-start' }],
+    items: [
+      { text: 'Quick start', link: '/en/manual/quick-start' },
+      { text: 'Signing in and your account', link: '/en/manual/sign-in' },
+      { text: 'Overview and navigation', link: '/en/manual/overview' },
+    ],
+  },
+  {
+    text: 'Working',
+    items: [
+      { text: 'Tasks and projects', link: '/en/manual/tasks' },
+      { text: 'Submissions and grades', link: '/en/manual/submissions' },
+      { text: 'Calendar and timetable', link: '/en/manual/calendar' },
+      { text: 'Chat', link: '/en/manual/chat' },
+      { text: 'Documents and notes', link: '/en/manual/documents' },
+    ],
+  },
+  {
+    text: 'School',
+    items: [
+      { text: 'Classes', link: '/en/manual/classes' },
+      { text: 'Administration', link: '/en/manual/admin' },
+    ],
+  },
+  {
+    text: 'More',
+    items: [
+      { text: 'Profile and settings', link: '/en/manual/profile' },
+      { text: 'Installing the app', link: '/en/manual/app' },
+      { text: 'Workflows by role', link: '/en/manual/workflows' },
+      { text: 'Problems and questions', link: '/en/manual/troubleshooting' },
+    ],
   },
 ];
 
