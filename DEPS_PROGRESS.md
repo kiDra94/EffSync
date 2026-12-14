@@ -103,3 +103,31 @@ Log of issue #176 (plan: [DEPS_GOALS.md](DEPS_GOALS.md)).
 - npm's only fix is a downgrade to Prisma 6.12.
 - **It stays:** `effect` runs only in the Prisma CLI, which parses our own `prisma.config.ts` (`migrate deploy` at container start); no user input reaches it. It goes with the next stable Prisma release.
 - No `overrides`: forcing another version under Prisma's exact pin could break the CLI.
+
+## 2026-12-14 – DU4: Backend tooling
+
+**Done:**
+- eslint 9 → 10.17, `@eslint/js` 10, `globals` 17, `eslint-config-prettier` 10.2, `eslint-plugin-prettier` 5.5.7, prettier 3.10.
+- knip 5 → 6.56 and dependency-cruiser 18.9.1, both still pinned exactly.
+- `@types/node` 24 (matching Node 24, U2), `@types/express` 5.0.6, `@types/multer` 2.3, `@types/pg` 8.23, `@types/passport-jwt` 4.0.2, `@types/supertest` 7.
+- `supertest` 7.3, `autocannon` 8 → 9, `socket.io-client` 4.8.4.
+- What the new tools found:
+  - eslint 10's recommended `preserve-caught-error`: both errors that `test/setup/global-setup.ts` rethrows keep the original as `cause`.
+  - prettier 3.10 writes short union types on one line (`digest.ts`, `swagger-docs.spec.ts`).
+  - knip 6:
+    - `multer` is imported (`memoryStorage`) but came only through `@nestjs/platform-express`. It is now a direct dependency at the same 2.5.0.
+    - `DigestLine` was exported without a user.
+    - `src/main.ts` is found without the `entry` line.
+    - the schema URL now points to knip 6.
+
+**Verified:**
+- `tsc`, `lint:check`, knip, depcruise, the context cycles, `build` green
+- unit tests with coverage: 951/951, thresholds met
+- e2e: 378/378
+- `npm run load-test` (autocannon 9) on the test database, 10 s per run, exit 0, no failed request. p97.5 in ms at 10 / 100 connections:
+  - task list 145 / 1014
+  - task detail 140 / 1043
+  - task-progress 62 / 451
+  - notifications 57 / 446
+  - chat rooms 77 / 553
+  - The last M30 run in PROGRESS.md: 179 / 1235, 122 / 1104, 104 / 815, 83 / 660, 93 / 749.

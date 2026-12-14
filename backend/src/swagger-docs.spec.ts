@@ -51,8 +51,7 @@ describe("Swagger docs of the controllers", () => {
       expect(controller).toBeDefined();
 
       const tags = Reflect.getMetadata(DECORATORS.API_TAGS, controller!) as
-        | string[]
-        | undefined;
+        string[] | undefined;
       expect(tags?.length).toBeGreaterThan(0);
       // review M30: declared with a description in the Swagger setup
       expect(Object.keys(API_TAGS)).toEqual(expect.arrayContaining(tags!));

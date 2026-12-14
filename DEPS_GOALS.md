@@ -6,7 +6,7 @@ Every dependency of both apps is on its newest major version, `npm audit --omit=
 
 Progress is logged in [DEPS_PROGRESS.md](DEPS_PROGRESS.md), created in milestone DU1.
 
-Status: **you decided 2026-12-14: Node 24 LTS everywhere, every package to its newest major. DU1–DU3 done; DU4 next.**
+Status: **you decided 2026-12-14: Node 24 LTS everywhere, every package to its newest major. DU1–DU4 done; DU5 next.**
 
 ## 1. Analysis
 
@@ -76,9 +76,9 @@ Status: **you decided 2026-12-14: Node 24 LTS everywhere, every package to its n
 - [x] `socket.io`, `helmet` 9, `otplib` 13, `class-validator` 0.15, `dotenv` 18, the rest
 - [x] backend checks as in DU2
 
-### DU4 – Backend tooling
-- [ ] eslint 10, `@eslint/js`, `globals`, prettier, knip 6, dependency-cruiser, jest, supertest, autocannon 9, `@types/*`
-- [ ] backend checks as in DU2
+### DU4 – Backend tooling ✓
+- [x] eslint 10, `@eslint/js`, `globals`, prettier, knip 6, dependency-cruiser, jest, supertest, autocannon 9, `@types/*`
+- [x] backend checks as in DU2
 
 ### DU5 – Frontend runtime packages
 - [ ] `vue`, `axios`, `socket.io-client`, pinia 4, vue-router 5, vue-i18n, chart.js, bootstrap, the rest
