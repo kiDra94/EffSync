@@ -2,7 +2,7 @@ import { INestApplication } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import { Test, TestingModule } from "@nestjs/testing";
 import * as bcrypt from "bcrypt";
-import { authenticator } from "otplib";
+import { generateSync } from "otplib";
 import { io, Socket } from "socket.io-client";
 import request from "supertest";
 import { App } from "supertest/types";
@@ -206,7 +206,7 @@ describe("Security: live sockets end with the session (e2e)", () => {
     await http()
       .post("/api/auth/2fa/enable")
       .set(auth)
-      .send({ code: authenticator.generate(secret) })
+      .send({ code: generateSync({ secret }) })
       .expect(204);
 
     expect(await ended).toBe("io server disconnect");

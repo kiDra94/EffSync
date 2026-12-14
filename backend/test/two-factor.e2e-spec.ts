@@ -1,7 +1,7 @@
 import { INestApplication } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
 import * as bcrypt from "bcrypt";
-import { authenticator } from "otplib";
+import { generateSync } from "otplib";
 import request from "supertest";
 import { App } from "supertest/types";
 import { AppModule } from "../src/app.module";
@@ -28,9 +28,10 @@ describe("Two-factor authentication (e2e)", () => {
       .expect(201);
   // the code of the authenticator app, now or some steps of 30 s later
   const codeIn = (steps = 0) =>
-    authenticator
-      .clone({ epoch: Date.now() + steps * 30_000 })
-      .generate(secret);
+    generateSync({
+      secret,
+      epoch: Math.floor(Date.now() / 1000) + steps * 30,
+    });
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({

@@ -69,3 +69,37 @@ Log of issue #176 (plan: [DEPS_GOALS.md](DEPS_GOALS.md)).
 - e2e: 378/378 (3 min 26 s)
 - `npm audit --omit=dev` (backend): 33 → 21 findings (1 critical, 18 high, 2 moderate). All left are from Prisma, nodemailer and socket.io: DU3.
 - `act`: backend-tests (951/951, thresholds met), backend-e2e (378/378), docker (images built, smoke test passed)
+
+## 2026-12-14 – DU3: Backend runtime packages
+
+**Done:**
+- `nodemailer` 8 → 10.6: it brings its own types (TypeScript resolves `dist/cjs/nodemailer.d.ts`), so `@types/nodemailer` is gone. The transport code is unchanged.
+- Prisma 7.4 → 7.10.1 (`prisma`, `@prisma/client`, `@prisma/adapter-pg`), `pg` 8.23; the migrations unchanged. Prisma's `latest` tag points at `8.0.0-rc.43`; 7.10.1 is the newest stable release.
+- `otplib` 12 → 13: the v12 `authenticator` object is gone. `OtplibTotp` (behind the `Totp` port) now uses:
+  - `generateSecret({ length: 20 })`
+  - `generateURI({ issuer, label, secret, digits, period })`
+  - `verifySync({ …, epoch, epochTolerance: 30 })`; the matched step is `floor(epoch / 30) + delta`
+  - otplib 13 counts the epoch in seconds, not milliseconds
+  - the otpauth URL leaves out `period=30&digits=6&algorithm=SHA1`, the defaults of the key URI format that authenticator apps assume; `otplib-totp.spec.ts` expects the new URL
+  - the TOTP spec and the two e2e specs make their codes with `generateSync`
+- `helmet` 8 → 9: Node 22+ and stricter option checks; `helmet()` without options sends exactly the same headers as 8.1 (compared header by header).
+- `class-validator` 0.15, `dotenv` 18 (same `config()` / `dotenv/config` API), `socket.io` 4.8.4, `rxjs` 7.8.2.
+- `npm audit fix` (no `--force`): transitive updates inside the ranges (`engine.io` 6.6.13, `ws` 8.23.2, `socket.io-parser` 4.2.7, `cross-spawn`, `fast-uri`, …).
+- `@parcel/watcher`, new through Jest 30.5 (`--watch`), denied like in the frontend; its prebuilt platform package is enough.
+
+**Tests reviewed:**
+- `otplib-totp.spec.ts`: two mutations of the adapter caught:
+  - no drift tolerance
+  - the epoch in milliseconds
+
+**Verified:**
+- `tsc`, `lint:check`, knip, depcruise, `build` green
+- unit tests with coverage: 951/951, thresholds met
+- e2e: 378/378, before and after `npm audit fix`
+- a mail through nodemailer 10 over SMTP to Mailpit arrived (then deleted)
+
+**Audit (`--omit=dev`), backend:** 3 high findings left, one cause:
+- `@prisma/config` 7.10.1 pins `effect` to exactly 3.20.0, which has a ReDoS in `Schema.TemplateLiteral` (≤ 3.22.0).
+- npm's only fix is a downgrade to Prisma 6.12.
+- **It stays:** `effect` runs only in the Prisma CLI, which parses our own `prisma.config.ts` (`migrate deploy` at container start); no user input reaches it. It goes with the next stable Prisma release.
+- No `overrides`: forcing another version under Prisma's exact pin could break the CLI.

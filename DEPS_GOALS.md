@@ -6,7 +6,7 @@ Every dependency of both apps is on its newest major version, `npm audit --omit=
 
 Progress is logged in [DEPS_PROGRESS.md](DEPS_PROGRESS.md), created in milestone DU1.
 
-Status: **you decided 2026-12-14: Node 24 LTS everywhere, every package to its newest major. DU1–DU2 done; DU3 next.**
+Status: **you decided 2026-12-14: Node 24 LTS everywhere, every package to its newest major. DU1–DU3 done; DU4 next.**
 
 ## 1. Analysis
 
@@ -70,11 +70,11 @@ Status: **you decided 2026-12-14: Node 24 LTS everywhere, every package to its n
 - [x] fix the build, the type errors, the lifecycle order, logger output, Swagger, the gateway, the tests
 - [x] backend: lint, `tsc`, knip, depcruise, unit with thresholds, e2e
 
-### DU3 – Backend runtime packages
-- [ ] `nodemailer` 10 (`@types/nodemailer` only if still needed): SMTP, Mailpit, the JSON outbox in tests
-- [ ] Prisma 7.10 (`prisma`, `@prisma/client`, `@prisma/adapter-pg`, `pg`), migrations unchanged
-- [ ] `socket.io`, `helmet` 9, `otplib` 13, `class-validator` 0.15, `dotenv` 18, the rest
-- [ ] backend checks as in DU2
+### DU3 – Backend runtime packages ✓
+- [x] `nodemailer` 10 (`@types/nodemailer` only if still needed): SMTP, Mailpit, the JSON outbox in tests
+- [x] Prisma 7.10 (`prisma`, `@prisma/client`, `@prisma/adapter-pg`, `pg`), migrations unchanged
+- [x] `socket.io`, `helmet` 9, `otplib` 13, `class-validator` 0.15, `dotenv` 18, the rest
+- [x] backend checks as in DU2
 
 ### DU4 – Backend tooling
 - [ ] eslint 10, `@eslint/js`, `globals`, prettier, knip 6, dependency-cruiser, jest, supertest, autocannon 9, `@types/*`
