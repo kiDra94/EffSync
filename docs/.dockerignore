@@ -1,0 +1,7 @@
+# Only what the image build needs (#49, #50)
+node_modules
+.vitepress/cache
+.vitepress/dist
+.vitepress/nginx
+Dockerfile
+.dockerignore

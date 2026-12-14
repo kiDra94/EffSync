@@ -1,0 +1,63 @@
+# EffSync manuals
+
+The user manual (German and English) and the operations manual (English) of EffSync, built with [VitePress](https://vitepress.dev) and served by a container of their own under `/help/` (issues #49 and #50, plan in [DOCS_GOALS.md](../DOCS_GOALS.md)).
+
+| Path | What |
+|---|---|
+| `src/manual/` | user manual, German (`/help/manual/…`) |
+| `src/en/manual/` | user manual, English (`/help/en/manual/…`) |
+| `src/en/operations/` | operations manual, English (`/help/en/operations/…`); in the image only with `DOCS_OPERATIONS=true` |
+| `src/public/` | logo and screenshots |
+| `.vitepress/config.mts`, `sidebar.ts` | site settings and the page order |
+| `.vitepress/helpApi.ts` | the help API (`api/v1/pages.json`), written at build time |
+| `.vitepress/theme/` | the `<Ui>` component and the colors |
+| `scripts/security-headers.mjs` | the container's CSP, with the hashes of VitePress's inline scripts |
+
+## Running it
+
+Node 24, as the apps.
+
+```bash
+cd docs
+npm ci
+npm run dev        # http://localhost:5174/help/, with the operations manual: DOCS_OPERATIONS=true npm run dev
+npm run build      # .vitepress/dist; a dead link fails the build
+```
+
+## Writing
+
+- **App labels:** name a button, menu or field with `<Ui k="nav.tasks" />`. It shows the label from the app's own `frontend/src/locales/de.json` or `en.json`, in the page's language, so the manual says what the app says. Placeholders: `<Ui k="nav.countOpen" :p="{ n: 3 }" />`. An unknown key fails the build.
+- **Front matter:** every manual page has a `description` and, where it explains a screen of the app, `appRoutes` with the app's route names (`frontend/src/router/index.js`). The app's help link opens the page whose `appRoutes` contain the current route.
+- **Both languages:** a page in `src/manual/` has its twin with the same file name in `src/en/manual/`.
+
+## The help API
+
+`GET /help/api/v1/pages.json`, public and read-only, written at build time:
+
+```json
+{
+  "version": 1,
+  "pages": [
+    {
+      "id": "manual/tasks",
+      "lang": "de",
+      "section": "manual",
+      "title": "Aufgaben",
+      "description": "…",
+      "url": "/help/manual/tasks",
+      "appRoutes": ["TaskList", "TaskDetail"],
+      "headings": [{ "text": "Eine Aufgabe anlegen", "url": "/help/manual/tasks#eine-aufgabe-anlegen" }]
+    }
+  ]
+}
+```
+
+`section` is `start`, `manual` or `operations`. A breaking change to the format gets a new version (`/api/v2/`), and `v1` stays until the app no longer asks for it.
+
+## The container
+
+`docs/Dockerfile` builds the site and serves it with nginx (unprivileged, port 8080, no port published). `docker-compose.prod.yml` builds it as the service `docs` and hands in the app's language files as the build context `locales`; the frontend's nginx forwards `/help/` to it. By hand:
+
+```bash
+docker build --build-context locales=frontend/src/locales -t effsync-docs docs
+```

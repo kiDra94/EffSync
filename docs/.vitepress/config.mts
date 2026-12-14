@@ -1,0 +1,99 @@
+import { fileURLToPath } from 'node:url';
+import { defineConfig } from 'vitepress';
+import { sidebarDe, sidebarEn } from './sidebar.ts';
+import { collectPage, writeHelpApi } from './helpApi.ts';
+
+// EffSync's manuals (#49, #50, DOCS_GOALS.md): the user manual in German (the
+// root) and English (/en/), the operations manual in English (/en/operations/,
+// H6). Served by the docs container under /help/ (H2).
+
+// H7: the operations manual is in the image only when asked for
+const withOperations = process.env.DOCS_OPERATIONS === 'true';
+// H5: the app's own labels; the Docker build hands them in from outside
+const appLocales = process.env.EFFSYNC_LOCALES
+  ?? fileURLToPath(new URL('../../frontend/src/locales', import.meta.url));
+
+export default defineConfig({
+  srcDir: 'src',
+  base: '/help/',
+  cleanUrls: true,
+  srcExclude: withOperations ? [] : ['en/operations/**'],
+  title: 'EffSync Hilfe',
+  description: 'Handbuch für EffSync',
+  head: [['link', { rel: 'icon', type: 'image/svg+xml', href: '/help/logo.svg' }]],
+  // no outside requests: fonts come from the system (school data protection)
+  vite: {
+    resolve: { alias: { '@app-locales': appLocales } },
+  },
+  // H3: the help API (api/v1/pages.json)
+  transformPageData(pageData, { siteConfig }) {
+    collectPage(pageData, siteConfig.site.base);
+  },
+  buildEnd: writeHelpApi,
+  themeConfig: {
+    logo: '/logo.svg',
+    siteTitle: 'EffSync',
+    search: {
+      provider: 'local',
+      options: {
+        locales: {
+          root: {
+            translations: {
+              button: { buttonText: 'Suchen', buttonAriaLabel: 'Im Handbuch suchen' },
+              modal: {
+                displayDetails: 'Details anzeigen',
+                resetButtonTitle: 'Suche löschen',
+                backButtonTitle: 'Suche schließen',
+                noResultsText: 'Keine Treffer für',
+                footer: {
+                  selectText: 'öffnen',
+                  navigateText: 'wechseln',
+                  closeText: 'schließen',
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+  locales: {
+    root: {
+      label: 'Deutsch',
+      lang: 'de',
+      themeConfig: {
+        nav: [{ text: 'Handbuch', link: '/manual/quick-start' }],
+        sidebar: sidebarDe,
+        outline: { label: 'Auf dieser Seite', level: [2, 3] },
+        docFooter: { prev: 'Zurück', next: 'Weiter' },
+        darkModeSwitchLabel: 'Darstellung',
+        lightModeSwitchTitle: 'Helle Darstellung',
+        darkModeSwitchTitle: 'Dunkle Darstellung',
+        sidebarMenuLabel: 'Menü',
+        returnToTopLabel: 'Nach oben',
+        langMenuLabel: 'Sprache',
+        skipToContentLabel: 'Zum Inhalt springen',
+        notFound: {
+          title: 'Seite nicht gefunden',
+          quote: 'Diese Seite gibt es im Handbuch nicht.',
+          linkLabel: 'Zur Startseite',
+          linkText: 'Zur Startseite',
+        },
+      },
+    },
+    en: {
+      label: 'English',
+      lang: 'en',
+      title: 'EffSync Help',
+      description: 'Manual for EffSync',
+      themeConfig: {
+        nav: [
+          { text: 'Manual', link: '/en/manual/quick-start' },
+          ...(withOperations ? [{ text: 'Operations', link: '/en/operations/' }] : []),
+        ],
+        sidebar: sidebarEn(withOperations),
+        outline: { label: 'On this page', level: [2, 3] },
+      },
+    },
+  },
+});

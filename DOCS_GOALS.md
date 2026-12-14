@@ -46,12 +46,12 @@ Each milestone ends with its checks green and a local commit. No push before you
 ### DO1 – Plan
 - [x] this file
 
-### DO2 – The docs site and its container
-- [ ] `docs/`: VitePress, German and English, base `/help/`, local search, the `<Ui>` labels (H5)
-- [ ] `docs/Dockerfile` (build, then nginx-unprivileged), security headers with a CSP for the site
-- [ ] `docker-compose.prod.yml`: service `docs`; `frontend/nginx.conf` forwards `/help/`
-- [ ] CI: a `docs` job (build, dead links fail it); the Docker smoke test checks `/help/` through nginx
-- [ ] `DOCS_PROGRESS.md`
+### DO2 – The docs site and its container ✓
+- [x] `docs/`: VitePress, German and English, base `/help/`, local search, the `<Ui>` labels (H5)
+- [x] `docs/Dockerfile` (build, then nginx-unprivileged), security headers with a CSP for the site
+- [x] `docker-compose.prod.yml`: service `docs`; `frontend/nginx.conf` forwards `/help/`
+- [x] CI: a `docs` job (build, dead links fail it); the Docker smoke test checks `/help/` through nginx
+- [x] `DOCS_PROGRESS.md`
 
 ### DO3 – The help API and the app's help links
 - [ ] `pages.json` written at build time (H3), with a check that every page has a title, a description and valid app routes

@@ -59,6 +59,32 @@ jobs:
       - name: Build
         run: npm run build
 
+  docs:
+    # #49, #50 (DOCS_GOALS.md): the manuals build with the operations manual
+    # in (a dead link fails the build)
+    name: Manuals
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./docs
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: 'npm'
+          cache-dependency-path: './docs/package-lock.json'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Build both manuals
+        env:
+          DOCS_OPERATIONS: 'true'
+        run: npm run build
+
   backend-tests:
     name: Backend Tests
     runs-on: ubuntu-latest
@@ -308,7 +334,7 @@ jobs:
 
       - name: The containers run without root
         run: |
-          for service in backend frontend; do
+          for service in backend frontend docs; do
             uid=$($COMPOSE exec -T $service id -u)
             echo "$service runs as $uid"
             test "$uid" != 0
