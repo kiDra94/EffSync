@@ -40,7 +40,7 @@ Each fix has a test that replays the attack. That test failed on the old code an
 | L9 | Fixed: the check runs as middleware before the guards | SR12 |
 | L10 | Fixed: nginx sends CSP, `X-Frame-Options`, `nosniff` and more | SR4 |
 | L11 | Fixed: Swagger only outside production or with `ENABLE_SWAGGER=true` | SR12 |
-| L12 | **Open:** its own issue for the dependency updates | – |
+| L12 | **Open:** the major upgrades in issue #176 (NestJS 12, nodemailer 10) | – |
 | Policy question | Decided: teachers see a task's documents only if they see the task (decision S3) | SR8 |
 
 ## Summary

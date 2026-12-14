@@ -4,7 +4,7 @@ Issue #174, branch `174-complete-security-review` (from `development` at `078ac4
 
 The findings of [SECURITY_REVIEW.md](SECURITY_REVIEW.md) get fixed, one at a time. Progress is logged in [SECURITY_PROGRESS.md](SECURITY_PROGRESS.md).
 
-Status: **decisions made 2026-12-13 (S1–S10 below). SR1–SR12 done; SR13 done except the L12 issue and your manual check.**
+Status: **decisions made 2026-12-13 (S1–S10 below). SR1–SR12 done; SR13 done except your manual check.**
 
 ## Workflow
 
@@ -121,6 +121,6 @@ For each finding, in this loop until it is fixed:
 
 - [x] `SECURITY_REVIEW.md`: the status of each finding.
 - [x] READMEs (en/de), `.env.prod.example` (`ENABLE_SWAGGER`), `THESIS_ALIGNMENT.md`.
-- [ ] Issue for L12.
+- [x] Issue for L12: #176, with the major upgrades (NestJS 12, nodemailer 10) and fixing what they break.
 - [x] All checks, including `act` for the CI jobs.
 - [ ] Your manual check.

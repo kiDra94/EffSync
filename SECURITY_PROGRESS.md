@@ -463,7 +463,7 @@ Log of issue #174 (plan: [SECURITY_GOALS.md](SECURITY_GOALS.md), findings: [SECU
 - `backend/README.md`: Swagger in production, registration with confirmation.
 - `THESIS_ALIGNMENT.md`: notes on T02, T09, T49, T65, T76, T90, T96, T98, T128.
   - T98 deviates on purpose: the thesis says an accepted registration answers `201 Created`; it is `202 Accepted` since SR10 (decision S8). The throttle the claim is about is unchanged.
-- The text for the L12 issue is drafted; it is opened once you say yes.
+- L12 became issue #176: the newest major versions (NestJS 12, `nodemailer` 10, Prisma 7.10, `axios`, `vue`), fixing whatever they break. The thesis is graded long ago, so the larger upgrade is fine.
 
 **Found in the full run:**
 - `act -j backend-tests` failed on the coverage threshold of `auth.service.ts`: branches 88.23 % of 90 %.
