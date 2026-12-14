@@ -234,3 +234,16 @@ Log of issue #176 (plan: [DEPS_GOALS.md](DEPS_GOALS.md)).
 - restore drill: 41 tables, 192 rows
 - docker: smoke test passed
 - No act container left.
+
+## 2026-12-14 – DU7: Your manual check
+
+Passed (you, 2026-12-14), on the dev database with Node 24, the Vite 8 dev server and Mailpit:
+- login, reload and logout; Google sign-in
+- registration with its confirmation mail (`testschuler1`, confirmed)
+- chat live between two windows
+- an upload to a task (a PNG on task 8) and opening it as a preview
+- 2FA
+
+Notes from the check:
+- "Zu viele Versuche": the login limit of 3 attempts a minute per IP (since #22, February 2026), reached by switching accounts quickly. Not a change of #176.
+- The preview opens as a `blob:` address on purpose (#174 SR3, SR11): the file comes through the authenticated download route, and only PDF, images and text open in a tab.

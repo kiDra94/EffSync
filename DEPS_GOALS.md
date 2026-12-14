@@ -6,7 +6,7 @@ Every dependency of both apps is on its newest major version, `npm audit --omit=
 
 Progress is logged in [DEPS_PROGRESS.md](DEPS_PROGRESS.md), created in milestone DU1.
 
-Status: **you decided 2026-12-14: Node 24 LTS everywhere, every package to its newest major. DU1–DU6 done; DU7 waits for your manual check.**
+Status: **you decided 2026-12-14: Node 24 LTS everywhere, every package to its newest major. DU1–DU7 done; your manual check passed 2026-12-14.**
 
 ## 1. Analysis
 
@@ -89,8 +89,8 @@ Status: **you decided 2026-12-14: Node 24 LTS everywhere, every package to its n
 - [x] vite 8, vitest 5, cypress 16, eslint 10 with its plugins, knip 6, jsdom, concurrently 10, json-server, Playwright
 - [x] frontend checks as in DU5
 
-### DU7 – Audit, docs, CI, your check
+### DU7 – Audit, docs, CI, your check ✓
 - [x] `npm audit --omit=dev`: no high or critical, or written here why one stays (frontend none; backend `effect` under Prisma, DU3)
 - [x] READMEs (Node 24, NestJS 12), THESIS_ALIGNMENT where versions are named, `SECURITY_REVIEW.md` L12
 - [x] `act`: every CI job, including the Docker smoke test and the restore drill
-- [ ] your manual check: login, Google sign-in, mails, chat (live), uploads
+- [x] your manual check: login, Google sign-in, mails, chat (live), uploads (2026-12-14)
