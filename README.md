@@ -190,7 +190,7 @@ The API authenticates every request with a short-lived access token (a JWT, 15 m
 - **Refresh:** `POST /api/auth/refresh` rotates the cookie and returns a new access token.
 - **Logout:** `POST /api/auth/logout` revokes the session and clears the cookie.
 - **Sessions:** `GET /api/auth/sessions` lists the own active sessions with their device (browser and system only, no IP address) and marks the one of this browser's cookie; `DELETE /api/auth/sessions/:id` signs one out. Both need the access token. The profile shows them in the "Sitzungen" tab.
-- **Frontend:** the access token lives in memory only. After a reload the frontend gets a new one through the cookie; the browser's storage (`localStorage`, `sessionStorage`) holds nothing.
+- **Frontend:** the access token lives in memory only. After a reload the frontend gets a new one through the cookie; the browser's storage (`localStorage`, `sessionStorage`) holds no token and no user data. The one entry is Vue Router's scroll positions (`vue-router:scroll` in `sessionStorage`, paths and coordinates only).
 
 **CSRF:**
 - Every route except refresh and logout accepts only the header, which another site can't make the browser send. The session list reads the cookie too, but only to mark the current session, and needs the header as well.

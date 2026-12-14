@@ -195,3 +195,22 @@ Cypress.Commands.add('checkA11y', (label) => {
       });
   });
 });
+
+// #149: the browser's storage holds nothing of the sign-in or the user.
+// #176: Vue Router 5 keeps scroll positions in sessionStorage under
+// vue-router:scroll ({ "<history index><path>": { left, top } }), without an
+// option to turn it off; that key alone is allowed, and only with positions
+const ROUTER_SCROLL_KEY = 'vue-router:scroll';
+Cypress.Commands.add('expectNoAppStorage', () => {
+  cy.window({ log: false }).then((win) => {
+    expect(win.localStorage.length, 'localStorage entries').to.eq(0);
+    const keys = Array.from({ length: win.sessionStorage.length }, (_, i) => win.sessionStorage.key(i));
+    expect(keys.filter((key) => key !== ROUTER_SCROLL_KEY), 'sessionStorage entries besides the router\'s').to.deep.eq([]);
+    const positions = JSON.parse(win.sessionStorage.getItem(ROUTER_SCROLL_KEY) ?? '{}');
+    Object.entries(positions).forEach(([entry, position]) => {
+      expect(Object.keys(position).sort(), `scroll position of ${entry}`).to.deep.eq(['left', 'top']);
+      expect(position.left, `left of ${entry}`).to.be.a('number');
+      expect(position.top, `top of ${entry}`).to.be.a('number');
+    });
+  });
+});

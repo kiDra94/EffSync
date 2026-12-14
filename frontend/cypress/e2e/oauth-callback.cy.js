@@ -59,11 +59,8 @@ describe('OAuth Callback E2E', () => {
     cy.url({ timeout: 10000 }).should('include', '/dashboard');
     cy.url().should('not.contain', 'test.oauth.jwt');
 
-    // nothing is stored in the browser (#149)
-    cy.window().then((win) => {
-      expect(win.localStorage.length).to.eq(0);
-      expect(win.sessionStorage.length).to.eq(0);
-    });
+    // nothing of the sign-in is stored in the browser (#149, #176)
+    cy.expectNoAppStorage();
 
     // #147 FE7: the dashboard greets the user by first name
     cy.get('h1').should('be.visible').and('contain', 'OAuth');

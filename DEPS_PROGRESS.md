@@ -131,3 +131,40 @@ Log of issue #176 (plan: [DEPS_GOALS.md](DEPS_GOALS.md)).
   - notifications 57 / 446
   - chat rooms 77 / 553
   - The last M30 run in PROGRESS.md: 179 / 1235, 122 / 1104, 104 / 815, 83 / 660, 93 / 749.
+- `act` after DU3 and DU4: backend-tests (951/951, thresholds met), backend-e2e (378/378), docker (smoke test passed), restore drill (41 tables, 192 rows) all green
+
+## 2026-12-14 – DU5: Frontend runtime packages
+
+**Done:**
+- Pinia 3 → 4.1: ESM only; `@vue/devtools-api` 8 is now a required peer, so it is a direct dependency. No code change.
+- Vue Router 4 → 5.7: the file-based routing that moved into the package is opt-in (`vue-router/vite`). Without it nothing changes, except the scroll positions (below).
+- `vue` 3.5.47, `axios` 1.22, `socket.io-client` 4.8.4, `vue-i18n` 11.5, `chart.js` 4.6, `vue-chartjs` 5.3.7, `bootstrap` 5.3.9, `sass` 1.109, `@lucide/vue` 1.91, `@fontsource-variable/inter` 5.3.2.
+- `npm audit fix` (no `--force`) for the rest: `npm audit --omit=dev` finds nothing in the frontend.
+- **Vue Router 5 and the browser storage (U8, yours):**
+  - Vue Router 5 keeps the scroll positions in `sessionStorage` under `vue-router:scroll` (`{ "<history index><path>": { left, top } }`), so they survive a reload; there's no option to turn it off.
+  - #149 promised an empty `localStorage` and `sessionStorage`, and two Cypress specs failed: `session-storage.cy.js`, `oauth-callback.cy.js`.
+  - You decided 2026-12-14: the router's key is allowed.
+  - The new command `cy.expectNoAppStorage()` (`cypress/support/commands.js`), used by both specs, checks:
+    - `localStorage` is empty
+    - `sessionStorage` holds no key but the router's
+    - every entry in it is exactly `{ left, top }` with numbers
+  - README (both languages) and `frontend/README.md` say so.
+- Bundle (the main chunk, minified): 462 → 498 kB, gzip 160 → 172 kB. Measured per package from the source maps against a build of the DU4 commit:
+  - axios 36 → 60 kB (inside 1.x)
+  - Vue +8 kB, vue-i18n and intlify +4 kB
+  - Vue Router −1 kB
+  - the app's own code unchanged
+
+**Tests reviewed:**
+- `cy.expectNoAppStorage()`: red before (the old check on Vue Router 5); two mutations of the app caught, 3 of 4 tests red each time:
+  - a token under its own key in `sessionStorage`
+  - a token inside the router's entry
+- Then green again.
+- The Vitest warnings (379 `[Vue warn]`/`[intlify]` lines) are the same before and after, compared on the DU4 build.
+
+**Verified:**
+- `lint:check`, knip, `check:size`, `check:colors`, `check:i18n` green
+- Vitest with coverage: 1242/1242
+- `build` green
+- Cypress, locally as in CI (test backend on 3001, preview build, Chromium): 121/121
+- `act` frontend-tests green; `act` frontend-e2e before the fix: 118/121 (the two storage specs)

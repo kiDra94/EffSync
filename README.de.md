@@ -190,7 +190,7 @@ Die API authentifiziert jede Anfrage mit einem kurzlebigen Access-Token (ein JWT
 - **Refresh:** `POST /api/auth/refresh` rotiert es und liefert einen neuen Access-Token.
 - **Logout:** `POST /api/auth/logout` widerruft die Sitzung und löscht das Cookie.
 - **Sitzungen:** `GET /api/auth/sessions` listet die eigenen aktiven Sitzungen mit ihrem Gerät (nur Browser und System, keine IP-Adresse) und markiert die des Cookies dieses Browsers; `DELETE /api/auth/sessions/:id` meldet eine ab. Beide brauchen den Access-Token. Das Profil zeigt sie im Tab „Sitzungen“.
-- **Frontend:** Der Access-Token liegt nur im Speicher. Nach einem Reload holt das Frontend über das Cookie einen neuen; der Speicher des Browsers (`localStorage`, `sessionStorage`) enthält nichts.
+- **Frontend:** Der Access-Token liegt nur im Speicher. Nach einem Reload holt das Frontend über das Cookie einen neuen; der Speicher des Browsers (`localStorage`, `sessionStorage`) enthält keinen Token und keine Benutzerdaten. Der einzige Eintrag sind die Scroll-Positionen von Vue Router (`vue-router:scroll` im `sessionStorage`, nur Pfade und Koordinaten).
 
 **CSRF:**
 - Alle Routen außer Refresh und Logout akzeptieren nur den Header, und den kann eine fremde Seite den Browser nicht mitschicken lassen. Die Sitzungsliste liest das Cookie zwar auch, aber nur, um die aktuelle Sitzung zu markieren, und braucht ebenfalls den Header.
