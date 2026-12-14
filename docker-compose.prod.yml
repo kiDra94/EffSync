@@ -38,6 +38,9 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: *database-url
+      # the school's time zone: reminders "every day at 8", the deadline day
+      # and the dates in mails follow it; the image alone runs on UTC (#49)
+      TZ: ${TZ:-Europe/Vienna}
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env.prod}
       JWT_EXPIRATION: ${JWT_EXPIRATION:-15m}
       TWO_FACTOR_ENCRYPTION_KEY: ${TWO_FACTOR_ENCRYPTION_KEY:?set TWO_FACTOR_ENCRYPTION_KEY in .env.prod}

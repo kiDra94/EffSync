@@ -345,6 +345,14 @@ jobs:
             test "$uid" != 0
           done
 
+      # #49: reminders, deadline days and mail dates follow the school's time
+      # zone, not the image's UTC
+      - name: The backend runs in the school's time zone
+        run: |
+          zone=$($COMPOSE exec -T backend node -e "console.log(Intl.DateTimeFormat().resolvedOptions().timeZone)")
+          echo "backend time zone: $zone"
+          test "$zone" = "Europe/Vienna"
+
       - name: Smoke test
         run: |
           . ./.env.prod
