@@ -35,7 +35,7 @@ Each fix has a test that replays the attack. That test failed on the old code an
 | L4 | Fixed: the parent comes as id and title only | SR3 |
 | L5 | Fixed: no static uploads route; `file_path` is in no answer | SR11 |
 | L6 | Fixed: a mention reaches only who sees the task | SR11 |
-| L7 | **Open, for the owner of the Google project:** delete the old OAuth client or rotate its secret in the Google Cloud Console | – |
+| L7 | **Accepted, low risk:** the leaked client belongs to a former team member's Google project (`effsync`, number `1020302007744`). EffSync uses another client, and nothing in the repo refers to the old one. Only its owner can delete it. The local copy of the file is removed. | – |
 | L8 | Fixed: the frontend removes the old keys at start | SR12 |
 | L9 | Fixed: the check runs as middleware before the guards | SR12 |
 | L10 | Fixed: nginx sends CSP, `X-Frame-Options`, `nosniff` and more | SR4 |

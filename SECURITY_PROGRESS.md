@@ -510,3 +510,12 @@ Log of issue #174 (plan: [SECURITY_GOALS.md](SECURITY_GOALS.md), findings: [SECU
 - A first run of "messages that never clear" survived only because Vite still served the old module. Repeated after Vite had reloaded, it was caught.
 
 **Checks:** Vitest 1242/1242, lint, knip; `act -j frontend-e2e` (Chrome) 121/121.
+
+## 2026-12-14 – L7: the old Google OAuth client
+
+- The client in the git history (`1020302007744-mn725ib7…`, project `effsync`) is not the one EffSync uses: the client id and the secret in `backend/.env` are different, compared without printing them.
+- No file in the repo and no `.env` refers to it any more.
+- It was made in the Google account of a former team member, so only she can delete it or rotate its secret.
+- **Decision:** accepted as a low risk. With it, someone could only ask Google users for consent under that old project's name, and EffSync's sign-in doesn't depend on it.
+- Rewriting the history wouldn't help: existing clones keep it.
+- The local, git-ignored copy `documents/client_secret_1020302007744-….json` is deleted.
