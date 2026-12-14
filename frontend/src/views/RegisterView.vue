@@ -24,7 +24,13 @@ const sentTo = ref('');
 // the form checks the server's rules (CreateUserDto) itself and says at the
 // field what is wrong: the browser's own bubble can hide behind the password
 // manager's pop-up, and maxlength cut long input off without a word
-const LIMITS = { firstname: [3], lastname: [3], username: [7, 32], password: [7, 32] };
+// the message keys are written out, so check:i18n finds each one
+const LIMITS = {
+  firstname: { min: 3, short: 'auth.register.invalid.firstnameShort' },
+  lastname: { min: 3, short: 'auth.register.invalid.lastnameShort' },
+  username: { min: 7, max: 32, short: 'auth.register.invalid.usernameShort', long: 'auth.register.invalid.usernameLong' },
+  password: { min: 7, max: 32, short: 'auth.register.invalid.passwordShort', long: 'auth.register.invalid.passwordLong' },
+};
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const fieldErrors = reactive({});
 
@@ -33,9 +39,9 @@ function problemOf(name) {
   const value = form[name];
   if (name === 'email') return EMAIL.test(value.trim()) ? null : { key: 'auth.register.invalid.email' };
   if (name === 'confirm') return form.confirm === form.password ? null : { key: 'auth.error.mismatch' };
-  const [min, max] = LIMITS[name];
-  if (value.length < min) return { key: `auth.register.invalid.${name}Short`, min };
-  if (max && value.length > max) return { key: `auth.register.invalid.${name}Long`, max };
+  const { min, max, short, long } = LIMITS[name];
+  if (value.length < min) return { key: short, min };
+  if (max && value.length > max) return { key: long, max };
   return null;
 }
 
