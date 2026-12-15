@@ -56,6 +56,14 @@
       </section>
 
       <section class="task-form__section">
+        <!-- #179 (finding 7, D2): one person, optional, from the member picker's people -->
+        <UiField v-slot="field" id="assigned_to" :label="t('form.assignee')" :help="t('form.assigneeHint')">
+          <select :id="field.id" v-model="formData.assigned_to" class="ui-control" :aria-describedby="field.describedBy"
+            :disabled="isTaskLocked || !canPlan || isLoadingUsers">
+            <option value="">{{ t('form.assigneeNone') }}</option>
+            <option v-for="user in assigneeOptions" :key="user.user_id" :value="String(user.user_id)">{{ personLabel(user) }}</option>
+          </select>
+        </UiField>
         <UiField v-if="!task?.task_id" v-slot="field" id="creation-members" :label="t('form.members')" :help="t('form.membersHint')">
           <select :id="field.id" v-model="creationMembers" class="ui-control task-form__members" multiple size="4"
             :aria-describedby="field.describedBy" :disabled="isTaskLocked || isLoadingUsers">
@@ -206,11 +214,15 @@ const formData = reactive({
   // T59 (M18): the tag names, edited as one comma-separated text
   tags: (props.task?.task_tags || []).map((t) => t.tags?.name).filter(Boolean).join(', '),
   // T110 (M18): the template the new task is created from
-  template_id: null
+  template_id: null,
+  // #179 (finding 7): the select's value, '' for nobody
+  assigned_to: props.task?.assigned_to != null ? String(props.task.assigned_to) : '',
 });
 
 // an update replaces the tags, so they are sent only after a change (M18)
 const initialTags = formData.tags;
+// #179: likewise the assignee, which only its owner may change (#174 SR5)
+const initialAssignee = formData.assigned_to;
 
 const parseTags = (text) =>
   String(text || '').split(',').map((tag) => tag.trim()).filter((tag) => tag.length > 0);
@@ -235,8 +247,19 @@ const creationMembers = ref([]);
 const selectableUsers = ref([]);
 const isLoadingUsers = ref(false);
 
+// #179 (finding 7): the people to assign; the current assignee stays
+// listed even when the selection list doesn't have them
+const assigneeOptions = computed(() => {
+  const id = props.task?.assigned_to;
+  if (id == null || selectableUsers.value.some((u) => u.user_id === Number(id))) return selectableUsers.value;
+  const known = props.task?.users_tasks_assigned_toTousers;
+  return [...selectableUsers.value, { user_id: Number(id), firstname: known?.firstname ?? `#${id}`, lastname: known?.lastname ?? '' }];
+});
+
 onMounted(async () => {
-  if (props.task?.task_id) {
+  // an existing task's members load their own list (TaskMembersList); the
+  // assignee needs the people only when it may change
+  if (props.task?.task_id && !canPlan.value) {
     return;
   }
 
@@ -292,6 +315,7 @@ const submitTask = () => {
     progress: formData.progress ?? 0,
     ...(formData.tags !== initialTags && { tags: parseTags(formData.tags) }),
     ...(formData.template_id && { template_id: formData.template_id }),
+    ...(formData.assigned_to !== initialAssignee && { assigned_to: formData.assigned_to ? Number(formData.assigned_to) : null }),
     ...(props.task?.task_id && { task_id: props.task.task_id })
   };
 

@@ -156,4 +156,10 @@ describe('TaskCard', () => {
     const items = (await menuItems(mountCard({}, { role: null }))).map((i) => i.textContent.trim())
     expect(items).not.toContain('Abgabe hochladen')
   })
+
+  // #179 (finding 7): who the task is assigned to, apart from the members
+  it('names the assignee, and nobody without one', () => {
+    expect(mountCard().find('[data-test="assignee"]').text()).toBe('Zugewiesen an Felix Fuchs')
+    expect(mountCard({ assigned_to: null }).find('[data-test="assignee"]').exists()).toBe(false)
+  })
 })

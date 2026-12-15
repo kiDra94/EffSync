@@ -296,6 +296,7 @@
     "metricsError": "Die Kennzahlen konnten nicht geladen werden."
   },
   "board": {
+    "assignedTo": "Zugewiesen an {name}",
     "moveTo": "Nach „{status}“ verschieben",
     "edit": "Bearbeiten",
     "rule": "Abschlussregel",
@@ -378,6 +379,7 @@
     "NOT": "NICHT"
   },
   "detail": {
+    "assignedTo": "Zugewiesen an",
     "subtasks": "Teilaufgaben",
     "addSubtask": "Teilaufgabe",
     "noSubtasks": "Noch keine Teilaufgaben.",
@@ -488,6 +490,9 @@
     "todoNeeds0": "Eine offene Aufgabe sollte 0 % Fortschritt haben."
   },
   "form": {
+    "assignee": "Zugewiesen an",
+    "assigneeNone": "Niemand",
+    "assigneeHint": "Optional. Die Person bekommt die Erinnerungen an die Frist.",
     "newTitle": "Neue Aufgabe",
     "editTitle": "Aufgabe bearbeiten",
     "title": "Titel",

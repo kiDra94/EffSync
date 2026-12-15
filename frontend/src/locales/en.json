@@ -296,6 +296,7 @@
     "metricsError": "The figures could not be loaded."
   },
   "board": {
+    "assignedTo": "Assigned to {name}",
     "moveTo": "Move to \"{status}\"",
     "edit": "Edit",
     "rule": "Completion rule",
@@ -378,6 +379,7 @@
     "NOT": "NOT"
   },
   "detail": {
+    "assignedTo": "Assigned to",
     "subtasks": "Subtasks",
     "addSubtask": "Subtask",
     "noSubtasks": "No subtasks yet.",
@@ -488,6 +490,9 @@
     "todoNeeds0": "An open task should have 0 % progress."
   },
   "form": {
+    "assignee": "Assigned to",
+    "assigneeNone": "Nobody",
+    "assigneeHint": "Optional. This person gets the deadline reminders.",
     "newTitle": "New task",
     "editTitle": "Edit task",
     "title": "Title",

@@ -37,7 +37,7 @@ Above the board you filter with <Ui k="toolbar.search" />, <Ui k="toolbar.mine" 
 3. Enter a <Ui k="form.title" /> (3 to 100 characters).
 4. Pick priority and status. From the priority <Ui k="priority.high" /> on, the task needs a <Ui k="form.description" /> of at least 10 characters.
 5. Enter the <Ui k="form.deadline" /> with date **and** time. It lies in the future, at most 5 years.
-6. Optional: tags (<Ui k="form.tagsHint" />), subtasks with <Ui k="subtaskBuilder.add" /> and <Ui k="form.members" />.
+6. Optional: tags (<Ui k="form.tagsHint" />), subtasks with <Ui k="subtaskBuilder.add" />, <Ui k="form.members" /> and <Ui k="form.assignee" />: one person from the same list as the members. They get the deadline reminders; the card and the details show them. Only the creator and the administration may change it.
 7. Click <Ui k="form.create" />.
 
 ![A new task](/screenshots/en/task-new.webp)

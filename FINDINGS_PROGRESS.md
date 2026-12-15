@@ -50,3 +50,10 @@ Branch `179-fix-manual-findings` from `development` (f17ddbc9, after #181). Deci
 - Tests, red first: e2e `admin-two-factor-list.e2e-spec.ts` (on, unconfirmed off, others off, no secret; off after the reset); Vitest card (fact, button only when allowed and on, question and cancel), AdminView (reset and notice, not for the own account, error), store passes through. Mutations: card ignores 2FA state (1 fails), no question (3), own account too (1), no notice (1); backend row counts as on (1), always on (2).
 - Manual: admin page de and en describes the button; operations security page names it before the database command.
 - Also: lint (`no-base-to-string`) in the `AUTH_THROTTLE_LIMIT` check and four unused exports from F5 fixed (separate commit).
+
+## F7 – Assignee in the task form (finding 7)
+
+- `TaskForm`: "Zugewiesen an" with "Niemand" and the people of the member picker (`GET /users/for-chat`), also when editing; an assignee who isn't in that list stays, by name. Sent only after a change (a member who saves would get a 403 for it), cleared as `null`; locked for whoever may not plan the task (`taskRights().plan`, #174 SR5), like the deadline.
+- `TaskCard` names the assignee ("Zugewiesen an …"); `TaskDetailPanel` has "Zugewiesen an" in its meta list, "–" without one.
+- Tests: e2e `task-assignee.e2e-spec.ts` (characterization: set on creation, changed, cleared with `null`; a member gets 403) was green at once, the API already did it. Vitest red first: form (options, new task sends it or not, edit shows it, clearing sends null, unchanged left out, people on edit, assignee outside the list, locked for a member), card, details. Mutations: always sent (2 fail), not locked (1), cleared as 0 (1), no people on edit (1), no fallback (1).
+- Manual: tasks page de and en (step 6).

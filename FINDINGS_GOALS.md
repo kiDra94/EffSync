@@ -36,8 +36,8 @@
 ### F6 – 2FA reset button (finding 2) ✓
 - [x] test red → fix → green, test reviewed
 
-### F7 – Assignee in the task form (finding 7)
-- [ ] form field, card and details; tests red → fix → green, reviewed
+### F7 – Assignee in the task form (finding 7) ✓
+- [x] form field, card and details; tests red → fix → green, reviewed
 
 ### F8 – Manuals and checks
 - [ ] user manual (de, en) and operations manual describe the new behaviour
