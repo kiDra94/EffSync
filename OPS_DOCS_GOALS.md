@@ -49,15 +49,15 @@ The exact split can still change while the content is being moved. What does not
 - [x] runbooks have `owner` and `lastChecked` in their front matter, and the page shows both
 - [x] `check:pages` fails for a how-to page without `owner`, and for one whose `lastChecked` is missing or not a date (a test that fails first)
 
-### O3 – Configuration reference
-- [ ] `docs/scripts/gen-config.mjs` writes `reference/configuration.md` from the comments in `.env.prod.example`
-- [ ] a check fails when the backend reads an environment variable that `.env.prod.example` doesn't list (red first)
-- [ ] tests for the generator
+### O3 – Configuration reference ✓
+- [x] `docs/scripts/gen-config.mjs` writes `reference/configuration.md` from the comments in `.env.prod.example`
+- [x] a check fails when the backend reads an environment variable that `.env.prod.example` doesn't list (red first)
+- [x] tests for the generator
 
 ### O4 – REST API reference
 - [ ] `backend` script `openapi:export`, which writes `openapi.json` without a database (preview mode)
 - [ ] `docs/scripts/gen-api.mjs` writes one Markdown page per tag: route, summary, rights, parameters, body, responses
-- [ ] tests for the generator
+- [x] tests for the generator
 - [ ] decide with the user, after the first export, whether thin Swagger annotations get filled in
 
 ### O5 – Code reference (TypeDoc)

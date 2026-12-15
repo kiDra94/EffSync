@@ -12,6 +12,8 @@
     "build": "vitepress build && node scripts/security-headers.mjs",
     "preview": "vitepress preview --port 5174",
     "check:pages": "node scripts/check-pages.mjs",
+    "gen:config": "node scripts/gen-config.mjs",
+    "check:config": "node scripts/gen-config.mjs --check",
     "test": "node --test \"scripts/**/*.test.mjs\""
   },
   "devDependencies": {
