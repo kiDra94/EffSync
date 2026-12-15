@@ -71,8 +71,8 @@ The exact split can still change while the content is being moved. What does not
 - [x] every how-to walked through on the local Docker stack (`docker-compose.prod.yml`), whatever was wrong fixed, `lastChecked` set
 
 ### O7 – CI, docs and checks
-- [ ] CI: generate the configuration, API and code reference again, fail on a diff (`git diff --exit-code`), build, `check:pages --complete`
-- [ ] `docs/README.md`: how to regenerate the reference
-- [ ] docs build, `check:pages`; backend lint, tsc, knip; frontend lint, knip
-- [ ] Docker: docs image with `DOCS_OPERATIONS=true` builds and serves the new pages
+- [x] CI: generate the configuration, API and code reference again, fail on a diff (`git diff --exit-code`), build, `check:pages --complete`
+- [x] `docs/README.md`: how to regenerate the reference
+- [x] docs build, `check:pages`; backend lint, tsc, knip; frontend lint, knip
+- [x] Docker: docs image with `DOCS_OPERATIONS=true` builds and serves the new pages
 - [ ] your manual check

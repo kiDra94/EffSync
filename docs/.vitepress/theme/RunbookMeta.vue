@@ -6,9 +6,12 @@ import { useData } from 'vitepress';
 // walked through on a real stack, above its text
 const { frontmatter } = useData();
 const owner = computed(() => frontmatter.value.owner as string | undefined);
+// YAML reads an unquoted 2026-12-15 as a Date, and the page data carries it
+// as 2026-12-15T00:00:00.000Z
 const checked = computed(() => {
-  const value = String(frontmatter.value.lastChecked ?? '');
-  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
+  const raw = frontmatter.value.lastChecked;
+  const value = raw instanceof Date ? raw.toISOString() : String(raw ?? '');
+  return /^(\d{4}-\d{2}-\d{2})(T00:00:00(\.000)?Z)?$/.exec(value)?.[1] ?? null;
 });
 </script>
 

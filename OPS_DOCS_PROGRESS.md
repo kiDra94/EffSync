@@ -79,3 +79,10 @@ Walked through as written, no change: start-stop (status, restart, logs, psql, d
 Not possible here, simulated: Google sign-in up to the redirect (its `redirect_uri` is `PUBLIC_URL/api/auth/google/callback`; one strategy, one callback), not the console or a real Google account; TLS with real certificates (Caddy's internal CA and a self-signed one instead); `/etc/docker/daemon.json` and restarting Docker not touched on this machine: the inspect check tested on a container started with the same log options (`{json-file map[max-file:5 max-size:10m]}`).
 
 Docs: build, `check:config`, `check:pages --complete` (now green: 14 runbooks with a date).
+
+## 2026-12-15 – O7: CI, docs, checks
+
+- CI's docs job now also runs the docs tests, `check:config`, the OpenAPI export from the backend compared with the committed `docs/openapi.json` (`git diff --exit-code`), `check:api` and `check:code`, before the build and `check:pages --complete`. It installs the backend's and the frontend's packages for that (without Cypress's binary). Tried on a fresh clone of the branch with `npm ci` everywhere: every step green, the export byte for byte the committed one.
+- `docs/README.md`: the operations manual's structure, the runbooks' front matter, and a table of the generated references (source, generate, check). README.md and README.de.md describe the rebuilt manual.
+- Found with the docs image (`DOCS_OPERATIONS=true`, served and requested): every runbook said "not walked through yet" despite its date. YAML reads an unquoted `2026-12-15` as a Date, and the page data carries it as `2026-12-15T00:00:00.000Z`, which the component's pattern refused; `check:pages` reads the front matter as text and so didn't see it. `RunbookMeta.vue` takes both now; the built pages show the date.
+- Green: docs tests (25), check:config, check:api, check:code, build, check:pages --complete (462 pages, 14 runbooks with a date); the docs image builds and serves the tutorial, the runbooks, the configuration, the API and the code pages.
