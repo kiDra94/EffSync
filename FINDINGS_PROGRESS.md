@@ -60,7 +60,7 @@ Branch `179-fix-manual-findings` from `development` (f17ddbc9, after #181). Deci
 
 ## F8 – Manuals and checks
 
-- Manuals: updated with each finding (F1–F7); docs build and `check:pages -- --complete` green (30 pages, 290 section links, 54 screenshots light and dark). The screenshots don't show the 2FA fact in the account card and the assignee yet.
+- Manuals: updated with each finding (F1–F7); docs build and `check:pages -- --complete` green (30 pages, 290 section links, 54 screenshots light and dark). New screenshots (de and en, light and dark) from the test database: the account card with 2FA on and the reset button (a 2FA row set for Felix for the shot only, removed afterwards), the board with the assignee on the cards, the task form at the assignee field, the details with the assignee.
 - Backend: lint, `tsc --noEmit`, knip clean; depcruise no violations (348 modules); unit tests 128 suites, 960 tests, coverage 81.56 % lines; e2e 67 suites, 390 tests.
 - The full e2e run showed what single runs hid: `auth` and `password-change` counted on the old fixed limit of 3 (now set through `AUTH_THROTTLE_LIMIT=3` in those suites), the cleanups of `teacher-document-delete` and `upload-notifications` deleted before the `task_documents` links, and `admin-two-factor-list` assumed nobody else had 2FA on (now compared with the database). Fixed in a separate commit.
 - Frontend: lint, knip, `check:i18n` (1099 keys), `check:colors` clean; Vitest 179 files, 1298 tests; Cypress in Chromium 126/126 (Chrome and Edge aren't installed on this machine).
