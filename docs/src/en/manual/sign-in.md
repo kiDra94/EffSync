@@ -16,7 +16,7 @@ If your school has set up signing in with Google, there is also <Ui k="auth.logi
 A sign-in lasts **7 days** on this device; then you sign in again. <Ui k="account.logout" /> in the account menu (top right) signs you out at once, for example on a school computer.
 
 ::: warning Too many attempts
-After **three** sign-in attempts within a minute EffSync shows <Ui k="auth.error.tooMany" />. Wait a minute, then it works again. This keeps others from trying out passwords on your account. More in [Problems and questions](./troubleshooting#too-many-attempts).
+After **five** wrong passwords within 15 minutes EffSync locks your account for 15 minutes and shows <Ui k="auth.error.accountLocked" />. This keeps others from trying out passwords on your account. If very many people sign in from one connection, <Ui k="auth.error.tooMany" /> can show too; then a minute is enough. More in [Problems and questions](./troubleshooting#too-many-attempts).
 :::
 
 ## Creating an account

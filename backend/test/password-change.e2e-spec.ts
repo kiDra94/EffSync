@@ -30,7 +30,12 @@ describe("Password change (e2e)", () => {
       .set("User-Agent", FIREFOX_LINUX)
       .send(body);
 
+  // #179: the sign-in limit per address is AUTH_THROTTLE_LIMIT (default 20);
+  // these tests count on 3
+  const limitBefore = process.env.AUTH_THROTTLE_LIMIT;
+
   beforeAll(async () => {
+    process.env.AUTH_THROTTLE_LIMIT = "3";
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -52,6 +57,8 @@ describe("Password change (e2e)", () => {
 
   afterAll(async () => {
     await app.close();
+    if (limitBefore === undefined) delete process.env.AUTH_THROTTLE_LIMIT;
+    else process.env.AUTH_THROTTLE_LIMIT = limitBefore;
   });
 
   it("refuses a wrong current password with 400", async () => {

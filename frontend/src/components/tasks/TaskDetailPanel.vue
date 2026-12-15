@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { X, MessagesSquare, Link2, CircleDot, Flag, Gauge, UserRound, Tag } from '@lucide/vue';
+import { X, MessagesSquare, Link2, CircleDot, Flag, Gauge, UserRound, UserCheck, Tag } from '@lucide/vue';
 import { useTaskStore } from '@/stores/entities/taskStore';
 import { useTemplateStore } from '@/stores/entities/templateStore';
 import { useTaskChat } from '@/composables/useTaskChat';
@@ -71,6 +71,13 @@ const parent = computed(() => taskStore.tasks.find((t) => t.task_id === task.val
 const creator = computed(() => {
   const user = task.value?.users_tasks_created_byTousers;
   return user ? `${user.firstname} ${user.lastname}` : props.people[task.value?.created_by] ?? null;
+});
+// #179 (finding 7): who the task is assigned to
+const assignee = computed(() => {
+  const id = task.value?.assigned_to;
+  if (id == null) return null;
+  const user = task.value?.users_tasks_assigned_toTousers;
+  return user ? `${user.firstname} ${user.lastname}` : props.people[id] ?? `#${id}`;
 });
 const tags = computed(() => (task.value?.task_tags ?? []).map((e) => e.tags?.name).filter(Boolean));
 
@@ -244,6 +251,8 @@ onBeforeUnmount(() => {
                 <UiProgress :value="task.progress ?? 0" :label="t('detail.progress')" /><span class="num">{{ task.progress ?? 0 }} %</span></dd></div>
               <div><dt><UserRound aria-hidden="true" />{{ t('detail.createdBy') }}</dt><dd>
                 <UiAvatar v-if="creator" :name="creator" size="sm" /><span>{{ creator ?? '–' }}</span></dd></div>
+              <div><dt><UserCheck aria-hidden="true" />{{ t('detail.assignedTo') }}</dt><dd data-test="assignee">
+                <UiAvatar v-if="assignee" :name="assignee" size="sm" /><span>{{ assignee ?? '–' }}</span></dd></div>
               <div><dt><Tag aria-hidden="true" />{{ t('toolbar.tags') }}</dt><dd class="meta__tags">
                 <span v-for="tag in tags" :key="tag" class="meta__tag">{{ tag }}</span><span v-if="!tags.length">–</span></dd></div>
             </dl>

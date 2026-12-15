@@ -36,6 +36,7 @@ describe('takeTokenFromHash', () => {
     await expect(takeTokensFromHash(route, router)).resolves.toEqual({
       token: 'a.b.c',
       challenge: null,
+      via: null,
     })
     expect(router.replace).toHaveBeenCalledTimes(1)
   })
@@ -48,6 +49,20 @@ describe('takeTokenFromHash', () => {
     await expect(takeTokensFromHash(route, router)).resolves.toEqual({
       token: null,
       challenge: 'c.h.j',
+      via: null,
     })
+  })
+
+  // #179 (D3): the Google reset callback says where the link comes from
+  it('returns which way a reset link came, and removes it with the fragment', async () => {
+    const router = { replace: vi.fn().mockResolvedValue(undefined) }
+    const route = { path: '/reset-password', query: {}, hash: '#token=r.e.s&via=google' }
+
+    await expect(takeTokensFromHash(route, router)).resolves.toEqual({
+      token: 'r.e.s',
+      challenge: null,
+      via: 'google',
+    })
+    expect(router.replace).toHaveBeenCalledWith({ path: '/reset-password', query: {}, hash: '' })
   })
 })

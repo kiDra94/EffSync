@@ -60,13 +60,26 @@ export function mayEdit(document: DocumentAccessView, who: Requester): boolean {
   return managesOwnAsStudent(document, who) && !document.graded_at;
 }
 
-/** Admin/Superuser delete everything; a student their own ungraded uploads. */
+/**
+ * Admin/Superuser delete everything; a teacher their own uploads and the
+ * documents of their own tasks (#179, finding 5); a student their own
+ * uploads. A graded document stays for everyone but Admin/Superuser.
+ */
 export function mayDelete(
   document: DocumentAccessView,
   who: Requester,
 ): boolean {
   if (who.isPrivileged) return true;
-  return managesOwnAsStudent(document, who) && !document.graded_at;
+  if (document.graded_at) return false;
+  if (who.isTeacher) {
+    return (
+      Number(document.added_by) === Number(who.userId) ||
+      (document.task_documents ?? []).some(
+        (link) => Number(link.tasks?.created_by) === Number(who.userId),
+      )
+    );
+  }
+  return managesOwnAsStudent(document, who);
 }
 
 /**

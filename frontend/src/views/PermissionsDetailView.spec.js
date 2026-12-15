@@ -26,7 +26,8 @@ describe('PermissionsDetailView', () => {
     const wrapper = mount(PermissionsDetailView)
     await flushPromises()
     expect(wrapper.find('h1').text()).toBe('Meine Rechte')
-    expect(wrapper.find('.perm-roles').text()).toContain('Teacher')
+    // #179 (finding 6): the role in the app's language
+    expect(wrapper.find('.perm-roles h3').text()).toBe('Lehrer')
     expect(wrapper.find('.perm-roles').text()).toContain('create_tasks')
     const direct = wrapper.findAll('.perm-direct li')
     expect(direct.map((li) => li.find('.perm-state').text())).toEqual(['Gültig', 'Abgelaufen', 'Noch nicht gültig'])

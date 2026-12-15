@@ -52,7 +52,11 @@ export abstract class DocumentRepository {
   // the requester (identity data read the same way as before M19)
   abstract findRoleNames(userId: number): Promise<RoleNames | null>;
   abstract findStudentProfile(userId: number): Promise<StudentProfile | null>;
-  abstract findUserIdsWithRoles(roleNames: string[]): Promise<number[]>;
+  // #179 (finding 4): the staff among a task's creator, assignee and members
+  abstract findTaskStaffIds(
+    taskId: number,
+    roleNames: string[],
+  ): Promise<number[]>;
   // the task a document is linked to (task data read the same way)
   abstract findTaskForLinking(
     taskId: number,

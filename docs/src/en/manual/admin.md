@@ -37,7 +37,7 @@ A change here applies at once to everyone with the role. Don't take permissions 
 
 ## Resetting two-factor authentication
 
-If someone has lost the phone with their authenticator app, they can't sign in any more. There is no button for it in the interface yet: the operations team resets the 2FA through the app's API or with one database command (operations manual, section "Security"). Then the person signs in with the password only and sets up 2FA again.
+If someone has lost the phone with their authenticator app, they can't sign in any more. In the tab <Ui k="admin.tab.accounts" /> the account shows under <Ui k="admin.twoFactor" /> whether 2FA is <Ui k="admin.twoFactorOn" />. Then there is the button <Ui k="admin.resetTwoFactor" />; after the question the person signs in with the password only and sets up 2FA again in their profile. Your own account has no such button: you turn your own 2FA off in your profile.
 
 ## Audit log
 

@@ -3,6 +3,7 @@ import {
   Injectable,
   UnauthorizedException,
 } from "@nestjs/common";
+import { LoginAttempts } from "./login-attempts";
 import { CreateUserInput } from "./user-inputs";
 import * as bcrypt from "bcrypt";
 import { JwtService } from "@nestjs/jwt";
@@ -56,6 +57,8 @@ export class AuthService {
     private readonly twoFactor: TwoFactorRepository,
     private readonly unitOfWork: UnitOfWork,
     private readonly realtime: RealtimeSessions,
+    // #179 (finding 1): failed sign-ins per account
+    private readonly attempts: LoginAttempts,
   ) {}
   /**
    * Google sign-in (M13 step 5): the account linked to the Google id, else a
@@ -150,6 +153,13 @@ export class AuthService {
       (await this.users.findByUsernameWithRoles(identifier)) ??
       (await this.users.findByEmailWithRoles(identifier));
 
+    // #179 (finding 1): failures count per account, whichever name was used;
+    // an unknown name counts by itself, so the lock reveals no account
+    const key = user
+      ? `user:${user.user_id}`
+      : `name:${identifier.trim().toLowerCase()}`;
+    this.attempts.assertAllowed(key);
+
     // one message and one bcrypt run for every failure, so the answer doesn't
     // reveal which usernames or e-mail addresses exist
     const isPasswordValid = await bcrypt.compare(
@@ -157,8 +167,10 @@ export class AuthService {
       user?.password_hash ?? DUMMY_HASH,
     );
     if (!user || !user.password_hash || !isPasswordValid) {
+      this.attempts.recordFailure(key);
       throw new UnauthorizedException("Ungültige Zugangsdaten");
     }
+    this.attempts.reset(key);
     return user;
   }
 

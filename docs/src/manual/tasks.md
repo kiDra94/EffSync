@@ -37,7 +37,7 @@ Nach <Ui k="status.done" /> kommt eine Aufgabe nur mit 100 % Fortschritt (<Ui k=
 3. Gib einen <Ui k="form.title" /> ein (3 bis 100 Zeichen).
 4. Wähle Priorität und Status. Ab der Priorität <Ui k="priority.high" /> braucht die Aufgabe eine <Ui k="form.description" /> mit mindestens 10 Zeichen.
 5. Trag die <Ui k="form.deadline" /> mit Datum **und** Uhrzeit ein. Sie liegt in der Zukunft, höchstens 5 Jahre.
-6. Optional: <Ui k="form.tagsHint" />, Teilaufgaben mit <Ui k="subtaskBuilder.add" /> und <Ui k="form.members" />.
+6. Optional: <Ui k="form.tagsHint" />, Teilaufgaben mit <Ui k="subtaskBuilder.add" />, <Ui k="form.members" /> und <Ui k="form.assignee" />: eine Person aus derselben Liste wie bei den Mitgliedern. Sie bekommt die Erinnerungen an die Frist; Karte und Details zeigen sie. Ändern dürfen das nur der Ersteller und die Verwaltung.
 7. Klicke auf <Ui k="form.create" />.
 
 ![Eine neue Aufgabe](/screenshots/de/task-new.webp)

@@ -19,7 +19,7 @@ After the upload you see <Ui k="detail.uploaded" /> and the file appears in the 
 Up to **25 MB** per file. <Ui k="upload.badType" />
 :::
 
-The teachers and the administration get a notification of your submission.
+The task's teachers get a notification of your submission: whoever created it, and the teachers among its members.
 
 ## Grading (teachers)
 

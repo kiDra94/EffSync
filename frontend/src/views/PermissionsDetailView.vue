@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
+import { roleLabel } from '@/utils/roles';
 import { useI18n } from 'vue-i18n';
 import { RefreshCw } from '@lucide/vue';
 import { useUserStore } from '@/stores/entities/userStore';
@@ -69,7 +70,7 @@ onMounted(load);
         <h2>{{ t('permissions.roles', { n: data.roles.length }) }}</h2>
         <ul v-if="data.roles.length" class="perms__roles">
           <li v-for="role in data.roles" :key="role.role_id">
-            <h3>{{ role.name }}</h3>
+            <h3>{{ roleLabel(t, role.name) }}</h3>
             <p v-if="!role.permissions?.length" class="perms__muted">{{ t('permissions.roleEmpty') }}</p>
             <ul v-else class="perms__chips">
               <li v-for="perm in role.permissions" :key="perm.name" class="perms__chip">{{ perm.name }}</li>

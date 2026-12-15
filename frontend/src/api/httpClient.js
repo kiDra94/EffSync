@@ -90,8 +90,9 @@ apiClient.interceptors.response.use(
         // 1. Rate Limiting (429)
         if (error.response?.status === 429) {
             console.error('Rate Limit erreicht');
-            // #147 FE6: marked, so a view can show its own (translated) text
-            return Promise.reject(Object.assign(new Error('Zu viele Anfragen. Bitte warte kurz.'), { rateLimited: true }));
+            // #147 FE6: marked, so a view can show its own (translated) text;
+            // #179: with the answer, whose `error` tells an account lock apart
+            return Promise.reject(Object.assign(new Error('Zu viele Anfragen. Bitte warte kurz.'), { rateLimited: true, response: error.response }));
         }
 
         // 2. Unauthorized (401): refresh once and retry, log out if the session ended

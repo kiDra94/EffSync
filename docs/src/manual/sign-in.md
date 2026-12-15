@@ -16,7 +16,7 @@ Hat deine Schule die Anmeldung mit Google eingerichtet, gibt es zusätzlich <Ui 
 Eine Anmeldung gilt **7 Tage** auf diesem Gerät. Danach meldest du dich neu an. Mit <Ui k="account.logout" /> im Kontomenü (oben rechts) meldest du dich sofort ab, zum Beispiel an einem Schulcomputer.
 
 ::: warning Zu viele Versuche
-Nach **drei** Anmeldeversuchen in einer Minute zeigt EffSync <Ui k="auth.error.tooMany" />. Warte eine Minute, dann geht es wieder. Das schützt dein Konto davor, dass jemand Passwörter durchprobiert. Mehr unter [Probleme und Fragen](./troubleshooting#zu-viele-versuche).
+Nach **fünf** falschen Passwörtern in 15 Minuten sperrt EffSync dein Konto für 15 Minuten und zeigt <Ui k="auth.error.accountLocked" />. Das schützt dein Konto davor, dass jemand Passwörter durchprobiert. Melden sich sehr viele von einem Anschluss aus an, kann auch <Ui k="auth.error.tooMany" /> kommen; dann reicht eine Minute. Mehr unter [Probleme und Fragen](./troubleshooting#zu-viele-versuche).
 :::
 
 ## Ein Konto anlegen

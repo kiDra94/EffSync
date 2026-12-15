@@ -66,8 +66,17 @@ export class UsersService {
     return (await this.users.findAllForChat()).map(withProfilePicture);
   }
 
+  /**
+   * The admin's account list; `two_factor_enabled` tells the account card
+   * whether to offer the 2FA reset (#179, finding 2).
+   */
   async findAll() {
-    return (await this.users.findAllWithAccess()).map(withProfilePicture);
+    return (await this.users.findAllWithAccess()).map(
+      ({ user_two_factor, ...user }) => ({
+        ...withProfilePicture(user),
+        two_factor_enabled: Boolean(user_two_factor?.enabled_at),
+      }),
+    );
   }
 
   async findOne(id: number) {

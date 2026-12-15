@@ -9,11 +9,13 @@ appRoutes: []
 
 ### Zu viele Versuche
 
+> <Ui k="auth.error.accountLocked" />
+
+Nach **fünf** falschen Passwörtern in 15 Minuten ist dein Konto für 15 Minuten gesperrt, auch für das richtige Passwort. Das bremst jeden, der Passwörter durchprobiert. Warte die 15 Minuten ab; weißt du dein Passwort nicht mehr, setze es danach über <Ui k="auth.login.forgot" /> neu.
+
 > <Ui k="auth.error.tooMany" />
 
-EffSync erlaubt **drei** Anmeldeversuche pro Minute und Internetanschluss. Das bremst jeden, der Passwörter durchprobiert. Warte eine Minute, dann geht es wieder.
-
-In der Schule teilen sich oft viele Geräte einen Internetanschluss. Melden sich dort viele gleichzeitig an (zum Beispiel eine ganze Klasse zu Stundenbeginn), kann die Grenze auch dich treffen, obwohl du dich nicht vertippt hast. Warte dann ebenfalls kurz. Passiert das oft, sag dem technischen Betrieb Bescheid.
+Diese Grenze zählt Anfragen pro Internetanschluss. In der Schule teilen sich oft viele Geräte einen Anschluss; melden sich dort sehr viele gleichzeitig an, kann sie auch dich treffen, obwohl du dich nicht vertippt hast. Warte eine Minute. Passiert das oft, sag dem technischen Betrieb Bescheid.
 
 Dieselbe Grenze gilt beim Registrieren, bei <Ui k="auth.login.forgot" />, beim Ändern des Passworts und bei der Zwei-Faktor-Authentifizierung.
 

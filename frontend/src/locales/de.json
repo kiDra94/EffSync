@@ -194,7 +194,8 @@
     },
     "reset": {
       "title": "Neues Passwort setzen",
-      "lead": "Google hat bestätigt, dass du es bist.",
+      "leadGoogle": "Google hat bestätigt, dass du es bist.",
+      "leadMail": "Wähle ein neues Passwort für dein Konto.",
       "password": "Neues Passwort",
       "submit": "Passwort speichern",
       "done": "Passwort geändert. Du wirst gleich zur Anmeldung geleitet.",
@@ -210,6 +211,7 @@
       "code": "Der Code ist falsch oder abgelaufen.",
       "codeFormat": "Der Code hat 6 Ziffern.",
       "tooMany": "Zu viele Versuche. Bitte warte eine Minute.",
+      "accountLocked": "Zu viele Fehlversuche für dieses Konto. Bitte warte 15 Minuten.",
       "invalid": "Bitte prüfe deine Eingaben.",
       "generic": "Etwas ist schiefgelaufen. Bitte versuche es noch einmal.",
       "later": "Etwas ist schiefgelaufen. Bitte versuche es später noch einmal.",
@@ -294,6 +296,7 @@
     "metricsError": "Die Kennzahlen konnten nicht geladen werden."
   },
   "board": {
+    "assignedTo": "Zugewiesen an {name}",
     "moveTo": "Nach „{status}“ verschieben",
     "edit": "Bearbeiten",
     "rule": "Abschlussregel",
@@ -376,6 +379,7 @@
     "NOT": "NICHT"
   },
   "detail": {
+    "assignedTo": "Zugewiesen an",
     "subtasks": "Teilaufgaben",
     "addSubtask": "Teilaufgabe",
     "noSubtasks": "Noch keine Teilaufgaben.",
@@ -486,6 +490,9 @@
     "todoNeeds0": "Eine offene Aufgabe sollte 0 % Fortschritt haben."
   },
   "form": {
+    "assignee": "Zugewiesen an",
+    "assigneeNone": "Niemand",
+    "assigneeHint": "Optional. Die Person bekommt die Erinnerungen an die Frist.",
     "newTitle": "Neue Aufgabe",
     "editTitle": "Aufgabe bearbeiten",
     "title": "Titel",
@@ -1020,6 +1027,13 @@
     "reloadFailed": "Der Stundenplan konnte nach dem Speichern nicht neu geladen werden."
   },
   "admin": {
+    "twoFactor": "Zwei-Faktor-Anmeldung",
+    "twoFactorOn": "An",
+    "twoFactorOff": "Aus",
+    "resetTwoFactor": "2FA zurücksetzen",
+    "resetTwoFactorQuestion": "Zwei-Faktor-Anmeldung von {name} zurücksetzen? Die Person meldet sich danach nur mit dem Passwort an und kann 2FA im Profil neu einrichten.",
+    "resetTwoFactorDone": "Die Zwei-Faktor-Anmeldung von {name} ist zurückgesetzt.",
+    "resetTwoFactorError": "Die Zwei-Faktor-Anmeldung konnte nicht zurückgesetzt werden.",
     "title": "Verwaltung",
     "sub": "Konten, Rollen und Rechte der Schule.",
     "sections": "Bereiche der Verwaltung",

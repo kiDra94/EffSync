@@ -163,6 +163,15 @@ describe('httpClient refresh on 401', () => {
     await expect(apiClient.post('/auth/login', {})).rejects.toMatchObject({ rateLimited: true })
   })
 
+  // #179 (finding 1): a view tells the account lock from the address limit
+  it('keeps the answer of a 429, so a view can read its reason', async () => {
+    mock.onPost('/auth/login').replyOnce(429, { error: 'ACCOUNT_LOCKED' })
+    await expect(apiClient.post('/auth/login', {})).rejects.toMatchObject({
+      rateLimited: true,
+      response: { status: 429, data: { error: 'ACCOUNT_LOCKED' } },
+    })
+  })
+
   it('keeps the session when the refresh fails without a 401 (network, 429, 500)', async () => {
     mock.onGet('/tasks').replyOnce(401)
     mock.onPost('/auth/refresh').networkErrorOnce()

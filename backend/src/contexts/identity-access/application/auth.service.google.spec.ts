@@ -1,4 +1,5 @@
 import { ConflictException, UnauthorizedException } from "@nestjs/common";
+import { LoginAttempts } from "./login-attempts";
 import { JwtService } from "@nestjs/jwt";
 import { AuthService } from "./auth.service";
 import { UserRepository } from "./ports/user.repository";
@@ -51,6 +52,7 @@ describe("AuthService.signInWithGoogle", () => {
       twoFactor as never,
       unitOfWork as never,
       realtime as never,
+      new LoginAttempts(),
     );
   });
 

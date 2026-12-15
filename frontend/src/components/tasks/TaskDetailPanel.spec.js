@@ -41,9 +41,17 @@ describe('TaskDetailPanel', () => {
     expect(wrapper.find('h2').text()).toBe('Projekt Wetterstation')
     expect(wrapper.find('.deadline__left').text()).toBe('Noch 1 Tag, 9 Std.')
     const meta = wrapper.findAll('.meta dt').map((d) => d.text())
-    expect(meta).toEqual(['Status', 'Priorität', 'Fortschritt', 'Erstellt von', 'Tags'])
+    expect(meta).toEqual(['Status', 'Priorität', 'Fortschritt', 'Erstellt von', 'Zugewiesen an', 'Tags'])
     expect(wrapper.find('.meta').text()).toContain('Anna Lehrerin')
     expect(wrapper.find('.detail__description').text()).toBe('Baut eine Wetterstation.')
+  })
+
+  // #179 (finding 7): the assignee in the meta list
+  it('names the assignee, and a dash without one', async () => {
+    const assignee = (wrapper) => wrapper.find('[data-test="assignee"]').text()
+    expect(assignee(await mountAt(1, { tasks: [{ ...task, users_tasks_assigned_toTousers: { firstname: 'Felix', lastname: 'Fuchs' } }] }))).toContain('Felix Fuchs')
+    document.body.innerHTML = ''
+    expect(assignee(await mountAt(1, { tasks: [{ ...task, assigned_to: null }] }))).toBe('–')
   })
 
   it('loads a task that is not in the list from the server', async () => {

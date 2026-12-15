@@ -9,11 +9,13 @@ appRoutes: []
 
 ### Too many attempts
 
+> <Ui k="auth.error.accountLocked" />
+
+After **five** wrong passwords within 15 minutes your account is locked for 15 minutes, also for the right password. That slows down anyone trying out passwords. Wait the 15 minutes; if you don't remember your password, reset it afterwards with <Ui k="auth.login.forgot" />.
+
 > <Ui k="auth.error.tooMany" />
 
-EffSync allows **three** sign-in attempts per minute and internet connection. That slows down anyone trying out passwords. Wait a minute, then it works again.
-
-At school many devices often share one internet connection. If many sign in at once there (a whole class at the start of a lesson, for example), the limit can hit you too, even without a typo. Wait a moment then as well. If it happens often, tell the operations team.
+This limit counts requests per internet connection. At school many devices often share one connection; if very many sign in at once there, it can hit you too, even without a typo. Wait a minute. If it happens often, tell the operations team.
 
 The same limit applies to signing up, <Ui k="auth.login.forgot" />, changing the password and two-factor authentication.
 

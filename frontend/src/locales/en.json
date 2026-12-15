@@ -194,7 +194,8 @@
     },
     "reset": {
       "title": "Set a new password",
-      "lead": "Google confirmed that it's you.",
+      "leadGoogle": "Google confirmed that it's you.",
+      "leadMail": "Choose a new password for your account.",
       "password": "New password",
       "submit": "Save password",
       "done": "Password changed. Taking you to the login.",
@@ -210,6 +211,7 @@
       "code": "The code is wrong or has expired.",
       "codeFormat": "The code has 6 digits.",
       "tooMany": "Too many attempts. Please wait a minute.",
+      "accountLocked": "Too many failed attempts for this account. Please wait 15 minutes.",
       "invalid": "Please check your input.",
       "generic": "Something went wrong. Please try again.",
       "later": "Something went wrong. Please try again later.",
@@ -294,6 +296,7 @@
     "metricsError": "The figures could not be loaded."
   },
   "board": {
+    "assignedTo": "Assigned to {name}",
     "moveTo": "Move to \"{status}\"",
     "edit": "Edit",
     "rule": "Completion rule",
@@ -376,6 +379,7 @@
     "NOT": "NOT"
   },
   "detail": {
+    "assignedTo": "Assigned to",
     "subtasks": "Subtasks",
     "addSubtask": "Subtask",
     "noSubtasks": "No subtasks yet.",
@@ -486,6 +490,9 @@
     "todoNeeds0": "An open task should have 0 % progress."
   },
   "form": {
+    "assignee": "Assigned to",
+    "assigneeNone": "Nobody",
+    "assigneeHint": "Optional. This person gets the deadline reminders.",
     "newTitle": "New task",
     "editTitle": "Edit task",
     "title": "Title",
@@ -1020,6 +1027,13 @@
     "reloadFailed": "The timetable couldn’t be reloaded after saving."
   },
   "admin": {
+    "twoFactor": "Two-factor sign-in",
+    "twoFactorOn": "On",
+    "twoFactorOff": "Off",
+    "resetTwoFactor": "Reset 2FA",
+    "resetTwoFactorQuestion": "Reset {name}'s two-factor sign-in? They then sign in with the password alone and can set up 2FA again in their profile.",
+    "resetTwoFactorDone": "{name}'s two-factor sign-in is reset.",
+    "resetTwoFactorError": "The two-factor sign-in could not be reset.",
     "title": "Administration",
     "sub": "The school's accounts, roles and permissions.",
     "sections": "Administration sections",

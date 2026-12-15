@@ -269,7 +269,8 @@ describe("AuthController", () => {
     expect(mockSessions.start).not.toHaveBeenCalled();
     expect(mockPasswordReset.tokenFor).toHaveBeenCalledWith(20);
     expect(redirect).toHaveBeenCalledWith(
-      "http://localhost:5173/reset-password#token=reset.jwt",
+      // #179 (D3): the page says "Google confirmed you" only after this way
+      "http://localhost:5173/reset-password#token=reset.jwt&via=google",
     );
   });
 

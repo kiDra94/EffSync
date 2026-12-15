@@ -50,6 +50,28 @@ describe('ResetPasswordView', () => {
     expect(wrapper.text()).toMatch(/7 bis 32 Zeichen/)
   })
 
+  // #179 (D3): "Google hat bestätigt" only after the Google check, not after
+  // the link from the reset mail
+  it('names no Google check after the link from the mail', async () => {
+    const { default: ResetPasswordView } = await import('./ResetPasswordView.vue')
+    const wrapper = mount(ResetPasswordView, { global: { stubs: { RouterLink: true } } })
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Wähle ein neues Passwort für dein Konto.')
+    expect(wrapper.text()).not.toContain('Google hat bestätigt')
+  })
+
+  it('says that Google confirmed the user after the Google check', async () => {
+    route.hash = '#token=reset.jwt&via=google'
+    const { default: ResetPasswordView } = await import('./ResetPasswordView.vue')
+    const wrapper = mount(ResetPasswordView, { global: { stubs: { RouterLink: true } } })
+    await flushPromises()
+
+    expect(useResetToken).toHaveBeenCalledWith('reset.jwt')
+    expect(wrapper.text()).toContain('Google hat bestätigt, dass du es bist.')
+    expect(wrapper.text()).not.toContain('Wähle ein neues Passwort für dein Konto.')
+  })
+
   // #147 FE6: without a valid link nothing was confirmed
   it('says the link is invalid and claims no confirmation without a token', async () => {
     route.hash = ''

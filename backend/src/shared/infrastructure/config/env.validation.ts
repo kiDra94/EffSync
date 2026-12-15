@@ -24,6 +24,15 @@ export function validateEnv(
       "TWO_FACTOR_ENCRYPTION_KEY must be 64 hex characters (openssl rand -hex 32)",
     );
   }
+  // #179 (finding 1): the sign-in limit per IP address (default 20)
+  const authLimit = config.AUTH_THROTTLE_LIMIT;
+  if (
+    authLimit !== undefined &&
+    authLimit !== "" &&
+    !(typeof authLimit === "string" && /^[1-9]\d*$/.test(authLimit))
+  ) {
+    throw new Error("AUTH_THROTTLE_LIMIT must be a whole number of at least 1");
+  }
   if (config.NODE_ENV === "production") {
     const secret = String(config.JWT_SECRET);
     // the .env.example placeholder is public, so it is no secret (M9 review)

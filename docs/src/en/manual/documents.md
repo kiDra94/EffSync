@@ -36,7 +36,7 @@ Above the table you filter by <Ui k="documents.filter.search" /> (<Ui k="documen
 | arrow down | <Ui k="documents.download" /> | everyone who sees the document |
 | pencil | <Ui k="documents.rename" /> | students their own files not graded yet; teachers files of their tasks; the administration all |
 | cap | <Ui k="documents.grade.action" /> | teachers, for students' files |
-| bin | <Ui k="documents.delete" /> | students their own files not graded yet; the administration all |
+| bin | <Ui k="documents.delete" /> | students their own files not graded yet; teachers their own and the files of their tasks not graded yet; the administration all |
 
 **Open** shows PDF, images and text in a new tab. Its address starts with `blob:`: that is right, the browser shows a copy that exists only in this tab. Other formats (Word, for example) are downloaded, and EffSync says: <Ui k="documents.downloadedInstead" />
 

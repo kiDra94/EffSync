@@ -2,6 +2,7 @@
 // DocumentView.vue). The backend checks the upload again (M19).
 
 import { i18n, intlLocale } from '@/i18n';
+import { ROLE_KEYS } from '@/utils/roles';
 
 const MAX_FILE_SIZE = 25 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = [
@@ -87,8 +88,6 @@ export const personName = (user) => [user?.firstname, user?.lastname].filter(Boo
 export const uploaderLabel = (document) =>
   document.uploader?.full_name || document.uploader?.username || '';
 
-// written out, so check:i18n sees every key in use
-const ROLE_KEYS = { student: 'role.student', teacher: 'role.teacher', admin: 'role.admin', superuser: 'role.superuser' };
 
 /** The uploader's role as a message key. */
 export function uploaderRole(document) {

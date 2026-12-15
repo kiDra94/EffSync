@@ -36,7 +36,7 @@ Ist die Datei zu groß oder hat ein anderes Format, zeigt EffSync <Ui k="upload.
 | Pfeil nach unten | <Ui k="documents.download" /> | alle, die das Dokument sehen |
 | Stift | <Ui k="documents.rename" /> | Schüler ihre eigenen, noch nicht bewerteten Dateien; Lehrkräfte Dateien zu ihren Aufgaben; die Verwaltung alle |
 | Hut | <Ui k="documents.grade.action" /> | Lehrkräfte, bei Dateien von Schülerinnen und Schülern |
-| Papierkorb | <Ui k="documents.delete" /> | Schüler ihre eigenen, noch nicht bewerteten Dateien; die Verwaltung alle |
+| Papierkorb | <Ui k="documents.delete" /> | Schüler ihre eigenen, noch nicht bewerteten Dateien; Lehrkräfte ihre eigenen und die noch nicht bewerteten Dateien ihrer Aufgaben; die Verwaltung alle |
 
 **Öffnen** zeigt PDF, Bilder und Text in einem neuen Tab. Die Adresse dort beginnt mit `blob:`: Das ist richtig so, denn der Browser zeigt eine Kopie, die nur in diesem Tab existiert. Andere Formate (zum Beispiel Word) lädt EffSync herunter und sagt: <Ui k="documents.downloadedInstead" />
 

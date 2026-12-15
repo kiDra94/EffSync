@@ -13,7 +13,10 @@ describe('UserRolesCard', () => {
     const wrapper = mount(UserRolesCard, { props: { user: felix, roles, users: [max, felix], busy: false } })
 
     expect(wrapper.find('h3').text()).toContain('(1)')
-    expect(wrapper.find('.role-name').text()).toBe('Student')
+    // #179 (finding 6): in the app's language, not the database's name
+    expect(wrapper.find('.role-name').text()).toBe('Schüler')
+    expect(wrapper.find('.btn-remove').attributes('aria-label')).toBe('Rolle Schüler entfernen')
+    expect(wrapper.findAll('select option').map((o) => o.text()).slice(1)).toEqual(['Superuser', 'Schüler', 'Lehrer'])
     await wrapper.find('.btn-remove').trigger('click')
     expect(wrapper.emitted('remove')).toEqual([[2]])
   })

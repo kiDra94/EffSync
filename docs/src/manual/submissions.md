@@ -19,7 +19,7 @@ Nach dem Hochladen steht <Ui k="detail.uploaded" /> und die Datei erscheint in d
 Bis **25 MB** pro Datei. <Ui k="upload.badType" />
 :::
 
-Die Lehrkräfte und die Verwaltung bekommen eine Benachrichtigung über deine Abgabe.
+Die Lehrkräfte der Aufgabe bekommen eine Benachrichtigung über deine Abgabe: wer sie angelegt hat und wer unter ihren Mitgliedern Lehrkraft ist.
 
 ## Bewerten (Lehrkräfte)
 

@@ -5,6 +5,7 @@ import {
   NestModule,
   RequestMethod,
 } from "@nestjs/common";
+import { LoginAttempts } from "./application/login-attempts";
 import { RealtimeAuthenticator } from "../../shared/application/realtime";
 import { JwtRealtimeAuthenticator } from "./infrastructure/jwt-realtime-authenticator";
 import { ConfigService } from "@nestjs/config";
@@ -95,6 +96,8 @@ import { ForeignOriginMiddleware } from "./presentation/security/foreign-origin.
   ],
   providers: [
     AuthService,
+    // #179 (finding 1): failed sign-ins per account
+    LoginAttempts,
     UsersService,
     RolesService,
     PermissionsService,

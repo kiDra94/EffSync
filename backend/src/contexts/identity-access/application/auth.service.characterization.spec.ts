@@ -2,6 +2,7 @@
  * Characterization tests for AuthService (GOALS.md M2): hashing cost and the
  * login lookup, flipped to the thesis in M9 (T49, T50).
  */
+import { LoginAttempts } from "./login-attempts";
 import { PrismaUserRepository } from "../infrastructure/persistence/prisma-user.repository";
 import { UnauthorizedException } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
@@ -37,6 +38,7 @@ describe("AuthService (characterization, M2)", () => {
       {} as never,
       {} as never,
       {} as never,
+      new LoginAttempts(),
     );
   });
 

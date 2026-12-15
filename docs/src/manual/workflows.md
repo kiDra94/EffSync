@@ -76,5 +76,6 @@ Details: [Verwaltung](./admin).
 | Passwort vergessen | Die Person nutzt [Passwort vergessen](./sign-in#passwort-vergessen). |
 | Bestätigungs-Mail fehlt | Anmelden versuchen: EffSync schickt den Link noch einmal. |
 | Handy mit 2FA verloren | 2FA zurücksetzen lassen ([Verwaltung](./admin#zwei-faktor-authentifizierung-zurucksetzen)). |
+| <Ui k="auth.error.accountLocked" /> | 15 Minuten warten ([mehr](./troubleshooting#zu-viele-versuche)). |
 | <Ui k="auth.error.tooMany" /> | Eine Minute warten ([mehr](./troubleshooting#zu-viele-versuche)). |
 | Konto soll weg | <Ui k="admin.deleteAccount" />; geteilte Inhalte bleiben erhalten. |
