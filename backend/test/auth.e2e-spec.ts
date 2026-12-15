@@ -11,8 +11,12 @@ import { refreshCookieValue } from "./setup/refresh-cookie";
 // Seed user Felix: username "ffuchs", e-mail "felix@student.htl.at".
 describe("Authentication (e2e)", () => {
   let app: INestApplication<App>;
+  // #179: the sign-in limit per address is AUTH_THROTTLE_LIMIT (default 20);
+  // these tests count on 3
+  const limitBefore = process.env.AUTH_THROTTLE_LIMIT;
 
   beforeAll(async () => {
+    process.env.AUTH_THROTTLE_LIMIT = "3";
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     })
@@ -31,6 +35,8 @@ describe("Authentication (e2e)", () => {
 
   afterAll(async () => {
     await app.close();
+    if (limitBefore === undefined) delete process.env.AUTH_THROTTLE_LIMIT;
+    else process.env.AUTH_THROTTLE_LIMIT = limitBefore;
   });
 
   const login = (identifier: string) =>
@@ -106,8 +112,8 @@ describe("Authentication (e2e)", () => {
     expect(response.headers["access-control-allow-origin"]).toBe(origin);
   });
 
-  // the global ThrottlerGuard runs before LocalAuthGuard: 3 logins per minute (the
-  // three above), so the fourth is refused before the credentials are checked
+  // the global ThrottlerGuard runs before LocalAuthGuard: 3 logins per minute here
+  // (the three above), so the fourth is refused before the credentials are checked
   it("throttles the fourth login within a minute", async () => {
     await login("ffuchs").expect(429);
   });

@@ -94,6 +94,9 @@ describe("Upload notifications (e2e)", () => {
     await prisma.notifications.deleteMany({
       where: { type: "document_uploaded", created_at: { gte: since } },
     });
+    await prisma.task_documents.deleteMany({
+      where: { document_id: { in: documentIds } },
+    });
     await prisma.documents.deleteMany({
       where: { document_id: { in: documentIds } },
     });

@@ -77,6 +77,14 @@ describe("Teachers delete documents (e2e)", () => {
   });
 
   afterAll(async () => {
+    // the graded submission stays, linked to the task
+    const links = await prisma.task_documents.findMany({
+      where: { task_id: taskId },
+    });
+    await prisma.task_documents.deleteMany({ where: { task_id: taskId } });
+    await prisma.documents.deleteMany({
+      where: { document_id: { in: links.map((link) => link.document_id) } },
+    });
     await prisma.tasks.deleteMany({ where: { task_id: taskId } });
     await app.close();
   });

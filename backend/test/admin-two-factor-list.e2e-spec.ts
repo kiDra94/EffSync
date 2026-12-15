@@ -73,10 +73,17 @@ describe("2FA in the admin's account list (e2e)", () => {
     expect(entry(body, felixId)?.two_factor_enabled).toBe(true);
     // a setup that was started but never confirmed is not on
     expect(entry(body, lauraId)?.two_factor_enabled).toBe(false);
-    const others = body.filter((user) => user.user_id !== felixId);
-    expect(others.length).toBeGreaterThan(0);
-    expect(others.every((user) => user.two_factor_enabled === false)).toBe(
-      true,
+    // everyone else as the database says (other suites may leave a 2FA on)
+    const enabled = new Set(
+      (
+        await prisma.user_two_factor.findMany({
+          where: { enabled_at: { not: null } },
+        })
+      ).map((row) => row.user_id),
+    );
+    expect(body.length).toBeGreaterThan(2);
+    expect(body.map((user) => [user.user_id, user.two_factor_enabled])).toEqual(
+      body.map((user) => [user.user_id, enabled.has(user.user_id)]),
     );
     expect(response.text).not.toContain("geheim-verschluesselt");
     expect(response.text).not.toContain("secret");
