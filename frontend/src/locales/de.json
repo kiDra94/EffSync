@@ -194,7 +194,8 @@
     },
     "reset": {
       "title": "Neues Passwort setzen",
-      "lead": "Google hat bestätigt, dass du es bist.",
+      "leadGoogle": "Google hat bestätigt, dass du es bist.",
+      "leadMail": "Wähle ein neues Passwort für dein Konto.",
       "password": "Neues Passwort",
       "submit": "Passwort speichern",
       "done": "Passwort geändert. Du wirst gleich zur Anmeldung geleitet.",

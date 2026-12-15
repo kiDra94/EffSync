@@ -194,7 +194,8 @@
     },
     "reset": {
       "title": "Set a new password",
-      "lead": "Google confirmed that it's you.",
+      "leadGoogle": "Google confirmed that it's you.",
+      "leadMail": "Choose a new password for your account.",
       "password": "New password",
       "submit": "Save password",
       "done": "Password changed. Taking you to the login.",

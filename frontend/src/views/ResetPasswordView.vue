@@ -7,7 +7,7 @@ import UiPasswordInput from '@/components/ui/UiPasswordInput.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/authStore'
-import { takeTokenFromHash } from '@/utils/tokenFromHash'
+import { takeTokensFromHash } from '@/utils/tokenFromHash'
 import { serverMessage, messageText } from '@/utils/serverMessage'
 
 const route = useRoute()
@@ -22,12 +22,17 @@ const isLoading = ref(false)
 const message = ref(null)
 const errorMessage = ref(null)
 const token = ref(null)
+// #179 (D3): 'google' after the Google check; the mail link has none
+const via = ref(null)
 let leaving = null
 onBeforeUnmount(() => clearTimeout(leaving))
 
 onMounted(async () => {
-  // the Google reset callback sends the token in the URL fragment (decision Q9)
-  token.value = await takeTokenFromHash(route, router)
+  // the mail link and the Google reset callback send the token in the URL
+  // fragment (decision Q9)
+  const taken = await takeTokensFromHash(route, router)
+  token.value = taken.token
+  via.value = taken.via
   if (!token.value) {
     errorMessage.value = { key: 'auth.reset.badLink' }
   } else {
@@ -67,7 +72,7 @@ const handleSubmit = async () => {
 
 <template>
   <!-- FA-07: the new password after the Google check (decision Q9); #147 FE6 -->
-  <AuthLayout :title="t('auth.reset.title')" :lead="token ? t('auth.reset.lead') : ''">
+  <AuthLayout :title="t('auth.reset.title')" :lead="token ? t(via === 'google' ? 'auth.reset.leadGoogle' : 'auth.reset.leadMail') : ''">
     <form class="auth-form" @submit.prevent="handleSubmit">
       <UiField v-slot="field" :label="t('auth.reset.password')" :help="t('auth.register.rule')">
         <UiPasswordInput :id="field.id" v-model="password" :described-by="field.describedBy" required maxlength="32"

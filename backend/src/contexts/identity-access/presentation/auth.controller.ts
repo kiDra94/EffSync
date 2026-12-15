@@ -217,7 +217,8 @@ export class AuthController {
     if (req.oauthMode === "reset") {
       // only for setting a new password: a reset token, no session (review M32)
       const token = await this.passwordReset.tokenFor(req.user.userId);
-      res.redirect(`${frontendUrl()}/reset-password#token=${token}`);
+      // #179 (D3): "via" lets the page say that Google confirmed the user
+      res.redirect(`${frontendUrl()}/reset-password#token=${token}&via=google`);
     } else if (await this.twoFactor.isEnabled(req.user.userId)) {
       // UC-01b (review M32): with 2FA on, Google sign-in asks for the code too
       const challenge = this.twoFactor.challenge(req.user.userId);
