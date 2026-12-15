@@ -70,6 +70,6 @@ Each milestone ends with its checks green and a local commit. No push before you
 - [x] the same pages and screenshots in English
 
 ### DO7 – Docs, CI, your check
-- [ ] README (en/de), `THESIS_ALIGNMENT.md` where AP 9.2 / 9.3 are named
-- [ ] `act`: every CI job, including docs and the Docker smoke test
+- [x] README (en/de), `THESIS_ALIGNMENT.md` where AP 9.2 / 9.3 are named
+- [x] `act`: every CI job, including docs and the Docker smoke test
 - [ ] your check: open the help from the app, search the manual, read through it

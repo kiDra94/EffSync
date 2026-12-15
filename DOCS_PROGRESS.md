@@ -152,3 +152,14 @@ Issues #49 (AP 9.2) and #50 (AP 9.3); plan and decisions in [DOCS_GOALS.md](DOCS
 - `<Ui>` shows a whole sentence of the app (a hint, an error message: ends in `.`, `!`, `?` or `:` and has more than three words) as text, and only names (buttons, tabs, fields) as chips; long sentences in chips read badly.
 - `docs/README.md`: how the screenshots are made.
 - Checked: `check:pages --complete` ok (38 pages, 28 routes, 367 links to sections); every English page loads in Chromium without a console error or a broken image.
+
+## 2026-12-15 – DO7: Docs and CI
+
+- `README.md` / `README.de.md`: four containers with `docs`; uploads and profile pictures live in the database (the old sentence "Uploads are on the volume `uploads`" was wrong); `TZ`; a section "Manuals" (where, the help link, the help API, labels, the operations manual only with `DOCS_OPERATIONS=true`); VitePress in the tech stack; links in "Documentation".
+- `frontend/README*`: the help link, the `/help` proxy to port 5174, `VITE_HELP_URL`.
+- `.env.prod.example`: `DOCS_OPERATIONS` (commented, default false).
+- `THESIS_ALIGNMENT.md`: the thesis names AP 9.2/9.3 nowhere, but AP 9.4 (`03_…tex:232-235`) promises an operations manual: new claim T132, Implemented (131 claims, 126 Implemented).
+- The admin pages say the 2FA reset goes through the API (`DELETE /api/users/<id>/two-factor`) or the database; there is no button.
+- `act push` on every job, all green: Manuals; Frontend Tests (179 files, 1260 tests); Backend Tests (126 suites, 951 tests); Backup Restore Drill; Backend E2E (62 suites, 378 tests); Frontend E2E Chrome and Edge (124/124 each); Docker Deployment (backend time zone Europe/Vienna, "the manuals and the help API answer through nginx (30 pages)").
+- My test servers (backend 3001, Vite 5173, docs preview) stopped, the test database stopped.
+- Open: the user's manual check.
