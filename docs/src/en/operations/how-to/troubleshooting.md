@@ -1,5 +1,7 @@
 ---
 description: Known problems of an EffSync installation, how to recognize them and how to fix them.
+owner: Operator (school IT)
+lastChecked: pending
 ---
 
 # Troubleshooting
@@ -14,9 +16,9 @@ nginx runs, but the backend doesn't answer. `$COMPOSE ps` shows the backend `res
 |---|---|
 | `Missing required environment variable: …` | the variable is empty in `.env.prod` |
 | `JWT_SECRET must be a random value of at least 32 characters` | `openssl rand -hex 32` |
-| `TWO_FACTOR_ENCRYPTION_KEY must be 64 hex characters` | `openssl rand -hex 32`; for an existing installation the old key, see [Security](./security#secrets) |
+| `TWO_FACTOR_ENCRYPTION_KEY must be 64 hex characters` | `openssl rand -hex 32`; for an existing installation the old key, see [Reset two-factor sign-in](./reset-2fa#the-key-is-lost) |
 | `PUBLIC_URL must be the backend's https:// address` | `PUBLIC_URL=https://…` |
-| an error from `prisma migrate deploy` | a migration failed: [roll back](./operating#rollback) to the version before and restore the backup, then report the error |
+| an error from `prisma migrate deploy` | a migration failed: [roll back](./rollback) to the version before and restore the backup, then report the error |
 | `Can't reach database server` | `$COMPOSE ps db`; the database is still starting, or its volume or disk is full |
 
 Right after a start, 502 for up to a minute is normal: the backend migrates and starts.
@@ -32,15 +34,15 @@ The `docs` container isn't running: `$COMPOSE up -d docs`. The app works without
 
 ## "Zu viele Versuche. Bitte warte eine Minute."
 
-The rate limits counted too many requests from one address ([Security](./security#rate-limits)). If it hits many users at once, they share one address (the school's NAT): raise `THROTTLE_LIMIT`, and `AUTH_THROTTLE_LIMIT` for signing in (see the box on the security page).
+The rate limits counted too many requests from one address ([Rate limits](../reference/rate-limits)). If it hits many users at once, they share one address (the school's NAT): [Adjust the rate limits](./rate-limits#many-users-behind-one-address).
 
-"Zu viele Fehlversuche für dieses Konto. Bitte warte 15 Minuten." is the limit per account: five wrong passwords for one account within 15 minutes. It ends by itself after 15 minutes; a password reset doesn't shorten it. If one person gets it often without having mistyped, someone may be trying out their password: suggest a strong password and two-factor sign-in.
+"Zu viele Fehlversuche für dieses Konto. Bitte warte 15 Minuten." is the limit per account: five wrong passwords for one account within 15 minutes. [Adjust the rate limits, a locked account](./rate-limits#a-locked-account) says what you can do.
 
 The backend counts per client address only if the proxies pass it on: with `TRUST_PROXY` too low, every request seems to come from the proxy, and everyone shares one limit. With your proxy and nginx it is `2`.
 
 ## The chat isn't live
 
-Messages appear only after a reload, or the app keeps saying it reconnects: the reverse proxy doesn't pass the WebSocket upgrade. It needs `Upgrade` and `Connection "upgrade"` and a long read timeout ([Setup](./setup#the-reverse-proxy)). Check in the browser's developer tools (Network, filter "WS"): `/socket.io/?…transport=websocket` should show status `101`.
+Messages appear only after a reload, or the app keeps saying it reconnects: the reverse proxy doesn't pass the WebSocket upgrade. It needs `Upgrade` and `Connection "upgrade"` and a long read timeout ([Set up the reverse proxy](./reverse-proxy)). Check in the browser's developer tools (Network, filter "WS"): `/socket.io/?…transport=websocket` should show status `101`.
 
 ## Mails don't arrive
 
@@ -59,8 +61,8 @@ Reminders and digests go only to users who allowed them in their profile (tab "E
 ## 2FA codes are refused
 
 - **For everyone:** the server's clock is off. A code is valid for 30 seconds, with 30 seconds of tolerance either way. Check `timedatectl` and turn on NTP.
-- **For everyone after a restore or a move:** `TWO_FACTOR_ENCRYPTION_KEY` isn't the one the 2FA was set up with. Put the old key back; if it is lost, reset everyone's 2FA ([Security](./security#secrets)).
-- **For one user:** their phone's clock is off, or they use an old entry in the authenticator app. An admin resets their 2FA ([Security](./security#accounts-and-roles)).
+- **For everyone after a restore or a move:** `TWO_FACTOR_ENCRYPTION_KEY` isn't the one the 2FA was set up with. Put the old key back; if it is lost, reset everyone's 2FA ([the key is lost](./reset-2fa#the-key-is-lost)).
+- **For one user:** their phone's clock is off, or they use an old entry in the authenticator app. An admin resets their 2FA ([Reset two-factor sign-in](./reset-2fa)).
 
 ## Uploads fail
 
@@ -77,5 +79,5 @@ The backend's time zone isn't the school's: set `TZ` in `.env.prod` (default `Eu
 The database stops writing, and with it uploads. `docker system df` and `du -sh backups` show what grew:
 
 - old images after updates: `docker image prune`
-- logs without a limit: [Monitoring and logs](./monitoring#logs)
+- logs without a limit: [Set up monitoring](./monitoring#limit-the-logs)
 - too many dumps: lower `BACKUP_KEEP_DAYS` (after the copy off the server)

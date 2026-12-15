@@ -1,8 +1,8 @@
 ---
-description: The manuals' container, what it serves, the help API and how to build the manuals with or without this operations manual.
+description: The manuals' container, its addresses, the help API's format, and the operations manual's build switch.
 ---
 
-# Manuals and help API
+# Help API and manuals
 
 The `docs` service serves the manuals as static pages under `/help/`, through the frontend's nginx. It has no database and keeps no data: it is rebuilt with the rest on every update.
 
@@ -13,16 +13,16 @@ The `docs` service serves the manuals as static pages under `/help/`, through th
 | `/help/en/operations/` | this manual, only in an image built with `DOCS_OPERATIONS=true` |
 | `/help/api/v1/pages.json` | the help API |
 
-The app links to it: "Hilfe" in the account menu and on the sign-in pages opens the page for the screen the user is on.
+The app links to it: the question mark in the top bar and "Hilfe" on the sign-in pages open the page for the screen the user is on.
 
-## With or without this manual
+## With or without the operations manual
 
-By default the image holds the user manual only: the operations manual names ports, paths and the backup routine, which users don't need. It is in the repository (`docs/src/en/operations/`) and readable there. For an instance that only staff can reach, build it in:
+| `DOCS_OPERATIONS` in `.env.prod` | The `docs` image holds |
+|---|---|
+| `false` (default) | the user manual; `/help/en/operations/` answers 404 |
+| `true` | also this operations manual, for an instance that only staff can reach |
 
-```bash
-DOCS_OPERATIONS=true   # in .env.prod
-$COMPOSE up -d --build docs
-```
+It takes effect with `$COMPOSE up -d --build docs`. The operations manual names ports, paths and the backup routine, which users don't need. It is readable in the repository either way (`docs/src/en/operations/`).
 
 ## The help API
 

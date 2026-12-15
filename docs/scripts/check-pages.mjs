@@ -7,18 +7,22 @@
 // - every screenshot has its dark twin, and the page shows both (the theme
 //   picks one, .vitepress/screenshots.ts)
 // - with --complete: every screen of the app has a page in both languages
+// - #180: every runbook (operations how-to) names its owner and when it was
+//   last walked through; with --complete that is a date, not "pending"
 //
 //   npm run build && npm run check:pages [-- --complete]
 
 import { access, readdir, readFile } from 'node:fs/promises';
 import { dirname, join, relative } from 'node:path';
 import { parseArgs } from 'node:util';
+import { runbookProblems } from './lib/runbooks.mjs';
 
 const { values: opts } = parseArgs({
   options: {
     pages: { type: 'string', default: '.vitepress/dist/api/v1/pages.json' },
     router: { type: 'string', default: '../frontend/src/router/index.js' },
     complete: { type: 'boolean', default: false },
+    runbooks: { type: 'string', default: 'src/en/operations/how-to' },
   },
 });
 
@@ -113,8 +117,20 @@ if (opts.complete) {
   }
 }
 
+// the sources, not the build: the operations manual is built only on request
+// index.md lists the runbooks, it is none
+const runbookFiles = (await readdir(opts.runbooks)).filter((name) => name.endsWith('.md') && name !== 'index.md');
+if (runbookFiles.length === 0) problems.push(`no runbooks in ${opts.runbooks}`);
+problems.push(...runbookProblems(
+  await Promise.all(runbookFiles.map(async (name) => ({
+    path: join(opts.runbooks, name),
+    source: await readFile(join(opts.runbooks, name), 'utf8'),
+  }))),
+  { complete: opts.complete },
+));
+
 if (problems.length) {
   console.error(problems.map((problem) => `FAIL ${problem}`).join('\n'));
   process.exit(1);
 }
-console.log(`ok: ${pages.length} pages, ${routes.size} app routes, ${anchorLinks} links to sections, ${screenshots} screenshots light and dark${opts.complete ? ', every screen has a page in both languages' : ''}`);
+console.log(`ok: ${pages.length} pages, ${routes.size} app routes, ${anchorLinks} links to sections, ${screenshots} screenshots light and dark, ${runbookFiles.length} runbooks${opts.complete ? ', every screen has a page in both languages' : ''}`);

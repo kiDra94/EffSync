@@ -11,7 +11,8 @@
     "dev": "vitepress dev --port 5174",
     "build": "vitepress build && node scripts/security-headers.mjs",
     "preview": "vitepress preview --port 5174",
-    "check:pages": "node scripts/check-pages.mjs"
+    "check:pages": "node scripts/check-pages.mjs",
+    "test": "node --test \"scripts/**/*.test.mjs\""
   },
   "devDependencies": {
     "vitepress": "2.0.0-alpha.21"

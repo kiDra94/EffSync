@@ -43,11 +43,11 @@ The exact split can still change while the content is being moved. What does not
 ### O1 – Plan ✓
 - [x] this file, `OPS_DOCS_PROGRESS.md`, and the decisions E1–E6
 
-### O2 – Diátaxis structure
-- [ ] move today's eight pages into tutorial, how-to, reference and explanation, and fix every internal link (README, `.env` examples, the user manual, the backend README)
-- [ ] the sidebar shows the four parts
-- [ ] runbooks have `owner` and `lastChecked` in their front matter, and the page shows both
-- [ ] `check:pages` fails for a how-to page without `owner`, and for one whose `lastChecked` is missing or not a date (a test that fails first)
+### O2 – Diátaxis structure ✓
+- [x] move today's eight pages into tutorial, how-to, reference and explanation, and fix every internal link (README, `.env` examples, the user manual, the backend README)
+- [x] the sidebar shows the four parts
+- [x] runbooks have `owner` and `lastChecked` in their front matter, and the page shows both
+- [x] `check:pages` fails for a how-to page without `owner`, and for one whose `lastChecked` is missing or not a date (a test that fails first)
 
 ### O3 – Configuration reference
 - [ ] `docs/scripts/gen-config.mjs` writes `reference/configuration.md` from the comments in `.env.prod.example`
