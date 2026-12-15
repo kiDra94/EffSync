@@ -26,3 +26,13 @@ The plan and the decisions are in `OPS_DOCS_GOALS.md`.
 - Tests (`node --test`): 7 for the parser, the page, and the three readers; red against stubs, then green. Mutations caught: no shared rows, no escaped `|`, no backend check.
 - Limit: the backend reader finds `process.env.X`, `config.get("X")` and `config.X`. The `INITIAL_SUPERUSER_*` variables are read through a helper of their own and aren't found that way; Compose sets them, and the example documents them.
 - Docs build and `check:pages` green; `docker compose config` reads the new example as before.
+
+## 2026-12-15 – O4: REST API reference
+
+- `backend`: `openApiDocument(app)` in `app.setup.ts` builds the document for Swagger UI and the export alike. `npm run openapi:export` builds (the Swagger CLI plugin reads DTOs and comments only in `nest build`) and runs `scripts/export-openapi.ts`: Nest's preview mode, placeholders for the three required variables and `NODE_ENV=test`, so a developer's `.env` stays out. No database, no server. Two runs give the same file. 154 operations in 19 tags, written to `docs/openapi.json`.
+- `docs`: `npm run gen:api` writes `reference/api/index.md` (sign-in, errors, the areas) and one page per tag with each route's anchor, sign-in, parameters, body, answers, and the schemas the page uses (nested ones too), plus the sidebar's entries (`.vitepress/generated/api-sidebar.json`). `npm run check:api` fails on an out-of-date page or a page whose tag is gone.
+- Text that VitePress would read as HTML or Vue (`<…>`, `{{ }}`) is escaped, and the headings get their own anchors, since `{id}` at the end of a heading is an attribute in VitePress. Front matter is quoted: the overview's description has a `: `, which broke the build until then.
+- Tests: 6 for the generator; red against a stub, then green. Mutations caught: no escaped `{`, no nested schemas, unquoted front matter.
+- Checked in the browser: route, parameters, body, answers, the links to the schemas, the outline.
+- Coverage of the export: every operation has a summary and a tag, 150 of 154 name their error answers, but only 9 of 111 schema fields and 6 of 114 parameters have a description. To decide with the user.
+- Backend lint, `tsc`, knip green; the Swagger e2e suite (3 tests) green after the change to `setupSwagger`.

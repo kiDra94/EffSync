@@ -14,6 +14,8 @@
     "check:pages": "node scripts/check-pages.mjs",
     "gen:config": "node scripts/gen-config.mjs",
     "check:config": "node scripts/gen-config.mjs --check",
+    "gen:api": "node scripts/gen-api.mjs",
+    "check:api": "node scripts/gen-api.mjs --check",
     "test": "node --test \"scripts/**/*.test.mjs\""
   },
   "devDependencies": {

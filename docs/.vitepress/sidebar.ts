@@ -1,4 +1,6 @@
 import type { DefaultTheme } from 'vitepress';
+// #180 O4: written by npm run gen:api with the API reference's pages
+import apiSidebar from './generated/api-sidebar.json';
 
 // The pages of both manuals, in reading order. The English user manual has
 // the same pages as the German one (H6).
@@ -116,6 +118,12 @@ const operations: DefaultTheme.SidebarItem[] = [
       { text: 'Rate limits', link: '/en/operations/reference/rate-limits' },
       { text: 'Health and logs', link: '/en/operations/reference/health-and-logs' },
       { text: 'Help API and manuals', link: '/en/operations/reference/help-api' },
+      {
+        text: 'REST API',
+        link: '/en/operations/reference/api/',
+        collapsed: true,
+        items: apiSidebar,
+      },
     ],
   },
   {

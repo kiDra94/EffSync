@@ -55,8 +55,8 @@ The exact split can still change while the content is being moved. What does not
 - [x] tests for the generator
 
 ### O4 – REST API reference
-- [ ] `backend` script `openapi:export`, which writes `openapi.json` without a database (preview mode)
-- [ ] `docs/scripts/gen-api.mjs` writes one Markdown page per tag: route, summary, rights, parameters, body, responses
+- [x] `backend` script `openapi:export`, which writes `openapi.json` without a database (preview mode)
+- [x] `docs/scripts/gen-api.mjs` writes one Markdown page per tag: route, summary, rights, parameters, body, responses
 - [x] tests for the generator
 - [ ] decide with the user, after the first export, whether thin Swagger annotations get filled in
 

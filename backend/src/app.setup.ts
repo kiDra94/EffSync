@@ -1,6 +1,6 @@
-import { ValidationPipe } from "@nestjs/common";
+import { INestApplication, ValidationPipe } from "@nestjs/common";
 import { NestExpressApplication } from "@nestjs/platform-express";
-import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
+import { DocumentBuilder, OpenAPIObject, SwaggerModule } from "@nestjs/swagger";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import { httpsOnly } from "./shared/presentation/https-only";
@@ -80,6 +80,15 @@ export const API_TAGS: Record<string, string> = {
 };
 
 function setupSwagger(app: NestExpressApplication) {
+  SwaggerModule.setup("api", app, openApiDocument(app));
+}
+
+/**
+ * The OpenAPI document of every route, for Swagger UI and for the operations
+ * manual's API reference (#180, `npm run openapi:export`). Call it after
+ * `setGlobalPrefix("api")`, so the paths carry the prefix.
+ */
+export function openApiDocument(app: INestApplication): OpenAPIObject {
   const config = new DocumentBuilder()
     .setTitle("EffSync API")
     .setDescription("School Management & Task System - AP 4.6")
@@ -113,6 +122,5 @@ function setupSwagger(app: NestExpressApplication) {
     description,
   }));
 
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup("api", app, document);
+  return SwaggerModule.createDocument(app, config);
 }
