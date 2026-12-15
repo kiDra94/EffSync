@@ -50,6 +50,8 @@ services:
       # the outer proxy and nginx (D6)
       TRUST_PROXY: ${TRUST_PROXY:-2}
       THROTTLE_LIMIT: ${THROTTLE_LIMIT:-}
+      # sign-ins per address and minute (#179, default 20)
+      AUTH_THROTTLE_LIMIT: ${AUTH_THROTTLE_LIMIT:-}
       # Swagger UI at /api, off unless true (#174 SR12)
       ENABLE_SWAGGER: ${ENABLE_SWAGGER:-false}
       SMTP_HOST: ${SMTP_HOST:-}

@@ -76,5 +76,6 @@ Details: [Administration](./admin).
 | Forgotten password | The person uses [Forgotten password](./sign-in#forgotten-password). |
 | Confirmation mail missing | Try to sign in: EffSync sends the link again. |
 | Phone with 2FA lost | Have the 2FA reset ([Administration](./admin#resetting-two-factor-authentication)). |
+| <Ui k="auth.error.accountLocked" /> | Wait 15 minutes ([more](./troubleshooting#too-many-attempts)). |
 | <Ui k="auth.error.tooMany" /> | Wait a minute ([more](./troubleshooting#too-many-attempts)). |
 | The account should go | <Ui k="admin.deleteAccount" />; shared content stays. |

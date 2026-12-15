@@ -28,10 +28,10 @@
 ### F4 – Teachers delete documents (finding 5) ✓
 - [x] test red → fix → green, test reviewed
 
-### F5 – Login limits (finding 1)
-- [ ] `AUTH_THROTTLE_LIMIT`, default 20, in `.env.example`, `.env.prod.example`, README
-- [ ] 5 failed sign-ins per account in 15 minutes
-- [ ] tests red → fix → green, reviewed
+### F5 – Login limits (finding 1) ✓
+- [x] `AUTH_THROTTLE_LIMIT`, default 20, in `.env.example`, `.env.prod.example`, README
+- [x] 5 failed sign-ins per account in 15 minutes
+- [x] tests red → fix → green, reviewed
 
 ### F6 – 2FA reset button (finding 2)
 - [ ] test red → fix → green, test reviewed

@@ -32,7 +32,9 @@ The `docs` container isn't running: `$COMPOSE up -d docs`. The app works without
 
 ## "Zu viele Versuche. Bitte warte eine Minute."
 
-The rate limits counted too many requests from one address ([Security](./security#rate-limits)). One user who typed a wrong password three times waits a minute. If it hits many users at once, they share one address (the school's NAT): raise `THROTTLE_LIMIT`; for the sign-in limit see the box on the security page.
+The rate limits counted too many requests from one address ([Security](./security#rate-limits)). If it hits many users at once, they share one address (the school's NAT): raise `THROTTLE_LIMIT`, and `AUTH_THROTTLE_LIMIT` for signing in (see the box on the security page).
+
+"Zu viele Fehlversuche für dieses Konto. Bitte warte 15 Minuten." is the limit per account: five wrong passwords for one account within 15 minutes. It ends by itself after 15 minutes; a password reset doesn't shorten it. If one person gets it often without having mistyped, someone may be trying out their password: suggest a strong password and two-factor sign-in.
 
 The backend counts per client address only if the proxies pass it on: with `TRUST_PROXY` too low, every request seems to come from the proxy, and everyone shares one limit. With your proxy and nginx it is `2`.
 

@@ -63,6 +63,7 @@ Without working mail, new accounts can't confirm their address and nobody can re
 | `EFFSYNC_BIND`, `EFFSYNC_PORT` | `127.0.0.1`, `8080` | where the stack listens for the reverse proxy |
 | `TZ` | `Europe/Vienna` | the school's time zone: reminder times, deadline days and dates in mails follow it |
 | `THROTTLE_LIMIT` | `10` | requests per minute that one client address may make to one API route; see [Security](./security#rate-limits) before going live |
+| `AUTH_THROTTLE_LIMIT` | `20` | the same for sign-in, registration, password and 2FA; failed sign-ins are limited per account on top ([Security](./security#rate-limits)) |
 | `JWT_EXPIRATION` | `15m` | how long a sign-in token lasts before the app renews it in the background |
 | `TRUST_PROXY` | `2` | how many proxies are in front of the backend: yours and the frontend's nginx. Add one for each further proxy (e.g. a load balancer) |
 | `ENABLE_SWAGGER` | `false` | `true` serves the API documentation at `/api`; leave it off in production |

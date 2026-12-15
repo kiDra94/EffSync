@@ -54,17 +54,19 @@ The backend counts requests per client address and per API route, each in a wind
 
 | Route | Limit |
 |---|---|
-| sign-in, registration, "forgot password", password change | 3 per minute |
-| 2FA: turn on, turn off, the code at sign-in | 3 per minute; after 5 wrong codes in a row, 15 minutes locked |
+| sign-in, registration, "forgot password", password change | `AUTH_THROTTLE_LIMIT`, default 20 per minute |
+| 2FA: turn on, turn off, the code at sign-in | `AUTH_THROTTLE_LIMIT`, default 20 per minute; after 5 wrong codes in a row, 15 minutes locked |
 | document upload, profile picture | 5 per minute |
 | every other route | `THROTTLE_LIMIT`, default 10 per minute |
 
 Above the limit the answer is `429`, and the app says "Zu viele Versuche. Bitte warte eine Minute."
 
+On top, the backend counts **failed sign-ins per account**, whatever the address and whether username or e-mail was typed: after 5 in 15 minutes the account is refused, also with the right password, until the oldest failure is 15 minutes old. The app then says "Zu viele Fehlversuche für dieses Konto. Bitte warte 15 Minuten." A successful sign-in starts from zero. The counts live in the backend's memory; a restart forgets them. So a higher `AUTH_THROTTLE_LIMIT` for a whole class doesn't let anyone try out one person's password.
+
 ::: warning Many users behind one address
 The limits count per address. If the school's devices reach the server through one public address (NAT, e.g. a server outside the school network), a whole class shares them:
 - Raise `THROTTLE_LIMIT` well above 10, e.g. to the number of users who work at the same time times 10.
-- The 3 sign-ins a minute are fixed in the code. A class that signs in at the start of a lesson waits: some get the message above and try again after a minute. If that's your setup, reach the server from inside the school network, where each device has its own address, or ask the developers to make that limit configurable.
+- Raise `AUTH_THROTTLE_LIMIT` to the largest group that signs in within one minute, e.g. 60 for two classes at the start of a lesson. The limit per account keeps guessing slow anyway.
 :::
 
 ## Headers and the browser
