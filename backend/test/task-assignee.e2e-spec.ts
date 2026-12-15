@@ -32,7 +32,7 @@ describe("The task's assignee (e2e)", () => {
   type Task = {
     task_id: number;
     assigned_to: number | null;
-    users_tasks_assigned_toTousers: { firstname: string } | null;
+    users_tasks_assigned_toTousers: { user_id: number } | null;
   };
   const call = (
     method: "get" | "post" | "patch",
@@ -71,9 +71,10 @@ describe("The task's assignee (e2e)", () => {
         assigned_to: felix.id,
       }).expect(201)
     ).body as Task;
+    // the id, not the name: users-me renames Felix
     expect(
       (await read(created.task_id)).users_tasks_assigned_toTousers,
-    ).toEqual(expect.objectContaining({ firstname: "Felix" }));
+    ).toEqual(expect.objectContaining({ user_id: felix.id }));
 
     await call("patch", `/api/tasks/${created.task_id}`, teacher, {
       assigned_to: laura.id,
