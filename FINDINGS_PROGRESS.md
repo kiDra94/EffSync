@@ -27,3 +27,11 @@ Branch `179-fix-manual-findings` from `development` (f17ddbc9, after #181). Deci
 - Mutations: every staff member again fails 2 of 3, the members left out fails 1.
 - Manual (de, en, "Abgaben und Bewertungen"): who gets the notification.
 - Checks: lint, type check, knip, dependency-cruiser.
+
+## F4 – Teachers delete documents (finding 5)
+
+- `mayDelete`: a teacher deletes their own uploads and the documents of the tasks they created; a graded document stays for everyone but Admin/Superuser, as before. The list of a task's documents (`by-task/:id`) gives `can_delete` by the same rule (it said "only an admin" before), so the bin shows where the route allows it. The refusal reads "Sie dürfen dieses Dokument nicht löschen" (it said "Nur Schüler …").
+- Tests, red first: new `test/teacher-document-delete.e2e-spec.ts`: Anna deletes her own upload, Peter can't; Anna deletes Felix's ungraded submission to her task (listed as deletable), Peter can't; a graded submission stays, also for Anna (listed as not deletable). Before the fix the first two failed. Two characterization tests that held the old rule now hold the new one (another teacher's task refused, a graded document of the own task refused; the task list's `can_delete` true for the creator).
+- Mutations: without the own uploads, without the task's documents, and a graded document deletable each fail one e2e test.
+- Manual (de, en, "Dokumente und Notizen"): who deletes.
+- Checks: lint, type check, knip.

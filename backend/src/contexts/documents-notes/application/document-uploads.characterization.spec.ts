@@ -145,16 +145,32 @@ describe("DocumentUploadsService (characterization, M1)", () => {
   });
 
   describe("remove", () => {
-    it("rejects a teacher, even for a document linked to their own task", async () => {
+    // #179 (finding 5): a teacher deletes the documents of their own task,
+    // but not another teacher's, and no graded one
+    it("rejects a teacher for a document of another teacher's task", async () => {
       prisma.documents.findUnique.mockResolvedValue(
         doc({
+          task_documents: [
+            { task_id: 7, tasks: { task_id: 7, created_by: 5 } },
+          ],
+        }),
+      );
+      await expect(uploads.remove("1", 4, "teacher")).rejects.toThrow(
+        "Sie dürfen dieses Dokument nicht löschen",
+      );
+    });
+
+    it("rejects a teacher for a graded document of their own task", async () => {
+      prisma.documents.findUnique.mockResolvedValue(
+        doc({
+          graded_at: new Date(),
           task_documents: [
             { task_id: 7, tasks: { task_id: 7, created_by: 4 } },
           ],
         }),
       );
       await expect(uploads.remove("1", 4, "teacher")).rejects.toThrow(
-        "Nur Schüler dürfen ihre eigenen Dokumente löschen",
+        ForbiddenException,
       );
     });
 

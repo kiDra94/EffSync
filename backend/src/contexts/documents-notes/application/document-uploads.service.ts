@@ -122,9 +122,7 @@ export class DocumentUploadsService {
     const document = await this.access.getDocument(documentId);
     const who = this.access.requester(userId, role);
     if (!mayDelete(document, who)) {
-      throw new ForbiddenException(
-        "Nur Schüler dürfen ihre eigenen Dokumente löschen",
-      );
+      throw new ForbiddenException("Sie dürfen dieses Dokument nicht löschen");
     }
 
     await this.unitOfWork.run(() => this.documents.delete(documentId));

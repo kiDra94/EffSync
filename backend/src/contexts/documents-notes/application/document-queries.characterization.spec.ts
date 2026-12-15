@@ -422,7 +422,8 @@ describe("DocumentQueriesService (characterization, M1)", () => {
       expect(entry.permissions).toEqual({
         can_download: true,
         can_grade: true,
-        can_delete: false,
+        // #179 (finding 5): the task's creator deletes its ungraded documents
+        can_delete: true,
         can_edit: true,
       });
     });

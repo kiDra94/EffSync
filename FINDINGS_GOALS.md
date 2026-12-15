@@ -25,8 +25,8 @@
 ### F3 – Upload notifications (finding 4) ✓
 - [x] test red → fix → green, test reviewed
 
-### F4 – Teachers delete documents (finding 5)
-- [ ] test red → fix → green, test reviewed
+### F4 – Teachers delete documents (finding 5) ✓
+- [x] test red → fix → green, test reviewed
 
 ### F5 – Login limits (finding 1)
 - [ ] `AUTH_THROTTLE_LIMIT`, default 20, in `.env.example`, `.env.prod.example`, README
