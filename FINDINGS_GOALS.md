@@ -40,8 +40,8 @@
 - [x] form field, card and details; tests red → fix → green, reviewed
 
 ### F8 – Manuals and checks
-- [ ] user manual (de, en) and operations manual describe the new behaviour
-- [ ] backend: lint, type check, knip, dependency-cruiser, unit tests with coverage, e2e
-- [ ] frontend: lint, knip, Vitest, Cypress in Chrome and Edge
-- [ ] docs: `npm run build`, `check:pages -- --complete`
+- [x] user manual (de, en) and operations manual describe the new behaviour
+- [x] backend: lint, type check, knip, dependency-cruiser, unit tests with coverage, e2e
+- [x] frontend: lint, knip, Vitest, Cypress in Chrome and Edge
+- [x] docs: `npm run build`, `check:pages -- --complete`
 - [ ] your manual check

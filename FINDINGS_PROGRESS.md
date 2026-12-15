@@ -57,3 +57,11 @@ Branch `179-fix-manual-findings` from `development` (f17ddbc9, after #181). Deci
 - `TaskCard` names the assignee ("Zugewiesen an …"); `TaskDetailPanel` has "Zugewiesen an" in its meta list, "–" without one.
 - Tests: e2e `task-assignee.e2e-spec.ts` (characterization: set on creation, changed, cleared with `null`; a member gets 403) was green at once, the API already did it. Vitest red first: form (options, new task sends it or not, edit shows it, clearing sends null, unchanged left out, people on edit, assignee outside the list, locked for a member), card, details. Mutations: always sent (2 fail), not locked (1), cleared as 0 (1), no people on edit (1), no fallback (1).
 - Manual: tasks page de and en (step 6).
+
+## F8 – Manuals and checks
+
+- Manuals: updated with each finding (F1–F7); docs build and `check:pages -- --complete` green (30 pages, 290 section links, 54 screenshots light and dark). The screenshots don't show the 2FA fact in the account card and the assignee yet.
+- Backend: lint, `tsc --noEmit`, knip clean; depcruise no violations (348 modules); unit tests 128 suites, 960 tests, coverage 81.56 % lines; e2e 67 suites, 390 tests.
+- The full e2e run showed what single runs hid: `auth` and `password-change` counted on the old fixed limit of 3 (now set through `AUTH_THROTTLE_LIMIT=3` in those suites), the cleanups of `teacher-document-delete` and `upload-notifications` deleted before the `task_documents` links, and `admin-two-factor-list` assumed nobody else had 2FA on (now compared with the database). Fixed in a separate commit.
+- Frontend: lint, knip, `check:i18n` (1099 keys), `check:colors` clean; Vitest 179 files, 1298 tests; Cypress in Chromium 126/126 (Chrome and Edge aren't installed on this machine).
+- Open: the user's manual check.
