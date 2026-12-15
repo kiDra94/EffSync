@@ -6,11 +6,10 @@ import { useAuthStore } from '@/stores/authStore';
 import { usePopover } from '@/composables/usePopover';
 import UiAvatar from '@/components/ui/UiAvatar.vue';
 import LanguageSwitch from '@/components/settings/LanguageSwitch.vue';
-import HelpLink from '@/components/help/HelpLink.vue';
 
 // #147 FE5: the account menu: profile, settings, the user's own rights
-// ("Meine Rechte", W3), the help for this screen (#50), the language
-// (decision L2) and logout
+// ("Meine Rechte", W3), the language (decision L2) and logout; the help
+// is in the top bar (#50)
 const { t } = useI18n();
 const authStore = useAuthStore();
 const { open, root, trigger, toggle, hide, onKeydown } = usePopover();
@@ -54,7 +53,6 @@ async function logout() {
             <component :is="link.icon" aria-hidden="true" />{{ t(link.labelKey) }}
           </router-link>
         </li>
-        <li><HelpLink class="account__item" @click="hide(false)" /></li>
       </ul>
       <div class="account__lang"><LanguageSwitch /></div>
       <button type="button" class="account__item account__item--danger" @click="logout">

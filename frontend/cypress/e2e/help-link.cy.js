@@ -24,14 +24,15 @@ describe('Hilfe aus der App (#50)', () => {
       .and('contain.text', 'Hilfe');
   });
 
-  it('öffnet im Kontomenü die Seite zur offenen Ansicht', () => {
+  it('öffnet in der oberen Leiste die Seite zur offenen Ansicht', () => {
     cy.intercept('GET', '/help/api/v1/pages.json', { body: PAGES }).as('helpApi');
     cy.loginAs('student');
     cy.visit('/tasks');
-    cy.get('.account__btn').click();
     cy.wait('@helpApi');
-    cy.get('.account__panel [data-test="help"]')
-      .should('have.attr', 'href', '/help/manual/tasks');
+    cy.get('.topbar__actions [data-test="help"]')
+      .should('be.visible')
+      .and('have.attr', 'href', '/help/manual/tasks')
+      .and('have.attr', 'title', 'Hilfe');
   });
 
   it('öffnet die Startseite, wenn die Hilfe nicht antwortet', () => {

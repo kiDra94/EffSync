@@ -46,5 +46,5 @@ Klicke links oben auf <Ui k="nav.newTask" />, gib einen Titel und eine Deadline 
 | in der Verwaltung | [Verwaltung](./admin) |
 
 ::: tip Hilfe in der App
-In der App führt dich <Ui k="help.link" /> im Kontomenü (oben rechts) direkt zur Seite dieses Handbuchs, die zum gerade offenen Bildschirm passt.
+In der App führt dich das Fragezeichen oben rechts neben der Glocke (<Ui k="help.link" />) direkt zur Seite dieses Handbuchs, die zum gerade offenen Bildschirm passt.
 :::

@@ -106,4 +106,4 @@ Das Gerät ist offline. Sobald das Internet wieder da ist, lade die Seite neu. S
 
 ## Hilfe in der App
 
-<Ui k="help.link" /> im Kontomenü öffnet dieses Handbuch auf der Seite zum Bildschirm, auf dem du gerade bist. Auf der Anmeldeseite steht <Ui k="help.link" /> oben links.
+Das Fragezeichen oben rechts neben der Glocke (<Ui k="help.link" />) öffnet dieses Handbuch auf der Seite zum Bildschirm, auf dem du gerade bist. Auf der Anmeldeseite steht <Ui k="help.link" /> oben links.

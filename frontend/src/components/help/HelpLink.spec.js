@@ -14,14 +14,14 @@ describe('HelpLink', () => {
     { lang: 'en', section: 'manual', url: '/help/en/manual/chat', appRoutes: ['Chat'] },
   ]
 
-  const mountAt = async (name) => {
+  const mountAt = async (name, props = {}) => {
     const router = createRouter({
       history: createMemoryHistory(),
       routes: ['Chat', 'Dashboard'].map((routeName) => ({ name: routeName, path: `/${routeName.toLowerCase()}`, component: { template: '<div />' } })),
     })
     router.push({ name })
     await router.isReady()
-    const wrapper = mount(HelpLink, { global: { plugins: [router] } })
+    const wrapper = mount(HelpLink, { props, global: { plugins: [router] } })
     await flushPromises()
     return wrapper
   }
@@ -52,5 +52,21 @@ describe('HelpLink', () => {
   it('links the start page for a screen without a page', async () => {
     fetchHelpPages.mockResolvedValue(pages)
     expect((await mountAt('Dashboard')).find('a').attributes('href')).toBe(`/help/`)
+  })
+
+  it('as an icon keeps its name for screen readers and as a tooltip', async () => {
+    fetchHelpPages.mockResolvedValue(pages)
+    const link = (await mountAt('Chat', { icon: true })).find('a')
+    expect(link.classes()).toContain('help-link--icon')
+    expect(link.attributes('title')).toBe('Hilfe')
+    expect(link.find('.help-link__label').classes()).toContain('visually-hidden')
+    expect(link.text()).toBe('Hilfe (öffnet in einem neuen Tab)')
+  })
+
+  it('shows its label without the icon variant', async () => {
+    fetchHelpPages.mockResolvedValue(pages)
+    const link = (await mountAt('Chat')).find('a')
+    expect(link.attributes('title')).toBeUndefined()
+    expect(link.find('.help-link__label').classes()).not.toContain('visually-hidden')
   })
 })

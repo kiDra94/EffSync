@@ -9,10 +9,12 @@ import ThemeToggle from '@/components/settings/ThemeToggle.vue';
 import SearchResults from './SearchResults.vue';
 import NotificationMenu from './NotificationMenu.vue';
 import AccountMenu from './AccountMenu.vue';
+import HelpLink from '@/components/help/HelpLink.vue';
 import logoMark from '@/assets/logo-mark.svg';
 
 // #147 FE5: logo, the search (T42, T43), the theme toggle top right
-// (06_…:68), the notifications (T44, T45) and the account menu
+// (06_…:68), the help for this screen (#50), the notifications (T44, T45)
+// and the account menu
 const { t } = useI18n();
 const router = useRouter();
 const searchStore = useSearchStore();
@@ -99,6 +101,7 @@ onBeforeUnmount(() => {
 
     <div class="topbar__actions">
       <ThemeToggle />
+      <HelpLink icon />
       <NotificationMenu />
       <AccountMenu />
     </div>

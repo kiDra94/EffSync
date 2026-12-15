@@ -307,7 +307,7 @@ You need Docker Engine with the Compose plugin (v2) and a reverse proxy with a c
 The user manual (German and English) and the operations manual (English) are a [VitePress](https://vitepress.dev) site in `docs/` (issues #49 and #50, plan in [DOCS_GOALS.md](DOCS_GOALS.md), details in [docs/README.md](docs/README.md)):
 
 - **Where:** under `/help/` of the app, served by the container `docs` (nginx, static files, no database). In development `cd docs && npm run dev` serves it on port 5174, and the app's Vite forwards `/help` there.
-- **In the app:** "Hilfe" in the account menu and on the sign-in pages opens the page for the screen you are on, in your language.
+- **In the app:** the question mark next to the notifications ("Hilfe") and "Hilfe" on the sign-in pages open the page for the screen you are on, in your language.
 - **Help API:** `GET /help/api/v1/pages.json` lists every page with its language, title, description, URL, sections and the app screens (`appRoutes`) it explains. It is static JSON, versioned, readable from other origins (CORS `*`), so another tool or a chatbot can link into the manuals.
 - **Labels:** the manuals take the app's button and field names from `frontend/src/locales/`, so they always match the app; an unknown key fails the build. CI builds the site and checks that every screen of the app has a page in both languages.
 - **Operations manual:** setup, operating, backup and restore, security, monitoring and troubleshooting, every command tried on a real stack. It is left out of the image unless built with `DOCS_OPERATIONS=true` in `.env.prod`, so it isn't public by default; it is readable in `docs/src/en/operations/` either way.

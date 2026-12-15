@@ -10,7 +10,7 @@ appRoutes: [Dashboard]
 ![A teacher's overview](/screenshots/en/dashboard-teacher.webp)
 
 - **On the left** the navigation: <Ui k="nav.newTask" /> at the top, the areas below. Which ones you see depends on your role (see below). The number next to <Ui k="nav.tasks" /> is your open tasks.
-- **At the top** the search, the switch for the light or dark theme, the bell with the <Ui k="notifications.title" /> and your initials with the account menu.
+- **At the top** the search, the switch for the light or dark theme, the question mark for the <Ui k="help.link" /> (this manual, on the page for the current screen), the bell with the <Ui k="notifications.title" /> and your initials with the account menu.
 - **In the middle** the area you have open.
 
 On a phone the navigation is at the bottom of the screen; what doesn't fit there is under <Ui k="nav.more" />.
@@ -61,5 +61,4 @@ A click on your initials at the top right opens:
 - <Ui k="account.settings" />: theme and calendar,
 - <Ui k="account.permissions" />: your roles and permissions,
 - the <Ui k="language.label" /> (<Ui k="language.de" /> or <Ui k="language.en" />),
-- <Ui k="help.link" />: this manual, on the page for the current screen,
 - <Ui k="account.logout" />.
