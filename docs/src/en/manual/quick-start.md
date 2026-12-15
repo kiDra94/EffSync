@@ -46,5 +46,5 @@ Click <Ui k="nav.newTask" /> at the top left, enter a title and a deadline and c
 | in the administration | [Administration](./admin) |
 
 ::: tip Help in the app
-In the app, the question mark at the top right, next to the bell (<Ui k="help.link" />), takes you straight to the page of this manual that fits the screen you have open.
+In the app, the question mark at the top right, between the bell and your initials (<Ui k="help.link" />), takes you straight to the page of this manual that fits the screen you have open.
 :::

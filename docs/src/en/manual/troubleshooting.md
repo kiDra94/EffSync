@@ -106,4 +106,4 @@ The device is offline. Once the internet is back, reload the page. See [Installi
 
 ## Help in the app
 
-The question mark at the top right, next to the bell (<Ui k="help.link" />), opens this manual on the page for the screen you are on. On the sign-in page, <Ui k="help.link" /> is at the top left.
+The question mark at the top right, between the bell and your initials (<Ui k="help.link" />), opens this manual on the page for the screen you are on. On the sign-in page, <Ui k="help.link" /> is at the top left.

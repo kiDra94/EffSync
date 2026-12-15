@@ -91,16 +91,19 @@ describe('AppTopbar', () => {
     expect(wrapper.find('.brand').text()).toContain('EffSync')
   })
 
-  // #50 (DOCS_GOALS.md H4, the user's check): the help is an icon next to the
-  // notifications, not hidden in the account menu
-  it('shows the help for the open screen as an icon next to the notifications', async () => {
+  // #50 (DOCS_GOALS.md H4, the user's check): the help is an icon between the
+  // notifications and the account menu, not hidden in the account menu
+  it('shows the help for the open screen as an icon between the bell and the account menu', async () => {
     const wrapper = await mountIt('/tasklist')
     const actions = wrapper.findAll('.topbar__actions > *')
     const help = wrapper.find('.topbar__actions [data-test="help"]')
     expect(help.attributes('href')).toBe('/help/manual/tasks')
     expect(help.attributes('title')).toBe('Hilfe')
     expect(help.text()).toBe('Hilfe (öffnet in einem neuen Tab)')
-    expect(actions[actions.findIndex((el) => el.attributes('data-test') === 'help') + 1].find('[data-test="bell"]').exists()).toBe(true)
+    const at = actions.findIndex((el) => el.attributes('data-test') === 'help')
+    expect(at).toBe(2)
+    expect(actions[at - 1].find('[data-test="bell"]').exists()).toBe(true)
+    expect(actions[at + 1].find('.account__btn').exists()).toBe(true)
   })
 
   it('has no help in the account menu any more', async () => {

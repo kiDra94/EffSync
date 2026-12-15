@@ -10,7 +10,7 @@ appRoutes: [Dashboard]
 ![Die Übersicht einer Lehrkraft](/screenshots/de/dashboard-teacher.webp)
 
 - **Links** die Navigation: oben <Ui k="nav.newTask" />, darunter die Bereiche. Welche du siehst, hängt von deiner Rolle ab (siehe unten). Die Zahl neben <Ui k="nav.tasks" /> sind deine offenen Aufgaben.
-- **Oben** die Suche, der Schalter für das helle oder dunkle Design, das Fragezeichen für die <Ui k="help.link" /> (dieses Handbuch, auf der Seite zum aktuellen Bildschirm), die Glocke mit den <Ui k="notifications.title" /> und dein Kürzel mit dem Kontomenü.
+- **Oben** die Suche, der Schalter für das helle oder dunkle Design, die Glocke mit den <Ui k="notifications.title" />, das Fragezeichen für die <Ui k="help.link" /> (dieses Handbuch, auf der Seite zum aktuellen Bildschirm) und dein Kürzel mit dem Kontomenü.
 - **In der Mitte** der Bereich, den du gerade offen hast.
 
 Auf dem Handy ist die Navigation unten am Bildschirm; was dort keinen Platz hat, findest du unter <Ui k="nav.more" />.
