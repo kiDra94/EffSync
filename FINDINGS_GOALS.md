@@ -19,8 +19,8 @@
 ### F1 – Reset page lead (finding 3) ✓
 - [x] test red → fix → green, test reviewed
 
-### F2 – Role names in the admin list (finding 6)
-- [ ] test red → fix → green, test reviewed
+### F2 – Role names in the admin list (finding 6) ✓
+- [x] test red → fix → green, test reviewed
 
 ### F3 – Upload notifications (finding 4)
 - [ ] test red → fix → green, test reviewed

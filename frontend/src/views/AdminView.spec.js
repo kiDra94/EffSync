@@ -54,6 +54,15 @@ describe('AdminView', () => {
       expect(wrapper.findComponent({ name: 'UserAccountForm' }).exists()).toBe(false)
     })
 
+    // #179 (finding 6): the list names the roles in the app's language
+    it("names each user's roles in the app's language", async () => {
+      admin.fetchUsers.mockResolvedValue([
+        { user_id: 2, firstname: 'Anna', lastname: 'Lehrerin', email: 'anna@htl.at', user_roles: [{ role_id: 3, roles: { name: 'Teacher' } }, { role_id: 2, roles: { name: 'Student' } }] },
+      ])
+      const wrapper = await mountView()
+      expect(card(wrapper, 'Anna').find('.user-card__roles').text()).toBe('Lehrer, Schüler')
+    })
+
     it("edits the selected user's account", async () => {
       const wrapper = await mountView()
 

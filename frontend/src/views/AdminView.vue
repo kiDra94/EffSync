@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
+import { roleLabel } from '@/utils/roles';
 import { useI18n } from 'vue-i18n';
 import { Plus, Search, UserRound } from '@lucide/vue';
 import { useAdminStore } from '@/stores/entities/adminStore';
@@ -187,7 +188,7 @@ onMounted(() => {
                 <span class="user-card__text">
                   <span class="user-card__name">{{ personName(user) }}</span>
                   <span class="user-card__mail">{{ user.email }}</span>
-                  <span class="user-card__roles">{{ (user.user_roles ?? []).map((r) => r.roles?.name).filter(Boolean).join(', ') || t('admin.noRoles') }}</span>
+                  <span class="user-card__roles">{{ (user.user_roles ?? []).map((r) => roleLabel(t, r.roles?.name)).filter(Boolean).join(', ') || t('admin.noRoles') }}</span>
                 </span>
               </button>
             </li>

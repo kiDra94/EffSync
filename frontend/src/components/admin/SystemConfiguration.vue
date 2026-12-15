@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue';
+import { roleLabel } from '@/utils/roles';
 import { useI18n } from 'vue-i18n';
 import { serverMessage } from '@/utils/serverMessage';
 import UiButton from '@/components/ui/UiButton.vue';
@@ -90,7 +91,7 @@ async function save() {
     <UiField v-slot="field" id="config-role" :label="t('admin.role')" class="system-config__role">
       <select :id="field.id" v-model="roleId" name="role" class="ui-control" @change="pick">
         <option value="" disabled>{{ t('admin.pickRole') }}</option>
-        <option v-for="r in roles" :key="r.role_id" :value="String(r.role_id)">{{ r.name }}</option>
+        <option v-for="r in roles" :key="r.role_id" :value="String(r.role_id)">{{ roleLabel(t, r.name) }}</option>
       </select>
     </UiField>
 
