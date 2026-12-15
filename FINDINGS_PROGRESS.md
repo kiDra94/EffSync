@@ -19,3 +19,11 @@ Branch `179-fix-manual-findings` from `development` (f17ddbc9, after #181). Deci
 - Used where the database names showed: the admin's user list, the roles card (names, the role choice, the remove button's name, the last-holder hint), the role choice of the system configuration and "Meine Rechte".
 - Tests, red first: `roles.spec.js` (known roles, language switch, an unknown role, none); the admin list, the roles card, the system configuration and "Meine Rechte" name the roles in German. Two older tests expected the English names and were changed with it. Mutations: the helper giving back the database name fails 7 tests, the list without it 1.
 - Checks: lint, i18n, knip.
+
+## F3 – Upload notifications (finding 4)
+
+- A student's upload to a task notifies the staff among the task's creator, assignee and members (`findTaskStaffIds`, new in the document repository); the uploader never. An upload without a task notifies nobody. `findUserIdsWithRoles` left the document repository with it.
+- Tests, red first: new `test/upload-notifications.e2e-spec.ts` against the test database: the creator only (not Peter, not the admin, not the student members); the creator and a teacher among the members; nobody without a task. Before the fix all three failed (the admin and Peter were notified). The old unit test that expected every teacher for an upload without a task now expects nobody.
+- Mutations: every staff member again fails 2 of 3, the members left out fails 1.
+- Manual (de, en, "Abgaben und Bewertungen"): who gets the notification.
+- Checks: lint, type check, knip, dependency-cruiser.

@@ -84,7 +84,7 @@ export class DocumentUploadsService {
 
     const document = await this.access.getDocument(created.document_id);
     const who = this.access.requester(userId, role);
-    if (who.isStudent) {
+    if (who.isStudent && normalizedTaskId) {
       await this.notifyStaffAboutUpload(
         document.name || safeFileName,
         userId,
@@ -136,20 +136,24 @@ export class DocumentUploadsService {
     };
   }
 
-  /** Every staff member except the uploader hears about a student's upload. */
+  /**
+   * The people who grade a student's upload hear about it (#179, finding 4):
+   * the staff among the task's creator, assignee and members, not the
+   * uploader. An upload without a task notifies nobody (the caller).
+   */
   private async notifyStaffAboutUpload(
     documentName: string,
     uploaderId: number,
-    taskId?: number,
+    taskId: number,
   ) {
     const recipients = (
-      await this.documents.findUserIdsWithRoles([...STAFF_ROLES])
+      await this.documents.findTaskStaffIds(taskId, [...STAFF_ROLES])
     )
       .filter((userId) => Number.isFinite(userId) && userId > 0)
       .filter((userId) => userId !== Number(uploaderId));
     if (recipients.length === 0) return;
 
-    const taskSuffix = taskId ? ` (Task #${taskId})` : "";
+    const taskSuffix = ` (Task #${taskId})`;
     await Promise.allSettled(
       recipients.map((userId) =>
         this.notifier.notify({

@@ -239,13 +239,27 @@ export class PrismaDocumentRepository extends DocumentRepository {
     });
   }
 
-  async findUserIdsWithRoles(roleNames: string[]) {
-    const entries = await this.db.user_roles.findMany({
-      where: { roles: { name: { in: roleNames } } },
+  async findTaskStaffIds(taskId: number, roleNames: string[]) {
+    const task = await this.db.tasks.findUnique({
+      where: { task_id: taskId },
+      select: {
+        created_by: true,
+        assigned_to: true,
+        task_members: { select: { user_id: true } },
+      },
+    });
+    if (!task) return [];
+    const involved = [
+      task.created_by,
+      task.assigned_to,
+      ...task.task_members.map((member) => member.user_id),
+    ].filter((userId): userId is number => userId != null);
+    const staff = await this.db.user_roles.findMany({
+      where: { user_id: { in: involved }, roles: { name: { in: roleNames } } },
       select: { user_id: true },
       distinct: ["user_id"],
     });
-    return entries.map((entry) => Number(entry.user_id));
+    return staff.map((entry) => Number(entry.user_id));
   }
 
   findTaskForLinking(taskId: number, userId: number) {

@@ -73,7 +73,10 @@ describe("uploads use cases", () => {
     ));
   });
 
-  it("notifies teachers when a student uploads a document", async () => {
+  // #179 (finding 4): an upload without a task notifies nobody; who hears
+  // about one with a task is checked against the database
+  // (test/upload-notifications.e2e-spec.ts)
+  it("notifies nobody when a student uploads a document without a task", async () => {
     const file = {
       originalname: "abgabe.pdf",
       buffer: Buffer.from("%PDF-1.4 data"), // a PDF needs its magic bytes (#174 SR4)
@@ -108,21 +111,8 @@ describe("uploads use cases", () => {
 
     await uploads.create(file, 15, "student");
 
-    expect(mockNotificationsService.create).toHaveBeenCalledTimes(2);
-    expect(mockNotificationsService.create).toHaveBeenNthCalledWith(
-      1,
-      expect.objectContaining({
-        user_id: 2,
-        type: "document_uploaded",
-      }),
-    );
-    expect(mockNotificationsService.create).toHaveBeenNthCalledWith(
-      2,
-      expect.objectContaining({
-        user_id: 3,
-        type: "document_uploaded",
-      }),
-    );
+    expect(mockNotificationsService.create).not.toHaveBeenCalled();
+    expect(mockPrismaService.user_roles.findMany).not.toHaveBeenCalled();
   });
 
   it("allows a student to rename their own document", async () => {
