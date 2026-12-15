@@ -51,6 +51,7 @@ Audit date: 2026-11-06 (branch `development`, commit `e484b02`). Companion to [G
 | T19 | `03_ProjektmanagmentUndArbeitsweise.tex:159`, `:223-224` | Migration from the JSON DB to PostgreSQL, including data-migration scripts and integration tests | Implemented | `backend/prisma/migrations/` | Resolved by decision Q5: a completed one-off project step. The Prisma migrations and `seed.ts` are its result; json-server (`frontend/mockdb.json`) stays as the dev mock described in `06_…:61` |
 | T20 | `03_ProjektmanagmentUndArbeitsweise.tex:139`, `:190` | Priority traffic-light system | Implemented | `frontend/src/components/ui/PriorityFlag.vue:32-35` (#147 FE8: the flag on every card and list row, green to red through `--prio-*`) | **#147 FE8:** the four levels tested in `frontend/src/components/tasks/TaskCard.spec.js` |
 | T21 | `03_ProjektmanagmentUndArbeitsweise.tex:285` | Database constraints (`UNIQUE`, foreign keys) ensure consistency | Implemented | `backend/prisma/schema.prisma` | |
+| T132 | `03_ProjektmanagmentUndArbeitsweise.tex:232-235` | AP 9.4: the developer documentation is finished, covering the system architecture, the API reference and an operations manual ("Betriebshandbuch") | Implemented | `README.md` (Architecture), Swagger UI (`/api` of the backend, `backend/src/app.setup.ts`), `docs/src/en/operations/` | **#49 (DO4):** the operations manual (setup, operating, backup and restore, security, monitoring, troubleshooting), every command tried on a real stack (DOCS_PROGRESS.md); served under `/help/en/operations/` by the `docs` container when built with `DOCS_OPERATIONS=true`. **#50 (DO5, DO6):** the user manual in German and English next to it, with a JSON help API (`/help/api/v1/pages.json`); CI builds the site and checks that every screen has a page in both languages (`docs/scripts/check-pages.mjs`) |
 
 (T18 merged into T31.)
 
@@ -196,17 +197,17 @@ Audit date: 2026-11-06 (branch `development`, commit `e484b02`). Companion to [G
 
 ### Status summary
 
-After the refactor of issue #144 (2026-11-10) and the frontend redesign #147 (2026-11-19); T131 was added by #147 (2026-11-17) and is Implemented since FE17; T71 is Implemented since #158 (2026-12-09). The notes of each claim name the milestone and the evidence: a test that names the claim, or a check documented in PROGRESS.md. The assessment before the refactor (2026-11-06) had 56 Implemented, 41 Partial, 18 Missing and 9 Contradicted.
+After the refactor of issue #144 (2026-11-10) and the frontend redesign #147 (2026-11-19); T131 was added by #147 (2026-11-17) and is Implemented since FE17; T71 is Implemented since #158 (2026-12-09); T132 was added and implemented by #49 (2026-12-15). The notes of each claim name the milestone and the evidence: a test that names the claim, or a check documented in PROGRESS.md. The assessment before the refactor (2026-11-06) had 56 Implemented, 41 Partial, 18 Missing and 9 Contradicted.
 
 | Status | Count | IDs |
 |---|---|---|
-| Implemented | 125 | T01–T17, T19–T24, T26, T27, T29, T31–T34, T36–T68, T70–T131 |
+| Implemented | 126 | T01–T17, T19–T24, T26, T27, T29, T31–T34, T36–T68, T70–T132 |
 | Partial | 0 |  |
 | Missing | 0 |  |
 | Contradicted | 0 |  |
 | Ambiguous | 0 |  |
 | Deferred | 5 | T25, T28, T30, T35, T69 (Q1: company version; Q4: production operation) |
-| **Total** | **130** | (T18 was merged into T31) |
+| **Total** | **131** | (T18 was merged into T31) |
 
 ## 2. Lessons learned (refactoring targets)
 

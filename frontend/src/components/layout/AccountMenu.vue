@@ -8,7 +8,8 @@ import UiAvatar from '@/components/ui/UiAvatar.vue';
 import LanguageSwitch from '@/components/settings/LanguageSwitch.vue';
 
 // #147 FE5: the account menu: profile, settings, the user's own rights
-// ("Meine Rechte", W3), the language (decision L2) and logout
+// ("Meine Rechte", W3), the language (decision L2) and logout; the help
+// is in the top bar (#50)
 const { t } = useI18n();
 const authStore = useAuthStore();
 const { open, root, trigger, toggle, hide, onKeydown } = usePopover();

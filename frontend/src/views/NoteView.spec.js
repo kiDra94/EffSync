@@ -7,6 +7,9 @@ vi.mock('@/stores/entities/noteStore', async () => {
   return { useNoteStore: () => store }
 })
 
+const route = { query: {} }
+vi.mock('vue-router', () => ({ useRoute: () => route }))
+
 import NoteView from './NoteView.vue'
 import { useNoteStore } from '@/stores/entities/noteStore'
 
@@ -27,7 +30,7 @@ describe('NoteView', () => {
     await flushPromises()
     return wrapper
   }
-  beforeEach(() => vi.clearAllMocks())
+  beforeEach(() => { vi.clearAllMocks(); route.query = {} })
   afterEach(() => { document.body.innerHTML = '' })
 
   it('says how to start without notes', async () => {
@@ -122,5 +125,19 @@ describe('NoteView', () => {
     await wrapper.find('[data-test="confirm-delete"]').trigger('click')
     await flushPromises()
     expect(wrapper.find('[role="dialog"] [role="alert"]').text()).toBe('Nicht erlaubt')
+  })
+
+  // the user's check (2026-12-15): the overview's newest notes open here
+  it('opens the note named in ?note=', async () => {
+    route.query = { note: '2' }
+    const wrapper = await mountIt()
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(true)
+    expect(wrapper.find('[role="dialog"] input').element.value).toBe('Bücher zurückgeben')
+  })
+
+  it('opens nothing for an unknown ?note=', async () => {
+    route.query = { note: '99' }
+    const wrapper = await mountIt()
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
   })
 })

@@ -14,6 +14,8 @@ After the backend's seed you can log in, for example, as Superuser `adminadmin` 
 
 `VITE_API_URL` and `VITE_WS_URL` in `.env` point to the backend. Without them the app talks to its own origin, as behind a reverse proxy or through Vite's dev proxy (`vite.config.js` forwards `/api` and `/socket.io`). `src/config/urls.js` is the only module that knows these addresses.
 
+**Help (#49, #50):** The question mark next to the notifications ("Hilfe") and "Hilfe" on the sign-in pages open the manuals under `/help/`, on the page for the current screen (`src/stores/helpStore.js` reads `/help/api/v1/pages.json` and picks the page whose `appRoutes` name the route). Vite forwards `/help` to the manuals' dev server on port 5174 (`cd ../docs && npm run dev`); without it the link opens an error page. `VITE_HELP_URL` points the link elsewhere, for example to another host.
+
 **Without a backend:** `npm run dev` starts a `json-server` mock API (`mockdb.json`, port 3001) next to Vite. Set `VITE_DEV_MODE=true` in `.env` for it.
 
 ## Structure

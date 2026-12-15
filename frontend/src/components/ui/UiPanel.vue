@@ -12,7 +12,7 @@ const headingId = `panel-${useId()}`;
 <template>
   <section class="ui-panel" :aria-labelledby="headingId">
     <header class="ui-panel__head">
-      <component :is="`h${level}`" :id="headingId" class="ui-panel__title">{{ title }}</component>
+      <component :is="`h${level}`" :id="headingId" class="ui-panel__title"><slot name="title">{{ title }}</slot></component>
       <div v-if="$slots.actions" class="ui-panel__actions"><slot name="actions" /></div>
     </header>
     <slot />

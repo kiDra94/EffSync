@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
+import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { NotebookPen, Pencil, Plus, Search, Trash2 } from '@lucide/vue';
 import { useNoteStore } from '@/stores/entities/noteStore';
@@ -18,6 +19,7 @@ import '@/components/ui/ui-control.css';
 // form and the question as dialogs, an empty state that says how to start.
 const { t, locale } = useI18n();
 const noteStore = useNoteStore();
+const route = useRoute();
 
 const query = ref('');
 const priority = ref('');
@@ -49,8 +51,14 @@ async function load() {
     loading.value = false;
   }
 }
-onMounted(load);
 const open = (note) => { formError.value = ''; editing.value = note; };
+// ?note=<id> from the overview's newest notes opens that note
+onMounted(async () => {
+  await load();
+  const wanted = Number(route?.query?.note);
+  const note = wanted ? noteStore.notes?.find((candidate) => candidate.note_id === wanted) : null;
+  if (note) open(note);
+});
 const askDelete = (note) => { deleteError.value = ''; deleting.value = note; };
 
 // `editing`: {} for a new note, the note itself for an existing one

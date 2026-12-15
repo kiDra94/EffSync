@@ -129,6 +129,29 @@ await check('the app sends its security headers', async () => {
   expect(!(api.headers.get('content-security-policy') ?? '').includes(','), 'two CSPs on /api');
 });
 
+// #49, #50 (DOCS_GOALS.md H2, H3, H7): the manuals' container behind nginx,
+// with its own CSP, the help API, and no operations manual in production
+await check('the manuals and the help API answer through nginx', async () => {
+  const start = await call('/help/');
+  const csp = start.headers.get('content-security-policy') ?? '';
+  expect(start.status === 200 && (await start.text()).includes('EffSync'), `/help/: ${start.status}`);
+  expect(/script-src 'self' 'sha256-/.test(csp) && csp.includes("frame-ancestors 'none'") && !csp.includes(','),
+    `/help/: CSP "${csp}"`);
+  const bare = await call('/help');
+  expect(bare.status === 301 && bare.headers.get('location') === '/help/', `/help: ${bare.status} ${bare.headers.get('location')}`);
+  const api = await call('/help/api/v1/pages.json');
+  expect(api.status === 200 && api.headers.get('access-control-allow-origin') === '*', `pages.json: ${api.status}`);
+  const { version, pages } = await api.json();
+  expect(version === 1 && pages.length > 0, `pages.json: version ${version}, ${pages.length} pages`);
+  for (const page of pages) {
+    const res = await call(page.url);
+    expect(res.status === 200, `${page.url}: ${res.status}`);
+  }
+  const operations = await call('/help/en/operations/');
+  expect(operations.status === 404, `the operations manual is served: ${operations.status}`);
+  return `${pages.length} pages`;
+});
+
 await check('plain HTTP is redirected to PUBLIC_URL', async () => {
   const res = await fetch(`${BASE}/api/tasks`, { redirect: 'manual' });
   expect(res.status === 308, `status ${res.status}`);

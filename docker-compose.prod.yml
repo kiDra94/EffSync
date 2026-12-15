@@ -1,5 +1,6 @@
-# EffSync in production (#173, DOCKER_GOALS.md): database, backend and the
-# frontend's nginx, which is the only service with a port.
+# EffSync in production (#173, DOCKER_GOALS.md): database, backend, the
+# manuals (#49, #50) and the frontend's nginx, which is the only service with
+# a port.
 #
 #   cp .env.prod.example .env.prod      # then fill it in
 #   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
@@ -37,6 +38,9 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: *database-url
+      # the school's time zone: reminders "every day at 8", the deadline day
+      # and the dates in mails follow it; the image alone runs on UTC (#49)
+      TZ: ${TZ:-Europe/Vienna}
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env.prod}
       JWT_EXPIRATION: ${JWT_EXPIRATION:-15m}
       TWO_FACTOR_ENCRYPTION_KEY: ${TWO_FACTOR_ENCRYPTION_KEY:?set TWO_FACTOR_ENCRYPTION_KEY in .env.prod}
@@ -75,6 +79,21 @@ services:
         condition: service_healthy
     ports:
       - "${EFFSYNC_BIND:-127.0.0.1}:${EFFSYNC_PORT:-8080}:8080"
+
+  # the manuals under /help/ (#49, #50, DOCS_GOALS.md H2): static pages and
+  # the help API; the frontend's nginx forwards to it, no port of its own.
+  # The app runs without it, only /help/ answers 502 then.
+  docs:
+    build:
+      context: ./docs
+      # the app's language files, for the labels in the manual (H5)
+      additional_contexts:
+        locales: ./frontend/src/locales
+      args:
+        # H7: true puts the operations manual in too (an internal instance)
+        DOCS_OPERATIONS: ${DOCS_OPERATIONS:-false}
+    image: effsync-docs:${EFFSYNC_TAG:-local}
+    restart: unless-stopped
 
   # backups (D9), only on demand:
   #   docker compose -f docker-compose.prod.yml --env-file .env.prod run --rm backup

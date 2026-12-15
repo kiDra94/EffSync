@@ -4,16 +4,21 @@ import { makeRouter, signInAs } from './shellTestUtils'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { useNotificationStore } from '@/stores/notificationStore'
 import { useSearchStore } from '@/stores/searchStore'
+import { fetchHelpPages } from '@/api/help'
 
+vi.mock('@/api/help', () => ({ fetchHelpPages: vi.fn() }))
 vi.mock('@/api/settings', () => ({ settingsApi: { getSettings: vi.fn(), updateSettings: vi.fn(() => Promise.resolve({ data: {} })) } }))
 
 // FE5 (06_…:68: the toggle top right; T44, T45; T42, T43)
 describe('AppTopbar', () => {
-  const mountIt = async () => {
+  const mountIt = async (path) => {
     signInAs('teacher')
+    fetchHelpPages.mockResolvedValue([
+      { lang: 'de', section: 'manual', url: '/help/manual/tasks', appRoutes: ['TaskList'] },
+    ])
     // the search loads its data on focus; not part of these tests
     vi.spyOn(useSearchStore(), 'ensureLoaded').mockResolvedValue()
-    const router = makeRouter()
+    const router = makeRouter(path)
     await router.isReady()
     const wrapper = mount(AppTopbar, { global: { plugins: [router] }, attachTo: document.body })
     await flushPromises()
@@ -84,5 +89,27 @@ describe('AppTopbar', () => {
     const wrapper = await mountIt()
     expect(wrapper.find('.brand img').exists()).toBe(true)
     expect(wrapper.find('.brand').text()).toContain('EffSync')
+  })
+
+  // #50 (DOCS_GOALS.md H4, the user's check): the help is an icon between the
+  // notifications and the account menu, not hidden in the account menu
+  it('shows the help for the open screen as an icon between the bell and the account menu', async () => {
+    const wrapper = await mountIt('/tasklist')
+    const actions = wrapper.findAll('.topbar__actions > *')
+    const help = wrapper.find('.topbar__actions [data-test="help"]')
+    expect(help.attributes('href')).toBe('/help/manual/tasks')
+    expect(help.attributes('title')).toBe('Hilfe')
+    expect(help.text()).toBe('Hilfe (öffnet in einem neuen Tab)')
+    const at = actions.findIndex((el) => el.attributes('data-test') === 'help')
+    expect(at).toBe(2)
+    expect(actions[at - 1].find('[data-test="bell"]').exists()).toBe(true)
+    expect(actions[at + 1].find('.account__btn').exists()).toBe(true)
+  })
+
+  it('has no help in the account menu any more', async () => {
+    const wrapper = await mountIt('/tasklist')
+    await wrapper.find('.account__btn').trigger('click')
+    expect(wrapper.findAll('[data-test="help"]')).toHaveLength(1)
+    expect(wrapper.find('.account__panel [data-test="help"]').exists()).toBe(false)
   })
 })

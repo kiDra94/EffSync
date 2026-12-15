@@ -58,11 +58,12 @@ onMounted(async () => {
         <TrendChart />
       </div>
       <div class="dashboard__side">
+        <!-- first in the column (the user's check, 2026-12-15); the store adds
+             the note to its list, so the Notizen tile and the list count it -->
+        <QuickNote />
         <TodayLessons />
         <StatusDistributionChart />
         <TopMembersList />
-        <!-- the store adds the note to its list, so the Notizen tile counts it -->
-        <QuickNote />
       </div>
     </div>
   </div>

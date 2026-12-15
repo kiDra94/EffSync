@@ -1,6 +1,8 @@
 import { mount } from '@vue/test-utils'
 import AuthLayout from './AuthLayout.vue'
 
+vi.mock('@/api/help', () => ({ fetchHelpPages: vi.fn(() => Promise.reject(new Error('offline'))) }))
+
 // #147 FE6 (frames 9-2, 8-2): the frame of the login and account pages
 describe('AuthLayout', () => {
   const mountIt = () => mount(AuthLayout, {
@@ -34,5 +36,12 @@ describe('AuthLayout', () => {
 
   it('names the diploma thesis below the card', () => {
     expect(mountIt().find('.auth-legal').text()).toBe('EffSync · Diplomarbeit HTL BULME Graz')
+  })
+
+  // #50 (DOCS_GOALS.md H4): help before signing in, e.g. for a forgotten password
+  it('offers the help top right, in a new tab', () => {
+    const help = mountIt().find('.auth-page__top [data-test="help"]')
+    expect(help.text()).toBe('Hilfe (öffnet in einem neuen Tab)')
+    expect(help.attributes('target')).toBe('_blank')
   })
 })

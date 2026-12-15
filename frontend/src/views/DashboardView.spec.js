@@ -48,7 +48,7 @@ describe('DashboardView', () => {
     const { wrapper } = await mountAs('teacher', {})
     const names = (selector) => wrapper.find(selector).findAll('*').map((c) => c.element.tagName.toLowerCase()).filter((n) => n.endsWith('-stub'))
     expect(names('.dashboard__main')).toEqual(['due-soon-list-stub', 'project-progress-list-stub', 'trend-chart-stub'])
-    expect(names('.dashboard__side')).toEqual(['today-lessons-stub', 'status-distribution-chart-stub', 'top-members-list-stub', 'quick-note-stub'])
+    expect(names('.dashboard__side')).toEqual(['quick-note-stub', 'today-lessons-stub', 'status-distribution-chart-stub', 'top-members-list-stub'])
   })
 
   it('counts a new note right away (the store adds it to its list)', async () => {
