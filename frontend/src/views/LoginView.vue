@@ -53,6 +53,8 @@ function failure(err, { codeStep = false } = {}) {
   if (status === 401) return { key: codeStep ? 'auth.error.code' : 'auth.error.credentials' };
   // #174 SR10: the password was right, the address isn't confirmed yet
   if (status === 403 && err.response.data?.error === 'EMAIL_NOT_VERIFIED') return { key: 'auth.error.unverified' };
+  // #179 (finding 1): five failed sign-ins lock the account for 15 minutes
+  if (err?.response?.data?.error === 'ACCOUNT_LOCKED') return { key: 'auth.error.accountLocked' };
   // httpClient turns a 429 into an Error marked rateLimited
   if (status === 429 || err?.rateLimited) return { key: 'auth.error.tooMany' };
   if (status === 400) return codeStep ? { key: 'auth.error.codeFormat' } : (serverMessage(err) ? { text: serverMessage(err) } : { key: 'auth.error.invalid' });

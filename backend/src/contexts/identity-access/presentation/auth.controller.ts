@@ -6,6 +6,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
+import { AuthThrottle } from "./security/auth-throttle";
 import {
   Controller,
   Post,
@@ -50,7 +51,7 @@ import {
 } from "./security/google-auth.guard";
 import { GoogleCallbackFilter } from "./security/google-callback.filter";
 import { GoogleResetAuthGuard } from "./security/google-reset-auth.guard";
-import { Throttle } from "@nestjs/throttler";
+
 import { frontendUrl } from "../../../shared/application/frontend-url";
 import {
   assertFrontendOrigin,
@@ -74,7 +75,7 @@ export class AuthController {
   // #174 SR10 (L3, decision S8): always 202 with the same body, whether the
   // e-mail is free or not; the mail tells the two apart. A taken username
   // is a 409
-  @Throttle({ default: { limit: 3, ttl: 60000 } })
+  @AuthThrottle()
   @ApiOperation({
     summary:
       "Register an account (default role Student); it signs in once the e-mail is confirmed",
@@ -96,7 +97,7 @@ export class AuthController {
 
   // LocalAuthGuard checks username-or-e-mail and password (T116, T49);
   // the DTO keeps the body validated and documented
-  @Throttle({ default: { limit: 3, ttl: 60000 } })
+  @AuthThrottle()
   @UseGuards(LocalAuthGuard)
   @ApiOperation({
     summary:
@@ -239,7 +240,7 @@ export class AuthController {
   }
 
   // T52: always 204, so the answer doesn't reveal whether the address exists
-  @Throttle({ default: { limit: 3, ttl: 60000 } })
+  @AuthThrottle()
   @ApiOperation({
     summary:
       "Send a password-reset mail (same answer whether the account exists)",
@@ -268,7 +269,7 @@ export class AuthController {
   // T47 (M27): in the profile, with the current password; as a reset, it
   // ends all sessions, and this one gets new tokens so it stays signed in.
   // 3 a minute like the login, against guessing with a stolen token
-  @Throttle({ default: { limit: 3, ttl: 60000 } })
+  @AuthThrottle()
   @ApiBearerAuth()
   @ApiUnauthorizedResponse({ description: "Kein oder ungültiges Token" })
   @UseGuards(JwtAuthGuard)

@@ -211,6 +211,7 @@
       "code": "Der Code ist falsch oder abgelaufen.",
       "codeFormat": "Der Code hat 6 Ziffern.",
       "tooMany": "Zu viele Versuche. Bitte warte eine Minute.",
+      "accountLocked": "Zu viele Fehlversuche für dieses Konto. Bitte warte 15 Minuten.",
       "invalid": "Bitte prüfe deine Eingaben.",
       "generic": "Etwas ist schiefgelaufen. Bitte versuche es noch einmal.",
       "later": "Etwas ist schiefgelaufen. Bitte versuche es später noch einmal.",

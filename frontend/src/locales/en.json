@@ -211,6 +211,7 @@
       "code": "The code is wrong or has expired.",
       "codeFormat": "The code has 6 digits.",
       "tooMany": "Too many attempts. Please wait a minute.",
+      "accountLocked": "Too many failed attempts for this account. Please wait 15 minutes.",
       "invalid": "Please check your input.",
       "generic": "Something went wrong. Please try again.",
       "later": "Something went wrong. Please try again later.",

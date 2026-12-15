@@ -130,6 +130,19 @@ describe('LoginView (Google OAuth)', () => {
     expect(wrapper.text()).toContain('Zu viele Versuche. Bitte warte eine Minute.')
   })
 
+  // #179 (finding 1, D1): five failed sign-ins lock the account for 15
+  // minutes, which the page says instead of "a minute"
+  it('says that the account is locked for 15 minutes', async () => {
+    loginMock.mockRejectedValue(Object.assign(new Error('Zu viele Anfragen. Bitte warte kurz.'), {
+      rateLimited: true,
+      response: { status: 429, data: { error: 'ACCOUNT_LOCKED' } },
+    }))
+    const wrapper = await signInWithPassword()
+
+    expect(wrapper.text()).toContain('Zu viele Fehlversuche für dieses Konto. Bitte warte 15 Minuten.')
+    expect(wrapper.text()).not.toContain('Bitte warte eine Minute.')
+  })
+
   // review M32: the Google callback hands a 2FA user's challenge over
   it('opens at the code step with a challenge from the Google callback', async () => {
     // #149 CK3: through the auth store's memory, not sessionStorage

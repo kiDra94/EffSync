@@ -9,7 +9,8 @@ import {
   Res,
   UseGuards,
 } from "@nestjs/common";
-import { Throttle } from "@nestjs/throttler";
+
+import { AuthThrottle } from "./security/auth-throttle";
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -69,7 +70,7 @@ export class TwoFactorController {
   @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: "Turn 2FA on with a first code from the app" })
   // review M32: as /verify, 3 a minute against guessing the code
-  @Throttle({ default: { limit: 3, ttl: 60000 } })
+  @AuthThrottle()
   @Post("enable")
   @HttpCode(HttpStatus.NO_CONTENT)
   enable(@Req() req: AuthenticatedRequest, @Body() body: TwoFactorCodeDto) {
@@ -81,7 +82,7 @@ export class TwoFactorController {
   @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: "Turn 2FA off with a code from the app" })
   // review M32: as /verify, 3 a minute against guessing the code
-  @Throttle({ default: { limit: 3, ttl: 60000 } })
+  @AuthThrottle()
   @Post("disable")
   @HttpCode(HttpStatus.NO_CONTENT)
   disable(@Req() req: AuthenticatedRequest, @Body() body: TwoFactorCodeDto) {
@@ -89,7 +90,7 @@ export class TwoFactorController {
   }
 
   // as the login: 3 attempts a minute (T49), against guessing the code
-  @Throttle({ default: { limit: 3, ttl: 60000 } })
+  @AuthThrottle()
   @ApiUnauthorizedResponse({
     description: "Falscher Code oder abgelaufene Anmeldung (UC-01b)",
   })

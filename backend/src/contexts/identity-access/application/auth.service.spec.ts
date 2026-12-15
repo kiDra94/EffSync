@@ -1,4 +1,5 @@
 import { UserRepository } from "./ports/user.repository";
+import { LoginAttempts } from "./login-attempts";
 import { PrismaUserRepository } from "../infrastructure/persistence/prisma-user.repository";
 import { Test, TestingModule } from "@nestjs/testing";
 import { AuthService } from "./auth.service";
@@ -46,6 +47,7 @@ describe("AuthService", () => {
       providers: [
         { provide: UserRepository, useClass: PrismaUserRepository },
         AuthService,
+        LoginAttempts,
         // #174 SR7: the Google link's ports, see auth.service.google.spec.ts
         { provide: RefreshTokenRepository, useValue: {} },
         { provide: TwoFactorRepository, useValue: {} },

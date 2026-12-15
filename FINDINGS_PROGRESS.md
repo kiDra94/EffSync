@@ -35,3 +35,10 @@ Branch `179-fix-manual-findings` from `development` (f17ddbc9, after #181). Deci
 - Mutations: without the own uploads, without the task's documents, and a graded document deletable each fail one e2e test.
 - Manual (de, en, "Dokumente und Notizen"): who deletes.
 - Checks: lint, type check, knip.
+
+## F5 – Login limits (finding 1), code done, docs open
+
+- `AUTH_THROTTLE_LIMIT` (default 20 per IP and minute, `@AuthThrottle()`) on login, registration, password and 2FA routes, read per request; checked at startup (a whole number ≥ 1).
+- `LoginAttempts`: 5 failed sign-ins per account in 15 minutes, by user id (username or e-mail alike), an unknown name by itself; 429 `ACCOUNT_LOCKED`, also with the right password; a success resets. The login page says "Zu viele Fehlversuche für dieses Konto. Bitte warte 15 Minuten." (`auth.error.accountLocked`); `httpClient` keeps the 429's answer.
+- Tests, red first: `login-attempts.spec.ts`, `auth-throttle.spec.ts`, env validation; e2e `login-limits.e2e-spec.ts` (lock after 5, by name and e-mail, other account fine, unknown name the same) and `auth-throttle.e2e-spec.ts` (limit from the env, 4); Vitest httpClient keeps the answer, LoginView names the lock. Mutations: no lock (2 e2e fail), key by name only (1), env ignored (1).
+- **Still open:** `.env.example`, `.env.prod.example`, `docker-compose.prod.yml` (pass `AUTH_THROTTLE_LIMIT`), READMEs, operations manual (security, setup, troubleshooting), user manual (sign-in "drei Anmeldeversuche", troubleshooting, workflows).
