@@ -1,7 +1,7 @@
 import { Throttle } from "@nestjs/throttler";
 
 /** Sign-in requests per IP address and minute without AUTH_THROTTLE_LIMIT. */
-export const AUTH_THROTTLE_DEFAULT = 20;
+const AUTH_THROTTLE_DEFAULT = 20;
 
 /**
  * The limit per IP address of the sign-in routes (#179, finding 1, D1):

@@ -7,11 +7,11 @@ import {
 } from "@nestjs/common";
 
 /** At most this many failed sign-ins per account … */
-export const MAX_FAILED_SIGN_INS = 5;
+const MAX_FAILED_SIGN_INS = 5;
 /** … within this window (#179, finding 1, decision D1). */
-export const FAILED_SIGN_IN_WINDOW_MS = 15 * 60_000;
+const FAILED_SIGN_IN_WINDOW_MS = 15 * 60_000;
 /** Tests hand in their own clock. */
-export const LOGIN_ATTEMPTS_CLOCK = "LOGIN_ATTEMPTS_CLOCK";
+const LOGIN_ATTEMPTS_CLOCK = "LOGIN_ATTEMPTS_CLOCK";
 // past this many entries, the ones without recent failures are dropped
 const PRUNE_ABOVE = 10_000;
 

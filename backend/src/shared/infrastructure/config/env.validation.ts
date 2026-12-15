@@ -25,10 +25,11 @@ export function validateEnv(
     );
   }
   // #179 (finding 1): the sign-in limit per IP address (default 20)
+  const authLimit = config.AUTH_THROTTLE_LIMIT;
   if (
-    config.AUTH_THROTTLE_LIMIT !== undefined &&
-    config.AUTH_THROTTLE_LIMIT !== "" &&
-    !/^[1-9]\d*$/.test(String(config.AUTH_THROTTLE_LIMIT))
+    authLimit !== undefined &&
+    authLimit !== "" &&
+    !(typeof authLimit === "string" && /^[1-9]\d*$/.test(authLimit))
   ) {
     throw new Error("AUTH_THROTTLE_LIMIT must be a whole number of at least 1");
   }
