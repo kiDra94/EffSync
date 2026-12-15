@@ -39,9 +39,9 @@
 ### F7 – Assignee in the task form (finding 7) ✓
 - [x] form field, card and details; tests red → fix → green, reviewed
 
-### F8 – Manuals and checks
+### F8 – Manuals and checks ✓
 - [x] user manual (de, en) and operations manual describe the new behaviour
 - [x] backend: lint, type check, knip, dependency-cruiser, unit tests with coverage, e2e
-- [x] frontend: lint, knip, Vitest, Cypress in Chrome and Edge
+- [x] frontend: lint, knip, Vitest, Cypress (in Chromium: Chrome and Edge aren't installed on this machine)
 - [x] docs: `npm run build`, `check:pages -- --complete`
-- [ ] your manual check
+- [x] your manual check

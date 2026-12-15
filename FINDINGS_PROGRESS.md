@@ -64,4 +64,4 @@ Branch `179-fix-manual-findings` from `development` (f17ddbc9, after #181). Deci
 - Backend: lint, `tsc --noEmit`, knip clean; depcruise no violations (348 modules); unit tests 128 suites, 960 tests, coverage 81.56 % lines; e2e 67 suites, 390 tests.
 - The full e2e run showed what single runs hid: `auth` and `password-change` counted on the old fixed limit of 3 (now set through `AUTH_THROTTLE_LIMIT=3` in those suites), the cleanups of `teacher-document-delete` and `upload-notifications` deleted before the `task_documents` links, and `admin-two-factor-list` assumed nobody else had 2FA on (now compared with the database). Fixed in a separate commit.
 - Frontend: lint, knip, `check:i18n` (1099 keys), `check:colors` clean; Vitest 179 files, 1298 tests; Cypress in Chromium 126/126 (Chrome and Edge aren't installed on this machine).
-- Open: the user's manual check.
+- The user's manual check passed (2026-12-15): the sign-in lock, the 2FA reset and the assignee, including that an assignee counts as a member without a member row of their own.
