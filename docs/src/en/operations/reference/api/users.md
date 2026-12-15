@@ -106,7 +106,7 @@ Requires the permission manage_users.
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | string | yes | – |
+| `id` | path | string | yes | the user's id |
 
 | Answer | Description |
 |---|---|
@@ -124,7 +124,7 @@ Body: permission_id, optionally valid_from and valid_to. Requires the permission
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | string | yes | – |
+| `id` | path | string | yes | the user's id |
 
 | Answer | Description |
 |---|---|
@@ -156,7 +156,7 @@ Requires the permission manage_users. With roles: the user's role names (string[
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | string | yes | – |
+| `id` | path | string | yes | the user's id |
 
 | Answer | Description |
 |---|---|
@@ -174,7 +174,7 @@ Requires the permission manage_users.
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | string | yes | – |
+| `id` | path | string | yes | the user's id |
 
 **Body** (`application/json`, required): [`UpdateUserDto`](#schema-updateuserdto)
 
@@ -194,7 +194,7 @@ Requires the permission manage_users.
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | string | yes | – |
+| `id` | path | string | yes | the user's id |
 
 | Answer | Description |
 |---|---|
@@ -228,7 +228,7 @@ Requires the permission manage_users.
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the user's id |
 
 | Answer | Description |
 |---|---|
@@ -246,8 +246,8 @@ Requires the permission manage_users.
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | string | yes | – |
-| `permissionId` | path | string | yes | – |
+| `id` | path | string | yes | the user's id |
+| `permissionId` | path | string | yes | the permission's id |
 
 | Answer | Description |
 |---|---|
@@ -265,7 +265,7 @@ Requires the permission manage_users.
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | string | yes | – |
+| `id` | path | string | yes | the user's id |
 
 | Answer | Description |
 |---|---|
@@ -283,8 +283,8 @@ Requires the permission manage_users.
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | string | yes | – |
-| `roleId` | path | string | yes | – |
+| `id` | path | string | yes | the user's id |
+| `roleId` | path | string | yes | the role's id |
 
 | Answer | Description |
 |---|---|
@@ -324,7 +324,7 @@ A user's profile picture
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the user's id |
 
 | Answer | Description |
 |---|---|
@@ -338,22 +338,22 @@ A user's profile picture
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `email` | string (email) | yes | – | – |
-| `password` | string | yes | min length 7, max length 32 | – |
-| `firstname` | string | yes | min length 3 | – |
-| `lastname` | string | yes | min length 3 | – |
-| `username` | string | yes | min length 7, max length 32 | – |
+| `email` | string (email) | yes | – | The e-mail address; the account signs in once it is confirmed. |
+| `password` | string | yes | min length 7, max length 32 | 7–32 characters. |
+| `firstname` | string | yes | min length 3 | At least 3 characters. |
+| `lastname` | string | yes | min length 3 | At least 3 characters. |
+| `username` | string | yes | min length 7, max length 32 | 7–32 characters, unique; others see it in the app. |
 
 ### `UpdateUserSettingsDto` {#schema-updateusersettingsdto}
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `theme` | `light` \| `dark` \| `system` | no | – | – |
-| `language` | `de` \| `en` | no | – | – |
-| `calendar_hide_completed` | boolean | no | – | – |
-| `calendar_only_mine` | boolean | no | – | – |
-| `calendar_show_lessons` | boolean | no | – | – |
-| `calendar_day_start` | number | no | minimum 0, maximum 12 | – |
+| `theme` | `light` \| `dark` \| `system` | no | – | The look: light, dark, or as the device is set. |
+| `language` | `de` \| `en` | no | – | The language of the app and of the mails. |
+| `calendar_hide_completed` | boolean | no | – | The calendar leaves out completed tasks. |
+| `calendar_only_mine` | boolean | no | – | The calendar shows only the user's own tasks. |
+| `calendar_show_lessons` | boolean | no | – | The calendar shows the timetable's lessons. |
+| `calendar_day_start` | number | no | minimum 0, maximum 12 | The hour the calendar's day view starts at, 0–12. |
 
 ### `UpdateUserDto` {#schema-updateuserdto}
 
@@ -363,5 +363,5 @@ No fields.
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `firstname` | string | no | min length 3 | – |
-| `lastname` | string | no | min length 3 | – |
+| `firstname` | string | no | min length 3 | The new first name, at least 3 characters; left out, it stays. |
+| `lastname` | string | no | min length 3 | The new last name, at least 3 characters; left out, it stays. |

@@ -16,9 +16,9 @@ One page of the current user's notifications, newest first
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `is_read` | query | boolean | no | – |
-| `page` | query | number | no | – |
-| `limit` | query | number | no | – |
+| `is_read` | query | boolean | no | true: only read notifications; false: only unread ones; left out: all. |
+| `page` | query | number | no | The page, from 1. |
+| `limit` | query | number | no | Notifications per page, at most 100. |
 
 | Answer | Description |
 |---|---|
@@ -61,7 +61,7 @@ Get notification by ID
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the notification's id |
 
 | Answer | Description |
 |---|---|
@@ -78,7 +78,7 @@ Delete notification
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the notification's id |
 
 | Answer | Description |
 |---|---|
@@ -95,7 +95,7 @@ Mark notification as read
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the notification's id |
 
 | Answer | Description |
 |---|---|
@@ -122,7 +122,7 @@ Mark all notifications as read
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `user_id` | number | yes | – | – |
-| `type` | string | yes | – | – |
-| `text` | string | yes | – | – |
-| `is_read` | boolean | no | – | – |
+| `user_id` | number | yes | – | The user who gets the notification. |
+| `type` | string | yes | – | The kind of notification, such as task_assigned. |
+| `text` | string | yes | – | The text the user sees. |
+| `is_read` | boolean | no | – | Whether it starts as read; unread by default. |

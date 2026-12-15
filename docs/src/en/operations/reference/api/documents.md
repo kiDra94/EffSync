@@ -60,7 +60,7 @@ The documents linked to a task: for staff and the task's creator.
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `taskId` | path | number | yes | – |
+| `taskId` | path | number | yes | the task's id |
 
 | Answer | Description |
 |---|---|
@@ -76,7 +76,7 @@ Download a document
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the document's id |
 
 | Answer | Description |
 |---|---|
@@ -92,7 +92,7 @@ One document
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the document's id |
 
 | Answer | Description |
 |---|---|
@@ -108,7 +108,7 @@ Rename a document
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the document's id |
 
 **Body** (`application/json`, required): [`UpdateDocumentDto`](#schema-updatedocumentdto)
 
@@ -126,7 +126,7 @@ Delete a document
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the document's id |
 
 | Answer | Description |
 |---|---|
@@ -142,7 +142,7 @@ Grade a student's document (staff)
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the document's id |
 
 **Body** (`application/json`, required): [`GradeDocumentDto`](#schema-gradedocumentdto)
 
@@ -160,7 +160,7 @@ Lets the student upload again: unlocks the task (staff only).
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the document's id |
 
 **Body** (`application/json`, required): [`AllowResubmitDto`](#schema-allowresubmitdto)
 
@@ -176,20 +176,20 @@ Lets the student upload again: unlocks the task (staff only).
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `taskId` | number | no | – | – |
+| `taskId` | number | no | – | The task the document is handed in for; the uploader must be allowed to link to it. |
 
 ### `UpdateDocumentDto` {#schema-updatedocumentdto}
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `name` | string | yes | max length 255 | – |
+| `name` | string | yes | max length 255 | The document's new file name. |
 
 ### `GradeDocumentDto` {#schema-gradedocumentdto}
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `grade` | string | no | max length 32 | – |
-| `feedback` | string | no | max length 2000 | – |
+| `grade` | string | no | max length 32 | The grade, as the teacher writes it (such as 1 or sehr gut). |
+| `feedback` | string | no | max length 2000 | The teacher's feedback on the submission. |
 
 ### `AllowResubmitDto` {#schema-allowresubmitdto}
 

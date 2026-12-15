@@ -46,7 +46,7 @@ With its classes (their students) and lesson_slots; each slot has teacher_name (
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the schedule's id |
 
 | Answer | Description |
 |---|---|
@@ -62,7 +62,7 @@ Change a schedule
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the schedule's id |
 
 **Body** (`application/json`, required): [`UpdateScheduleDto`](#schema-updatescheduledto)
 
@@ -80,7 +80,7 @@ Delete a schedule
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the schedule's id |
 
 | Answer | Description |
 |---|---|
@@ -94,9 +94,9 @@ Delete a schedule
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `name` | string | yes | – | – |
-| `valid_from` | string | no | – | – |
-| `valid_to` | string | no | – | – |
+| `name` | string | yes | – | The timetable's name. |
+| `valid_from` | string | no | – | The first day it is valid; before valid_to. |
+| `valid_to` | string | no | – | The last day it is valid. |
 
 ### `UpdateScheduleDto` {#schema-updatescheduledto}
 

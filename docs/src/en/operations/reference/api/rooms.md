@@ -42,7 +42,7 @@ One room
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the room's id |
 
 | Answer | Description |
 |---|---|
@@ -58,7 +58,7 @@ Change a room
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the room's id |
 
 **Body** (`application/json`, required): [`UpdateRoomDto`](#schema-updateroomdto)
 
@@ -76,7 +76,7 @@ Delete a room
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the room's id |
 
 | Answer | Description |
 |---|---|
@@ -90,13 +90,13 @@ Delete a room
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `name` | string | yes | – | – |
-| `type` | string | no | – | – |
-| `capacity` | number | no | minimum 1 | – |
-| `building` | string | no | – | – |
+| `name` | string | yes | – | The room's name. |
+| `type` | string | no | – | The kind of room, such as a lab. |
+| `capacity` | number | no | minimum 1 | How many people fit. |
+| `building` | string | no | – | The building the room is in. |
 
 ### `UpdateRoomDto` {#schema-updateroomdto}
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `name` | string | no | – | – |
+| `name` | string | no | – | The new name; left out, it stays; never empty. |

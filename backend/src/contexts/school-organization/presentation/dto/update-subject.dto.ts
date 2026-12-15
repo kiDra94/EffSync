@@ -3,7 +3,7 @@ import { PartialType } from "@nestjs/swagger";
 import { CreateSubjectDto } from "./create-subject.dto";
 
 export class UpdateSubjectDto extends PartialType(CreateSubjectDto) {
-  // optional, but never null or empty (review M36)
+  /** The new name; left out, it stays; never empty. */
   @ValidateIf((_, value) => value !== undefined)
   @IsString()
   @IsNotEmpty()

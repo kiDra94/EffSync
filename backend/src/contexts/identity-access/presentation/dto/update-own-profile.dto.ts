@@ -12,12 +12,14 @@ const given = (_: object, value: unknown) => value !== undefined;
  * (forbidNonWhitelisted).
  */
 export class UpdateOwnProfileDto {
+  /** The new first name, at least 3 characters; left out, it stays. */
   @ApiPropertyOptional({ minLength: 3 })
   @ValidateIf(given)
   @IsString()
   @MinLength(3, { message: "Der Vorname muss mindestens 3 Zeichen lang sein." })
   firstname?: string;
 
+  /** The new last name, at least 3 characters; left out, it stays. */
   @ApiPropertyOptional({ minLength: 3 })
   @ValidateIf(given)
   @IsString()

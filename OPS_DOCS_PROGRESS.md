@@ -36,3 +36,12 @@ The plan and the decisions are in `OPS_DOCS_GOALS.md`.
 - Checked in the browser: route, parameters, body, answers, the links to the schemas, the outline.
 - Coverage of the export: every operation has a summary and a tag, 150 of 154 name their error answers, but only 9 of 111 schema fields and 6 of 114 parameters have a description. To decide with the user.
 - Backend lint, `tsc`, knip green; the Swagger e2e suite (3 tests) green after the change to `setupSwagger`.
+
+## 2026-12-15 – O4: descriptions for every field and parameter (E7)
+
+- The user's decision E7, after the first export: the body fields and parameters get descriptions; the success answers stay as they are (they would need DTO classes first).
+- A `/** */` comment on each of the 111 DTO fields in 42 files; the Swagger CLI plugin takes it over. Every text checked against the service: some fields are ignored or overwritten by the server (`created_by`, the lock fields, a chat room's `task_id`/`class_id`/`direct_chat_hash`, a chat message's `room_id`/`user_id`), and the text says so. Old `//` comments above a field became its doc comment.
+- Path parameters get their text from the path (`/api/tasks/{id}`: the task's id; `{userId}`: the user's id), tested. `subject_id` (notes) and `period` (metrics trends) are plain `@Query("…")` parameters and got an `@ApiQuery` with a description.
+- `undocumented(doc)` lists what has no description, tested; `check:api` fails on it. Checked: a field's description removed from `openapi.json` makes it fail.
+- Tests: 2 more, red against stubs, then green (20 in docs). A bug the test caught: "classes" became "clas".
+- Backend lint, `tsc`, knip, depcruise, 960 unit tests green; e2e for Swagger, notes, notifications, reporting green (17). Docs build, `check:pages`, `check:config`, `check:api` green.

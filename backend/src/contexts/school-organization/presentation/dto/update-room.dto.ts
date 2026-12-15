@@ -3,7 +3,7 @@ import { PartialType } from "@nestjs/mapped-types";
 import { CreateRoomDto } from "./create-room.dto";
 
 export class UpdateRoomDto extends PartialType(CreateRoomDto) {
-  // optional, but never null or empty (review M36)
+  /** The new name; left out, it stays; never empty. */
   @ValidateIf((_, value) => value !== undefined)
   @IsString()
   @IsNotEmpty()

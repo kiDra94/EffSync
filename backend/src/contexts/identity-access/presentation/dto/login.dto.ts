@@ -1,7 +1,7 @@
 import { IsString, MaxLength, MinLength } from "class-validator";
 
 export class LoginDto {
-  // username or e-mail address (T49)
+  /** The username or the e-mail address. */
   @IsString()
   @MinLength(3, {
     message: "Benutzername oder E-Mail muss mindestens 3 Zeichen lang sein.",
@@ -11,7 +11,10 @@ export class LoginDto {
   })
   identifier: string;
 
-  // no length rules: a login must not reject passwords other flows accepted
+  /**
+   * The password. No length rules here, so no password another flow accepted
+   * is refused.
+   */
   @IsString()
   @MaxLength(128)
   password: string;

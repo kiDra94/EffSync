@@ -231,7 +231,7 @@ Sign one of the own sessions out; its refresh cookie stops working
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | string | yes | – |
+| `id` | path | string | yes | the session's id |
 
 | Answer | Description |
 |---|---|
@@ -245,53 +245,53 @@ Sign one of the own sessions out; its refresh cookie stops working
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `email` | string (email) | yes | – | – |
-| `password` | string | yes | min length 7, max length 32 | – |
-| `firstname` | string | yes | min length 3 | – |
-| `lastname` | string | yes | min length 3 | – |
-| `username` | string | yes | min length 7, max length 32 | – |
+| `email` | string (email) | yes | – | The e-mail address; the account signs in once it is confirmed. |
+| `password` | string | yes | min length 7, max length 32 | 7–32 characters. |
+| `firstname` | string | yes | min length 3 | At least 3 characters. |
+| `lastname` | string | yes | min length 3 | At least 3 characters. |
+| `username` | string | yes | min length 7, max length 32 | 7–32 characters, unique; others see it in the app. |
 
 ### `VerifyEmailDto` {#schema-verifyemaildto}
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `token` | string | yes | – | – |
+| `token` | string | yes | – | The token from the confirmation mail's link. |
 
 ### `LoginDto` {#schema-logindto}
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `identifier` | string | yes | min length 3, max length 254 | – |
-| `password` | string | yes | max length 128 | – |
+| `identifier` | string | yes | min length 3, max length 254 | The username or the e-mail address. |
+| `password` | string | yes | max length 128 | The password. No length rules here, so no password another flow accepted is refused. |
 
 ### `ForgotPasswordDto` {#schema-forgotpassworddto}
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `email` | string (email) | yes | max length 255 | – |
+| `email` | string (email) | yes | max length 255 | The account's address. The answer is the same whether an account has it or not. |
 
 ### `NewPasswordDto` {#schema-newpassworddto}
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `password` | string | yes | min length 7, max length 32 | – |
+| `password` | string | yes | min length 7, max length 32 | The new password, 7–32 characters. |
 
 ### `ChangePasswordDto` {#schema-changepassworddto}
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `current_password` | string | yes | max length 128 | – |
-| `new_password` | string | yes | min length 7, max length 32 | – |
+| `current_password` | string | yes | max length 128 | The password the account has now. |
+| `new_password` | string | yes | min length 7, max length 32 | The new password, 7–32 characters, the same rules as on registration. |
 
 ### `TwoFactorCodeDto` {#schema-twofactorcodedto}
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `code` | string | yes | pattern `^\d&#123;6&#125;$` | – |
+| `code` | string | yes | pattern `^\d&#123;6&#125;$` | The current 6-digit code of the authenticator app. |
 
 ### `VerifyTwoFactorDto` {#schema-verifytwofactordto}
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `code` | string | yes | pattern `^\d&#123;6&#125;$` | – |
-| `challenge_token` | string | yes | – | – |
+| `code` | string | yes | pattern `^\d&#123;6&#125;$` | The current 6-digit code of the authenticator app. |
+| `challenge_token` | string | yes | – | The challenge token that POST /api/auth/login returned instead of a session. |

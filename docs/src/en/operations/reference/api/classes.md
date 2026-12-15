@@ -54,7 +54,7 @@ One class
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the class's id |
 
 | Answer | Description |
 |---|---|
@@ -70,7 +70,7 @@ Change a class
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the class's id |
 
 **Body** (`application/json`, required): [`UpdateClassDto`](#schema-updateclassdto)
 
@@ -88,7 +88,7 @@ Delete a class
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the class's id |
 
 | Answer | Description |
 |---|---|
@@ -104,7 +104,7 @@ Replace the class's students (manage_classes or a teacher of the class)
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the class's id |
 
 **Body** (`application/json`, required): [`ReplaceClassStudentsDto`](#schema-replaceclassstudentsdto)
 
@@ -122,7 +122,7 @@ Replace the class's teachers (manage_classes or a teacher of the class)
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the class's id |
 
 **Body** (`application/json`, required): [`ReplaceClassTeachersDto`](#schema-replaceclassteachersdto)
 
@@ -138,25 +138,25 @@ Replace the class's teachers (manage_classes or a teacher of the class)
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `name` | string | yes | – | – |
-| `department_id` | number | no | – | – |
-| `head_teacher_id` | number | no | – | – |
-| `schedule_id` | number | no | – | – |
+| `name` | string | yes | – | The class's name, such as 5AHIT. |
+| `department_id` | number | no | – | The department the class belongs to. |
+| `head_teacher_id` | number | no | – | The class's head teacher. |
+| `schedule_id` | number | no | – | The class's timetable. |
 
 ### `UpdateClassDto` {#schema-updateclassdto}
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `name` | string | no | – | – |
+| `name` | string | no | – | The new name; left out, it stays; never empty. |
 
 ### `ReplaceClassStudentsDto` {#schema-replaceclassstudentsdto}
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `student_ids` | number[] | yes | – | – |
+| `student_ids` | number[] | yes | – | Every student of the class afterwards; one that is left out leaves the class. |
 
 ### `ReplaceClassTeachersDto` {#schema-replaceclassteachersdto}
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `teacher_ids` | number[] | yes | – | – |
+| `teacher_ids` | number[] | yes | – | Every teacher of the class afterwards; one that is left out leaves the class. |

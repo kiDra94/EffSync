@@ -42,7 +42,7 @@ One subject
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the subject's id |
 
 | Answer | Description |
 |---|---|
@@ -58,7 +58,7 @@ Change a subject
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the subject's id |
 
 **Body** (`application/json`, required): [`UpdateSubjectDto`](#schema-updatesubjectdto)
 
@@ -76,7 +76,7 @@ Delete a subject
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the subject's id |
 
 | Answer | Description |
 |---|---|
@@ -90,12 +90,12 @@ Delete a subject
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `name` | string | yes | max length 100 | – |
-| `short_name` | string | no | max length 20 | – |
+| `name` | string | yes | max length 100 | The subject's name. |
+| `short_name` | string | no | max length 20 | The short name, such as POS. |
 
 ### `UpdateSubjectDto` {#schema-updatesubjectdto}
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `name` | string | no | max length 100 | – |
-| `short_name` | string | no | max length 20 | – |
+| `name` | string | no | max length 100 | The subject's name. |
+| `short_name` | string | no | max length 20 | The short name, such as POS. |

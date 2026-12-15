@@ -2,6 +2,7 @@ import {
   ApiBearerAuth,
   ApiForbiddenResponse,
   ApiOperation,
+  ApiQuery,
   ApiTags,
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
@@ -54,6 +55,12 @@ export class NotesController {
   }
 
   @ApiOperation({ summary: "List the notes" })
+  @ApiQuery({
+    name: "subject_id",
+    required: false,
+    type: Number,
+    description: "Only the notes of this subject",
+  })
   @Get()
   @Permissions("view_dashboard")
   findAll(

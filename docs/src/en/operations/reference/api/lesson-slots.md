@@ -58,7 +58,7 @@ One lesson slot
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the lesson slot's id |
 
 | Answer | Description |
 |---|---|
@@ -76,7 +76,7 @@ Change a lesson slot
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the lesson slot's id |
 
 **Body** (`application/json`, required): [`UpdateLessonSlotDto`](#schema-updatelessonslotdto)
 
@@ -94,7 +94,7 @@ Delete a lesson slot
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the lesson slot's id |
 
 | Answer | Description |
 |---|---|
@@ -108,14 +108,14 @@ Delete a lesson slot
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `schedule_id` | number | yes | – | – |
-| `subject_id` | number | no | – | – |
-| `teacher_id` | number | no | – | – |
-| `room_id` | number | no | – | – |
-| `day_of_week` | number | yes | minimum 1, maximum 7 | – |
-| `lesson_number` | number | yes | minimum 1 | – |
-| `start_time` | string | no | – | – |
-| `end_time` | string | no | – | – |
+| `schedule_id` | number | yes | – | The timetable the lesson belongs to. |
+| `subject_id` | number | no | – | The lesson's subject. |
+| `teacher_id` | number | no | – | The teacher who gives the lesson. |
+| `room_id` | number | no | – | The room of the lesson. |
+| `day_of_week` | number | yes | minimum 1, maximum 7 | The weekday, 1 (Monday) to 7 (Sunday). |
+| `lesson_number` | number | yes | minimum 1 | The lesson's number in the day; the first lesson is 1. |
+| `start_time` | string | no | – | When the lesson starts, as an ISO 8601 time; only the time of day counts. |
+| `end_time` | string | no | – | When the lesson ends, as an ISO 8601 time; only the time of day counts. |
 
 ### `UpdateLessonSlotDto` {#schema-updatelessonslotdto}
 

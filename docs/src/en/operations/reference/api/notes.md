@@ -16,7 +16,7 @@ List the notes
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `subject_id` | query | string | no | – |
+| `subject_id` | query | number | no | Only the notes of this subject |
 
 | Answer | Description |
 |---|---|
@@ -46,7 +46,7 @@ One note
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the note's id |
 
 | Answer | Description |
 |---|---|
@@ -62,7 +62,7 @@ Change a note
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the note's id |
 
 **Body** (`application/json`, required): [`UpdateNoteDto`](#schema-updatenotedto)
 
@@ -80,7 +80,7 @@ Delete a note
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the note's id |
 
 | Answer | Description |
 |---|---|
@@ -94,11 +94,11 @@ Delete a note
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `title` | string | yes | – | – |
-| `description` | string | yes | – | – |
-| `subject_id` | number | no | – | – |
-| `priority_id` | number | no | – | – |
-| `priority` | `low` \| `medium` \| `high` | no | – | – |
+| `title` | string | yes | – | The note's title. |
+| `description` | string | yes | – | The note's text. |
+| `subject_id` | number | no | – | The subject the note belongs to. |
+| `priority_id` | number | no | – | The priority by its id; wins over priority. |
+| `priority` | `low` \| `medium` \| `high` | no | – | The priority by its name, when priority_id is left out. |
 
 ### `UpdateNoteDto` {#schema-updatenotedto}
 

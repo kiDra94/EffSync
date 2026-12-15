@@ -32,7 +32,7 @@ Requires the permission manage_users.
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | string | yes | – |
+| `id` | path | string | yes | the role's id |
 
 | Answer | Description |
 |---|---|
@@ -50,7 +50,7 @@ Requires the Superuser role and manage_system. Flags belong to the permission, f
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the role's id |
 
 **Body** (`application/json`, required): [`SetRolePermissionsDto`](#schema-setrolepermissionsdto)
 
@@ -66,11 +66,11 @@ Requires the Superuser role and manage_system. Flags belong to the permission, f
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `permissions` | [`RolePermissionEntryDto`](#schema-rolepermissionentrydto)[] | yes | – | – |
+| `permissions` | [`RolePermissionEntryDto`](#schema-rolepermissionentrydto)[] | yes | – | Every permission the role has afterwards; one that is left out is taken away. |
 
 ### `RolePermissionEntryDto` {#schema-rolepermissionentrydto}
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `permission_id` | number | yes | minimum 1 | – |
+| `permission_id` | number | yes | minimum 1 | The permission, by its id (GET /api/permissions). |
 | `flags` | number | no | minimum 0, maximum 7 | 4 = READ, 2 = WRITE, 1 = EXECUTE; left out, the permission keeps its flags |

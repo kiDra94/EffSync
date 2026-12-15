@@ -3,12 +3,13 @@ import { IsString, MaxLength, MinLength } from "class-validator";
 
 /** Body of POST /auth/change-password (T47, M27). */
 export class ChangePasswordDto {
+  /** The password the account has now. */
   @ApiProperty()
   @IsString()
   @MaxLength(128)
   current_password: string;
 
-  // the same rules as on registration and in NewPasswordDto
+  /** The new password, 7–32 characters, the same rules as on registration. */
   @ApiProperty()
   @IsString()
   @MinLength(7, {

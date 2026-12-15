@@ -54,11 +54,12 @@ The exact split can still change while the content is being moved. What does not
 - [x] a check fails when the backend reads an environment variable that `.env.prod.example` doesn't list (red first)
 - [x] tests for the generator
 
-### O4 – REST API reference
+### O4 – REST API reference ✓
 - [x] `backend` script `openapi:export`, which writes `openapi.json` without a database (preview mode)
 - [x] `docs/scripts/gen-api.mjs` writes one Markdown page per tag: route, summary, rights, parameters, body, responses
 - [x] tests for the generator
-- [ ] decide with the user, after the first export, whether thin Swagger annotations get filled in
+- [x] decide with the user, after the first export, whether thin Swagger annotations get filled in (E7: fields and parameters, yes; success answers, no)
+- [x] every body field and parameter has a description, and `check:api` fails on a new one without
 
 ### O5 – Code reference (TypeDoc)
 - [ ] backend by bounded context (`contexts/*`, `shared`), frontend `api`, `stores`, `composables`, `utils`

@@ -58,7 +58,7 @@ The task's chat, created on the first call (T29, M21).
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `taskId` | path | number | yes | – |
+| `taskId` | path | number | yes | the task's id |
 
 | Answer | Description |
 |---|---|
@@ -74,7 +74,7 @@ The class's chat, created on the first call (T29, decision D2, M21).
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `classId` | path | number | yes | – |
+| `classId` | path | number | yes | the class's id |
 
 | Answer | Description |
 |---|---|
@@ -92,7 +92,7 @@ Mark the room read up to a message (members only)
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the chat room's id |
 
 **Body** (`application/json`, required): [`MarkReadDto`](#schema-markreaddto)
 
@@ -110,7 +110,7 @@ One chat room (members only)
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the chat room's id |
 
 | Answer | Description |
 |---|---|
@@ -126,7 +126,7 @@ Rename a chat room (creator only)
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the chat room's id |
 
 **Body** (`application/json`, required): [`UpdateChatRoomDto`](#schema-updatechatroomdto)
 
@@ -144,7 +144,7 @@ Delete a chat room with its messages (creator only)
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the chat room's id |
 
 | Answer | Description |
 |---|---|
@@ -160,7 +160,7 @@ Add a member (creator only)
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the chat room's id |
 
 **Body** (`application/json`, required): [`AddChatMemberDto`](#schema-addchatmemberdto)
 
@@ -178,8 +178,8 @@ Leave a room, or remove a member as its creator
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
-| `userId` | path | number | yes | – |
+| `id` | path | number | yes | the chat room's id |
+| `userId` | path | number | yes | the user's id |
 
 | Answer | Description |
 |---|---|
@@ -193,17 +193,17 @@ Leave a room, or remove a member as its creator
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `name` | string | no | – | – |
-| `task_id` | number | no | – | – |
-| `class_id` | number | no | – | – |
-| `is_private` | boolean | no | – | – |
-| `direct_chat_hash` | string | no | – | – |
+| `name` | string | no | – | The room's name. |
+| `task_id` | number | no | – | Ignored: a task's chat opens through its own route. |
+| `class_id` | number | no | – | Ignored: a class's chat opens through its own route. |
+| `is_private` | boolean | no | – | Marks the room as private; direct chats are, task and class chats are not. |
+| `direct_chat_hash` | string | no | – | Ignored: POST /api/chat-rooms/direct opens direct chats. |
 
 ### `OpenDirectChatDto` {#schema-opendirectchatdto}
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `user_id` | number | yes | minimum 1 | – |
+| `user_id` | number | yes | minimum 1 | The other person of the direct chat. |
 
 ### `MarkReadDto` {#schema-markreaddto}
 
@@ -215,10 +215,10 @@ Leave a room, or remove a member as its creator
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `name` | string | no | – | – |
+| `name` | string | no | – | The room's new name. |
 
 ### `AddChatMemberDto` {#schema-addchatmemberdto}
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `userId` | number | yes | – | – |
+| `userId` | number | yes | – | The user who joins the room. |

@@ -4,6 +4,44 @@
 // Markdown, so the local search finds it and the site's CSP stays strict.
 
 const BASE = '/en/operations/reference/api';
+
+// "chat-rooms" -> "chat room", "classes" -> "class"
+const singular = (segment) => segment.replace(/-/g, ' ').replace(/(ss)es$|s$/, '$1');
+
+/**
+ * A path parameter's text when the code gives none: `{id}` belongs to the
+ * collection before it (`/api/tasks/{id}`: the task's id), `{userId}` names
+ * its own. Null when the path says nothing about it.
+ */
+export function pathParameterText(path, name) {
+  if (name === 'id') {
+    const collection = new RegExp(`/([a-z-]+)/\\{${name}\\}`).exec(path)?.[1];
+    return collection ? `the ${singular(collection)}'s id` : null;
+  }
+  const named = /^([a-z]+)Id$/.exec(name);
+  return named ? `the ${named[1]}'s id` : null;
+}
+
+const parameterText = (path, parameter) =>
+  parameter.description || (parameter.in === 'path' ? pathParameterText(path, parameter.name) : null);
+
+/** The schema fields and parameters that have no description (#180, the user's decision). */
+export function undocumented(doc) {
+  const missing = [];
+  for (const [name, schema] of Object.entries(doc.components?.schemas ?? {})) {
+    for (const [property, definition] of Object.entries(schema.properties ?? {})) {
+      if (!definition.description) missing.push(`schema ${name}: ${property}`);
+    }
+  }
+  for (const [path, item] of Object.entries(doc.paths ?? {})) {
+    for (const method of METHODS) {
+      for (const parameter of item[method]?.parameters ?? []) {
+        if (!parameterText(path, parameter)) missing.push(`${method.toUpperCase()} ${path}: parameter ${parameter.name}`);
+      }
+    }
+  }
+  return missing;
+}
 const METHODS = ['get', 'post', 'put', 'patch', 'delete'];
 const SIGN_IN = { bearer: 'bearer token', 'refresh-cookie': 'the refresh cookie' };
 
@@ -66,7 +104,7 @@ function renderOperation(path, method, operation, seen) {
   if (operation.parameters?.length) {
     lines.push('', '| Parameter | In | Type | Required | Description |', '|---|---|---|---|---|');
     for (const parameter of operation.parameters) {
-      lines.push(`| \`${parameter.name}\` | ${parameter.in} | ${typeOf(parameter.schema, seen)} | ${parameter.required ? 'yes' : 'no'} | ${text(parameter.description) || '–'} |`);
+      lines.push(`| \`${parameter.name}\` | ${parameter.in} | ${typeOf(parameter.schema, seen)} | ${parameter.required ? 'yes' : 'no'} | ${text(parameterText(path, parameter)) || '–'} |`);
     }
   }
 

@@ -42,7 +42,7 @@ One department
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the department's id |
 
 | Answer | Description |
 |---|---|
@@ -58,7 +58,7 @@ Change a department
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the department's id |
 
 **Body** (`application/json`, required): [`UpdateDepartmentDto`](#schema-updatedepartmentdto)
 
@@ -76,7 +76,7 @@ Delete a department
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the department's id |
 
 | Answer | Description |
 |---|---|
@@ -90,10 +90,10 @@ Delete a department
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `name` | string | yes | max length 100 | – |
+| `name` | string | yes | max length 100 | The department's name. |
 
 ### `UpdateDepartmentDto` {#schema-updatedepartmentdto}
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `name` | string | no | – | – |
+| `name` | string | no | – | The new name; left out, it stays; never empty. |

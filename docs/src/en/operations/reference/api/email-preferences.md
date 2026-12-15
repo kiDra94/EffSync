@@ -43,5 +43,5 @@ Change the requester's e-mail preferences
 | `email_on_comment` | boolean | no | – | #161: a mail for every new comment on the user's tasks; off by default, and replaced by the digest while it is on |
 | `email_digest` | boolean | no | – | #161: one mail at 07:00 (Vienna) with the unread notifications since the last one |
 | `digest_frequency` | `daily` \| `weekly` | no | – | #161: daily, or weekly on Mondays |
-| `email_on_deadline` | boolean | no | – | – |
-| `email_on_mention` | boolean | no | – | – |
+| `email_on_deadline` | boolean | no | – | A reminder mail before a deadline of the user's tasks; on by default. |
+| `email_on_mention` | boolean | no | – | A mail when someone mentions the user with @username. |

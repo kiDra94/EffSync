@@ -16,17 +16,17 @@ List the visible tasks with filters, sorting and paging
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `status` | query | `TODO` \| `IN_PROGRESS` \| `IN_REVIEW` \| `ON_HOLD` \| `COMPLETED` | no | – |
-| `priority_id` | query | number | no | – |
-| `assigned_to` | query | number | no | – |
-| `created_by` | query | number | no | – |
+| `status` | query | `TODO` \| `IN_PROGRESS` \| `IN_REVIEW` \| `ON_HOLD` \| `COMPLETED` | no | Only tasks in this column. |
+| `priority_id` | query | number | no | Only tasks with this priority. |
+| `assigned_to` | query | number | no | Only tasks assigned to this user. |
+| `created_by` | query | number | no | Only tasks this user created. |
 | `parent_task_id` | query | number | no | 0 for root tasks, ID for specific parent |
-| `search` | query | string | no | – |
-| `sortBy` | query | `task_id` \| `title` \| `status` \| `progress` \| `deadline` \| `priority_id` \| `assigned_to` \| `created_by` \| `parent_task_id` \| `created_at` \| `updated_at` | no | – |
-| `sortOrder` | query | `asc` \| `desc` | no | – |
-| `page` | query | number | no | – |
-| `limit` | query | number | no | – |
-| `includeRelations` | query | boolean | no | – |
+| `search` | query | string | no | Part of the title or the description; % and _ are plain characters. |
+| `sortBy` | query | `task_id` \| `title` \| `status` \| `progress` \| `deadline` \| `priority_id` \| `assigned_to` \| `created_by` \| `parent_task_id` \| `created_at` \| `updated_at` | no | The column to sort by. |
+| `sortOrder` | query | `asc` \| `desc` | no | Ascending or descending. |
+| `page` | query | number | no | The page, from 1. |
+| `limit` | query | number | no | Tasks per page, at most 100. |
+| `includeRelations` | query | boolean | no | Also returns the creator, the assignee, the priority, the parent, the members, the tags and the comment and file counts. |
 
 | Answer | Description |
 |---|---|
@@ -60,8 +60,8 @@ Audit log of all tasks, deleted ones included
 | `action` | query | string | no | part of the action text |
 | `from` | query | string (date-time) | no | from this time (ISO 8601) |
 | `to` | query | string (date-time) | no | until this time (ISO 8601); a date alone means the end of that day |
-| `page` | query | number | no | – |
-| `limit` | query | number | no | – |
+| `page` | query | number | no | The page, from 1. |
+| `limit` | query | number | no | Entries per page, at most 100. |
 
 | Answer | Description |
 |---|---|
@@ -103,7 +103,7 @@ One own template with the tasks created from it
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `templateId` | path | number | yes | – |
+| `templateId` | path | number | yes | the template's id |
 
 | Answer | Description |
 |---|---|
@@ -119,7 +119,7 @@ Change an own template
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `templateId` | path | number | yes | – |
+| `templateId` | path | number | yes | the template's id |
 
 **Body** (`application/json`, required): [`UpdateTaskTemplateDto`](#schema-updatetasktemplatedto)
 
@@ -137,7 +137,7 @@ Delete an own template (its tasks stay)
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `templateId` | path | number | yes | – |
+| `templateId` | path | number | yes | the template's id |
 
 | Answer | Description |
 |---|---|
@@ -153,7 +153,7 @@ A task with all its subtasks as a tree
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the task's id |
 
 | Answer | Description |
 |---|---|
@@ -169,7 +169,7 @@ One visible task
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the task's id |
 
 | Answer | Description |
 |---|---|
@@ -185,7 +185,7 @@ Change a task (status, progress, rules, tags, parent)
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the task's id |
 
 **Body** (`application/json`, required): [`UpdateTaskDto`](#schema-updatetaskdto)
 
@@ -203,7 +203,7 @@ Delete a task without subtasks (creator or delete_tasks)
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the task's id |
 
 | Answer | Description |
 |---|---|
@@ -219,7 +219,7 @@ Set a new deadline and unlock the task
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the task's id |
 
 | Answer | Description |
 |---|---|
@@ -235,7 +235,7 @@ A task's direct subtasks
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the task's id |
 
 | Answer | Description |
 |---|---|
@@ -251,7 +251,7 @@ Create a subtask
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the task's id |
 
 **Body** (`application/json`, required): [`CreateTaskDto`](#schema-createtaskdto)
 
@@ -269,7 +269,7 @@ A task's activity log
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the task's id |
 
 | Answer | Description |
 |---|---|
@@ -285,7 +285,7 @@ Lock a task (creator only)
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the task's id |
 
 | Answer | Description |
 |---|---|
@@ -301,7 +301,7 @@ Unlock a task (creator only)
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the task's id |
 
 | Answer | Description |
 |---|---|
@@ -317,7 +317,7 @@ Whether the requester may edit the task
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the task's id |
 
 | Answer | Description |
 |---|---|
@@ -333,7 +333,7 @@ A task's comments, oldest first
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the task's id |
 
 | Answer | Description |
 |---|---|
@@ -349,7 +349,7 @@ Comment on a task (@mentions are mailed)
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the task's id |
 
 **Body** (`application/json`, required): [`CommentDto`](#schema-commentdto)
 
@@ -367,8 +367,8 @@ Edit an own comment
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
-| `commentId` | path | number | yes | – |
+| `id` | path | number | yes | the task's id |
+| `commentId` | path | number | yes | the comment's id |
 
 **Body** (`application/json`, required): [`CommentDto`](#schema-commentdto)
 
@@ -386,8 +386,8 @@ Delete an own comment
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
-| `commentId` | path | number | yes | – |
+| `id` | path | number | yes | the task's id |
+| `commentId` | path | number | yes | the comment's id |
 
 | Answer | Description |
 |---|---|
@@ -403,7 +403,7 @@ A task's grading remarks
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the task's id |
 
 | Answer | Description |
 |---|---|
@@ -419,7 +419,7 @@ Add a grading remark (staff)
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the task's id |
 
 **Body** (`application/json`, required): [`GradeRemarkDto`](#schema-graderemarkdto)
 
@@ -437,7 +437,7 @@ A task's members
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the task's id |
 
 | Answer | Description |
 |---|---|
@@ -453,7 +453,7 @@ Add a task member
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the task's id |
 
 **Body** (`application/json`, required): [`CreateTaskMemberDto`](#schema-createtaskmemberdto)
 
@@ -471,8 +471,8 @@ Set a task member's rights (flags)
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
-| `userId` | path | number | yes | – |
+| `id` | path | number | yes | the task's id |
+| `userId` | path | number | yes | the user's id |
 
 **Body** (`application/json`, required): [`SetTaskMemberFlagsDto`](#schema-settaskmemberflagsdto)
 
@@ -490,8 +490,8 @@ Remove a task member
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
-| `userId` | path | number | yes | – |
+| `id` | path | number | yes | the task's id |
+| `userId` | path | number | yes | the user's id |
 
 | Answer | Description |
 |---|---|
@@ -507,7 +507,7 @@ Whether the requester may manage the members
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the task's id |
 
 | Answer | Description |
 |---|---|
@@ -521,59 +521,59 @@ Whether the requester may manage the members
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `title` | string | yes | – | – |
-| `description` | string | no | – | – |
-| `status` | `TODO` \| `IN_PROGRESS` \| `ON_HOLD` \| `IN_REVIEW` \| `COMPLETED` | no | – | – |
-| `progress` | number | no | minimum 0, maximum 100 | – |
-| `deadline` | string | yes | – | – |
-| `created_by` | number | no | – | – |
-| `assigned_to` | number | no | – | – |
-| `parent_task_id` | number | no | – | – |
-| `priority_id` | number | no | – | – |
-| `template_id` | number | no | – | the requester's template the task was created from (T110, M18) |
-| `tags` | string[] | no | at most 20 items | tag names (T59, decision Q8e); on update they replace the task's tags |
+| `title` | string | yes | – | The task's title. |
+| `description` | string | no | – | What is to be done, as plain text. |
+| `status` | `TODO` \| `IN_PROGRESS` \| `ON_HOLD` \| `IN_REVIEW` \| `COMPLETED` | no | – | The column on the board; COMPLETED needs progress 100. |
+| `progress` | number | no | minimum 0, maximum 100 | Progress in percent, 0–100. |
+| `deadline` | string | yes | – | The deadline as an ISO 8601 date or time. |
+| `created_by` | number | no | – | Ignored: the creator is always the requester. |
+| `assigned_to` | number | no | – | The user the task is assigned to; becomes a member of the task. |
+| `parent_task_id` | number | no | – | The parent task, for a subtask; the requester must be in its project. |
+| `priority_id` | number | no | – | The priority, by its id. |
+| `template_id` | number | no | – | The requester's own template the task was created from (T110, M18). |
+| `tags` | string[] | no | at most 20 items | Tag names, at most 20 of up to 50 characters (T59, decision Q8e); on update they replace the task's tags. |
 
 ### `CreateTaskTemplateDto` {#schema-createtasktemplatedto}
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `name` | string | yes | max length 255 | – |
-| `description` | string | no | max length 5000 | – |
+| `name` | string | yes | max length 255 | The template's name; a task created from it gets it as its title. |
+| `description` | string | no | max length 5000 | The text a task created from it gets as its description. |
 
 ### `UpdateTaskTemplateDto` {#schema-updatetasktemplatedto}
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `name` | string | no | max length 255 | – |
-| `description` | string | no | max length 5000 | – |
+| `name` | string | no | max length 255 | The template's name; a task created from it gets it as its title. |
+| `description` | string | no | max length 5000 | The text a task created from it gets as its description. |
 
 ### `UpdateTaskDto` {#schema-updatetaskdto}
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `auto_complete` | boolean | no | – | – |
-| `is_locked` | boolean | no | – | – |
-| `locked_reason` | string | no | – | – |
-| `locked_until` | string (date-time) | no | – | – |
-| `completion_rule` | [`ConditionNodeDto`](#schema-conditionnodedto) | no | – | – |
+| `auto_complete` | boolean | no | – | The task completes itself once its completion rule holds. |
+| `is_locked` | boolean | no | – | Ignored: POST /api/tasks/&#123;id&#125;/lock and /unlock change the lock. |
+| `locked_reason` | string | no | – | Ignored, like is_locked. |
+| `locked_until` | string (date-time) | no | – | Ignored, like is_locked. |
+| `completion_rule` | [`ConditionNodeDto`](#schema-conditionnodedto) | no | – | The rule of subtasks that completes this task when auto_complete is on. |
 
 ### `CommentDto` {#schema-commentdto}
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `content` | string | yes | max length 5000 | – |
+| `content` | string | yes | max length 5000 | The comment's text; @username mentions a member. |
 
 ### `GradeRemarkDto` {#schema-graderemarkdto}
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `text` | string | yes | max length 5000 | – |
+| `text` | string | yes | max length 5000 | The remark on the grade. |
 
 ### `CreateTaskMemberDto` {#schema-createtaskmemberdto}
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `user_id` | number | yes | minimum 1 | – |
+| `user_id` | number | yes | minimum 1 | The user who becomes a member of the task. |
 
 ### `SetTaskMemberFlagsDto` {#schema-settaskmemberflagsdto}
 
@@ -585,7 +585,7 @@ Whether the requester may manage the members
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `type` | `leaf` \| `operator` | yes | – | – |
-| `task_id` | string | no | – | – |
-| `operator` | `AND` \| `OR` \| `XOR` \| `NOT` | no | – | – |
-| `operands` | [`ConditionNodeDto`](#schema-conditionnodedto)[] | no | at least 1 items | – |
+| `type` | `leaf` \| `operator` | yes | – | A leaf names one task, an operator combines other nodes. |
+| `task_id` | string | no | – | For a leaf: the id of the subtask whose completion counts, as a string. |
+| `operator` | `AND` \| `OR` \| `XOR` \| `NOT` | no | – | For an operator: how its operands combine. |
+| `operands` | [`ConditionNodeDto`](#schema-conditionnodedto)[] | no | at least 1 items | For an operator: the nodes it combines; NOT takes one, the others at least two. |

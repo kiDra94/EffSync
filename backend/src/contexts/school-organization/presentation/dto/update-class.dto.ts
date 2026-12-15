@@ -3,7 +3,7 @@ import { PartialType } from "@nestjs/mapped-types";
 import { CreateClassDto } from "./create-class.dto";
 
 export class UpdateClassDto extends PartialType(CreateClassDto) {
-  // optional, but never null or empty (review M36)
+  /** The new name; left out, it stays; never empty. */
   @ValidateIf((_, value) => value !== undefined)
   @IsString()
   @IsNotEmpty()

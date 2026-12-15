@@ -76,7 +76,7 @@ FA-33: created and completed tasks per week or month (M24).
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `period` | query | any | no | – |
+| `period` | query | `week` \| `month` | no | Count per week or per month; week by default |
 
 | Answer | Description |
 |---|---|

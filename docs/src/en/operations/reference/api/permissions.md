@@ -32,7 +32,7 @@ Requires the permission manage_users.
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | string | yes | – |
+| `id` | path | string | yes | the permission's id |
 
 | Answer | Description |
 |---|---|

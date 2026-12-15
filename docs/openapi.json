@@ -2102,6 +2102,7 @@
             "name": "is_read",
             "required": false,
             "in": "query",
+            "description": "true: only read notifications; false: only unread ones; left out: all.",
             "schema": {
               "type": "boolean"
             }
@@ -2110,6 +2111,7 @@
             "name": "page",
             "required": false,
             "in": "query",
+            "description": "The page, from 1.",
             "schema": {
               "minimum": 1,
               "default": 1,
@@ -2120,6 +2122,7 @@
             "name": "limit",
             "required": false,
             "in": "query",
+            "description": "Notifications per page, at most 100.",
             "schema": {
               "minimum": 1,
               "maximum": 100,
@@ -2423,6 +2426,7 @@
             "name": "status",
             "required": false,
             "in": "query",
+            "description": "Only tasks in this column.",
             "schema": {
               "type": "string",
               "enum": [
@@ -2438,6 +2442,7 @@
             "name": "priority_id",
             "required": false,
             "in": "query",
+            "description": "Only tasks with this priority.",
             "schema": {
               "type": "number"
             }
@@ -2446,6 +2451,7 @@
             "name": "assigned_to",
             "required": false,
             "in": "query",
+            "description": "Only tasks assigned to this user.",
             "schema": {
               "type": "number"
             }
@@ -2454,6 +2460,7 @@
             "name": "created_by",
             "required": false,
             "in": "query",
+            "description": "Only tasks this user created.",
             "schema": {
               "type": "number"
             }
@@ -2471,6 +2478,7 @@
             "name": "search",
             "required": false,
             "in": "query",
+            "description": "Part of the title or the description; % and _ are plain characters.",
             "schema": {
               "type": "string"
             }
@@ -2479,6 +2487,7 @@
             "name": "sortBy",
             "required": false,
             "in": "query",
+            "description": "The column to sort by.",
             "schema": {
               "default": "created_at",
               "type": "string",
@@ -2501,6 +2510,7 @@
             "name": "sortOrder",
             "required": false,
             "in": "query",
+            "description": "Ascending or descending.",
             "schema": {
               "default": "desc",
               "type": "string",
@@ -2514,6 +2524,7 @@
             "name": "page",
             "required": false,
             "in": "query",
+            "description": "The page, from 1.",
             "schema": {
               "minimum": 1,
               "default": 1,
@@ -2524,6 +2535,7 @@
             "name": "limit",
             "required": false,
             "in": "query",
+            "description": "Tasks per page, at most 100.",
             "schema": {
               "minimum": 1,
               "maximum": 100,
@@ -2535,6 +2547,7 @@
             "name": "includeRelations",
             "required": false,
             "in": "query",
+            "description": "Also returns the creator, the assignee, the priority, the parent, the\nmembers, the tags and the comment and file counts.",
             "schema": {
               "default": false,
               "type": "boolean"
@@ -2610,6 +2623,7 @@
             "name": "page",
             "required": false,
             "in": "query",
+            "description": "The page, from 1.",
             "schema": {
               "minimum": 1,
               "default": 1,
@@ -2620,6 +2634,7 @@
             "name": "limit",
             "required": false,
             "in": "query",
+            "description": "Entries per page, at most 100.",
             "schema": {
               "minimum": 1,
               "maximum": 100,
@@ -4183,8 +4198,9 @@
             "name": "subject_id",
             "required": false,
             "in": "query",
+            "description": "Only the notes of this subject",
             "schema": {
-              "type": "string"
+              "type": "number"
             }
           }
         ],
@@ -5738,7 +5754,14 @@
             "name": "period",
             "required": false,
             "in": "query",
-            "schema": {}
+            "description": "Count per week or per month; week by default",
+            "schema": {
+              "enum": [
+                "week",
+                "month"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -5895,23 +5918,28 @@
         "properties": {
           "email": {
             "type": "string",
+            "description": "The e-mail address; the account signs in once it is confirmed.",
             "format": "email"
           },
           "password": {
             "type": "string",
+            "description": "7–32 characters.",
             "minLength": 7,
             "maxLength": 32
           },
           "firstname": {
             "type": "string",
+            "description": "At least 3 characters.",
             "minLength": 3
           },
           "lastname": {
             "type": "string",
+            "description": "At least 3 characters.",
             "minLength": 3
           },
           "username": {
             "type": "string",
+            "description": "7–32 characters, unique; others see it in the app.",
             "minLength": 7,
             "maxLength": 32
           }
@@ -5928,7 +5956,8 @@
         "type": "object",
         "properties": {
           "token": {
-            "type": "string"
+            "type": "string",
+            "description": "The token from the confirmation mail's link."
           }
         },
         "required": [
@@ -5940,11 +5969,13 @@
         "properties": {
           "identifier": {
             "type": "string",
+            "description": "The username or the e-mail address.",
             "minLength": 3,
             "maxLength": 254
           },
           "password": {
             "type": "string",
+            "description": "The password. No length rules here, so no password another flow accepted\nis refused.",
             "maxLength": 128
           }
         },
@@ -5958,6 +5989,7 @@
         "properties": {
           "email": {
             "type": "string",
+            "description": "The account's address. The answer is the same whether an account has it\nor not.",
             "maxLength": 255,
             "format": "email"
           }
@@ -5971,6 +6003,7 @@
         "properties": {
           "password": {
             "type": "string",
+            "description": "The new password, 7–32 characters.",
             "minLength": 7,
             "maxLength": 32
           }
@@ -5984,10 +6017,12 @@
         "properties": {
           "current_password": {
             "type": "string",
+            "description": "The password the account has now.",
             "maxLength": 128
           },
           "new_password": {
             "type": "string",
+            "description": "The new password, 7–32 characters, the same rules as on registration.",
             "minLength": 7,
             "maxLength": 32
           }
@@ -6002,6 +6037,7 @@
         "properties": {
           "code": {
             "type": "string",
+            "description": "The current 6-digit code of the authenticator app.",
             "pattern": "^\\d{6}$",
             "example": "123456"
           }
@@ -6015,11 +6051,13 @@
         "properties": {
           "code": {
             "type": "string",
+            "description": "The current 6-digit code of the authenticator app.",
             "pattern": "^\\d{6}$",
             "example": "123456"
           },
           "challenge_token": {
-            "type": "string"
+            "type": "string",
+            "description": "The challenge token that POST /api/auth/login returned instead of a\nsession."
           }
         },
         "required": [
@@ -6031,6 +6069,7 @@
         "type": "object",
         "properties": {
           "theme": {
+            "description": "The look: light, dark, or as the device is set.",
             "enum": [
               "light",
               "dark",
@@ -6039,6 +6078,7 @@
             "type": "string"
           },
           "language": {
+            "description": "The language of the app and of the mails.",
             "enum": [
               "de",
               "en"
@@ -6046,16 +6086,20 @@
             "type": "string"
           },
           "calendar_hide_completed": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "The calendar leaves out completed tasks."
           },
           "calendar_only_mine": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "The calendar shows only the user's own tasks."
           },
           "calendar_show_lessons": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "The calendar shows the timetable's lessons."
           },
           "calendar_day_start": {
             "type": "number",
+            "description": "The hour the calendar's day view starts at, 0–12.",
             "minimum": 0,
             "maximum": 12
           }
@@ -6066,10 +6110,12 @@
         "properties": {
           "firstname": {
             "type": "string",
+            "description": "The new first name, at least 3 characters; left out, it stays.",
             "minLength": 3
           },
           "lastname": {
             "type": "string",
+            "description": "The new last name, at least 3 characters; left out, it stays.",
             "minLength": 3
           }
         }
@@ -6083,6 +6129,7 @@
         "properties": {
           "permission_id": {
             "type": "number",
+            "description": "The permission, by its id (GET /api/permissions).",
             "minimum": 1,
             "example": 1
           },
@@ -6102,6 +6149,7 @@
         "type": "object",
         "properties": {
           "permissions": {
+            "description": "Every permission the role has afterwards; one that is left out is taken\naway.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/RolePermissionEntryDto"
@@ -6116,19 +6164,24 @@
         "type": "object",
         "properties": {
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "The room's name."
           },
           "task_id": {
-            "type": "number"
+            "type": "number",
+            "description": "Ignored: a task's chat opens through its own route."
           },
           "class_id": {
-            "type": "number"
+            "type": "number",
+            "description": "Ignored: a class's chat opens through its own route."
           },
           "is_private": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Marks the room as private; direct chats are, task and class chats are not."
           },
           "direct_chat_hash": {
-            "type": "string"
+            "type": "string",
+            "description": "Ignored: POST /api/chat-rooms/direct opens direct chats."
           }
         }
       },
@@ -6137,6 +6190,7 @@
         "properties": {
           "user_id": {
             "type": "number",
+            "description": "The other person of the direct chat.",
             "minimum": 1
           }
         },
@@ -6158,7 +6212,8 @@
         "type": "object",
         "properties": {
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "The room's new name."
           }
         }
       },
@@ -6166,7 +6221,8 @@
         "type": "object",
         "properties": {
           "userId": {
-            "type": "number"
+            "type": "number",
+            "description": "The user who joins the room."
           }
         },
         "required": [
@@ -6181,16 +6237,20 @@
         "type": "object",
         "properties": {
           "user_id": {
-            "type": "number"
+            "type": "number",
+            "description": "The user who gets the notification."
           },
           "type": {
-            "type": "string"
+            "type": "string",
+            "description": "The kind of notification, such as task_assigned."
           },
           "text": {
-            "type": "string"
+            "type": "string",
+            "description": "The text the user sees."
           },
           "is_read": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether it starts as read; unread by default."
           }
         },
         "required": [
@@ -6219,10 +6279,12 @@
             "description": "#161: daily, or weekly on Mondays"
           },
           "email_on_deadline": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "A reminder mail before a deadline of the user's tasks; on by default."
           },
           "email_on_mention": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "A mail when someone mentions the user with @username."
           }
         }
       },
@@ -6230,12 +6292,15 @@
         "type": "object",
         "properties": {
           "title": {
-            "type": "string"
+            "type": "string",
+            "description": "The task's title."
           },
           "description": {
-            "type": "string"
+            "type": "string",
+            "description": "What is to be done, as plain text."
           },
           "status": {
+            "description": "The column on the board; COMPLETED needs progress 100.",
             "enum": [
               "TODO",
               "IN_PROGRESS",
@@ -6247,30 +6312,36 @@
           },
           "progress": {
             "type": "number",
+            "description": "Progress in percent, 0–100.",
             "minimum": 0,
             "maximum": 100
           },
           "deadline": {
-            "type": "string"
+            "type": "string",
+            "description": "The deadline as an ISO 8601 date or time."
           },
           "created_by": {
-            "type": "number"
+            "type": "number",
+            "description": "Ignored: the creator is always the requester."
           },
           "assigned_to": {
-            "type": "number"
+            "type": "number",
+            "description": "The user the task is assigned to; becomes a member of the task."
           },
           "parent_task_id": {
-            "type": "number"
+            "type": "number",
+            "description": "The parent task, for a subtask; the requester must be in its project."
           },
           "priority_id": {
-            "type": "number"
+            "type": "number",
+            "description": "The priority, by its id."
           },
           "template_id": {
             "type": "number",
-            "description": "the requester's template the task was created from (T110, M18)"
+            "description": "The requester's own template the task was created from (T110, M18)."
           },
           "tags": {
-            "description": "tag names (T59, decision Q8e); on update they replace the task's tags",
+            "description": "Tag names, at most 20 of up to 50 characters (T59, decision Q8e); on\nupdate they replace the task's tags.",
             "maxItems": 20,
             "type": "array",
             "items": {
@@ -6289,11 +6360,13 @@
         "properties": {
           "name": {
             "type": "string",
+            "description": "The template's name; a task created from it gets it as its title.",
             "maxLength": 255,
             "example": "Hausübung"
           },
           "description": {
             "type": "string",
+            "description": "The text a task created from it gets as its description.",
             "maxLength": 5000,
             "example": "Kapitel lesen und die Aufgaben lösen"
           }
@@ -6307,11 +6380,13 @@
         "properties": {
           "name": {
             "type": "string",
+            "description": "The template's name; a task created from it gets it as its title.",
             "maxLength": 255,
             "example": "Hausübung"
           },
           "description": {
             "type": "string",
+            "description": "The text a task created from it gets as its description.",
             "maxLength": 5000,
             "example": "Kapitel lesen und die Aufgaben lösen"
           }
@@ -6322,16 +6397,19 @@
         "properties": {
           "type": {
             "type": "string",
+            "description": "A leaf names one task, an operator combines other nodes.",
             "enum": [
               "leaf",
               "operator"
             ]
           },
           "task_id": {
-            "type": "string"
+            "type": "string",
+            "description": "For a leaf: the id of the subtask whose completion counts, as a string."
           },
           "operator": {
             "type": "string",
+            "description": "For an operator: how its operands combine.",
             "enum": [
               "AND",
               "OR",
@@ -6340,6 +6418,7 @@
             ]
           },
           "operands": {
+            "description": "For an operator: the nodes it combines; NOT takes one, the others at\nleast two.",
             "minItems": 1,
             "type": "array",
             "items": {
@@ -6355,20 +6434,29 @@
         "type": "object",
         "properties": {
           "auto_complete": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "The task completes itself once its completion rule holds."
           },
           "is_locked": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Ignored: POST /api/tasks/{id}/lock and /unlock change the lock."
           },
           "locked_reason": {
-            "type": "string"
+            "type": "string",
+            "description": "Ignored, like is_locked."
           },
           "locked_until": {
             "format": "date-time",
-            "type": "string"
+            "type": "string",
+            "description": "Ignored, like is_locked."
           },
           "completion_rule": {
-            "$ref": "#/components/schemas/ConditionNodeDto"
+            "description": "The rule of subtasks that completes this task when auto_complete is on.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ConditionNodeDto"
+              }
+            ]
           }
         }
       },
@@ -6377,6 +6465,7 @@
         "properties": {
           "content": {
             "type": "string",
+            "description": "The comment's text; @username mentions a member.",
             "maxLength": 5000
           }
         },
@@ -6389,6 +6478,7 @@
         "properties": {
           "text": {
             "type": "string",
+            "description": "The remark on the grade.",
             "maxLength": 5000
           }
         },
@@ -6401,6 +6491,7 @@
         "properties": {
           "user_id": {
             "type": "number",
+            "description": "The user who becomes a member of the task.",
             "minimum": 1
           }
         },
@@ -6427,7 +6518,8 @@
         "type": "object",
         "properties": {
           "taskId": {
-            "type": "number"
+            "type": "number",
+            "description": "The task the document is handed in for; the uploader must be allowed to\nlink to it."
           }
         }
       },
@@ -6436,6 +6528,7 @@
         "properties": {
           "name": {
             "type": "string",
+            "description": "The document's new file name.",
             "maxLength": 255
           }
         },
@@ -6448,10 +6541,12 @@
         "properties": {
           "grade": {
             "type": "string",
+            "description": "The grade, as the teacher writes it (such as 1 or sehr gut).",
             "maxLength": 32
           },
           "feedback": {
             "type": "string",
+            "description": "The teacher's feedback on the submission.",
             "maxLength": 2000
           }
         }
@@ -6469,19 +6564,24 @@
         "type": "object",
         "properties": {
           "title": {
-            "type": "string"
+            "type": "string",
+            "description": "The note's title."
           },
           "description": {
-            "type": "string"
+            "type": "string",
+            "description": "The note's text."
           },
           "subject_id": {
-            "type": "number"
+            "type": "number",
+            "description": "The subject the note belongs to."
           },
           "priority_id": {
-            "type": "number"
+            "type": "number",
+            "description": "The priority by its id; wins over priority."
           },
           "priority": {
             "type": "string",
+            "description": "The priority by its name, when priority_id is left out.",
             "enum": [
               "low",
               "medium",
@@ -6502,13 +6602,16 @@
         "type": "object",
         "properties": {
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "The timetable's name."
           },
           "valid_from": {
-            "type": "string"
+            "type": "string",
+            "description": "The first day it is valid; before valid_to."
           },
           "valid_to": {
-            "type": "string"
+            "type": "string",
+            "description": "The last day it is valid."
           }
         },
         "required": [
@@ -6523,16 +6626,20 @@
         "type": "object",
         "properties": {
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "The class's name, such as 5AHIT."
           },
           "department_id": {
-            "type": "number"
+            "type": "number",
+            "description": "The department the class belongs to."
           },
           "head_teacher_id": {
-            "type": "number"
+            "type": "number",
+            "description": "The class's head teacher."
           },
           "schedule_id": {
-            "type": "number"
+            "type": "number",
+            "description": "The class's timetable."
           }
         },
         "required": [
@@ -6543,7 +6650,8 @@
         "type": "object",
         "properties": {
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "The new name; left out, it stays; never empty."
           }
         }
       },
@@ -6551,6 +6659,7 @@
         "type": "object",
         "properties": {
           "student_ids": {
+            "description": "Every student of the class afterwards; one that is left out leaves the\nclass.",
             "uniqueItems": true,
             "type": "array",
             "items": {
@@ -6566,6 +6675,7 @@
         "type": "object",
         "properties": {
           "teacher_ids": {
+            "description": "Every teacher of the class afterwards; one that is left out leaves the\nclass.",
             "uniqueItems": true,
             "type": "array",
             "items": {
@@ -6582,6 +6692,7 @@
         "properties": {
           "name": {
             "type": "string",
+            "description": "The department's name.",
             "maxLength": 100
           }
         },
@@ -6593,7 +6704,8 @@
         "type": "object",
         "properties": {
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "The new name; left out, it stays; never empty."
           }
         }
       },
@@ -6601,31 +6713,39 @@
         "type": "object",
         "properties": {
           "schedule_id": {
-            "type": "number"
+            "type": "number",
+            "description": "The timetable the lesson belongs to."
           },
           "subject_id": {
-            "type": "number"
+            "type": "number",
+            "description": "The lesson's subject."
           },
           "teacher_id": {
-            "type": "number"
+            "type": "number",
+            "description": "The teacher who gives the lesson."
           },
           "room_id": {
-            "type": "number"
+            "type": "number",
+            "description": "The room of the lesson."
           },
           "day_of_week": {
             "type": "number",
+            "description": "The weekday, 1 (Monday) to 7 (Sunday).",
             "minimum": 1,
             "maximum": 7
           },
           "lesson_number": {
             "type": "number",
+            "description": "The lesson's number in the day; the first lesson is 1.",
             "minimum": 1
           },
           "start_time": {
-            "type": "string"
+            "type": "string",
+            "description": "When the lesson starts, as an ISO 8601 time; only the time of day\ncounts."
           },
           "end_time": {
-            "type": "string"
+            "type": "string",
+            "description": "When the lesson ends, as an ISO 8601 time; only the time of day counts."
           }
         },
         "required": [
@@ -6642,17 +6762,21 @@
         "type": "object",
         "properties": {
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "The room's name."
           },
           "type": {
-            "type": "string"
+            "type": "string",
+            "description": "The kind of room, such as a lab."
           },
           "capacity": {
             "type": "number",
+            "description": "How many people fit.",
             "minimum": 1
           },
           "building": {
-            "type": "string"
+            "type": "string",
+            "description": "The building the room is in."
           }
         },
         "required": [
@@ -6663,7 +6787,8 @@
         "type": "object",
         "properties": {
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "The new name; left out, it stays; never empty."
           }
         }
       },
@@ -6672,10 +6797,12 @@
         "properties": {
           "name": {
             "type": "string",
+            "description": "The subject's name.",
             "maxLength": 100
           },
           "short_name": {
             "type": "string",
+            "description": "The short name, such as POS.",
             "maxLength": 20
           }
         },
@@ -6688,10 +6815,12 @@
         "properties": {
           "name": {
             "type": "string",
+            "description": "The subject's name.",
             "maxLength": 100
           },
           "short_name": {
             "type": "string",
+            "description": "The short name, such as POS.",
             "maxLength": 20
           }
         }

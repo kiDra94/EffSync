@@ -16,7 +16,7 @@ A room's messages, oldest first (members only)
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the chat room's id |
 
 | Answer | Description |
 |---|---|
@@ -32,7 +32,7 @@ Send a message to a room (members only)
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the chat room's id |
 
 | Answer | Description |
 |---|---|
@@ -48,7 +48,7 @@ Edit an own message
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the message's id |
 
 **Body** (`application/json`, required): [`UpdateChatMessageDto`](#schema-updatechatmessagedto)
 
@@ -66,7 +66,7 @@ Delete an own message
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | path | number | yes | – |
+| `id` | path | number | yes | the message's id |
 
 | Answer | Description |
 |---|---|

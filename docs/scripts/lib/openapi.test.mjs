@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { renderApiPages } from './openapi.mjs';
+import { pathParameterText, renderApiPages, undocumented } from './openapi.mjs';
 
 const doc = {
   openapi: '3.0.0',
@@ -91,4 +91,26 @@ test('the front matter is quoted, since a description may hold ": "', () => {
 
 test('a route without sign-in says so', () => {
   assert.match(pages.get('health.md'), /\*\*Sign-in:\*\* none/);
+});
+
+test('a path parameter without a text gets one from the path', () => {
+  assert.equal(pathParameterText('/api/tasks/{id}', 'id'), "the task's id");
+  assert.equal(pathParameterText('/api/classes/{id}/students', 'id'), "the class's id");
+  assert.equal(pathParameterText('/api/chat-rooms/{id}/members/{userId}', 'id'), "the chat room's id");
+  assert.equal(pathParameterText('/api/chat-rooms/{id}/members/{userId}', 'userId'), "the user's id");
+  assert.equal(pathParameterText('/api/tasks/templates/{templateId}', 'templateId'), "the template's id");
+  assert.equal(pathParameterText('/api/odd/{slug}', 'slug'), null);
+  assert.match(pages.get('tasks.md'), /\| `id` \| path \| number \| yes \| the task's id \|/);
+});
+
+test('lists the fields and parameters without a description', () => {
+  assert.deepEqual(undocumented(doc), [
+    'schema UpdateTaskDto: status',
+    'schema UpdateTaskDto: tags',
+    'schema UpdateTaskDto: parent',
+    'schema ParentDto: id',
+  ]);
+  const withQuery = structuredClone(doc);
+  withQuery.paths['/api/health'].get.parameters = [{ name: 'verbose', in: 'query', required: false, schema: { type: 'boolean' } }];
+  assert.deepEqual(undocumented(withQuery).slice(-1), ['GET /api/health: parameter verbose']);
 });
