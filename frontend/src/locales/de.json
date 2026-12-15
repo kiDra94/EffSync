@@ -287,6 +287,9 @@
     "save": "Speichern",
     "quickNoteSaved": "In den Notizen gespeichert.",
     "quickNoteError": "Die Notiz konnte nicht gespeichert werden.",
+    "recentNotes": "Neueste Notizen",
+    "allNotes": "Alle Notizen",
+    "noNotes": "Noch keine Notizen. Was du oben einträgst, landet hier.",
     "overdueNote": "Überfällige Aufgaben zählen nur unter „Überfällig“.",
     "metricsError": "Die Kennzahlen konnten nicht geladen werden."
   },

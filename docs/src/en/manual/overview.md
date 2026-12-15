@@ -35,7 +35,7 @@ The <Ui k="nav.dashboard" /> greets you and sums up your day:
 - <Ui k="dashboard.today" />: your lessons today, from the timetable.
 - <Ui k="dashboard.statusTitle" />: how many tasks are in which status. Overdue ones count only under <Ui k="dashboard.overdue" />.
 - <Ui k="dashboard.trends" />: tasks created and done per week or month.
-- <Ui k="dashboard.quickNote" />: a thought that goes straight into your [notes](./documents#notes).
+- <Ui k="dashboard.quickNote" /> (at the top on the right): a thought that goes straight into your [notes](./documents#notes). Under it are your four <Ui k="dashboard.recentNotes" />; a click opens the note, <Ui k="dashboard.allNotes" /> or a click on the heading leads to the whole list.
 
 ![A student's overview](/screenshots/en/dashboard-student.webp)
 

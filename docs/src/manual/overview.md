@@ -35,7 +35,7 @@ Die <Ui k="nav.dashboard" /> begrüßt dich und fasst deinen Tag zusammen:
 - <Ui k="dashboard.today" />: deine Unterrichtsstunden von heute aus dem Stundenplan.
 - <Ui k="dashboard.statusTitle" />: wie viele Aufgaben in welchem Status sind. Überfällige zählen nur unter <Ui k="dashboard.overdue" />.
 - <Ui k="dashboard.trends" />: erstellte und erledigte Aufgaben pro Woche oder Monat.
-- <Ui k="dashboard.quickNote" />: ein Gedanke, der sofort in deinen [Notizen](./documents#notizen) landet.
+- <Ui k="dashboard.quickNote" /> (ganz oben rechts): ein Gedanke, der sofort in deinen [Notizen](./documents#notizen) landet. Darunter stehen deine vier <Ui k="dashboard.recentNotes" />; ein Klick öffnet die Notiz, <Ui k="dashboard.allNotes" /> oder ein Klick auf die Überschrift führt zur ganzen Liste.
 
 ![Die Übersicht einer Schülerin](/screenshots/de/dashboard-student.webp)
 

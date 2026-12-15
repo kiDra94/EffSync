@@ -287,6 +287,9 @@
     "save": "Save",
     "quickNoteSaved": "Saved to your notes.",
     "quickNoteError": "The note could not be saved.",
+    "recentNotes": "Latest notes",
+    "allNotes": "All notes",
+    "noNotes": "No notes yet. What you type above shows up here.",
     "overdueNote": "Overdue tasks count only under \"Overdue\".",
     "metricsError": "The figures could not be loaded."
   },
