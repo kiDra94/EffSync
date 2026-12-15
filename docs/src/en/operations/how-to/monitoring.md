@@ -1,7 +1,7 @@
 ---
 description: Point an uptime monitor at EffSync, limit the size of the logs, and know what to watch.
 owner: Operator (school IT)
-lastChecked: pending
+lastChecked: 2026-12-15
 ---
 
 # Set up monitoring

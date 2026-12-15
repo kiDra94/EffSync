@@ -57,7 +57,7 @@ COMPOSE='docker compose -f docker-compose.prod.yml --env-file .env.prod'
 $COMPOSE ps
 ```
 
-After about a minute every service shows `healthy`. If the backend keeps restarting, its log says why: `$COMPOSE logs backend` ([Troubleshooting](../how-to/troubleshooting#the-app-answers-502-bad-gateway)).
+After about a minute every service shows `healthy`. If `up` ends with `dependency failed to start: container effsync-backend-1 is unhealthy`, or the backend keeps restarting, its log says why: `$COMPOSE logs backend` ([Troubleshooting](../how-to/troubleshooting#the-app-answers-502-bad-gateway)). Fix the value, then run the same `up` again.
 
 ## 4. Put the reverse proxy in front
 
@@ -73,7 +73,7 @@ The answer is `{"status":"ok"}`.
 
 1. Open your address in the browser and sign in as `INITIAL_SUPERUSER_USERNAME`.
 2. Change the password in the profile.
-3. Remove `INITIAL_SUPERUSER_PASSWORD` from `.env.prod` and run `$COMPOSE up -d backend`, so the running container no longer holds it. It is only read while there is no Superuser, so later starts don't need it.
+3. Empty the three values `INITIAL_SUPERUSER_USERNAME`, `…_EMAIL` and `…_PASSWORD` in `.env.prod` (keep the names, `INITIAL_SUPERUSER_PASSWORD=`) and run `$COMPOSE up -d backend`, so the running container no longer holds the password. All three or none: with only the password gone, the backend refuses to start. They are only read while there is no Superuser, so later starts don't need them.
 4. Turn on two-factor sign-in for yourself (profile, tab "Sicherheit").
 
 ## 6. Check what users will need

@@ -1,7 +1,7 @@
 ---
 description: Start, stop, restart, status, logs and a database shell of an EffSync installation.
 owner: Operator (school IT)
-lastChecked: pending
+lastChecked: 2026-12-15
 ---
 
 # Start, stop and status

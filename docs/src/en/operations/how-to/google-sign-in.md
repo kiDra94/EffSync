@@ -1,7 +1,7 @@
 ---
 description: Set up "Mit Google anmelden" with an OAuth client in the Google Cloud Console.
 owner: Operator (school IT)
-lastChecked: pending
+lastChecked: 2026-12-15
 ---
 
 # Set up Google sign-in

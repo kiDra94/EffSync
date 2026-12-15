@@ -1,7 +1,7 @@
 ---
 description: Raise the rate limits for a school network behind one address, and help a user whose account is locked.
 owner: Operator (school IT)
-lastChecked: pending
+lastChecked: 2026-12-15
 ---
 
 # Adjust the rate limits
@@ -12,7 +12,7 @@ The limits and how they count are in [Rate limits](../reference/rate-limits).
 
 If the school's devices reach the server through one public address (NAT, e.g. a server outside the school network), a whole class shares the limits of that address. Users then see "Zu viele Versuche. Bitte warte eine Minute.", many at once.
 
-1. Find the shared address: `$COMPOSE logs frontend | grep ' 429 '` shows the refused requests with their client address.
+1. Find the shared address: `$COMPOSE logs frontend | grep ' 429 '` shows the refused requests. The client's address is the last field, in quotes (what your proxy passed on in `X-Forwarded-For`); the first address is your proxy's.
 2. Raise the limits in `.env.prod`:
    - `THROTTLE_LIMIT`: well above 10, e.g. the number of users who work at the same time, times 10.
    - `AUTH_THROTTLE_LIMIT`: the largest group that signs in within one minute, e.g. 60 for two classes at the start of a lesson. The limit per account keeps password guessing slow anyway.

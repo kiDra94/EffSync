@@ -67,8 +67,8 @@ The exact split can still change while the content is being moved. What does not
 - [x] measure the gaps, fill them in, and make CI fail on new ones (E8: every export; methods and properties where the name doesn't say it all; own check instead of TypeDoc's `notDocumented`, which would demand every method)
 - [x] the local search finds pages of the code reference
 
-### O6 – Runbooks walked through
-- [ ] every how-to walked through on the local Docker stack (`docker-compose.prod.yml`), whatever was wrong fixed, `lastChecked` set
+### O6 – Runbooks walked through ✓
+- [x] every how-to walked through on the local Docker stack (`docker-compose.prod.yml`), whatever was wrong fixed, `lastChecked` set
 
 ### O7 – CI, docs and checks
 - [ ] CI: generate the configuration, API and code reference again, fail on a diff (`git diff --exit-code`), build, `check:pages --complete`

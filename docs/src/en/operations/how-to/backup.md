@@ -1,7 +1,7 @@
 ---
 description: Back up the database by hand and on a schedule, with the files of older versions, and copy the backups off the server.
 owner: Operator (school IT)
-lastChecked: pending
+lastChecked: 2026-12-15
 ---
 
 # Back up

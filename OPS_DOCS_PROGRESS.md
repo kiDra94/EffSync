@@ -59,3 +59,23 @@ The plan and the decisions are in `OPS_DOCS_GOALS.md`.
 - `npm audit`: typedoc 0.28.20 depends on minimatch 10.2.6 (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4, moderate). The patched minimatch 11 lacks `matchOne`, which TypeDoc calls, so an override breaks it. Accepted: TypeDoc runs only at build time on our own glob patterns, doesn't call `escape()`, and is not in the served image. To revisit with the next TypeDoc release.
 - The build with the operations manual: 462 pages, 33 s (7 s before); without it unchanged (3 s, no code pages). `check:pages`: 9480 section links. The search finds `useTaskFilters`. Checked in the browser.
 - Green: docs tests, check:code, check:api, check:config, build, check:pages; backend lint, tsc, knip, 960 unit tests; frontend lint, 1298 unit tests.
+
+## 2026-12-15 – O6: tutorial and the 14 runbooks walked through
+
+On the local production stack (`docker-compose.prod.yml`, a fresh `.env.prod` with new secrets, deleted afterwards), behind a TLS proxy on `https://localhost:8443` (Caddy with its internal CA, later nginx with a self-signed certificate), mail to Mailpit, the browser steps with Playwright, 2FA codes from otplib. `lastChecked: 2026-12-15` on all 14.
+
+Found and fixed:
+
+- **Tutorial, step 5.3:** removing only `INITIAL_SUPERUSER_PASSWORD` stops the backend (`Set all of … or none`), and with it every sign-in ("Etwas ist schiefgelaufen"). Now: empty all three. Same in `.env.prod.example` (and so the configuration reference) and a row in troubleshooting.
+- **Tutorial, step 3:** a failing backend ends `up` with `dependency failed to start: … is unhealthy`; the tutorial now names that line and says to run `up` again after the fix.
+- **Rollback:** the old order restored the dump and then started the backend that was still running, the new one, which migrated the dump forward again (41 migrations instead of 40) before the old version started. Tested with the real cycle: version 36836ec5 (40 migrations) with data, backup, update to this branch (41), rollback. Now: build the old version, stop the backend, restore, `up`; the database ends at 40 migrations with the data from before the update. The restore page points there.
+- **Reverse proxy:** the nginx example had no server on port 80, but the check expects a redirect to HTTPS. Added; config tested with `nginx -t`, HSTS, 413 above 26 MB, live chat with WebSocket `101`.
+- **Change a secret:** tokens of the old `JWT_SECRET` stop working at once, not within 15 minutes (a signed-in browser kept working); after "end all sessions", a reload leads to sign-in at once.
+- **Rate limits:** in nginx's log the first address is the proxy, the client is the last field (`X-Forwarded-For`).
+- **Troubleshooting, 2FA:** with another `TWO_FACTOR_ENCRYPTION_KEY` the code step answers 500 ("Etwas ist schiefgelaufen"), log `Unsupported state or unable to authenticate data`. Named now.
+
+Walked through as written, no change: start-stop (status, restart, logs, psql, down/up keeps the volumes), backup (dump, uploads archive, retention deletes a dump older than 14 days, the script without Docker against the test database, read only), restore (a wrong confirmation changes nothing; marker gone afterwards; download of a document from the restored database), update, move (fresh volumes and a new `POSTGRES_PASSWORD`), mail (Mailpit got the reset mail, the log line as quoted), reset-2fa (in the app as admin: An → Aus, sign-in without a code; SQL `DELETE 1` / `DELETE 0`; key lost), rate-limits (account locked after 5, `ACCOUNT_LOCKED`, address limit at 20, restart unlocks, `AUTH_THROTTLE_LIMIT=60` lets 30 through), monitoring (health 503 with the database stopped), troubleshooting (only `/help/` 502 with docs stopped; every quoted message exists in the code).
+
+Not possible here, simulated: Google sign-in up to the redirect (its `redirect_uri` is `PUBLIC_URL/api/auth/google/callback`; one strategy, one callback), not the console or a real Google account; TLS with real certificates (Caddy's internal CA and a self-signed one instead); `/etc/docker/daemon.json` and restarting Docker not touched on this machine: the inspect check tested on a container started with the same log options (`{json-file map[max-file:5 max-size:10m]}`).
+
+Docs: build, `check:config`, `check:pages --complete` (now green: 14 runbooks with a date).

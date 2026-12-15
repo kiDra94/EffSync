@@ -24,7 +24,7 @@ A value marked "(default)" belongs to a variable that is commented out in the ex
 
 | Variable | Value in the example | What it does |
 |---|---|---|
-| `INITIAL_SUPERUSER_USERNAME`, `INITIAL_SUPERUSER_EMAIL`, `INITIAL_SUPERUSER_PASSWORD` | `schuladmin`, `admin@effsync.example.at`, `change-me-on-first-start` | Created on the first start while there is no Superuser; later starts change nothing, even with other values. Username and password 7–32 characters. Sign in, change the password, then delete `INITIAL_SUPERUSER_PASSWORD` here. |
+| `INITIAL_SUPERUSER_USERNAME`, `INITIAL_SUPERUSER_EMAIL`, `INITIAL_SUPERUSER_PASSWORD` | `schuladmin`, `admin@effsync.example.at`, `change-me-on-first-start` | Created on the first start while there is no Superuser; later starts change nothing, even with other values. Username and password 7–32 characters. Sign in, change the password, then empty all three values here: all three or none, or the backend refuses to start. |
 | `INITIAL_SUPERUSER_FIRSTNAME`, `INITIAL_SUPERUSER_LASTNAME` | `EffSync`, `Superuser` (default) | The Superuser's name, optional. |
 
 ## Mail

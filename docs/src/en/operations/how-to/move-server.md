@@ -1,7 +1,7 @@
 ---
 description: Move an EffSync installation to another server with its data and configuration.
 owner: Operator (school IT)
-lastChecked: pending
+lastChecked: 2026-12-15
 ---
 
 # Move to another server

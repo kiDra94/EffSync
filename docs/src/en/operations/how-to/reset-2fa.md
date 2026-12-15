@@ -1,7 +1,7 @@
 ---
 description: Reset a user's two-factor sign-in after a lost authenticator, and everyone's after a lost key.
 owner: Operator (school IT)
-lastChecked: pending
+lastChecked: 2026-12-15
 ---
 
 # Reset two-factor sign-in

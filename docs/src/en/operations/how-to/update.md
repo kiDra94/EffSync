@@ -1,7 +1,7 @@
 ---
 description: Update EffSync to a new version, and rebuild for the base images' security fixes.
 owner: Operator (school IT)
-lastChecked: pending
+lastChecked: 2026-12-15
 ---
 
 # Update

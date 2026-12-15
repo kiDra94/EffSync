@@ -1,7 +1,7 @@
 ---
 description: Put nginx or Caddy with TLS in front of EffSync, with the headers and the live connection it needs.
 owner: Operator (school IT)
-lastChecked: pending
+lastChecked: 2026-12-15
 ---
 
 # Set up the reverse proxy
@@ -31,6 +31,13 @@ server {
     # uploads up to 25 MB
     client_max_body_size 26m;
   }
+}
+
+# plain HTTP only redirects to HTTPS
+server {
+  listen 80;
+  server_name effsync.schule.at;
+  return 301 https://$host$request_uri;
 }
 ```
 

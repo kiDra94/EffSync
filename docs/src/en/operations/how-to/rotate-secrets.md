@@ -1,7 +1,7 @@
 ---
 description: Change a secret of the installation after a leak or on schedule, and end every session.
 owner: Operator (school IT)
-lastChecked: pending
+lastChecked: 2026-12-15
 ---
 
 # Change a secret
@@ -15,7 +15,7 @@ Back up `.env.prod` before you change it, and keep the old value until the new o
    ```bash
    $COMPOSE up -d backend
    ```
-Sign-in tokens signed with the old secret stop working within 15 minutes. The app gets new ones through the session cookie, so users notice nothing. After a leak, also [end all sessions](#end-all-sessions).
+Sign-in tokens signed with the old secret stop working at once. The app gets new ones through the session cookie, so users notice nothing. After a leak, also [end all sessions](#end-all-sessions).
 
 ## POSTGRES_PASSWORD
 
@@ -43,7 +43,7 @@ After a leaked `JWT_SECRET` or a suspected break-in:
 $COMPOSE exec db psql -U effsync -d effsync -c "DELETE FROM refresh_tokens;"
 ```
 
-Everyone has to sign in again within 15 minutes, when their current token runs out.
+Everyone has to sign in again: at once after a reload, at the latest after 15 minutes, when the open tab's token runs out.
 
 ## Check
 

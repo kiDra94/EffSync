@@ -1,7 +1,7 @@
 ---
 description: Restore the database (and the files of older versions) from a backup, and practise it on a test installation.
 owner: Operator (school IT)
-lastChecked: pending
+lastChecked: 2026-12-15
 ---
 
 # Restore a backup
@@ -26,7 +26,7 @@ A restore replaces the whole database with the dump. Everything written after th
    sudo docker run --rm -v effsync_uploads:/uploads -v "$PWD/backups:/backups:ro" alpine \
      sh -c 'rm -rf /uploads/* && tar -C /uploads -xzf /backups/uploads-<time>.tar.gz'
    ```
-4. Start the backend. It must be the same version as the dump, or newer: a newer backend migrates the dump forward on start, an older one doesn't fit.
+4. Start the backend. It must be the same version as the dump, or newer: a newer backend migrates the dump forward on start, an older one doesn't fit. To go back to an older version after an update, follow [Roll back an update](./rollback) instead, which builds the old version before the restore.
    ```bash
    $COMPOSE start backend
    ```

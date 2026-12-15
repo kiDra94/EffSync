@@ -1,7 +1,7 @@
 ---
 description: Configure the SMTP account EffSync sends its mails with, and test it.
 owner: Operator (school IT)
-lastChecked: pending
+lastChecked: 2026-12-15
 ---
 
 # Set up mail

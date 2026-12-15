@@ -1,7 +1,7 @@
 ---
 description: Known problems of an EffSync installation, how to recognize them and how to fix them.
 owner: Operator (school IT)
-lastChecked: pending
+lastChecked: 2026-12-15
 ---
 
 # Troubleshooting
@@ -10,7 +10,7 @@ Start with `$COMPOSE ps` and the log of the service in question (`$COMPOSE logs 
 
 ## The app answers 502 Bad Gateway
 
-nginx runs, but the backend doesn't answer. `$COMPOSE ps` shows the backend `restarting` or `unhealthy`, and its log says why:
+nginx runs, but the backend doesn't answer. `$COMPOSE ps` shows the backend `restarting` or `unhealthy` (an `up` ends with `dependency failed to start: container effsync-backend-1 is unhealthy`), and its log says why:
 
 | Log line | Fix |
 |---|---|
@@ -18,6 +18,7 @@ nginx runs, but the backend doesn't answer. `$COMPOSE ps` shows the backend `res
 | `JWT_SECRET must be a random value of at least 32 characters` | `openssl rand -hex 32` |
 | `TWO_FACTOR_ENCRYPTION_KEY must be 64 hex characters` | `openssl rand -hex 32`; for an existing installation the old key, see [Reset two-factor sign-in](./reset-2fa#the-key-is-lost) |
 | `PUBLIC_URL must be the backend's https:// address` | `PUBLIC_URL=https://…` |
+| `Set all of INITIAL_SUPERUSER_USERNAME, _EMAIL and _PASSWORD or none` | set all three, or empty all three (after the first start) |
 | an error from `prisma migrate deploy` | a migration failed: [roll back](./rollback) to the version before and restore the backup, then report the error |
 | `Can't reach database server` | `$COMPOSE ps db`; the database is still starting, or its volume or disk is full |
 
@@ -61,7 +62,7 @@ Reminders and digests go only to users who allowed them in their profile (tab "E
 ## 2FA codes are refused
 
 - **For everyone:** the server's clock is off. A code is valid for 30 seconds, with 30 seconds of tolerance either way. Check `timedatectl` and turn on NTP.
-- **For everyone after a restore or a move:** `TWO_FACTOR_ENCRYPTION_KEY` isn't the one the 2FA was set up with. Put the old key back; if it is lost, reset everyone's 2FA ([the key is lost](./reset-2fa#the-key-is-lost)).
+- **For everyone after a restore or a move**, and the app says "Etwas ist schiefgelaufen" after the code: `TWO_FACTOR_ENCRYPTION_KEY` isn't the one the 2FA was set up with. The backend's log shows `Unsupported state or unable to authenticate data` from `AesGcmSecretCipher.decrypt`. Put the old key back; if it is lost, reset everyone's 2FA ([the key is lost](./reset-2fa#the-key-is-lost)).
 - **For one user:** their phone's clock is off, or they use an old entry in the authenticator app. An admin resets their 2FA ([Reset two-factor sign-in](./reset-2fa)).
 
 ## Uploads fail
