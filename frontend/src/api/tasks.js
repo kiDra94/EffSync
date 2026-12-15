@@ -35,6 +35,7 @@ const sanitizeTaskPayload = (payload) => {
 // the list is paged (decision B3, M17); the store holds all of a user's tasks
 const PAGE_SIZE = 100;
 
+/** All tasks the user sees, read page by page. */
 export const fetchTasks = async () => {
     const tasks = [];
     for (let page = 1; ; page++) {
@@ -49,17 +50,20 @@ export const fetchTasks = async () => {
     return normalizeEntities(tasks, ID_KEY);
 };
 
+/** One task. */
 export const fetchTaskById = async (task_id) => {
     const response = await apiClient.get(`${ENDPOINT}/${task_id}`);
     return normalizeEntity(response.data, ID_KEY);
 };
 
+/** Creates a task; fields the API doesn't take are left out. */
 export const createTask = async (taskData) => {
     const sanitized = sanitizeTaskPayload(taskData);
     const response = await apiClient.post(ENDPOINT, serializeEntity(sanitized, ID_KEY));
     return normalizeEntity(response.data, ID_KEY);
 };
 
+/** Changes a task; fields the API doesn't take are left out. */
 export const updateTask = async (task_id, taskData) => {
     const sanitized = sanitizeTaskPayload(taskData);
     const serializedData = serializeEntity(sanitized, ID_KEY);
@@ -80,17 +84,20 @@ export const updateTask = async (task_id, taskData) => {
     }
 };
 
+/** Changes a few fields of a task. */
 export const patchTask = async (task_id, attributes) => {
     const sanitized = sanitizeTaskPayload(attributes);
     const response = await apiClient.patch(`${ENDPOINT}/${task_id}`, sanitized);
     return normalizeEntity(response.data, ID_KEY);
 };
 
+/** Deletes a task without subtasks. */
 export const deleteTask = async (task_id) => {
     const response = await apiClient.delete(`${ENDPOINT}/${task_id}`);
     return response.data;
 };
 
+/** Sets the task's completion rule and whether it completes itself. */
 export const updateCompletionRule = async (task_id, completionRule, autoComplete) => {
     const response = await apiClient.patch(`${ENDPOINT}/${task_id}`, {
         completion_rule: completionRule,
@@ -99,6 +106,7 @@ export const updateCompletionRule = async (task_id, completionRule, autoComplete
     return normalizeEntity(response.data, ID_KEY);
 };
 
+/** Gives a locked task a new deadline and unlocks it. */
 export const updateDeadlineAndUnlock = async (task_id, newDeadline) => {
     const response = await apiClient.patch(`${ENDPOINT}/${task_id}/deadline-unlock`, {
         deadline: newDeadline

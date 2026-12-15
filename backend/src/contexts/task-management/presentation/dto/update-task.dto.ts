@@ -10,6 +10,9 @@ import {
 } from "class-validator";
 import { ConditionNodeDto } from "./condition-node.dto";
 
+/**
+ * Body of PATCH /api/tasks/{id}: the fields to change, and the completion rule.
+ */
 export class UpdateTaskDto extends PartialType(CreateTaskDto) {
   /** The task completes itself once its completion rule holds. */
   @IsOptional()

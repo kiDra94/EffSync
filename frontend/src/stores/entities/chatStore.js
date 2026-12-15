@@ -18,6 +18,10 @@ import {
 // #160 (READ_TRACKING_GOALS.md P4): at most one read per room this often
 const READ_EVERY_MS = 3000;
 
+/**
+ * The chat: the rooms with their unread counts, each room's messages, who is
+ * typing, and how far the user has read.
+ */
 export const useChatStore = defineStore('chat', () => {
     const rooms = ref([]);
     const activeRoomId = ref(null);

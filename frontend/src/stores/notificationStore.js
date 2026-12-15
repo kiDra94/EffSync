@@ -12,6 +12,10 @@ const activeToasts = ref([]);
 // ids for toasts and the notifications made here, unique even within one ms
 let localSeq = 0;
 
+/**
+ * The bell: the user's notifications page by page, the unread count, marking
+ * read and deleting, live updates over the socket, and the toasts.
+ */
 export const useNotificationStore = defineStore('notification', () => {
     const notifications = ref([]);
     const isLoading = ref(false);

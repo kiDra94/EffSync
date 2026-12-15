@@ -4,6 +4,7 @@ type RefreshTokenWithUser = Prisma.refresh_tokensGetPayload<{
   include: { users: { include: { user_roles: { include: { roles: true } } } } };
 }>;
 
+/** A new session: only the refresh token's SHA-256 hash is stored. */
 export interface NewRefreshToken {
   user_id: number;
   token_hash: string;

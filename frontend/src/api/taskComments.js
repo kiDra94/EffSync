@@ -1,7 +1,9 @@
 import { apiClient } from '@/api/httpClient';
 
-// a task's comments (@mentions are mailed) and the teachers' grading remarks
-// (T09, T74, decision Q16, M27)
+/**
+ * A task's comments (`@mentions` are mailed) and the teachers' grading remarks
+ * (T09, T74, decision Q16, M27)
+ */
 export const taskCommentsApi = {
   getComments: (taskId) => apiClient.get(`/tasks/${taskId}/comments`),
   createComment: (taskId, content) => apiClient.post(`/tasks/${taskId}/comments`, { content }),

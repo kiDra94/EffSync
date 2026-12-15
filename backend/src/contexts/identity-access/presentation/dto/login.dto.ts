@@ -1,5 +1,6 @@
 import { IsString, MaxLength, MinLength } from "class-validator";
 
+/** Body of POST /api/auth/login. */
 export class LoginDto {
   /** The username or the e-mail address. */
   @IsString()

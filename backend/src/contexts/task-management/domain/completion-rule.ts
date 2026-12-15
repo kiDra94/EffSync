@@ -14,8 +14,10 @@ type OperatorNode = {
   operands: ConditionNode[];
 };
 
+/** A completion rule: a leaf (one subtask) or an operator over other nodes. */
 export type ConditionNode = LeafNode | OperatorNode;
 
+/** Whether the rule holds for the set of completed subtask ids. */
 export function evaluateCondition(
   node: ConditionNode,
   completedTaskIds: Set<string>,

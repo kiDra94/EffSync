@@ -1,5 +1,6 @@
 import { IsNotEmpty, IsOptional, IsString, MaxLength } from "class-validator";
 
+/** Body of POST /api/subjects. */
 export class CreateSubjectDto {
   /** The subject's name. */
   @IsString()

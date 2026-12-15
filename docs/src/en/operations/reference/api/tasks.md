@@ -561,7 +561,7 @@ Whether the requester may manage the members
 
 | Field | Type | Required | Constraints | Description |
 |---|---|---|---|---|
-| `content` | string | yes | max length 5000 | The comment's text; @username mentions a member. |
+| `content` | string | yes | max length 5000 | The comment's text; `@username` mentions a member. |
 
 ### `GradeRemarkDto` {#schema-graderemarkdto}
 

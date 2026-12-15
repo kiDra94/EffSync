@@ -1,5 +1,6 @@
 import { IsInt, IsNotEmpty, IsString, IsOptional, Min } from "class-validator";
 
+/** Body of POST /api/rooms. */
 export class CreateRoomDto {
   /** The room's name. */
   @IsString()

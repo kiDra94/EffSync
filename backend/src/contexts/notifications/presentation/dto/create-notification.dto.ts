@@ -6,6 +6,7 @@ import {
   IsBoolean,
 } from "class-validator";
 
+/** Body of POST /api/notifications. */
 export class CreateNotificationDto {
   /** The user who gets the notification. */
   @IsInt()

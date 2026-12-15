@@ -16,9 +16,15 @@
     "check:config": "node scripts/gen-config.mjs --check",
     "gen:api": "node scripts/gen-api.mjs",
     "check:api": "node scripts/gen-api.mjs --check",
+    "gen:code": "node scripts/gen-code.mjs",
+    "check:code": "node scripts/gen-code.mjs --check",
     "test": "node --test \"scripts/**/*.test.mjs\""
   },
   "devDependencies": {
+    "typedoc": "0.28.20",
+    "typedoc-plugin-markdown": "4.14.1",
+    "typedoc-vitepress-theme": "1.1.4",
+    "typescript": "6.0.3",
     "vitepress": "2.0.0-alpha.21"
   }
 }

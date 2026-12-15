@@ -6465,7 +6465,7 @@
         "properties": {
           "content": {
             "type": "string",
-            "description": "The comment's text; @username mentions a member.",
+            "description": "The comment's text; `@username` mentions a member.",
             "maxLength": 5000
           }
         },

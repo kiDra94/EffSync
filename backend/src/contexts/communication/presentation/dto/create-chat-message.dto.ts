@@ -1,5 +1,9 @@
 import { IsInt, IsNotEmpty, IsString, IsOptional } from "class-validator";
 
+/**
+ * A chat message's fields; POST /api/chat-rooms/{id}/messages reads message (or
+ * content) and file_path.
+ */
 export class CreateChatMessageDto {
   /** Ignored: the room comes from the path. */
   @IsInt() @IsNotEmpty() room_id!: number;

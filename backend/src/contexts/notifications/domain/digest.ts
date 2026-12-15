@@ -36,6 +36,7 @@ export function digestWindowStart(
   return new Date(now.getTime() - (frequency === "daily" ? 1 : 7) * DAY_MS);
 }
 
+/** The groups of the digest mail, the same as the bell's. */
 export type DigestGroup =
   "tasks" | "deadlines" | "documents" | "chat" | "other";
 
@@ -58,6 +59,7 @@ export function digestGroup(type: string | null): DigestGroup {
   return "other";
 }
 
+/** A notification as the digest reads it. */
 export interface DigestNotification {
   type: string | null;
   text: string | null;
@@ -71,6 +73,7 @@ interface DigestLine {
   count: number;
 }
 
+/** One group of the digest mail, at most ten lines. */
 export interface DigestSection {
   group: DigestGroup;
   lines: DigestLine[];

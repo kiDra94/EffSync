@@ -61,11 +61,11 @@ The exact split can still change while the content is being moved. What does not
 - [x] decide with the user, after the first export, whether thin Swagger annotations get filled in (E7: fields and parameters, yes; success answers, no)
 - [x] every body field and parameter has a description, and `check:api` fails on a new one without
 
-### O5 – Code reference (TypeDoc)
-- [ ] backend by bounded context (`contexts/*`, `shared`), frontend `api`, `stores`, `composables`, `utils`
-- [ ] the sidebar comes from `typedoc-vitepress-theme`
-- [ ] measure the gaps with TypeDoc's `notDocumented` validation, fill them in, and make CI fail on new ones
-- [ ] the local search finds pages of the code reference
+### O5 – Code reference (TypeDoc) ✓
+- [x] backend by bounded context (`contexts/*`, `shared`), frontend `api`, `stores`, `composables`, `utils`
+- [x] the sidebar comes from `typedoc-vitepress-theme`
+- [x] measure the gaps, fill them in, and make CI fail on new ones (E8: every export; methods and properties where the name doesn't say it all; own check instead of TypeDoc's `notDocumented`, which would demand every method)
+- [x] the local search finds pages of the code reference
 
 ### O6 – Runbooks walked through
 - [ ] every how-to walked through on the local Docker stack (`docker-compose.prod.yml`), whatever was wrong fixed, `lastChecked` set

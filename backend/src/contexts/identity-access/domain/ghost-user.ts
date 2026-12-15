@@ -7,6 +7,7 @@
  */
 export const GHOST_USER_ID = 0;
 
+/** The ghost user's row, as the seed and the migration create it. */
 export const GHOST_USER = {
   user_id: GHOST_USER_ID,
   firstname: "Gelöschter",

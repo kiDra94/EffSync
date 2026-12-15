@@ -7,6 +7,7 @@ import {
   Max,
 } from "class-validator";
 
+/** Body of POST /api/lesson-slots: one lesson of a timetable. */
 export class CreateLessonSlotDto {
   /** The timetable the lesson belongs to. */
   @IsInt()

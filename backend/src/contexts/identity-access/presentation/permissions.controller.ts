@@ -11,6 +11,7 @@ import { JwtAuthGuard } from "./security/jwt-auth.guard";
 import { PermissionsGuard } from "./security/permissions.guard";
 import { Permissions } from "./security/permissions.decorator";
 
+/** The routes of /api/permissions: the catalog of permissions. */
 @ApiTags("permissions")
 @ApiBearerAuth()
 @ApiUnauthorizedResponse({ description: "Kein oder ungültiges Token" })

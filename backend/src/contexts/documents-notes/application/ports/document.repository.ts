@@ -45,6 +45,7 @@ export abstract class DocumentRepository {
   ): Promise<DocumentWithRelations[]>;
   abstract findGradesOf(studentId: number): Promise<GradedDocument[]>;
   abstract findForTask(taskId: number): Promise<TaskDocument[]>;
+  /** The task the document is handed in for, if any. */
   abstract findLinkedTask(
     documentId: number,
   ): Promise<{ tasks: TaskRecord } | null>;
@@ -67,6 +68,7 @@ export abstract class DocumentRepository {
   abstract create(data: NewDocument): Promise<DocumentRecord>;
   abstract linkToTask(documentId: number, taskId: number): Promise<void>;
   abstract rename(documentId: number, name: string): Promise<DocumentRecord>;
+  /** Stores the grade and the feedback, with the grader and the time. */
   abstract recordGrade(
     documentId: number,
     grade: string | null,

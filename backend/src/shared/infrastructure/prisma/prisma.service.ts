@@ -17,6 +17,10 @@ type PrismaOptions = {
   omit: typeof USER_SECRETS_OMITTED;
 };
 
+/**
+ * The Prisma client on a pg pool; a user's password hash and Google id stay out
+ * of every answer unless a query asks for them.
+ */
 @Injectable()
 export class PrismaService
   extends PrismaClient<PrismaOptions>

@@ -9,6 +9,11 @@ const REQUIRED = [
   "TWO_FACTOR_ENCRYPTION_KEY",
 ] as const;
 
+/**
+ * Stops the start when a required variable is missing or malformed: the
+ * secrets, the two-factor key, the sign-in limit, and in production a JWT
+ * secret too weak or left as in the example.
+ */
 export function validateEnv(
   config: Record<string, unknown>,
 ): Record<string, unknown> {

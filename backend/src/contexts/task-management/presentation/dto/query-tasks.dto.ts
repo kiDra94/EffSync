@@ -16,6 +16,7 @@ import {
   type TaskSortKey,
 } from "../../application/ports/task-records";
 
+/** The query of GET /api/tasks: filters, sorting and the page. */
 export class QueryTasksDto {
   /** Only tasks in this column. */
   @ApiPropertyOptional({ enum: task_status })

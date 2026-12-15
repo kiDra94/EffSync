@@ -30,6 +30,9 @@ import {
 } from "../../../shared/presentation/security";
 import type { AuthenticatedRequest } from "../../../shared/presentation/security";
 
+/**
+ * The routes of /api/notifications: the user's notifications, read and unread.
+ */
 @ApiTags("notifications")
 @ApiBearerAuth()
 @ApiUnauthorizedResponse({ description: "Kein oder ungültiges Token" })

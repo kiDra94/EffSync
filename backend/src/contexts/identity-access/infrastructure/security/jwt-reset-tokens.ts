@@ -4,6 +4,7 @@ import { JwtService } from "@nestjs/jwt";
 import { ResetTokens } from "../../application/ports/reset-tokens";
 import { jwtSecret } from "../jwt.config";
 
+/** How long a password reset link holds. */
 export const RESET_TOKEN_TTL = "30m";
 const PURPOSE = "reset";
 

@@ -1,6 +1,9 @@
 import type { DefaultTheme } from 'vitepress';
 // #180 O4: written by npm run gen:api with the API reference's pages
 import apiSidebar from './generated/api-sidebar.json';
+// #180 O5: written by npm run gen:code (typedoc-vitepress-theme)
+import backendSidebar from '../src/en/operations/reference/code/backend/typedoc-sidebar.json';
+import frontendSidebar from '../src/en/operations/reference/code/frontend/typedoc-sidebar.json';
 
 // The pages of both manuals, in reading order. The English user manual has
 // the same pages as the German one (H6).
@@ -123,6 +126,15 @@ const operations: DefaultTheme.SidebarItem[] = [
         link: '/en/operations/reference/api/',
         collapsed: true,
         items: apiSidebar,
+      },
+      {
+        text: 'Code',
+        link: '/en/operations/reference/code/',
+        collapsed: true,
+        items: [
+          { text: 'Backend', link: '/en/operations/reference/code/backend/', collapsed: true, items: backendSidebar },
+          { text: 'Frontend', link: '/en/operations/reference/code/frontend/', collapsed: true, items: frontendSidebar },
+        ],
       },
     ],
   },

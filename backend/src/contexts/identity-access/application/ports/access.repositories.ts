@@ -10,6 +10,7 @@ import type {
 
 /** Reads for permission checks (PermissionsService). */
 export abstract class PermissionRepository {
+  /** How many of these roles the user has, the names compared without case. */
   abstract countUserRolesNamed(
     userId: number,
     roleNames: readonly string[],

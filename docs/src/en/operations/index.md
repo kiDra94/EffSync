@@ -12,7 +12,7 @@ It has four parts, each for a different need ([Diátaxis](https://diataxis.fr/))
 |---|---|---|
 | **Tutorial** | you install EffSync for the first time | [First installation](./tutorial/first-installation) |
 | **How-to guides** | you have a task to do: a backup, an update, a lost authenticator | [Runbooks](./how-to/), each with its owner and the day it was last walked through |
-| **Reference** | you need a fact: a variable, a route, a limit, a function | [Configuration](./reference/configuration), [services](./reference/services), [scheduled jobs](./reference/scheduled-jobs), [rate limits](./reference/rate-limits), [health and logs](./reference/health-and-logs), [help API](./reference/help-api) |
+| **Reference** | you need a fact: a variable, a route, a limit, a function | [Configuration](./reference/configuration), [services](./reference/services), [scheduled jobs](./reference/scheduled-jobs), [rate limits](./reference/rate-limits), [health and logs](./reference/health-and-logs), [help API](./reference/help-api), the [REST API](./reference/api/) and the [code](./reference/code/) |
 | **Explanation** | you want to understand how and why | [Architecture](./explanation/architecture), [security model](./explanation/security-model), [backups](./explanation/backups) |
 
 ## In short

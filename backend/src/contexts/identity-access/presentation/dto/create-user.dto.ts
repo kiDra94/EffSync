@@ -6,6 +6,7 @@ import {
   MinLength,
 } from "class-validator";
 
+/** Body of POST /api/auth/register and of POST /api/users. */
 export class CreateUserDto {
   /** The e-mail address; the account signs in once it is confirmed. */
   @IsEmail()

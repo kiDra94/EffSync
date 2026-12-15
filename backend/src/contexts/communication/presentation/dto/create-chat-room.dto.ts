@@ -1,5 +1,6 @@
 import { IsBoolean, IsInt, IsOptional, IsString } from "class-validator";
 
+/** Body of POST /api/chat-rooms: a room of one's own. */
 export class CreateChatRoomDto {
   /** The room's name. */
   @IsString() @IsOptional() name?: string;

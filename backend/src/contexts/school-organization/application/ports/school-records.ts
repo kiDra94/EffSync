@@ -1,14 +1,17 @@
 /** Row shapes of the school-organization ports (Prisma types, type-only, G1). */
 import type { Prisma } from "@prisma/client";
 
+/** A timetable's row. */
 export type ScheduleRecord = Prisma.schedulesGetPayload<object>;
 /** #153 FG1 (G4): a lesson slot with its teacher's name (null without one). */
 export type SlotWithTeacher = LessonSlotRecord & {
   teacher_name: string | null;
 };
+/** A timetable with its classes and lessons. */
 export type ScheduleWithClassesAndSlots = Prisma.schedulesGetPayload<{
   include: { classes: true };
 }> & { lesson_slots: SlotWithTeacher[] };
+/** A timetable with its classes, their students, and its lessons. */
 export type ScheduleDetails = Prisma.schedulesGetPayload<{
   include: {
     classes: {
@@ -29,6 +32,7 @@ export type ScheduleDetails = Prisma.schedulesGetPayload<{
     };
   };
 }> & { lesson_slots: SlotWithTeacher[] };
+/** A lesson's row. */
 export type LessonSlotRecord = Prisma.lesson_slotsGetPayload<object>;
 
 /**
@@ -40,9 +44,13 @@ export type MyLessonSlot = SlotWithTeacher & {
   room_name: string | null;
   class_name: string | null;
 };
+/** A class's row. */
 export type ClassRecord = Prisma.classesGetPayload<object>;
+/** A department's row. */
 export type DepartmentRecord = Prisma.departmentsGetPayload<object>;
+/** A subject's row. */
 export type SubjectRecord = Prisma.subjectsGetPayload<object>;
+/** A room's row. */
 export type RoomRecord = Prisma.roomsGetPayload<object>;
 
 /** A student or teacher as the school views show them: the name, no e-mail. */
@@ -87,4 +95,5 @@ export interface AssignablePeople {
   teachers: Person[];
 }
 
+/** A department with its number of classes. */
 export type DepartmentWithCount = DepartmentRecord & { class_count: number };

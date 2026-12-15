@@ -14,6 +14,10 @@ const memberUser = {
   },
 } as const;
 
+/**
+ * A member as the task panel shows them: name, e-mail, username and avatar
+ * version.
+ */
 export type MemberUser = Prisma.usersGetPayload<typeof memberUser>;
 type TaskMemberRecord = Prisma.task_membersGetPayload<object>;
 type TaskMemberWithUser = Prisma.task_membersGetPayload<{

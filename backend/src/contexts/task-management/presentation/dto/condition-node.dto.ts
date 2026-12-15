@@ -10,6 +10,10 @@ import {
 } from "class-validator";
 import { Type } from "class-transformer";
 
+/**
+ * One node of a completion rule: a leaf names a subtask, an operator combines
+ * nodes with AND, OR, XOR or NOT.
+ */
 export class ConditionNodeDto {
   /** A leaf names one task, an operator combines other nodes. */
   @IsIn(["leaf", "operator"])

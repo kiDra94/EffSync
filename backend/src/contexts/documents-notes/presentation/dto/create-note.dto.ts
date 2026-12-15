@@ -1,5 +1,6 @@
 import { IsIn, IsInt, IsNotEmpty, IsOptional, IsString } from "class-validator";
 
+/** Body of POST /api/notes. */
 export class CreateNoteDto {
   /** The note's title. */
   @IsString()

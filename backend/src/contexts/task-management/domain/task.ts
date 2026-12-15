@@ -55,6 +55,7 @@ export function normalizeTags(names: string[]): string[] {
 /** How long a lock holds (overdue and manual locks). */
 export const LOCK_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
 
+/** Whether a task would become its own parent. */
 export function isOwnParent(taskId: number, parentTaskId: number): boolean {
   return taskId === parentTaskId;
 }

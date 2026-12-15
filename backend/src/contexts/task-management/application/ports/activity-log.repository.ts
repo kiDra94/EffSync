@@ -9,6 +9,7 @@ type ActivityLogWithUser = Prisma.task_activity_logGetPayload<{
   };
 }>;
 
+/** A new audit log entry: the task and what happened. */
 export interface NewActivityEntry {
   task_id: number;
   action: string;

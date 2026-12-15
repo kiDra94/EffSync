@@ -110,7 +110,7 @@ export function generateDeadlineEmailHtml(
     </html>
   `;
 }
-/** The @mention mail (T09). */
+/** The `@mention` mail (T09). */
 export function generateMentionEmailHtml(
   mentionerName: string,
   taskTitle: string,

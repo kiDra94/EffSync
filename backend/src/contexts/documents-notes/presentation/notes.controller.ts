@@ -30,6 +30,7 @@ import { NotesService } from "../application/notes.service";
 import { CreateNoteDto } from "./dto/create-note.dto";
 import { UpdateNoteDto } from "./dto/update-note.dto";
 
+/** The routes of /api/notes: the requester's own notes. */
 @ApiTags("notes")
 @ApiBearerAuth()
 @ApiUnauthorizedResponse({ description: "Kein oder ungültiges Token" })

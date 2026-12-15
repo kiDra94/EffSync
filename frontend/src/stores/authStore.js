@@ -9,6 +9,11 @@ import { useSearchStore } from './searchStore'
 import { useAvatarStore } from './entities/avatarStore'
 import { forgetLegacySession } from '@/utils/legacySession'
 
+/**
+ * The session: the access token in memory, the signed-in user and their role,
+ * sign-in with two-factor, restoring the session from the refresh cookie, sign-
+ * out, and the own profile and picture.
+ */
 export const useAuthStore = defineStore('auth', () => {
     // #174 SR12 (L8): an old version's tokens don't stay in localStorage
     forgetLegacySession()

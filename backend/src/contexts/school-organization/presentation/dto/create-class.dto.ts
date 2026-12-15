@@ -1,5 +1,6 @@
 import { IsInt, IsNotEmpty, IsString, IsOptional } from "class-validator";
 
+/** Body of POST /api/classes. */
 export class CreateClassDto {
   /** The class's name, such as 5AHIT. */
   @IsString()

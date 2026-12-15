@@ -13,6 +13,7 @@ import {
 } from "class-validator";
 import { task_status } from "@prisma/client";
 
+/** Body of POST /api/tasks and of POST /api/tasks/{id}/subtasks. */
 export class CreateTaskDto {
   /** The task's title. */
   @IsString() @IsNotEmpty() title: string;

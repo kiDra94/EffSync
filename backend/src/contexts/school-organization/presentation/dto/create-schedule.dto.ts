@@ -5,6 +5,7 @@ import {
   IsDateString,
 } from "class-validator";
 
+/** Body of POST /api/schedules. */
 export class CreateScheduleDto {
   /** The timetable's name. */
   @IsString()

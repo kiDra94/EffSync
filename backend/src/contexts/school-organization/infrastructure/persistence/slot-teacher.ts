@@ -14,6 +14,7 @@ export const WITH_TEACHER = {
   },
 } as const;
 
+/** The teacher's names as WITH_TEACHER reads them; null without a teacher. */
 export type TeacherNames = {
   users_teachers_teacher_idTousers: {
     firstname: string | null;

@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { fetchTaskTemplates, fetchTaskTemplateById, createTaskTemplate, updateTaskTemplate, deleteTaskTemplate } from '@/api/taskTemplates';
 
 
+/** The user's own task templates. */
 export const useTemplateStore = defineStore('taskTemplate', () => {
     const templates = ref([]);
 

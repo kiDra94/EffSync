@@ -52,7 +52,11 @@ import { ListDocumentsQueryDto } from "./dto/list-documents-query.dto";
 import { UpdateDocumentDto } from "./dto/update-document.dto";
 import { UploadDocumentDto } from "./dto/upload-document.dto";
 
-// check order token → role → permission (T97)
+/**
+ * The routes of /api/documents: upload, download, rename, delete, and the
+ * hand-in and grading of a task's submissions. The guards check the token,
+ * then the role, then the permission (T97).
+ */
 @ApiTags("documents")
 @ApiBearerAuth()
 @ApiUnauthorizedResponse({ description: "Kein oder ungültiges Token" })

@@ -1,0 +1,8 @@
+{
+  "extends": ["./common.json"],
+  "name": "Backend",
+  "tsconfig": "./tsconfig.backend.json",
+  "entryPoints": ["../../backend/src/contexts", "../../backend/src/shared"],
+  "readme": "./backend.md",
+  "out": "../src/en/operations/reference/code/backend"
+}

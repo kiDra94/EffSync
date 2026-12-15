@@ -57,7 +57,7 @@ export class EmailService extends MentionMailer {
     );
   }
 
-  /** The mail for an @mention in a comment (T09). */
+  /** The mail for an `@mention` in a comment (T09). */
   async sendMentionEmail(
     mentionedUserId: number,
     mentionedUserEmail: string,

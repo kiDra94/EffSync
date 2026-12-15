@@ -28,11 +28,17 @@ type DocumentRelations = {
   };
 };
 
+/** A document's row, the file included. */
 export type DocumentRecord = Prisma.documentsGetPayload<object>;
+/**
+ * A document with its uploader, shares, grader and tasks: what the access rules
+ * need.
+ */
 export type DocumentWithRelations = Prisma.documentsGetPayload<{
   include: DocumentRelations;
 }>;
 
+/** A graded submission with its grader and task. */
 export type GradedDocument = Prisma.documentsGetPayload<{
   include: {
     graded_by_user: {
@@ -47,6 +53,7 @@ export type GradedDocument = Prisma.documentsGetPayload<{
   };
 }>;
 
+/** A document handed in for a task, with its uploader and grader. */
 export type TaskDocument = Prisma.documentsGetPayload<{
   include: {
     users: {
@@ -64,6 +71,7 @@ export type TaskDocument = Prisma.documentsGetPayload<{
   };
 }>;
 
+/** Who may link a document to the task: creator, assignee and members. */
 export type TaskForLinking = Prisma.tasksGetPayload<{
   select: {
     task_id: true;
@@ -73,11 +81,14 @@ export type TaskForLinking = Prisma.tasksGetPayload<{
   };
 }>;
 
+/** A task's row. */
 export type TaskRecord = Prisma.tasksGetPayload<object>;
 
+/** A user's role names. */
 export type RoleNames = Prisma.usersGetPayload<{
   select: { user_roles: { select: { roles: { select: { name: true } } } } };
 }>;
+/** Whether a user is a student, and their role names. */
 export type StudentProfile = Prisma.usersGetPayload<{
   select: {
     students: { select: { student_id: true } };
@@ -93,6 +104,7 @@ export type StudentProfile = Prisma.usersGetPayload<{
  */
 export type DocumentScope = "all" | "student" | "staff" | "related";
 
+/** A new document: the file and who added it. */
 export interface NewDocument {
   name: string;
   file_blob: Uint8Array<ArrayBuffer>;

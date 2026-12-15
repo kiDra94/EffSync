@@ -28,6 +28,9 @@ import {
   Permissions,
 } from "../../../shared/presentation/security";
 
+/**
+ * The routes of /api/lesson-slots: a timetable's lessons, and the user's own.
+ */
 @ApiTags("lesson-slots")
 @ApiBearerAuth()
 @ApiUnauthorizedResponse({ description: "Kein oder ungültiges Token" })
