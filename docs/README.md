@@ -39,12 +39,14 @@ The screenshots under `src/public/screenshots/{de,en}/` come from the **test dat
 ```bash
 cd frontend
 node scripts/screenshots.mjs --routes 'teacher:/tasks!board,student:/grades!grades' \
-  --widths 1280 --themes light --axe-widths 0 --lang en --out /tmp/shots
+  --widths 1280 --themes light,dark --axe-widths 0 --lang en --out /tmp/shots
 magick /tmp/shots/teacher-tasks-board-en-light-1280.png -quality 80 \
   ../docs/src/public/screenshots/en/tasks-board.webp
+magick /tmp/shots/teacher-tasks-board-en-dark-1280.png -quality 80 \
+  ../docs/src/public/screenshots/en/dark/tasks-board.webp
 ```
 
-Light theme, 1280 px wide (390 px for a phone, with `-phone` in the name), WebP at quality 80, the same file name in both languages. The script sets the language through the seed users' settings and puts them back afterwards.
+Every screenshot exists twice, light and dark from the same run, and the manual shows the one that fits the reader's theme: a Markdown image `![…](/screenshots/en/tasks-board.webp)` renders both pictures, the dark twin from `dark/` (`.vitepress/screenshots.ts`), and the CSS hides the other one. The build fails when a dark twin is missing; `check:pages` checks that every page shows both. 1280 px wide (390 px for a phone, with `-phone` in the name), WebP at quality 80, the same file name in both languages. The script sets the language through the seed users' settings and puts them back afterwards.
 
 ## The help API
 

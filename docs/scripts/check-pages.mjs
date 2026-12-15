@@ -4,11 +4,13 @@
 // - every app route a page names exists in frontend/src/router/index.js
 // - every page of the user manual has its twin in the other language
 // - every link to a section (#anchor) on the site finds its heading
+// - every screenshot has its dark twin, and the page shows both (the theme
+//   picks one, .vitepress/screenshots.ts)
 // - with --complete: every screen of the app has a page in both languages
 //
 //   npm run build && npm run check:pages [-- --complete]
 
-import { readdir, readFile } from 'node:fs/promises';
+import { access, readdir, readFile } from 'node:fs/promises';
 import { dirname, join, relative } from 'node:path';
 import { parseArgs } from 'node:util';
 
@@ -83,6 +85,25 @@ for (const file of files) {
   }
 }
 
+// the user's check (2026-12-15): in the dark theme the screenshots are dark too
+let screenshots = 0;
+const exists = (path) => access(path).then(() => true, () => false);
+for (const file of files) {
+  const main = (await readFile(file, 'utf8')).match(/<main[\s\S]*<\/main>/)?.[0] ?? '';
+  for (const [img] of main.matchAll(/<img\b[^>]*>/g)) {
+    const src = img.match(/\ssrc="([^"]+)"/)?.[1] ?? '';
+    if (!src.startsWith('/help/screenshots/')) continue;
+    const dark = src.includes('/dark/');
+    const shown = dark ? 'shot--dark' : 'shot--light';
+    if (!img.includes(shown)) problems.push(`${urlOfFile(file)}: ${src} is not marked ${shown}`);
+    if (!(await exists(join(dist, src.slice('/help/'.length))))) problems.push(`${urlOfFile(file)}: ${src} does not exist`);
+    if (!dark) screenshots += 1;
+  }
+  const light = (main.match(/shot--light/g) ?? []).length;
+  const darkCount = (main.match(/shot--dark/g) ?? []).length;
+  if (light !== darkCount) problems.push(`${urlOfFile(file)}: ${light} light screenshots, ${darkCount} dark`);
+}
+
 if (opts.complete) {
   for (const lang of ['de', 'en']) {
     const covered = new Set(pages.filter((page) => page.lang === lang && page.section === 'manual').flatMap((page) => page.appRoutes));
@@ -96,4 +117,4 @@ if (problems.length) {
   console.error(problems.map((problem) => `FAIL ${problem}`).join('\n'));
   process.exit(1);
 }
-console.log(`ok: ${pages.length} pages, ${routes.size} app routes, ${anchorLinks} links to sections${opts.complete ? ', every screen has a page in both languages' : ''}`);
+console.log(`ok: ${pages.length} pages, ${routes.size} app routes, ${anchorLinks} links to sections, ${screenshots} screenshots light and dark${opts.complete ? ', every screen has a page in both languages' : ''}`);

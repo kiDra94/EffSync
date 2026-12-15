@@ -22,6 +22,11 @@
   white-space: nowrap;
 }
 
+/* the screenshot that fits the theme (screenshots.ts) */
+.vp-doc img.shot--dark { display: none; }
+.dark .vp-doc img.shot--light { display: none; }
+.dark .vp-doc img.shot--dark { display: inline; }
+
 /* screenshots of the app stand apart from the page */
 .vp-doc img[src*='/screenshots/'] {
   border: 1px solid var(--vp-c-divider);

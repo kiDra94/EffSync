@@ -163,3 +163,15 @@ Issues #49 (AP 9.2) and #50 (AP 9.3); plan and decisions in [DOCS_GOALS.md](DOCS
 - `act push` on every job, all green: Manuals; Frontend Tests (179 files, 1260 tests); Backend Tests (126 suites, 951 tests); Backup Restore Drill; Backend E2E (62 suites, 378 tests); Frontend E2E Chrome and Edge (124/124 each); Docker Deployment (backend time zone Europe/Vienna, "the manuals and the help API answer through nginx (30 pages)").
 - My test servers (backend 3001, Vite 5173, docs preview) stopped, the test database stopped.
 - Open: the user's manual check.
+
+## 2026-12-15 – The user's manual check
+
+Started for the check: test database, backend against it (3001), Vite (5173), the manual's dev server (5174), and the Docker stack with `DOCS_OPERATIONS=true` plus a second docs container without it. The test database had been emptied by an `act` run; migrated and seeded again (test database only). Docker: `/help/en/operations/` answers 200 with the switch, 404 without; the help API lists 38 pages with it, 30 without; the backend runs in Europe/Vienna.
+
+Changed after the user's feedback:
+- **Help in the top bar** (H4 changed): "Hilfe" in the account menu was too hidden. It is now a question mark in the top bar, third in the row: theme, bell, help, account. `HelpLink` has an `icon` variant (round like `UiIconButton`, name for screen readers and as a tooltip). Tests: topbar order and no help in the account menu (Vitest), Cypress on the top bar.
+- **Screenshots light and dark**: every screenshot exists twice, from the same run; the manual shows the one that fits the reader's theme (`.vitepress/screenshots.ts` renders both, the CSS hides one). The build fails without a dark twin, `check:pages` checks that every page shows both (54). All 52 pictures taken again from the test database.
+- **Audit log filter**: action, from, to and the button were on different heights (only "Aktion" has a hint). The filter is a subgrid now: label, input and hint share rows. Cypress measures heights and order on a wide screen and the stacking on a phone; red with the old CSS.
+- **Overview**: the quick note is first in the side column, its heading leads to the notes, and under it are the four newest notes (last change first); one opens its dialog on the notes page (`/notes?note=<id>`). `UiPanel` got a `title` slot for that.
+
+New issue for later: #180, the operations manual rebuilt (Diátaxis, code reference from the doc comments with TypeDoc, REST reference from OpenAPI).

@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitepress';
 import { sidebarDe, sidebarEn } from './sidebar.ts';
 import { collectPage, writeHelpApi } from './helpApi.ts';
+import { darkScreenshots } from './screenshots.ts';
 
 // EffSync's manuals (#49, #50, DOCS_GOALS.md): the user manual in German (the
 // root) and English (/en/), the operations manual in English (/en/operations/,
@@ -47,6 +48,8 @@ export default defineConfig({
       },
     ],
   },
+  // the screenshots follow the light or dark theme
+  markdown: { config: (md) => md.use(darkScreenshots) },
   // H3: the help API (api/v1/pages.json)
   transformPageData(pageData, { siteConfig }) {
     collectPage(pageData, siteConfig.site.base);
