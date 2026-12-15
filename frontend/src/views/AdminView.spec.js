@@ -5,6 +5,7 @@ import { reactive } from 'vue'
 const admin = vi.hoisted(() => ({
   fetchUsers: vi.fn(), fetchRoles: vi.fn(), fetchPermissions: vi.fn(), deleteUser: vi.fn(), fetchMyRoles: vi.fn(),
   assignRole: vi.fn(), removeRole: vi.fn(), assignPermission: vi.fn(), removePermission: vi.fn(),
+  resetTwoFactor: vi.fn(),
 }))
 vi.mock('@/stores/entities/adminStore', () => ({ useAdminStore: () => admin }))
 const auth = reactive({ isAdmin: true, userRole: 'admin', userId: 1 })
@@ -86,6 +87,50 @@ describe('AdminView', () => {
       expect(admin.deleteUser).toHaveBeenCalledWith(4)
       expect(admin.fetchUsers).toHaveBeenCalledTimes(2)
       expect(wrapper.find('.details-section').exists()).toBe(false)
+    })
+
+    // #179 (finding 2, D6): the 2FA reset from the account card
+    describe('2FA reset', () => {
+      const withTwoFactor = [
+        { ...users[0], two_factor_enabled: true },
+        { ...users[1], two_factor_enabled: true },
+      ]
+
+      it("resets a person's 2FA after the question and says so", async () => {
+        admin.fetchUsers.mockResolvedValue(withTwoFactor)
+        admin.resetTwoFactor.mockResolvedValue(undefined)
+        const wrapper = await mountView()
+        await card(wrapper, 'Felix').trigger('click')
+
+        await wrapper.find('.btn-reset-two-factor').trigger('click')
+        expect(admin.resetTwoFactor).not.toHaveBeenCalled()
+        await wrapper.find('.btn-confirm-two-factor').trigger('click')
+        await flushPromises()
+
+        expect(admin.resetTwoFactor).toHaveBeenCalledWith(4)
+        expect(admin.fetchUsers).toHaveBeenCalledTimes(2)
+        expect(wrapper.find('.account-notice').text()).toBe('Die Zwei-Faktor-Anmeldung von Felix Fuchs ist zurückgesetzt.')
+      })
+
+      it('offers no reset for the own account', async () => {
+        admin.fetchUsers.mockResolvedValue(withTwoFactor)
+        const wrapper = await mountView()
+        await card(wrapper, 'Max').trigger('click')
+        expect(wrapper.find('.btn-reset-two-factor').exists()).toBe(false)
+      })
+
+      it('says when the reset fails', async () => {
+        admin.fetchUsers.mockResolvedValue(withTwoFactor)
+        admin.resetTwoFactor.mockRejectedValue(new Error('offline'))
+        const wrapper = await mountView()
+        await card(wrapper, 'Felix').trigger('click')
+        await wrapper.find('.btn-reset-two-factor').trigger('click')
+        await wrapper.find('.btn-confirm-two-factor').trigger('click')
+        await flushPromises()
+
+        expect(wrapper.find('.account-error').text()).toBe('Die Zwei-Faktor-Anmeldung konnte nicht zurückgesetzt werden.')
+        expect(wrapper.find('.account-notice').exists()).toBe(false)
+      })
     })
 
     // review M35: the deletion stands even if the list fails to reload

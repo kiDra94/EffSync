@@ -37,7 +37,7 @@ Eine Änderung hier gilt sofort für alle mit dieser Rolle. Nimm der Rolle <Ui k
 
 ## Zwei-Faktor-Authentifizierung zurücksetzen
 
-Hat jemand das Handy mit der Authenticator-App verloren, kann sich die Person nicht mehr anmelden. Einen Knopf dafür gibt es noch nicht in der Oberfläche: Der technische Betrieb setzt die 2FA über die Schnittstelle der App oder mit einem Befehl in der Datenbank zurück (Betriebshandbuch, Abschnitt „Security“). Danach meldet sich die Person nur mit dem Passwort an und richtet die 2FA neu ein.
+Hat jemand das Handy mit der Authenticator-App verloren, kann sich die Person nicht mehr anmelden. Im Reiter <Ui k="admin.tab.accounts" /> zeigt das Konto unter <Ui k="admin.twoFactor" />, ob die 2FA <Ui k="admin.twoFactorOn" /> ist. Dann gibt es den Knopf <Ui k="admin.resetTwoFactor" />; nach der Rückfrage meldet sich die Person nur mit dem Passwort an und richtet die 2FA im Profil neu ein. Beim eigenen Konto fehlt der Knopf: Deine eigene 2FA schaltest du im Profil ab.
 
 ## Audit-Log
 

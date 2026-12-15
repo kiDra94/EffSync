@@ -45,6 +45,8 @@ export type UserWithAccess = Prisma.usersGetPayload<{
     user_avatars: typeof AVATAR_VERSION;
     user_roles: { include: { roles: true } };
     user_permissions: { include: { permissions: true } };
+    // #179 (finding 2): whether 2FA is on, never the secret
+    user_two_factor: { select: { enabled_at: true } };
   };
 }>;
 

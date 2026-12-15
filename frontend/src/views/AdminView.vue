@@ -38,6 +38,8 @@ const loadFailed = ref(false);
 // { key } or { text } (messageText), so they follow a language switch (FE15 review)
 const actionError = ref(null);
 const accountError = ref(null);
+// #179 (finding 2): what worked, e.g. a 2FA reset
+const accountNotice = ref(null);
 const failed = (error, key) => (serverMessage(error) ? { text: serverMessage(error) } : { key });
 const adding = ref(false);
 const removing = ref(false);
@@ -94,14 +96,35 @@ function select(user) {
   selectedUserId.value = user.user_id;
   accountError.value = null;
   actionError.value = null;
+  accountNotice.value = null;
 }
 function openAccountForm(user) {
   accountError.value = null;
+  accountNotice.value = null;
   accountForm.value = { user, key: ++formKey };
 }
 async function onAccountSaved(saved) {
   accountForm.value = null;
   if (saved?.user_id) selectedUserId.value = saved.user_id;
+  await refreshUsers().catch(() => { accountError.value = { key: 'admin.reloadError' }; });
+}
+
+// #179 (finding 2, D6): the person signs in with the password alone and
+// can set 2FA up again; same right as the route (manage_users)
+async function resetSelectedTwoFactor() {
+  const user = selectedUser.value;
+  removing.value = true;
+  accountError.value = null;
+  accountNotice.value = null;
+  try {
+    await adminStore.resetTwoFactor(user.user_id);
+  } catch (error) {
+    accountError.value = failed(error, 'admin.resetTwoFactorError');
+    return;
+  } finally {
+    removing.value = false;
+  }
+  accountNotice.value = { key: 'admin.resetTwoFactorDone', params: { name: personName(user) } };
   await refreshUsers().catch(() => { accountError.value = { key: 'admin.reloadError' }; });
 }
 
@@ -173,6 +196,7 @@ onMounted(() => {
       </div>
       <!-- above the list: after a deletion the person's detail is gone -->
       <p v-if="accountError && tab !== 'system'" class="account-error" role="alert">{{ messageText(accountError, t) }}</p>
+      <p v-else-if="accountNotice && tab !== 'system'" class="account-notice" role="status">{{ t(accountNotice.key, accountNotice.params) }}</p>
       <div v-if="!loading && !loadFailed && tab !== 'system'" class="admin__layout">
         <aside class="users-section" :aria-label="t('admin.users')">
           <label class="admin__search">
@@ -200,7 +224,8 @@ onMounted(() => {
           <p v-if="actionError" class="admin__error" role="alert">{{ messageText(actionError, t) }}</p>
           <!-- keyed by the user: a half-filled form doesn't carry over to the next one -->
           <UserAccountCard v-if="tab === 'accounts'" :key="'account-' + selectedUser.user_id" :user="selectedUser"
-            :can-delete="selectedUser.user_id !== authStore.userId" :busy="removing" @edit="openAccountForm(selectedUser)" @delete="deleteSelectedUser" />
+            :can-delete="selectedUser.user_id !== authStore.userId" :can-reset-two-factor="selectedUser.user_id !== authStore.userId"
+            :busy="removing" @edit="openAccountForm(selectedUser)" @delete="deleteSelectedUser" @reset-two-factor="resetSelectedTwoFactor" />
           <template v-else>
             <UserRolesCard :key="'roles-' + selectedUser.user_id" :user="selectedUser" :roles="roles" :users="users" :busy="adding || removing"
               :on-add="addRole" @remove="removeRole" />
@@ -223,6 +248,7 @@ onMounted(() => {
 .admin__sub { margin: 2px 0 0; color: var(--text-muted); }
 .admin__panel { display: grid; gap: var(--sp-3); min-width: 0; }
 .admin__state { margin: 0; color: var(--text-muted); }
+.account-notice { margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-control); background: var(--st-done-bg); color: var(--st-done); font-weight: 600; }
 .admin__error, .account-error { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-control); background: var(--st-overdue-bg); color: var(--st-overdue); font-weight: 600; }
 .admin__layout { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: var(--sp-4); align-items: start; }
 .users-section { display: grid; gap: var(--sp-2); padding: var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-card); background: var(--bg-sheet); }

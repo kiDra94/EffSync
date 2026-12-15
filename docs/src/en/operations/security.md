@@ -39,7 +39,7 @@ EffSync had a security review with live tests in December 2026 (`SECURITY_REVIEW
 - Keep the number of Superusers small (two, so one can help the other) and both with 2FA.
 - Deleting an account deletes the person's record (GDPR); their messages and task work stay, under a placeholder user without a name.
 
-**A user lost their phone with the authenticator:** there are no recovery codes. An admin with the right "manage_users" removes the user's 2FA through the API (`DELETE /api/users/<id>/two-factor`), or the operator in the database:
+**A user lost their phone with the authenticator:** there are no recovery codes. An admin with the right "manage_users" resets it in the administration ("2FA zurücksetzen" on the account, which calls `DELETE /api/users/<id>/two-factor`). If no admin can sign in, the operator removes it in the database:
 
 ```bash
 $COMPOSE exec db psql -U effsync -d effsync -c \

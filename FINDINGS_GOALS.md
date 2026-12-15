@@ -33,8 +33,8 @@
 - [x] 5 failed sign-ins per account in 15 minutes
 - [x] tests red → fix → green, reviewed
 
-### F6 – 2FA reset button (finding 2)
-- [ ] test red → fix → green, test reviewed
+### F6 – 2FA reset button (finding 2) ✓
+- [x] test red → fix → green, test reviewed
 
 ### F7 – Assignee in the task form (finding 7)
 - [ ] form field, card and details; tests red → fix → green, reviewed

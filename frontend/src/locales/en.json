@@ -1022,6 +1022,13 @@
     "reloadFailed": "The timetable couldn’t be reloaded after saving."
   },
   "admin": {
+    "twoFactor": "Two-factor sign-in",
+    "twoFactorOn": "On",
+    "twoFactorOff": "Off",
+    "resetTwoFactor": "Reset 2FA",
+    "resetTwoFactorQuestion": "Reset {name}'s two-factor sign-in? They then sign in with the password alone and can set up 2FA again in their profile.",
+    "resetTwoFactorDone": "{name}'s two-factor sign-in is reset.",
+    "resetTwoFactorError": "The two-factor sign-in could not be reset.",
     "title": "Administration",
     "sub": "The school's accounts, roles and permissions.",
     "sections": "Administration sections",

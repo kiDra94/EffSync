@@ -1022,6 +1022,13 @@
     "reloadFailed": "Der Stundenplan konnte nach dem Speichern nicht neu geladen werden."
   },
   "admin": {
+    "twoFactor": "Zwei-Faktor-Anmeldung",
+    "twoFactorOn": "An",
+    "twoFactorOff": "Aus",
+    "resetTwoFactor": "2FA zurücksetzen",
+    "resetTwoFactorQuestion": "Zwei-Faktor-Anmeldung von {name} zurücksetzen? Die Person meldet sich danach nur mit dem Passwort an und kann 2FA im Profil neu einrichten.",
+    "resetTwoFactorDone": "Die Zwei-Faktor-Anmeldung von {name} ist zurückgesetzt.",
+    "resetTwoFactorError": "Die Zwei-Faktor-Anmeldung konnte nicht zurückgesetzt werden.",
     "title": "Verwaltung",
     "sub": "Konten, Rollen und Rechte der Schule.",
     "sections": "Bereiche der Verwaltung",
