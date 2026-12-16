@@ -12,12 +12,19 @@ const crudApi = (endpoint) => ({
     remove: async (id) => (await apiClient.delete(`${endpoint}/${id}`)).data,
 });
 
+/** The departments: list, get, create, update, remove. */
 export const departmentsApi = crudApi('/departments');
+/** The subjects: list, get, create, update, remove. */
 export const subjectsApi = crudApi('/subjects');
+/** The rooms: list, get, create, update, remove. */
 export const roomsApi = crudApi('/rooms');
+/** The timetables: list, get, create, update, remove. */
 export const schedulesApi = crudApi('/schedules');
 
-// decision D2: a class's students and teachers, replaced as a whole
+/**
+ * The classes, and their students and teachers, each replaced as a whole
+ * (decision D2).
+ */
 export const classesApi = {
     ...crudApi('/classes'),
     assignable: async () => (await apiClient.get('/classes/assignable')).data,

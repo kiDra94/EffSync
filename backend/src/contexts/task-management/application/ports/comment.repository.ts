@@ -28,6 +28,10 @@ export abstract class CommentRepository {
   abstract findMentionedUser(
     username: string,
   ): Promise<{ user_id: number; email: string } | null>;
+  /**
+   * Whether the user wants a mail when mentioned; yes unless they switched
+   * it off.
+   */
   abstract wantsMentionMail(userId: number): Promise<boolean>;
   abstract findUsername(userId: number): Promise<string | null>;
   /** The commented task with the people it involves (#161); null without it. */
@@ -38,6 +42,7 @@ export abstract class CommentRepository {
   ): Promise<{ user_id: number; email: string | null }[]>;
 }
 
+/** The task of a comment, with the people its comment mails go to. */
 export interface CommentedTask {
   task_id: number;
   title: string | null;

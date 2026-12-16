@@ -61,7 +61,7 @@ jobs:
 
   docs:
     # #49, #50 (DOCS_GOALS.md): the manuals build with the operations manual
-    # in (a dead link fails the build)
+    # in (a dead link fails the build); #180: its generated references
     name: Manuals
     runs-on: ubuntu-latest
     defaults:
@@ -75,10 +75,41 @@ jobs:
         with:
           node-version: 24
           cache: 'npm'
-          cache-dependency-path: './docs/package-lock.json'
+          cache-dependency-path: |
+            ./docs/package-lock.json
+            ./backend/package-lock.json
+            ./frontend/package-lock.json
 
       - name: Install Dependencies
         run: npm ci
+
+      - name: Docs scripts (node --test)
+        run: npm test
+
+      # #180: the generated reference pages are committed (the docs image is
+      # built from docs/ alone); each check generates them again and fails on
+      # a difference, so a change in the code or the config needs its pages
+      - name: Configuration reference is current (check:config)
+        run: npm run check:config
+
+      - name: Install backend and frontend dependencies (for the references)
+        env:
+          CYPRESS_INSTALL_BINARY: '0'
+        run: |
+          (cd ../backend && npm ci && npx prisma generate)
+          (cd ../frontend && npm ci)
+
+      - name: OpenAPI document is current (openapi:export)
+        working-directory: ./backend
+        run: |
+          npm run openapi:export
+          git diff --exit-code -- ../docs/openapi.json
+
+      - name: REST API reference is current, every field described (check:api)
+        run: npm run check:api
+
+      - name: Code reference is current, every export documented (check:code)
+        run: npm run check:code
 
       - name: Build both manuals
         env:

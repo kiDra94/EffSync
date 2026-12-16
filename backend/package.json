@@ -28,7 +28,8 @@
     "seed": "prisma db seed",
     "db:reset": "prisma migrate reset --force && npm run seed",
     "load-test": "node scripts/load-test.mjs",
-    "digest:now": "ts-node scripts/send-digest.ts"
+    "digest:now": "ts-node scripts/send-digest.ts",
+    "openapi:export": "nest build && node dist/scripts/export-openapi.js"
   },
   "dependencies": {
     "@nestjs/common": "^12.6.3",

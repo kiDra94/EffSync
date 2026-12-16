@@ -1,0 +1,78 @@
+[
+  {
+    "text": "Authentication & Authorization",
+    "link": "/en/operations/reference/api/auth"
+  },
+  {
+    "text": "Chat Messages",
+    "link": "/en/operations/reference/api/chat-messages"
+  },
+  {
+    "text": "Chat Rooms",
+    "link": "/en/operations/reference/api/chat-rooms"
+  },
+  {
+    "text": "Classes and their Members",
+    "link": "/en/operations/reference/api/classes"
+  },
+  {
+    "text": "Dashboard Metrics",
+    "link": "/en/operations/reference/api/metrics"
+  },
+  {
+    "text": "Departments",
+    "link": "/en/operations/reference/api/departments"
+  },
+  {
+    "text": "Document Management",
+    "link": "/en/operations/reference/api/documents"
+  },
+  {
+    "text": "E-Mail Preferences",
+    "link": "/en/operations/reference/api/email-preferences"
+  },
+  {
+    "text": "Health Check",
+    "link": "/en/operations/reference/api/health"
+  },
+  {
+    "text": "Lesson Slots",
+    "link": "/en/operations/reference/api/lesson-slots"
+  },
+  {
+    "text": "Permissions",
+    "link": "/en/operations/reference/api/permissions"
+  },
+  {
+    "text": "Personal Notes",
+    "link": "/en/operations/reference/api/notes"
+  },
+  {
+    "text": "Roles",
+    "link": "/en/operations/reference/api/roles"
+  },
+  {
+    "text": "Rooms",
+    "link": "/en/operations/reference/api/rooms"
+  },
+  {
+    "text": "Schedules",
+    "link": "/en/operations/reference/api/schedules"
+  },
+  {
+    "text": "Subjects",
+    "link": "/en/operations/reference/api/subjects"
+  },
+  {
+    "text": "Task Management",
+    "link": "/en/operations/reference/api/tasks"
+  },
+  {
+    "text": "User Management",
+    "link": "/en/operations/reference/api/users"
+  },
+  {
+    "text": "User Notifications",
+    "link": "/en/operations/reference/api/notifications"
+  }
+]

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://typedoc-plugin-markdown.org/schema.json",
+  // #180 O5 (OPS_DOCS_GOALS.md, E1): what both code references share
+  "plugin": ["typedoc-plugin-markdown", "typedoc-vitepress-theme"],
+  "entryPointStrategy": "expand",
+  "exclude": ["**/*.spec.ts", "**/*.spec.js", "**/*.test.js", "**/*.fixtures.ts"],
+  "excludePrivate": true,
+  "excludeProtected": true,
+  "excludeInternal": true,
+  "excludeExternals": true,
+  "disableSources": true,
+  "skipErrorChecking": true,
+  "mergeReadme": true,
+  "router": "module",
+  "entryFileName": "index",
+  "hidePageHeader": true,
+  "hideBreadcrumbs": true,
+  "useCodeBlocks": true,
+  // "document:<id>" in a comment would be an HTML tag to VitePress's Vue compiler
+  "sanitizeComments": true,
+  "parametersFormat": "table",
+  "interfacePropertiesFormat": "table",
+  "classPropertiesFormat": "table",
+  "typeDeclarationFormat": "table",
+  "enumMembersFormat": "table",
+  "docsRoot": "../src",
+  "sidebar": { "autoConfiguration": true, "format": "normal", "pretty": false, "collapsed": true },
+  // notDocumented would demand every method too; scripts/lib/code-reference.mjs
+  // checks the exports instead (E8)
+  "validation": { "notExported": false, "invalidLink": true, "notDocumented": false }
+}

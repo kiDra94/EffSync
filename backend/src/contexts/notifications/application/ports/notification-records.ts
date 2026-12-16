@@ -1,9 +1,12 @@
 /** Row shapes of the notifications ports (Prisma types, type-only, G1). */
 import type { Prisma } from "@prisma/client";
 
+/** A notification's row. */
 export type NotificationRecord = Prisma.notificationsGetPayload<object>;
+/** A user's e-mail preferences row. */
 export type EmailPreferenceRecord = Prisma.email_preferencesGetPayload<object>;
 
+/** A new notification for one user. */
 export interface NewNotification {
   user_id: number;
   type: string;

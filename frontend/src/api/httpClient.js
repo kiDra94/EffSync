@@ -3,6 +3,10 @@ import { API_URL } from '@/config/urls';
 
 let authStore = null;
 
+/**
+ * Hands the client the auth store (main.js): its token goes on every request,
+ * and a refresh updates it.
+ */
 export const setAuthStore = (store) => {
     authStore = store;
 };
@@ -10,6 +14,10 @@ export const setAuthStore = (store) => {
 /** The access token in memory (#149): the auth store's, or null. */
 export const currentToken = () => authStore?.token ?? null;
 
+/**
+ * The axios client of the API: the access token on every request, the refresh
+ * cookie along, and on a 401 one refresh and a retry.
+ */
 export const apiClient = axios.create({
     baseURL: API_URL,
     // #149: the browser sends the httpOnly refresh cookie to /auth along

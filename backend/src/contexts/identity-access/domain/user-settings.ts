@@ -1,5 +1,6 @@
 /** The themes a user can choose (T67, T68): light, dark or the device's. */
 export const THEMES = ["light", "dark", "system"] as const;
+/** One of THEMES. */
 export type Theme = (typeof THEMES)[number];
 
 /** Light until the user chooses (the look before M25). */
@@ -7,6 +8,7 @@ export const DEFAULT_THEME: Theme = "light";
 
 /** The UI languages (#147 FE4, decision L2): German and English. */
 export const LANGUAGES = ["de", "en"] as const;
+/** One of LANGUAGES. */
 export type Language = (typeof LANGUAGES)[number];
 
 /**

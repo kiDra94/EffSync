@@ -2,6 +2,7 @@ import { ForbiddenException } from "@nestjs/common";
 import { RoleName } from "../domain/role-permissions";
 import type { UserRepository } from "./ports/user.repository";
 
+/** Whether the user has the Superuser role. */
 export async function isSuperuser(
   users: UserRepository,
   userId: number,

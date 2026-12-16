@@ -3,10 +3,12 @@ import { IsBoolean, IsIn, IsOptional } from "class-validator";
 
 /** The e-mail preferences a user changes (T46). */
 export class EmailPreferencesDto {
+  /** A reminder mail before a deadline of the user's tasks; on by default. */
   @IsOptional()
   @IsBoolean()
   email_on_deadline?: boolean;
 
+  /** A mail when someone mentions the user with @username. */
   @IsOptional()
   @IsBoolean()
   email_on_mention?: boolean;

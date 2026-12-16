@@ -31,6 +31,10 @@ import {
   Permissions,
 } from "../../../shared/presentation/security";
 
+/**
+ * The routes of /api/chat-rooms: the user's rooms, direct, task and class
+ * chats, members, and how far the user has read.
+ */
 @ApiTags("chat-rooms")
 @ApiBearerAuth()
 @ApiUnauthorizedResponse({ description: "Kein oder ungültiges Token" })

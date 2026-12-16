@@ -94,6 +94,10 @@ export function isGradeableBy(
   return Number(document.added_by) !== Number(userId) && belongsToStudent;
 }
 
+/**
+ * Whether the requester may grade the document: a teacher, on a student's
+ * submission that isn't their own.
+ */
 export function mayGrade(
   document: DocumentAccessView,
   belongsToStudent: boolean,

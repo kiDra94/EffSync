@@ -32,6 +32,10 @@ const LOCK_MS = 15 * 60 * 1000;
 // as long as a challenge is valid (JwtTwoFactorChallenges)
 const CHALLENGE_TTL_MS = 5 * 60 * 1000;
 
+/**
+ * Two-factor sign-in with an authenticator app: set up, switch on and off,
+ * reset by an administrator, and the login's second step.
+ */
 @Injectable()
 export class TwoFactorService {
   // In memory, so for one backend process (a restart forgets them):

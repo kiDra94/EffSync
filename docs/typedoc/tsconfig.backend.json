@@ -1,0 +1,13 @@
+{
+  "//": "#180 O5: the backend's sources for TypeDoc, without the tests",
+  "extends": "../../backend/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "incremental": false,
+    "rootDir": "../../backend",
+    "types": ["node"],
+    "typeRoots": ["../../backend/node_modules/@types"]
+  },
+  "include": ["../../backend/src/**/*.ts"],
+  "exclude": ["../../backend/src/**/*.spec.ts", "../../backend/src/**/*.fixtures.ts"]
+}

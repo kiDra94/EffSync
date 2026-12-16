@@ -310,7 +310,7 @@ The user manual (German and English) and the operations manual (English) are a [
 - **In the app:** the question mark next to the notifications ("Hilfe") and "Hilfe" on the sign-in pages open the page for the screen you are on, in your language.
 - **Help API:** `GET /help/api/v1/pages.json` lists every page with its language, title, description, URL, sections and the app screens (`appRoutes`) it explains. It is static JSON, versioned, readable from other origins (CORS `*`), so another tool or a chatbot can link into the manuals.
 - **Labels:** the manuals take the app's button and field names from `frontend/src/locales/`, so they always match the app; an unknown key fails the build. CI builds the site and checks that every screen of the app has a page in both languages.
-- **Operations manual:** setup, operating, backup and restore, security, monitoring and troubleshooting, every command tried on a real stack. It is left out of the image unless built with `DOCS_OPERATIONS=true` in `.env.prod`, so it isn't public by default; it is readable in `docs/src/en/operations/` either way.
+- **Operations manual** (#180): a tutorial for the first installation, runbooks (update, rollback, backup and restore, move, reverse proxy, mail, secrets, 2FA, rate limits, monitoring, troubleshooting), each walked through on the production stack and dated, and a reference with the configuration, the REST API from the OpenAPI document and the code from its doc comments (TypeDoc); the references are generated, and CI fails when they are out of date. It is left out of the image unless built with `DOCS_OPERATIONS=true` in `.env.prod`, so it isn't public by default; it is readable in `docs/src/en/operations/` either way.
 
 ### Backup and restore (runbook)
 

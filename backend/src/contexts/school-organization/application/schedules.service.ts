@@ -25,6 +25,7 @@ function period(
   return { validFrom, validTo };
 }
 
+/** The timetables and the dates they are valid from and to. */
 @Injectable()
 export class SchedulesService {
   constructor(private readonly schedules: ScheduleRepository) {}

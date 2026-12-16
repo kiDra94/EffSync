@@ -5,6 +5,10 @@ import { useSocket } from '../useSocket';
 
 let isSaving = false;
 
+/**
+ * The tasks the user sees: load, create, change, move and delete them, and the
+ * completion rules that complete a parent task.
+ */
 export const useTaskStore = defineStore('task', () => {
     const tasks = ref([]);
     const { socket_on, socket_off } = useSocket();

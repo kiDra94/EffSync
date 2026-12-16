@@ -48,6 +48,10 @@ export interface GoogleUser {
   role: string;
 }
 
+/**
+ * Sign-in: checks a password or a Google account, gives a new account its
+ * default role, issues the access token, and sets a new password.
+ */
 @Injectable()
 export class AuthService {
   constructor(

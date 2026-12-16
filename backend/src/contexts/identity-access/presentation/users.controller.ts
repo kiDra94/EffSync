@@ -35,6 +35,10 @@ import { RolesGuard } from "./security/roles.guard";
 import { Permissions } from "./security/permissions.decorator";
 import { Roles } from "./security/roles.decorator";
 
+/**
+ * The routes of /api/users: the administration's user accounts, and /me for the
+ * user's own profile and settings.
+ */
 @ApiTags("users")
 @ApiBearerAuth()
 @ApiUnauthorizedResponse({ description: "Kein oder ungültiges Token" })

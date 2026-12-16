@@ -8,12 +8,17 @@ export interface Sender {
   username: string;
 }
 
+/** The sender's full name, else the username, else Jemand. */
 export function senderName(sender: Sender | null): string {
   return sender
     ? `${sender.firstname} ${sender.lastname}`.trim() || sender.username
     : "Jemand";
 }
 
+/**
+ * The notification text of a chat message: the sender and the first 80
+ * characters.
+ */
 export function chatNotificationText(name: string, message: string): string {
   const preview = message.substring(0, 80);
   return `💬 ${name}: ${preview}${message.length > 80 ? "..." : ""}`;

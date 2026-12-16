@@ -1,5 +1,9 @@
 import { apiClient } from './httpClient.js';
 
+/**
+ * The /auth and /users/me routes: sign-in and out, registration, the profile,
+ * the password, the sessions and two-factor sign-in.
+ */
 export const authApi = {
   login(credentials) {
     return apiClient.post('/auth/login', credentials)

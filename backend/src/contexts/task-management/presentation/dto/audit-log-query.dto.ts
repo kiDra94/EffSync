@@ -45,6 +45,7 @@ export class AuditLogQueryDto {
   @IsDate()
   to?: Date;
 
+  /** The page, from 1. */
   @ApiPropertyOptional({ default: 1, minimum: 1 })
   @IsOptional()
   @Type(() => Number)
@@ -52,6 +53,7 @@ export class AuditLogQueryDto {
   @Min(1)
   page?: number;
 
+  /** Entries per page, at most 100. */
   @ApiPropertyOptional({ default: 50, minimum: 1, maximum: 100 })
   @IsOptional()
   @Type(() => Number)

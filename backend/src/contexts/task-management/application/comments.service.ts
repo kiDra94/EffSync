@@ -22,7 +22,7 @@ const EXCERPT_LENGTH = 200;
 
 /**
  * Discussion comments on a task (decision Q16: the `comments` table) with
- * the @mention mail (T09), and since #161 (F13) the comment notification
+ * the `@mention` mail (T09), and since #161 (F13) the comment notification
  * and the comment mail to the people the task involves.
  */
 @Injectable()

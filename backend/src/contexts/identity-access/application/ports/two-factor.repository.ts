@@ -11,6 +11,7 @@ export abstract class TwoFactorRepository {
   abstract find(userId: number): Promise<TwoFactorRecord | null>;
   /** Stores a new secret that isn't enabled yet, replacing a pending one. */
   abstract savePending(userId: number, secretEncrypted: string): Promise<void>;
+  /** Switches two-factor sign-in on: the code from the app was right. */
   abstract markEnabled(userId: number, at: Date): Promise<void>;
   /** Whether there was a row to delete. */
   abstract delete(userId: number): Promise<boolean>;

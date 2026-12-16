@@ -2,8 +2,9 @@ import { IsNotEmpty, IsString, ValidateIf } from "class-validator";
 import { PartialType } from "@nestjs/mapped-types";
 import { CreateRoomDto } from "./create-room.dto";
 
+/** Body of PATCH /api/rooms/{id}: the fields to change. */
 export class UpdateRoomDto extends PartialType(CreateRoomDto) {
-  // optional, but never null or empty (review M36)
+  /** The new name; left out, it stays; never empty. */
   @ValidateIf((_, value) => value !== undefined)
   @IsString()
   @IsNotEmpty()

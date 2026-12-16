@@ -1,12 +1,12 @@
+// written out, so check:i18n sees every key in use
+const OPERATOR_KEYS = { AND: 'rule.AND', OR: 'rule.OR', XOR: 'rule.XOR', NOT: 'rule.NOT' };
+
 /**
  * #147 FE9 (frame 6-2): a completion rule (T105) as one line:
  * "Sensoren UND Server UND (Protokoll ODER Präsentation)". Groups inside a
  * group are bracketed; NOT stands in front of its operand. `t` translates
  * the operator keys rule.AND, rule.OR, rule.XOR and rule.NOT.
  */
-// written out, so check:i18n sees every key in use
-const OPERATOR_KEYS = { AND: 'rule.AND', OR: 'rule.OR', XOR: 'rule.XOR', NOT: 'rule.NOT' };
-
 export function ruleText(rule, tasks, t) {
     if (!rule) return '';
     // the seed and older rules keep the ids as strings ("21")

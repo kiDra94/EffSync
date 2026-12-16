@@ -35,6 +35,10 @@ const isMine = (task, userId) => {
 // a deadline as a number; without one the task sorts last
 const deadlineOf = (task) => (task.deadline ? new Date(task.deadline).getTime() : Infinity);
 
+/**
+ * The board's and the list's filters: search, status, priority, due date, own
+ * tasks and tag, then the sort order.
+ */
 export function useTaskFilters(tasks, searchQuery, filterStatus, sortBy, options = {}) {
     const filterPriority = options.filterPriority ?? ref('all');
     const filterDue = options.filterDue ?? ref('all');

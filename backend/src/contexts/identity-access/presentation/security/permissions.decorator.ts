@@ -25,6 +25,7 @@ import { PermissionFlag } from "../../domain/permission-flag";
  * - Permissions that are not yet valid (valid_from > NOW) are treated as invalid
  */
 export const PERMISSIONS_KEY = "permissions";
+/** The metadata key under which Permissions stores the flag it needs. */
 export const PERMISSION_FLAG_KEY = "permission_flag";
 
 /**

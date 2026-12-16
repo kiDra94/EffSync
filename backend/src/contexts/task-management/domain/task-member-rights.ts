@@ -54,6 +54,10 @@ export function effectiveTaskFlags(access: {
  */
 export type TaskEditAccess = "full" | "write" | "progress" | "none";
 
+/**
+ * How far the user may change the task, from the task and the tasks above it
+ * (the chain) and whether the user is an administrator.
+ */
 export function taskEditAccess(access: {
   userId: number;
   chain: TaskAccess[];

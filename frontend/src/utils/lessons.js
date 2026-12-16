@@ -8,8 +8,11 @@ import { myLessons } from '@/utils/calendar';
 
 const pad = (n) => String(n).padStart(2, '0');
 
-// FE11 review: the slots are read once, by the calendar's myLessons; the
-// signed-in user's id leaves their own name out (#153 FG1)
+/**
+ * Today's lessons; `now` marks the one going on (FE11). The slots are read
+ * once, by the calendar's myLessons; the signed-in user's id leaves their own
+ * name out (#153 FG1).
+ */
 export function todaysLessons(slots, now = new Date(), ownUserId = null) {
     const today = (now.getDay() + 6) % 7;
     const clock = `${pad(now.getHours())}:${pad(now.getMinutes())}`;

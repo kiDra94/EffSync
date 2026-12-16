@@ -33,6 +33,7 @@ import {
 import { CreateClassDto } from "./dto/create-class.dto";
 import { UpdateClassDto } from "./dto/update-class.dto";
 
+/** The routes of /api/classes: the classes, their students and teachers. */
 @ApiTags("classes")
 @ApiBearerAuth()
 @ApiUnauthorizedResponse({ description: "Kein oder ungültiges Token" })

@@ -11,6 +11,7 @@ import {
 
 /** One permission of the role and its R/W/X flags (decision I2: the permission's, for every role). */
 class RolePermissionEntryDto {
+  /** The permission, by its id (GET /api/permissions). */
   @ApiProperty({ example: 1 })
   @IsInt()
   @Min(1)
@@ -31,6 +32,10 @@ class RolePermissionEntryDto {
 
 /** PUT /roles/:id/permissions (T77, decision Q18, M35): the role's whole permission set. */
 export class SetRolePermissionsDto {
+  /**
+   * Every permission the role has afterwards; one that is left out is taken
+   * away.
+   */
   @ApiProperty({ type: [RolePermissionEntryDto] })
   @IsArray()
   @ValidateNested({ each: true })

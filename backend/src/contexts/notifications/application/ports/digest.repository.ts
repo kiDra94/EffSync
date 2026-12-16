@@ -15,6 +15,10 @@ export abstract class DigestRepository {
    * which the database sets, so they use its clock too (like #160's R1).
    */
   abstract now(): Promise<Date>;
+  /**
+   * The users who want the digest, with their address, frequency and last
+   * digest.
+   */
   abstract findSubscribers(): Promise<DigestSubscriber[]>;
   /** The user's unread notifications with from <= created_at < to, oldest first. */
   abstract findUnreadBetween(
@@ -22,5 +26,6 @@ export abstract class DigestRepository {
     from: Date,
     to: Date,
   ): Promise<DigestNotification[]>;
+  /** Remembers when the user got their last digest. */
   abstract markDigested(userId: number, at: Date): Promise<void>;
 }

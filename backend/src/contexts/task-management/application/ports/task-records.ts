@@ -19,7 +19,12 @@ type TaskRelations = {
   task_tags: { select: { tags: { select: { tag_id: true; name: true } } } };
 };
 
+/** A task's row. */
 export type TaskRecord = Prisma.tasksGetPayload<object>;
+/**
+ * A task with its creator, assignee, priority, parent, members, tags and
+ * counts.
+ */
 export type TaskWithRelations = Prisma.tasksGetPayload<{
   include: TaskRelations;
 }>;
@@ -27,19 +32,24 @@ export type TaskWithRelations = Prisma.tasksGetPayload<{
 export type TaskRow = TaskRecord &
   Partial<Omit<TaskWithRelations, keyof TaskRecord>>;
 
+/** The columns an update changes. */
 export type TaskChanges = Prisma.tasksUncheckedUpdateInput;
+/** A new task's columns. */
 export type NewTask = Prisma.tasksUncheckedCreateInput;
 
+/** A task and its parent, to walk up to the root. */
 export type ParentLinkRecord = {
   task_id: number;
   parent_task_id: number | null;
 };
 
+/** What deciding a completion needs: the status and the people. */
 export type TaskCompletionSnapshot = Pick<
   TaskRecord,
   "task_id" | "status" | "created_by" | "assigned_to"
 >;
 
+/** A member's profile: whether they are a student, and their roles. */
 export type ParticipantProfile = Prisma.usersGetPayload<{
   select: {
     user_id: true;
@@ -48,6 +58,7 @@ export type ParticipantProfile = Prisma.usersGetPayload<{
   };
 }>;
 
+/** A student's submission for a task and its grade. */
 export type StudentSubmission = Prisma.documentsGetPayload<{
   select: { document_id: true; graded_at: true; grade: true; feedback: true };
 }>;
@@ -76,8 +87,10 @@ export const TASK_SORT_KEYS = [
   "created_at",
   "updated_at",
 ] as const;
+/** A column GET /api/tasks sorts by. */
 export type TaskSortKey = (typeof TASK_SORT_KEYS)[number];
 
+/** One page of GET /api/tasks: relations, sorting, offset and size. */
 export interface TaskPageRequest {
   includeRelations: boolean;
   sortBy: TaskSortKey;

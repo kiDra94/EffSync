@@ -6,5 +6,6 @@ import { IsOptional, IsString } from "class-validator";
  * of one's own could take over another chat (SECURITY_REVIEW.md Vuln 1).
  */
 export class UpdateChatRoomDto {
+  /** The room's new name. */
   @IsString() @IsOptional() name?: string;
 }

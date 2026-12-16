@@ -5,7 +5,7 @@ const MENTIONABLE = /^\w+$/;
 const MAX_SHOWN = 8;
 
 /**
- * The @word being typed at the caret: its start (the @) and the letters after
+ * The `@word` being typed at the caret: its start (the @) and the letters after
  * it, or null. An @ inside a word (an e-mail address) starts no mention.
  */
 export function mentionAt(text, caret) {

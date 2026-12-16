@@ -24,6 +24,7 @@ import { PermissionFlag } from "../domain/permission-flag";
 import { RoleName } from "../domain/role-permissions";
 import { SetRolePermissionsDto } from "./dto/set-role-permissions.dto";
 
+/** The routes of /api/roles: the roles and their permissions. */
 @ApiTags("roles")
 @ApiBearerAuth()
 @ApiUnauthorizedResponse({ description: "Kein oder ungültiges Token" })

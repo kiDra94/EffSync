@@ -59,13 +59,26 @@ export abstract class ChatRoomRepository {
     creatorId: number,
     partnerId: number,
   ): Promise<ChatRoomRecord>;
+  /**
+   * Holds a transaction lock on the direct chat's hash, so two first
+   * messages don't create two rooms.
+   */
   abstract lockDirect(hash: string): Promise<void>;
+  /** The task's or class's public chat, the oldest if there are several. */
   abstract findLinked(link: ChatLink): Promise<ChatRoomRecord | null>;
+  /**
+   * Creates the task's or class's chat, owned by the task's creator or the
+   * class's head teacher.
+   */
   abstract createLinked(
     link: ChatLink,
     name: string,
     ownerId: number,
   ): Promise<ChatRoomRecord>;
+  /**
+   * Holds a transaction lock on the task or class, so two first calls don't
+   * create two chats.
+   */
   abstract lockLink(link: ChatLink): Promise<void>;
   /** Gives each user an active membership; returns those who got a new one. */
   abstract ensureMembers(roomId: number, userIds: number[]): Promise<number[]>;
@@ -80,6 +93,7 @@ export abstract class ChatRoomRepository {
     userId: number,
   ): Promise<MembershipRecord | null>;
   abstract addMember(roomId: number, userId: number): Promise<MembershipRecord>;
+  /** Sets left_at: the user has left the room, and their messages stay. */
   abstract endMembership(
     membership: MembershipRecord,
   ): Promise<MembershipRecord>;

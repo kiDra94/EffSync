@@ -27,6 +27,10 @@ export interface RolePermissionSummary {
   flags: number;
 }
 
+/**
+ * The user accounts: create, read, change and delete them, and the roles and
+ * permissions given to a single user.
+ */
 @Injectable()
 export class UsersService {
   constructor(

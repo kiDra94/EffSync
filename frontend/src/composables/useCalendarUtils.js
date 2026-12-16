@@ -1,3 +1,4 @@
+/** The Monday of the date's week. */
 export function getWeekStart(dateInput) {
   const date = new Date(dateInput);
   const day = date.getDay();
@@ -5,6 +6,7 @@ export function getWeekStart(dateInput) {
   return new Date(date.setDate(diff));
 }
 
+/** The date's ISO 8601 week number. */
 export function getIsoWeek(dateInput) {
   const date = new Date(dateInput);
   date.setHours(0, 0, 0, 0);
@@ -13,6 +15,9 @@ export function getIsoWeek(dateInput) {
   return 1 + Math.round(((date.getTime() - week1.getTime()) / 86400000 - 3 + ((week1.getDay() + 6) % 7)) / 7);
 }
 
+/**
+ * The date as YYYY-MM-DD in local time, or an empty string for an invalid date.
+ */
 export function formatDateKey(dateInput) {
   const date = new Date(dateInput);
   if (Number.isNaN(date.getTime())) return '';
@@ -23,6 +28,10 @@ export function formatDateKey(dateInput) {
   return `${year}-${month}-${day}`;
 }
 
+/**
+ * The date moved to the day of a YYYY-MM-DD key, keeping its time of day: a
+ * task dragged to another day of the calendar.
+ */
 export function setDateKeepingTime(originalDateInput, targetDateKey) {
   const [targetYear, targetMonth, targetDay] = targetDateKey.split('-').map(Number);
   const base = originalDateInput ? new Date(originalDateInput) : new Date();
@@ -51,6 +60,7 @@ export function shiftDateKey(dateKey, days) {
   return formatDateKey(new Date(year, month - 1, day + days));
 }
 
+/** The seven days from the week's start, each with its date and key. */
 export function getWeekDays(weekStartInput) {
   return Array.from({ length: 7 }).map((_, index) => {
     const date = new Date(weekStartInput);

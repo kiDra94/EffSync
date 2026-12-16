@@ -7,6 +7,10 @@ interface TrendRow {
   completed_at: Date | null;
 }
 
+/**
+ * Created and completed tasks per week or month, with the labels of the chart's
+ * axis.
+ */
 export interface TrendSeries {
   period: TrendPeriod;
   labels: string[];

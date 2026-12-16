@@ -61,6 +61,10 @@ import {
   setRefreshCookie,
 } from "./security/refresh-cookie";
 
+/**
+ * The routes of /api/auth: register, confirm the e-mail, sign in with a
+ * password or Google, two-factor, refresh, sign out, and the password routes.
+ */
 @ApiTags("auth")
 @Controller("auth")
 export class AuthController {

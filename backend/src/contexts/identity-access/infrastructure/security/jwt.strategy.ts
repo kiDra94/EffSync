@@ -7,6 +7,10 @@ import type { AuthenticatedUser } from "../../application/authenticated-user";
 import { ConfigService } from "@nestjs/config";
 import { jwtSecret } from "../jwt.config";
 
+/**
+ * Checks the bearer token on every request and loads the user's role and
+ * permissions from the database, so a change takes effect at once.
+ */
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(

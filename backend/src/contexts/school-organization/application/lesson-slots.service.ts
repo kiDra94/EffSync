@@ -35,6 +35,10 @@ const PLACEMENT = [
   "end_time",
 ] as const;
 
+/**
+ * The lessons of a timetable; a lesson may not overlap another one in the same
+ * class, room or with the same teacher.
+ */
 @Injectable()
 export class LessonSlotService {
   constructor(

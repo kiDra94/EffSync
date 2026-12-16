@@ -1,25 +1,20 @@
 import { RoleName } from "../../domain/role-permissions";
 import { SetMetadata } from "@nestjs/common";
 
+/** The metadata key under which Roles stores an endpoint's roles. */
+export const ROLES_KEY = "roles";
+
 /**
- * @Roles() Decorator
+ * The roles an endpoint requires, checked by RolesGuard; one of them is
+ * enough, and none means RolesGuard lets everyone through.
  *
- * Used together with RolesGuard.
- * Defines the roles an endpoint requires.
- *
- * Examples:
- * @Roles(RoleName.TEACHER)
- * @Roles(RoleName.ADMIN, RoleName.SUPERUSER)
- * @Roles()  // empty array = no RolesGuard protection
- *
- * Usage in a controller:
+ * ```ts
  * @Get()
  * @UseGuards(JwtAuthGuard, RolesGuard)
  * @Roles(RoleName.TEACHER, RoleName.ADMIN)
  * async findAll() {
- *   // Only users with the role Teacher OR Admin can call this endpoint
+ *   // only a Teacher or an Admin gets here
  * }
+ * ```
  */
-export const ROLES_KEY = "roles";
-
 export const Roles = (...roles: RoleName[]) => SetMetadata(ROLES_KEY, roles);

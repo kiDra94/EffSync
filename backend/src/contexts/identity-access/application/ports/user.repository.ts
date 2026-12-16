@@ -13,6 +13,7 @@ import type {
   UserWithRoles,
 } from "./identity-records";
 
+/** A new account's fields. */
 export interface NewUser {
   email: string;
   username: string;
@@ -25,6 +26,10 @@ export interface NewUser {
   email_verified_at?: Date | null;
 }
 
+/**
+ * What PATCH /api/users/{id} and /me change: names, e-mail and username, never
+ * the password or the Google id.
+ */
 export type UserChanges = Partial<
   Omit<NewUser, "password_hash" | "google_id" | "email_verified_at">
 >;

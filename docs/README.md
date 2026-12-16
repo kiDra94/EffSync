@@ -1,17 +1,20 @@
 # EffSync manuals
 
-The user manual (German and English) and the operations manual (English) of EffSync, built with [VitePress](https://vitepress.dev) and served by a container of their own under `/help/` (issues #49 and #50, plan in [DOCS_GOALS.md](../DOCS_GOALS.md)).
+The user manual (German and English) and the operations manual (English) of EffSync, built with [VitePress](https://vitepress.dev) and served by a container of their own under `/help/` (issues #49 and #50, plan in [DOCS_GOALS.md](../DOCS_GOALS.md); the operations manual rebuilt in #180, plan in [OPS_DOCS_GOALS.md](../OPS_DOCS_GOALS.md)).
 
 | Path | What |
 |---|---|
 | `src/manual/` | user manual, German (`/help/manual/…`) |
 | `src/en/manual/` | user manual, English (`/help/en/manual/…`) |
-| `src/en/operations/` | operations manual, English (`/help/en/operations/…`); in the image only with `DOCS_OPERATIONS=true` |
+| `src/en/operations/` | operations manual, English (`/help/en/operations/…`); in the image only with `DOCS_OPERATIONS=true`. `tutorial/`, `how-to/` (the runbooks), `reference/`, `explanation/` |
+| `src/en/operations/reference/configuration.md`, `api/`, `code/` | generated, see [The generated references](#the-generated-references) |
+| `openapi.json`, `typedoc/` | the backend's OpenAPI document, and TypeDoc's settings for the code reference |
 | `src/public/` | logo and screenshots |
 | `.vitepress/config.mts`, `sidebar.ts` | site settings and the page order |
 | `.vitepress/helpApi.ts` | the help API (`api/v1/pages.json`), written at build time |
 | `.vitepress/theme/` | the `<Ui>` component and the colors |
 | `scripts/security-headers.mjs` | the container's CSP, with the hashes of VitePress's inline scripts |
+| `scripts/gen-*.mjs`, `scripts/lib/` | the generators of the references and the page checks, with their tests (`npm test`) |
 
 ## Running it
 
@@ -47,6 +50,23 @@ magick /tmp/shots/teacher-tasks-board-en-dark-1280.png -quality 80 \
 ```
 
 Every screenshot exists twice, light and dark from the same run, and the manual shows the one that fits the reader's theme: a Markdown image `![…](/screenshots/en/tasks-board.webp)` renders both pictures, the dark twin from `dark/` (`.vitepress/screenshots.ts`), and the CSS hides the other one. The build fails when a dark twin is missing; `check:pages` checks that every page shows both. 1280 px wide (390 px for a phone, with `-phone` in the name), WebP at quality 80, the same file name in both languages. The script sets the language through the seed users' settings and puts them back afterwards.
+
+## The operations manual
+
+Its pages follow [Diátaxis](https://diataxis.fr): a tutorial (the first installation), how-to guides (the runbooks), reference and explanation. Every runbook names in its front matter who owns it (`owner`) and when its steps were last walked through on a real stack (`lastChecked`, a date); `check:pages -- --complete` fails without them. After walking a runbook through again, set its date.
+
+### The generated references
+
+Three parts of the reference are generated from the code and committed, since the docs image is built from `docs/` alone. CI generates each again and fails if the committed pages differ.
+
+| Pages | Source | Generate | Check |
+|---|---|---|---|
+| `reference/configuration.md` | the comments in `.env.prod.example` | `npm run gen:config` | `npm run check:config`; also fails on a variable that `docker-compose.prod.yml` takes from `.env.prod` but the example lacks, or that the backend reads without a reason to stay unset |
+| `openapi.json` | the backend's controllers and DTOs | `cd ../backend && npm run openapi:export` | CI: `git diff --exit-code -- docs/openapi.json` |
+| `reference/api/` | `openapi.json`, one page per tag | `npm run gen:api` | `npm run check:api`; also fails on a DTO field or parameter without a description (a `/** */` comment on the field) |
+| `reference/code/` | the doc comments in `backend/src` and `frontend/src/{api,stores,composables,utils}`, with TypeDoc | `npm run gen:code` | `npm run check:code`; also fails on an exported class, function, type or variable without a doc comment, and on any TypeDoc warning |
+
+So after a change to an API route or a DTO: `openapi:export`, then `gen:api`. After a change to exported code or its comments: `gen:code` (it needs `npm ci` in `backend/` and `frontend/`, for their types). Methods and properties need a comment only where their name doesn't say it all.
 
 ## The help API
 
