@@ -75,4 +75,4 @@ The exact split can still change while the content is being moved. What does not
 - [x] `docs/README.md`: how to regenerate the reference
 - [x] docs build, `check:pages`; backend lint, tsc, knip; frontend lint, knip
 - [x] Docker: docs image with `DOCS_OPERATIONS=true` builds and serves the new pages
-- [ ] your manual check
+- [x] your manual check

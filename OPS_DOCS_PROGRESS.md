@@ -86,3 +86,7 @@ Docs: build, `check:config`, `check:pages --complete` (now green: 14 runbooks wi
 - `docs/README.md`: the operations manual's structure, the runbooks' front matter, and a table of the generated references (source, generate, check). README.md and README.de.md describe the rebuilt manual.
 - Found with the docs image (`DOCS_OPERATIONS=true`, served and requested): every runbook said "not walked through yet" despite its date. YAML reads an unquoted `2026-12-15` as a Date, and the page data carries it as `2026-12-15T00:00:00.000Z`, which the component's pattern refused; `check:pages` reads the front matter as text and so didn't see it. `RunbookMeta.vue` takes both now; the built pages show the date.
 - Green: docs tests (25), check:config, check:api, check:code, build, check:pages --complete (462 pages, 14 runbooks with a date); the docs image builds and serves the tutorial, the runbooks, the configuration, the API and the code pages.
+
+## 2026-12-17 – Manual check
+
+- The user went through the operations manual in the docs dev server (`DOCS_OPERATIONS=true`): the tutorial, the runbooks with owner and date, the REST API and code references, search and dark mode. Passed.
