@@ -4,7 +4,6 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import type { Prisma } from "@prisma/client";
 import {
   PermissionFlag,
   PermissionsService,
@@ -13,6 +12,7 @@ import {
 import { UnitOfWork } from "../../../shared/application/unit-of-work";
 import {
   buildTree,
+  changedTaskFields,
   findRootId,
   involvedUsers,
   isCompletionWithoutFullProgress,
@@ -20,6 +20,7 @@ import {
   mayChangeLockedTask,
   wouldCreateCycle,
 } from "../domain/task";
+import { fieldsBeyondAccess } from "../domain/task-member-rights";
 import { TaskActivityLogService } from "./activity-log.service";
 import { assertNotGhostAssignee, validTags } from "./task-input-checks";
 import { ActivityLogRepository } from "./ports/activity-log.repository";
@@ -27,6 +28,7 @@ import { CommentRepository } from "./ports/comment.repository";
 import type { TaskRecord, TaskRow } from "./ports/task-records";
 import { TaskRepository } from "./ports/task.repository";
 import { TaskCompletionService } from "./task-completion.service";
+import { TaskMembersService } from "./task-members.service";
 import { TaskNotificationsService } from "./task-notifications.service";
 import { TaskVisibilityService } from "./task-visibility.service";
 import { TaskTemplatesService } from "./task-templates.service";
@@ -57,6 +59,7 @@ export class TaskService {
     private readonly notifications: TaskNotificationsService,
     private readonly visibility: TaskVisibilityService,
     private readonly templates: TaskTemplatesService,
+    private readonly members: TaskMembersService,
   ) {}
 
   async create(input: CreateTaskInput, userId: number) {
@@ -239,6 +242,9 @@ export class TaskService {
         "Task ist gesperrt und kann nicht bearbeitet werden. Nur der Task-Ersteller kann einen gesperrten Task ändern.",
       );
     }
+    if (userId !== undefined) {
+      await this.assertMayChange(task, input, userId);
+    }
 
     const {
       parent_task_id,
@@ -273,9 +279,7 @@ export class TaskService {
         priority_id,
         deadline: taskData.deadline ? new Date(taskData.deadline) : undefined,
         updated_at: new Date(),
-        completion_rule: completion_rule
-          ? (completion_rule as unknown as Prisma.InputJsonValue)
-          : undefined,
+        completion_rule: completion_rule || undefined,
       });
 
       if (descendantIds.length > 0) {
@@ -299,6 +303,29 @@ export class TaskService {
     });
     await this.announceUpdate(task, updated, parentChanges, userId);
     return updated;
+  }
+
+  /**
+   * Who may change which field (#174 SR5, decision S1): the whole update is
+   * refused when one changed field is beyond the requester's access.
+   */
+  private async assertMayChange(
+    task: TaskRecord,
+    input: UpdateTaskInput,
+    userId: number,
+  ) {
+    const access = await this.members.editAccess(userId, task.task_id);
+    const beyond = fieldsBeyondAccess(
+      access,
+      changedTaskFields(task, input as Record<string, unknown>),
+    );
+    if (access === "none" || beyond.length > 0) {
+      throw new ForbiddenException(
+        access === "none"
+          ? "You may not change this task"
+          : `You may not change: ${beyond.join(", ")}`,
+      );
+    }
   }
 
   /**
@@ -440,11 +467,6 @@ export class TaskService {
       parent_task_id: newParentId,
       updated_at: new Date(),
     });
-  }
-
-  async getDocuments(taskId: number) {
-    await this.findOne(taskId, false);
-    return this.tasks.findDocuments(taskId);
   }
 
   /** The discussion comments, oldest first (decision Q16: `comments`). */

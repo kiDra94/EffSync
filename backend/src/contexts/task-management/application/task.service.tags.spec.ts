@@ -46,6 +46,7 @@ describe("TaskService tags", () => {
       { taskAssigned: jest.fn(), statusChanged: jest.fn() } as never,
       {} as never,
       templates as never,
+      { editAccess: jest.fn().mockResolvedValue("full") } as never,
     );
   });
 

@@ -41,9 +41,17 @@ describe('TaskDetailPanel', () => {
     expect(wrapper.find('h2').text()).toBe('Projekt Wetterstation')
     expect(wrapper.find('.deadline__left').text()).toBe('Noch 1 Tag, 9 Std.')
     const meta = wrapper.findAll('.meta dt').map((d) => d.text())
-    expect(meta).toEqual(['Status', 'Priorität', 'Fortschritt', 'Erstellt von', 'Tags'])
+    expect(meta).toEqual(['Status', 'Priorität', 'Fortschritt', 'Erstellt von', 'Zugewiesen an', 'Tags'])
     expect(wrapper.find('.meta').text()).toContain('Anna Lehrerin')
     expect(wrapper.find('.detail__description').text()).toBe('Baut eine Wetterstation.')
+  })
+
+  // #179 (finding 7): the assignee in the meta list
+  it('names the assignee, and a dash without one', async () => {
+    const assignee = (wrapper) => wrapper.find('[data-test="assignee"]').text()
+    expect(assignee(await mountAt(1, { tasks: [{ ...task, users_tasks_assigned_toTousers: { firstname: 'Felix', lastname: 'Fuchs' } }] }))).toContain('Felix Fuchs')
+    document.body.innerHTML = ''
+    expect(assignee(await mountAt(1, { tasks: [{ ...task, assigned_to: null }] }))).toBe('–')
   })
 
   it('loads a task that is not in the list from the server', async () => {
@@ -100,8 +108,21 @@ describe('TaskDetailPanel', () => {
       return [...document.querySelectorAll('[role="menuitem"]')].map((i) => i.textContent.trim())
     }
     expect(await items({ role: 'teacher', userId: 2 })).toEqual(['Bearbeiten', 'Als Vorlage speichern', 'Löschen'])
-    expect(await items({ role: 'student', userId: 4 })).toEqual(['Bearbeiten'])
+    // #174 SR5: the assignee doesn't edit the task, a member with W does
+    expect(await items({ role: 'student', userId: 4 })).toEqual([])
+    const withWriter = [{ ...task, task_members: [{ user_id: 6, flags: 6 }] }]
+    expect(await items({ role: 'student', userId: 6, tasks: withWriter })).toEqual(['Bearbeiten'])
     expect(await items({ role: 'student', userId: 8 })).toEqual([])
+  })
+
+  // #174 SR5 (decision S1): the status is everybody's on the task, the rest isn't
+  it('lets the assignee change the status but not the priority', async () => {
+    const assignee = await mountAt(1, { role: 'student', userId: 4 })
+    expect(assignee.find('[data-test="status"] .ui-menu__button').exists()).toBe(true)
+    expect(assignee.find('[data-test="priority"] .ui-menu__button').exists()).toBe(false)
+    document.body.innerHTML = ''
+    const outsider = await mountAt(1, { role: 'teacher', userId: 3 })
+    expect(outsider.find('[data-test="status"] .ui-menu__button').exists()).toBe(false)
   })
 
   it('saves a template from the task', async () => {

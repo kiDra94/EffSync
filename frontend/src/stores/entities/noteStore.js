@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { fetchNotes, updateNote, createNote, deleteNote, shareNote } from '../../api/notes';
 
+/** The user's notes: load, create, change, delete and share them. */
 export const useNoteStore = defineStore('note', () => {
     const notes = ref([])
 

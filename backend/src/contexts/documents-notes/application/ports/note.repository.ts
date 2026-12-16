@@ -20,6 +20,10 @@ type NoteRecord = Prisma.notesGetPayload<object>;
 export type NoteRow = NoteRecord &
   Partial<Omit<NoteWithRelations, keyof NoteRecord>>;
 
+/**
+ * A note's fields as they are stored; the creator and the time come from the
+ * repository.
+ */
 export type NoteData = Omit<
   Prisma.notesUncheckedCreateInput,
   "note_id" | "created_by" | "created_at"

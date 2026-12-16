@@ -10,6 +10,7 @@ import {
   UserChanges,
   UserRepository,
 } from "../../application/ports/user.repository";
+import { ROLE_NAMES } from "../../application/role-names";
 
 // by role id, so login and JwtStrategy take the same first role (review M37)
 const WITH_ROLES = {
@@ -20,6 +21,13 @@ const ROLE_WITH_PERMISSIONS = {
     include: { roles_permissions: { include: { permissions: true } } },
   },
 } as const;
+
+/**
+ * #174 SR1: PrismaService omits the password hash and the Google id from
+ * every user row; the account's own queries ask for them back, the services
+ * strip them before an answer (publicUser).
+ */
+const WITH_SECRETS = { password_hash: false, google_id: false } as const;
 
 /** UserRepository on Prisma; the queries are the ones UsersService/AuthService made before M11. */
 @Injectable()
@@ -34,7 +42,9 @@ export class PrismaUserRepository extends UserRepository {
 
   // joins an open unit of work: an admin's new account gets its role with it (review M35)
   create(data: NewUser) {
-    return takenAsConflict(this.db().users.create({ data }));
+    return takenAsConflict(
+      this.db().users.create({ data, omit: WITH_SECRETS }),
+    );
   }
 
   async isTaken(username: string, email: string) {
@@ -47,21 +57,31 @@ export class PrismaUserRepository extends UserRepository {
   }
 
   findById(userId: number) {
-    return this.prisma.users.findUnique({ where: { user_id: userId } });
+    return this.prisma.users.findUnique({
+      where: { user_id: userId },
+      omit: WITH_SECRETS,
+    });
   }
 
   findByEmail(email: string) {
-    return this.prisma.users.findUnique({ where: { email: email } });
+    return this.prisma.users.findUnique({
+      where: { email: email },
+      omit: WITH_SECRETS,
+    });
   }
 
   findByUsername(username: string) {
-    return this.prisma.users.findUnique({ where: { username: username } });
+    return this.prisma.users.findUnique({
+      where: { username: username },
+      omit: WITH_SECRETS,
+    });
   }
 
   findByIdWithRoles(userId: number) {
     return this.prisma.users.findUnique({
       where: { user_id: userId },
       include: WITH_ROLES,
+      omit: WITH_SECRETS,
     });
   }
 
@@ -80,6 +100,7 @@ export class PrismaUserRepository extends UserRepository {
     return this.prisma.users.findFirst({
       where: { username },
       include: WITH_ROLES,
+      omit: WITH_SECRETS,
     });
   }
 
@@ -87,6 +108,7 @@ export class PrismaUserRepository extends UserRepository {
     return this.prisma.users.findFirst({
       where: { email: { equals: email, mode: "insensitive" } },
       include: WITH_ROLES,
+      omit: WITH_SECRETS,
     });
   }
 
@@ -94,13 +116,25 @@ export class PrismaUserRepository extends UserRepository {
     return this.prisma.users.findUnique({
       where: { google_id: googleId },
       include: WITH_ROLES,
+      omit: WITH_SECRETS,
     });
   }
 
-  async linkGoogleId(userId: number, googleId: string) {
-    await this.prisma.users.update({
+  async linkGoogleAccount(userId: number, googleId: string) {
+    await this.db().users.update({
       where: { user_id: userId },
-      data: { google_id: googleId },
+      data: {
+        google_id: googleId,
+        password_hash: null,
+        email_verified_at: new Date(),
+      },
+    });
+  }
+
+  async confirmEmail(userId: number) {
+    await this.db().users.update({
+      where: { user_id: userId },
+      data: { email_verified_at: new Date() },
     });
   }
 
@@ -114,6 +148,8 @@ export class PrismaUserRepository extends UserRepository {
         username: true,
         email: true,
         user_avatars: AVATAR_VERSION,
+        // #153 FG3 (G6): the role names, by role id like the login (M37)
+        user_roles: ROLE_NAMES,
       },
     });
   }
@@ -145,13 +181,19 @@ export class PrismaUserRepository extends UserRepository {
         user_avatars: AVATAR_VERSION,
         user_roles: { include: { roles: true } },
         user_permissions: { include: { permissions: true } },
+        // #179 (finding 2): whether 2FA is on, never the secret
+        user_two_factor: { select: { enabled_at: true } },
       },
     });
   }
 
   update(userId: number, changes: UserChanges) {
     return takenAsConflict(
-      this.prisma.users.update({ where: { user_id: userId }, data: changes }),
+      this.prisma.users.update({
+        where: { user_id: userId },
+        data: changes,
+        omit: WITH_SECRETS,
+      }),
     );
   }
 
@@ -160,6 +202,7 @@ export class PrismaUserRepository extends UserRepository {
     return (this.unitOfWork?.client() ?? this.prisma).users.update({
       where: { user_id: userId },
       data: { password_hash: passwordHash },
+      omit: WITH_SECRETS,
     });
   }
 
@@ -174,7 +217,10 @@ export class PrismaUserRepository extends UserRepository {
     // the row, so they wait for the deletion; so does a second deletion (the
     // teacher row is school-organization's lock, M22)
     await db.$queryRaw`SELECT 1 FROM "users" WHERE "user_id" = ${userId} FOR UPDATE`;
-    return db.users.findUnique({ where: { user_id: userId } });
+    return db.users.findUnique({
+      where: { user_id: userId },
+      omit: WITH_SECRETS,
+    });
   }
 
   async anonymizeAndDelete(userId: number) {
@@ -184,7 +230,10 @@ export class PrismaUserRepository extends UserRepository {
     await tx.user_roles.deleteMany({ where: { user_id: userId } });
 
     // user_permissions, email_*, refresh_tokens and task_members cascade
-    return tx.users.delete({ where: { user_id: userId } });
+    return tx.users.delete({
+      where: { user_id: userId },
+      omit: WITH_SECRETS,
+    });
   }
 
   findRoleById(roleId: number) {

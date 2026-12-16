@@ -1,10 +1,6 @@
 # IDEs and Editors
 *.dbdiagram
 .vscode/
-!.vscode/settings.json
-!.vscode/tasks.json
-!.vscode/launch.json
-!.vscode/extensions.json
 .idea/
 .DS_Store
 Thumbs.db
@@ -13,6 +9,8 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+# the template of the Docker setup (#173); .env.prod stays ignored
+!.env.prod.example
 # test-only values for the disposable E2E database (backend/docker-compose.test.yml)
 !.env.test
 
@@ -56,3 +54,6 @@ temp/
 
 # Claude Code: local settings and session files
 .claude/
+
+# database dumps of `docker compose … run --rm backup` (#173)
+/backups/

@@ -50,4 +50,14 @@ describe('ChatMessage', () => {
     await flushPromises()
     expect(documentStore.fetchDocumentBinary).toHaveBeenCalledWith(12)
   })
+
+  // #160 RT2: "Gelesen" next to the own message's time, or alone inside a run
+  it('says "Gelesen" under an own message the other person has read', () => {
+    const last = mount(ChatMessage, { props: { message: message({ user_id: 2 }), own: true, last: true, seen: true, now } })
+    expect(last.find('.chat-msg__time').text()).toBe('08:52 · Gelesen')
+    const inside = mount(ChatMessage, { props: { message: message({ user_id: 2 }), own: true, last: false, seen: true, now } })
+    expect(inside.find('.chat-msg__time').text()).toBe('Gelesen')
+    const unseen = mount(ChatMessage, { props: { message: message({ user_id: 2 }), own: true, last: false, now } })
+    expect(unseen.find('.chat-msg__time').exists()).toBe(false)
+  })
 })

@@ -73,8 +73,9 @@ describe("UsersController", () => {
 
   // decision Q8d (M32): the admin reset deletes the user's TOTP secret
   it("resets a user's 2FA", async () => {
-    await controller.resetTwoFactor(4);
+    await controller.resetTwoFactor(4, { user: { userId: 1 } } as never);
 
-    expect(mockTwoFactor.reset).toHaveBeenCalledWith(4);
+    // #174 SR9: with the acting user, for the Superuser check
+    expect(mockTwoFactor.reset).toHaveBeenCalledWith(4, 1);
   });
 });

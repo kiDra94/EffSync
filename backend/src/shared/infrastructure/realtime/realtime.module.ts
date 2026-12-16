@@ -2,6 +2,7 @@ import { Global, Module } from "@nestjs/common";
 import {
   RealtimeChannelRegistry,
   RealtimePublisher,
+  RealtimeSessions,
 } from "../../application/realtime";
 import { SocketIoRealtime } from "./socket-io-realtime";
 
@@ -16,7 +17,8 @@ import { SocketIoRealtime } from "./socket-io-realtime";
     SocketIoRealtime,
     RealtimeChannelRegistry,
     { provide: RealtimePublisher, useExisting: SocketIoRealtime },
+    { provide: RealtimeSessions, useExisting: SocketIoRealtime },
   ],
-  exports: [RealtimePublisher, RealtimeChannelRegistry],
+  exports: [RealtimePublisher, RealtimeChannelRegistry, RealtimeSessions],
 })
 export class RealtimeModule {}

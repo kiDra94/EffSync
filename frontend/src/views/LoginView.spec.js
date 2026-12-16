@@ -13,10 +13,16 @@ vi.mock('vue-router', () => ({
   useRoute: () => route,
 }))
 
+const pendingChallenge = { value: null }
 vi.mock('@/stores/authStore', () => ({
   useAuthStore: () => ({
     login: loginMock,
     completeTwoFactorLogin: completeMock,
+    takeTwoFactorChallenge: () => {
+      const challenge = pendingChallenge.value
+      pendingChallenge.value = null
+      return challenge
+    },
   }),
 }))
 
@@ -124,15 +130,30 @@ describe('LoginView (Google OAuth)', () => {
     expect(wrapper.text()).toContain('Zu viele Versuche. Bitte warte eine Minute.')
   })
 
+  // #179 (finding 1, D1): five failed sign-ins lock the account for 15
+  // minutes, which the page says instead of "a minute"
+  it('says that the account is locked for 15 minutes', async () => {
+    loginMock.mockRejectedValue(Object.assign(new Error('Zu viele Anfragen. Bitte warte kurz.'), {
+      rateLimited: true,
+      response: { status: 429, data: { error: 'ACCOUNT_LOCKED' } },
+    }))
+    const wrapper = await signInWithPassword()
+
+    expect(wrapper.text()).toContain('Zu viele Fehlversuche für dieses Konto. Bitte warte 15 Minuten.')
+    expect(wrapper.text()).not.toContain('Bitte warte eine Minute.')
+  })
+
   // review M32: the Google callback hands a 2FA user's challenge over
   it('opens at the code step with a challenge from the Google callback', async () => {
-    sessionStorage.setItem('twoFactorChallenge', 'google.challenge')
+    // #149 CK3: through the auth store's memory, not sessionStorage
+    pendingChallenge.value = 'google.challenge'
     completeMock.mockResolvedValue({})
     const { default: LoginView } = await import('./LoginView.vue')
     const wrapper = mount(LoginView, { global: { stubs: { RouterLink: true } } })
     await flushPromises()
 
-    expect(sessionStorage.getItem('twoFactorChallenge')).toBeNull()
+    expect(pendingChallenge.value).toBeNull()
+    expect(sessionStorage.length).toBe(0)
     await wrapper.find('input[autocomplete="one-time-code"]').setValue('123456')
     await wrapper.find('form').trigger('submit')
     await flushPromises()
@@ -198,12 +219,42 @@ describe('LoginView (Google OAuth)', () => {
     expect(wrapper.find('[role="alert"]').text()).toContain('Benutzername, E-Mail oder Passwort ist falsch.')
   })
 
+  // #174 SR10: the password was right, the address isn't confirmed yet
+  it('asks an unconfirmed account to confirm its address (403)', async () => {
+    loginMock.mockRejectedValue({ response: { status: 403, data: { error: 'EMAIL_NOT_VERIFIED' } } })
+    const wrapper = await signInWithPassword()
+    expect(wrapper.find('[role="alert"]').text()).toContain('Bitte bestätige zuerst deine E-Mail-Adresse.')
+    expect(pushMock).not.toHaveBeenCalled()
+  })
+
+  it('keeps another 403 generic', async () => {
+    loginMock.mockRejectedValue({ response: { status: 403, data: { message: 'Origin' } } })
+    const wrapper = await signInWithPassword()
+    expect(wrapper.find('[role="alert"]').text()).not.toContain('bestätige')
+  })
+
   it('shows a failed Google sign-in that came back from the callback', async () => {
     route.query = { error: 'google' }
     const wrapper = await mountLogin()
     expect(wrapper.find('[role="alert"]').text()).toContain('Die Anmeldung mit Google hat nicht geklappt.')
     // a reload doesn't show it again
     expect(replaceMock).toHaveBeenCalledWith({ query: {} })
+  })
+
+  // #152 decision C4: an account conflict says why trying again won't help
+  it('explains a Google account that matches no free account', async () => {
+    route.query = { error: 'google-account' }
+    const wrapper = await mountLogin()
+    const alert = wrapper.find('[role="alert"]').text()
+    expect(alert).toContain('Dieses Google-Konto passt zu keinem freien Konto.')
+    expect(alert).not.toContain('versuche es noch einmal')
+    expect(replaceMock).toHaveBeenCalledWith({ query: {} })
+  })
+
+  it.each(['something', 'constructor'])('ignores the unknown error %s in the address', async (name) => {
+    route.query = { error: name }
+    const wrapper = await mountLogin()
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   })
 
   it('says the server is not reachable instead of showing a raw network error', async () => {

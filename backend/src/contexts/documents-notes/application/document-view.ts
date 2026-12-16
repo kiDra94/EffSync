@@ -42,6 +42,8 @@ export function toDocumentView(
 ) {
   const {
     file_blob: _blob,
+    // #174 SR11 (L5): where an old upload lies on the disk is nobody's business
+    file_path: _path,
     document_shares: _shares,
     ...safeDocument
   } = document;

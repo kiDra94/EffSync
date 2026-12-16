@@ -110,6 +110,10 @@
     "permissions": "Meine Rechte",
     "logout": "Abmelden"
   },
+  "help": {
+    "link": "Hilfe",
+    "newTab": " (öffnet in einem neuen Tab)"
+  },
   "role": {
     "student": "Schüler",
     "teacher": "Lehrer",
@@ -167,7 +171,19 @@
       "confirm": "Passwort bestätigen",
       "rule": "7 bis 32 Zeichen",
       "submit": "Konto erstellen",
-      "haveAccount": "Schon ein Konto?"
+      "haveAccount": "Schon ein Konto?",
+      "sentTitle": "Postfach prüfen",
+      "sentLead": "Wir haben eine E-Mail an {email} geschickt.",
+      "sent": "Bestätige darin deine Adresse, dann kannst du dich anmelden. Der Link ist 24 Stunden gültig.",
+      "invalid": {
+        "firstnameShort": "Der Vorname ist zu kurz: mindestens {min} Zeichen.",
+        "lastnameShort": "Der Nachname ist zu kurz: mindestens {min} Zeichen.",
+        "usernameShort": "Der Benutzername ist zu kurz: mindestens {min} Zeichen.",
+        "usernameLong": "Der Benutzername ist zu lang: höchstens {max} Zeichen.",
+        "email": "Gib eine gültige E-Mail-Adresse ein.",
+        "passwordShort": "Das Passwort ist zu kurz: mindestens {min} Zeichen.",
+        "passwordLong": "Das Passwort ist zu lang: höchstens {max} Zeichen."
+      }
     },
     "forgot": {
       "title": "Passwort vergessen?",
@@ -178,7 +194,8 @@
     },
     "reset": {
       "title": "Neues Passwort setzen",
-      "lead": "Google hat bestätigt, dass du es bist.",
+      "leadGoogle": "Google hat bestätigt, dass du es bist.",
+      "leadMail": "Wähle ein neues Passwort für dein Konto.",
       "password": "Neues Passwort",
       "submit": "Passwort speichern",
       "done": "Passwort geändert. Du wirst gleich zur Anmeldung geleitet.",
@@ -194,13 +211,23 @@
       "code": "Der Code ist falsch oder abgelaufen.",
       "codeFormat": "Der Code hat 6 Ziffern.",
       "tooMany": "Zu viele Versuche. Bitte warte eine Minute.",
+      "accountLocked": "Zu viele Fehlversuche für dieses Konto. Bitte warte 15 Minuten.",
       "invalid": "Bitte prüfe deine Eingaben.",
       "generic": "Etwas ist schiefgelaufen. Bitte versuche es noch einmal.",
       "later": "Etwas ist schiefgelaufen. Bitte versuche es später noch einmal.",
       "mismatch": "Die Passwörter stimmen nicht überein.",
       "google": "Die Anmeldung mit Google hat nicht geklappt. Bitte versuche es noch einmal.",
+      "googleAccount": "Dieses Google-Konto passt zu keinem freien Konto. Melde dich mit Benutzername und Passwort an oder wende dich an die Administration.",
       "offline": "Der Server ist gerade nicht erreichbar. Bitte prüfe deine Verbindung.",
-      "length": "Das Passwort muss 7 bis 32 Zeichen lang sein."
+      "length": "Das Passwort muss 7 bis 32 Zeichen lang sein.",
+      "unverified": "Bitte bestätige zuerst deine E-Mail-Adresse. Wir haben dir den Link noch einmal geschickt."
+    },
+    "verify": {
+      "title": "E-Mail bestätigen",
+      "checking": "Wir prüfen deinen Link …",
+      "done": "Deine E-Mail-Adresse ist bestätigt. Du kannst dich jetzt anmelden.",
+      "badLink": "Der Link ist ungültig oder abgelaufen. Melde dich mit deinem Passwort an, dann schicken wir dir einen neuen.",
+      "toLogin": "Zur Anmeldung"
     }
   },
   "dashboard": {
@@ -262,10 +289,14 @@
     "save": "Speichern",
     "quickNoteSaved": "In den Notizen gespeichert.",
     "quickNoteError": "Die Notiz konnte nicht gespeichert werden.",
+    "recentNotes": "Neueste Notizen",
+    "allNotes": "Alle Notizen",
+    "noNotes": "Noch keine Notizen. Was du oben einträgst, landet hier.",
     "overdueNote": "Überfällige Aufgaben zählen nur unter „Überfällig“.",
     "metricsError": "Die Kennzahlen konnten nicht geladen werden."
   },
   "board": {
+    "assignedTo": "Zugewiesen an {name}",
     "moveTo": "Nach „{status}“ verschieben",
     "edit": "Bearbeiten",
     "rule": "Abschlussregel",
@@ -348,6 +379,7 @@
     "NOT": "NICHT"
   },
   "detail": {
+    "assignedTo": "Zugewiesen an",
     "subtasks": "Teilaufgaben",
     "addSubtask": "Teilaufgabe",
     "noSubtasks": "Noch keine Teilaufgaben.",
@@ -426,6 +458,8 @@
     "none": "Noch keine Kommentare.",
     "label": "Kommentar",
     "placeholder": "Kommentar schreiben … mit {'@'}benutzername erwähnst du jemanden",
+    "hint": "Alle an der Aufgabe sehen Kommentare und werden benachrichtigt.",
+    "mentionList": "Personen zum Erwähnen",
     "send": "Senden",
     "deletedUser": "Gelöschter Benutzer"
   },
@@ -433,6 +467,7 @@
     "loadError": "Die Anmerkungen konnten nicht geladen werden.",
     "saveError": "Die Anmerkung konnte nicht gespeichert werden.",
     "title": "Anmerkungen zur Bewertung",
+    "hint": "Nur Lehrkräfte schreiben hier · keine Benachrichtigung",
     "none": "Noch keine Anmerkungen.",
     "label": "Anmerkung zur Bewertung",
     "placeholder": "Anmerkung zur Bewertung …",
@@ -455,6 +490,9 @@
     "todoNeeds0": "Eine offene Aufgabe sollte 0 % Fortschritt haben."
   },
   "form": {
+    "assignee": "Zugewiesen an",
+    "assigneeNone": "Niemand",
+    "assigneeHint": "Optional. Die Person bekommt die Erinnerungen an die Frist.",
     "newTitle": "Neue Aufgabe",
     "editTitle": "Aufgabe bearbeiten",
     "title": "Titel",
@@ -616,6 +654,7 @@
     "youSaid": "Du: {text}",
     "someoneSaid": "{name}: {text}",
     "unread": "{n} ungelesen | {n} ungelesen",
+    "seen": "Gelesen",
     "yesterday": "gestern",
     "today": "Heute",
     "yesterdayTitle": "Gestern",
@@ -956,12 +995,45 @@
     "emptyAdmin": "Lege einen Stundenplan an und ordne ihn den Klassen zu.",
     "emptyRead": "Sobald die Schule einen Stundenplan anlegt, steht er hier.",
     "noLessonsTitle": "Noch keine Stunden in diesem Plan.",
-    "noLessonsText": "Unterrichtsstunden lassen sich in der App noch nicht eintragen.",
+    "noLessonsManage": "Wechsle zu „Stunden bearbeiten“ und trag die erste Stunde ein.",
+    "noLessonsRead": "In diesem Plan sind noch keine Stunden eingetragen.",
     "free": "Frei",
     "deleteTitle": "Stundenplan löschen?",
     "deleteText": "Der Stundenplan wird gelöscht. Solange er noch Stunden enthält, ist das nicht möglich."
   },
+  "lessons": {
+    "editMode": "Stunden bearbeiten",
+    "done": "Fertig",
+    "add": "Stunde",
+    "addOn": "Stunde am {day} hinzufügen",
+    "addTitle": "Stunde hinzufügen",
+    "editTitle": "Stunde bearbeiten",
+    "weekday": "Wochentag",
+    "number": "Stunde (Nr.)",
+    "start": "Beginn",
+    "end": "Ende",
+    "subject": "Fach",
+    "room": "Raum",
+    "teacher": "Lehrkraft",
+    "numberNeeded": "Gib eine Stundennummer ab 1 ein.",
+    "timesNeeded": "Gib Beginn und Ende an.",
+    "endBeforeStart": "Das Ende muss nach dem Beginn liegen.",
+    "overlap": "Überschneidet sich mit der {n}. Stunde ({from}–{to}).",
+    "overlapNumber": "Überschneidet sich mit der {n}. Stunde.",
+    "overlapAny": "Überschneidet sich mit einer anderen Stunde ({from}–{to}).",
+    "delete": "Stunde löschen",
+    "deleteConfirm": "Diese Stunde wirklich löschen?",
+    "teachersFailed": "Die Lehrkräfte konnten nicht geladen werden. Verlasse den Bearbeiten-Modus und versuch es erneut.",
+    "reloadFailed": "Der Stundenplan konnte nach dem Speichern nicht neu geladen werden."
+  },
   "admin": {
+    "twoFactor": "Zwei-Faktor-Anmeldung",
+    "twoFactorOn": "An",
+    "twoFactorOff": "Aus",
+    "resetTwoFactor": "2FA zurücksetzen",
+    "resetTwoFactorQuestion": "Zwei-Faktor-Anmeldung von {name} zurücksetzen? Die Person meldet sich danach nur mit dem Passwort an und kann 2FA im Profil neu einrichten.",
+    "resetTwoFactorDone": "Die Zwei-Faktor-Anmeldung von {name} ist zurückgesetzt.",
+    "resetTwoFactorError": "Die Zwei-Faktor-Anmeldung konnte nicht zurückgesetzt werden.",
     "title": "Verwaltung",
     "sub": "Konten, Rollen und Rechte der Schule.",
     "sections": "Bereiche der Verwaltung",
@@ -971,6 +1043,7 @@
       "system": "Systemkonfiguration"
     },
     "newAccount": "Neues Konto",
+    "viewProfile": "Profil ansehen",
     "editAccount": "Konto bearbeiten",
     "deleteAccount": "Konto löschen",
     "loading": "Benutzer werden geladen …",
@@ -1085,6 +1158,7 @@
     "tab": {
       "profile": "Profil",
       "security": "Sicherheit",
+      "sessions": "Sitzungen",
       "notifications": "Benachrichtigungen",
       "email": "E-Mail"
     },
@@ -1114,6 +1188,8 @@
     "next": "Neues Passwort",
     "confirm": "Neues Passwort wiederholen",
     "lengthHint": "7 bis 32 Zeichen. Deine anderen Geräte werden danach abgemeldet.",
+    "noPassword": "Mit Google angemeldet und kein Passwort?",
+    "setPassword": "Passwort über „Passwort vergessen“ festlegen",
     "changePassword": "Passwort ändern",
     "changed": "Passwort geändert.",
     "mismatch": "Die Passwörter stimmen nicht überein.",
@@ -1158,10 +1234,36 @@
     "deadlineHint": "Wenn eine deiner Aufgaben bald fällig oder überfällig ist.",
     "mention": "Erwähnungen",
     "mentionHint": "Wenn dich jemand in einem Kommentar erwähnt.",
+    "comment": "Kommentare",
+    "commentHint": "Wenn jemand eine Aufgabe kommentiert, an der du beteiligt bist.",
+    "commentInDigest": "Kommen in der Zusammenfassung, solange sie eingeschaltet ist.",
+    "digest": "Zusammenfassung",
+    "digestHint": "Um 7 Uhr eine E-Mail mit allem Ungelesenen seit der letzten Zusammenfassung. Fristen und Erwähnungen kommen weiter einzeln.",
+    "frequency": "Wie oft",
+    "daily": "Täglich",
+    "weekly": "Wöchentlich (montags)",
     "loading": "Einstellungen werden geladen …",
     "loadError": "Die E-Mail-Einstellungen konnten nicht geladen werden.",
     "saveError": "Die Änderung wurde nicht gespeichert. Versuche es noch einmal.",
     "saved": "Gespeichert."
+  },
+  "sessions": {
+    "title": "Angemeldete Geräte",
+    "intro": "Hier bist du gerade angemeldet. Eine Anmeldung gilt 7 Tage. Wir speichern nur Browser und System, keine IP-Adresse.",
+    "loading": "Sitzungen werden geladen …",
+    "loadError": "Die Sitzungen konnten nicht geladen werden.",
+    "empty": "Keine aktiven Sitzungen.",
+    "unknownDevice": "Unbekanntes Gerät",
+    "current": "Dieses Gerät",
+    "since": "Angemeldet am {date}",
+    "lastUse": "zuletzt aktiv {time}",
+    "revoke": "Abmelden",
+    "revokeFor": "{device} abmelden",
+    "confirmTitle": "Gerät abmelden?",
+    "confirmText": "{device} wird abgemeldet und muss sich dort neu anmelden. Eine dort offene Seite kann noch bis zu 15 Minuten weiterarbeiten.",
+    "revokeError": "Das Gerät wurde nicht abgemeldet. Versuche es noch einmal.",
+    "revoked": "{device} wurde abgemeldet.",
+    "gone": "Diese Sitzung war schon beendet. Die Liste ist neu geladen."
   },
   "settings": {
     "title": "Einstellungen",

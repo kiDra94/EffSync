@@ -5,3 +5,4 @@
 export { Notifier } from "./notifier";
 export { MentionMailer } from "./mention-mailer";
 export { DeadlineMailer } from "./deadline-mailer";
+export { CommentMailer } from "./comment-mailer";

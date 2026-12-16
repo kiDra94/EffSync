@@ -10,6 +10,7 @@ import { Type } from "class-transformer";
  * }
  */
 export class CreateTaskMemberDto {
+  /** The user who becomes a member of the task. */
   @Type(() => Number)
   @IsNumber()
   @Min(1)

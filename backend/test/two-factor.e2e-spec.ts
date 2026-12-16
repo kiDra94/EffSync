@@ -1,12 +1,14 @@
 import { INestApplication } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
 import * as bcrypt from "bcrypt";
-import { authenticator } from "otplib";
+import { generateSync } from "otplib";
 import request from "supertest";
 import { App } from "supertest/types";
 import { AppModule } from "../src/app.module";
 import { PrismaService } from "../src/shared/infrastructure/prisma/prisma.service";
 import { createTestApp } from "./setup/create-test-app";
+import { refreshCookieValue } from "./setup/refresh-cookie";
+import { FIREFOX_LINUX, sessionRow } from "./setup/session-row";
 
 // GOALS.md M32 (T31, FA-06, UC-01b, decision Q8d): enable 2FA, sign in with
 // the code, a wrong code is a 401, and the admin reset
@@ -26,9 +28,10 @@ describe("Two-factor authentication (e2e)", () => {
       .expect(201);
   // the code of the authenticator app, now or some steps of 30 s later
   const codeIn = (steps = 0) =>
-    authenticator
-      .clone({ epoch: Date.now() + steps * 30_000 })
-      .generate(secret);
+    generateSync({
+      secret,
+      epoch: Math.floor(Date.now() / 1000) + steps * 30,
+    });
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -110,14 +113,24 @@ describe("Two-factor authentication (e2e)", () => {
       .expect(401);
 
     // the next step's code: the enable step used this one's (one use each)
-    const signedIn = (
-      await http()
-        .post("/api/auth/2fa/verify")
-        .send({ challenge_token: challenge, code: codeIn(1) })
-        .expect(200)
-    ).body as { token: string; refreshToken: string; user_id: number };
+    const response = await http()
+      .post("/api/auth/2fa/verify")
+      .set("User-Agent", FIREFOX_LINUX)
+      .send({ challenge_token: challenge, code: codeIn(1) })
+      .expect(200);
+    const signedIn = response.body as {
+      token: string;
+      refreshToken?: string;
+      user_id: number;
+    };
     expect(signedIn.user_id).toBe(userId);
-    expect(signedIn.refreshToken).toEqual(expect.any(String));
+    // #149: the refresh token arrives only as the httpOnly cookie
+    expect(signedIn.refreshToken).toBeUndefined();
+    expect(refreshCookieValue(response)).toMatch(/^[\w-]{43}$/);
+    // #165: the session knows its device
+    expect(
+      (await sessionRow(app, refreshCookieValue(response) as string)).device,
+    ).toBe("Firefox · Linux");
     await asUser("get", "/api/auth/profile", signedIn.token).expect(200);
   });
 

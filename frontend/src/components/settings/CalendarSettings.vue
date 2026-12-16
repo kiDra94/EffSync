@@ -8,7 +8,7 @@ import UiField from '@/components/ui/UiField.vue';
 import UiSelect from '@/components/ui/UiSelect.vue';
 
 // #147 FE16 (decision K15): what the calendar shows, stored on the server
-// with the theme. Before, these settings were kept in localStorage and
+// with the theme. Before, these settings were kept in the browser and
 // nothing read them; the old status, priority and end-hour filters are gone
 const { t } = useI18n();
 const settingsStore = useSettingsStore();

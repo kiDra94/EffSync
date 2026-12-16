@@ -5,7 +5,12 @@ import { PrismaUnitOfWork } from "../../../shared/infrastructure/prisma/prisma-u
 import { PrismaCommentRepository } from "../infrastructure/persistence/prisma-comment.repository";
 import { CommentsService } from "./comments.service";
 import { CommentRepository } from "./ports/comment.repository";
-import { MentionMailer } from "../../notifications/application";
+import {
+  CommentMailer,
+  MentionMailer,
+  Notifier,
+} from "../../notifications/application";
+import { TaskRepository } from "./ports/task.repository";
 import { TaskVisibilityService } from "./task-visibility.service";
 
 // The @mention tests of task-comments.service.spec.ts (T09), against the
@@ -45,10 +50,22 @@ describe("CommentsService - @mention Email Notifications", () => {
         { provide: CommentRepository, useClass: PrismaCommentRepository },
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: MentionMailer, useValue: mockEmailService },
+        // #161: the comment notification and mail have their own spec
+        // (comments.service.mails.spec.ts)
+        { provide: CommentMailer, useValue: { sendCommentMail: jest.fn() } },
+        { provide: Notifier, useValue: { notify: jest.fn() } },
+        {
+          provide: TaskRepository,
+          useValue: { findMemberIds: jest.fn().mockResolvedValue([]) },
+        },
         // the visibility rule has its own tests (task.service.spec.ts)
         {
           provide: TaskVisibilityService,
-          useValue: { assertVisible: jest.fn() },
+          // #174 SR11: the mentioned users see the task
+          useValue: {
+            assertVisible: jest.fn(),
+            isVisible: jest.fn().mockResolvedValue(true),
+          },
         },
       ],
     }).compile();
@@ -292,6 +309,8 @@ describe("CommentsService - @mention Email Notifications", () => {
         2,
         "@alice please review this code",
       );
+      // #161: the mails go out after the answer
+      await new Promise((resolve) => setTimeout(resolve, 0));
 
       expect(result).toEqual(newComment);
       expect(mockPrismaService.comments.create).toHaveBeenCalledWith({

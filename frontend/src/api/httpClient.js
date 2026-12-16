@@ -3,22 +3,34 @@ import { API_URL } from '@/config/urls';
 
 let authStore = null;
 
+/**
+ * Hands the client the auth store (main.js): its token goes on every request,
+ * and a refresh updates it.
+ */
 export const setAuthStore = (store) => {
     authStore = store;
 };
 
+/** The access token in memory (#149): the auth store's, or null. */
+export const currentToken = () => authStore?.token ?? null;
+
+/**
+ * The axios client of the API: the access token on every request, the refresh
+ * cookie along, and on a 401 one refresh and a retry.
+ */
 export const apiClient = axios.create({
     baseURL: API_URL,
+    // #149: the browser sends the httpOnly refresh cookie to /auth along
+    withCredentials: true,
     headers: {
         'Content-Type': 'application/json'
     }
 });
 
-// Request interceptor - adds the token
+// Request interceptor - adds the access token from memory
 apiClient.interceptors.request.use(
     config => {
-        // ✅ Read the token from localStorage and send it along
-        const token = localStorage.getItem('authToken');
+        const token = currentToken();
         if (token) {
             config.headers.Authorization = `Bearer ${token}`;
         }
@@ -39,41 +51,39 @@ const NO_REFRESH_ENDPOINTS = [
     '/auth/2fa/verify',
 ];
 
-// One refresh for all requests that hit a 401 at the same time (T51, M12)
+// One refresh for all requests of this page that hit a 401 at the same time (T51, M12)
 let refreshing = null;
 
 /**
- * Swaps the refresh token for new tokens and returns the new access token.
- * Rejects with `sessionEnded: true` when the server refused the refresh token;
- * any other rejection (network, 429, 500) leaves the session alone.
- * Exported for the WebSocket reconnect (socketAuth.js).
+ * Decision C3 (#149): all tabs share the cookie, and a refresh token works
+ * once. The Web Lock lets one tab rotate it at a time; a tab waiting behind
+ * it then sends the cookie the first one left. Without Web Locks, plainly.
+ */
+function withRefreshLock(run) {
+    const locks = globalThis.navigator?.locks;
+    return locks?.request ? locks.request('effsync-refresh', run) : run();
+}
+
+/**
+ * Renews the access token through the httpOnly refresh cookie (#149) and
+ * returns it. Rejects with `sessionEnded: true` when the server refused the
+ * cookie (or there is none); any other rejection (network, 429, 500) leaves
+ * the session alone. Used by the 401 handling, the page load (authStore) and
+ * the WebSocket reconnect (socketAuth.js).
  */
 export function refreshSession() {
     if (!refreshing) {
-        const refreshToken = localStorage.getItem('refreshToken');
-        refreshing = (refreshToken
-            ? apiClient.post('/auth/refresh', { refreshToken })
-            : Promise.reject(Object.assign(new Error('Kein Refresh-Token'), { sessionEnded: true }))
-        )
+        refreshing = withRefreshLock(() => apiClient.post('/auth/refresh'))
             .then(({ data }) => {
-                // the refresh token rotates: the old one is no longer valid
-                localStorage.setItem('authToken', data.token);
-                localStorage.setItem('refreshToken', data.refreshToken);
                 if (authStore) {
                     authStore.token = data.token;
                 }
                 return data.token;
             })
             .catch((error) => {
-                if (error.response?.status !== 401) {
-                    throw error;
+                if (error.response?.status === 401) {
+                    error.sessionEnded = true;
                 }
-                // another tab of this browser rotated the shared token first
-                const current = localStorage.getItem('refreshToken');
-                if (current && current !== refreshToken) {
-                    return localStorage.getItem('authToken');
-                }
-                error.sessionEnded = true;
                 throw error;
             })
             .finally(() => { refreshing = null; });
@@ -88,8 +98,9 @@ apiClient.interceptors.response.use(
         // 1. Rate Limiting (429)
         if (error.response?.status === 429) {
             console.error('Rate Limit erreicht');
-            // #147 FE6: marked, so a view can show its own (translated) text
-            return Promise.reject(Object.assign(new Error('Zu viele Anfragen. Bitte warte kurz.'), { rateLimited: true }));
+            // #147 FE6: marked, so a view can show its own (translated) text;
+            // #179: with the answer, whose `error` tells an account lock apart
+            return Promise.reject(Object.assign(new Error('Zu viele Anfragen. Bitte warte kurz.'), { rateLimited: true, response: error.response }));
         }
 
         // 2. Unauthorized (401): refresh once and retry, log out if the session ended
@@ -98,7 +109,7 @@ apiClient.interceptors.response.use(
             if (!request.retriedAfterRefresh) {
                 request.retriedAfterRefresh = true;
                 // the request interceptor puts the current token on the retry
-                const current = localStorage.getItem('authToken');
+                const current = currentToken();
                 if (current && request.headers.Authorization !== `Bearer ${current}`) {
                     // a refresh finished after this request went out
                     return apiClient(request);

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount, config } from '@vue/test-utils';
+import { mount, config, flushPromises } from '@vue/test-utils';
 import TaskForm from './TaskForm.vue';
 import TaskMembersList from './TaskMembersList.vue';
 import TaskComments from './TaskComments.vue';
@@ -67,6 +67,17 @@ describe('TaskForm.vue with TaskMembersList Integration', () => {
 
     expect(wrapper.find('.ui-dialog-backdrop').exists()).toBe(true);
     expect(wrapper.find('[role="dialog"]').exists()).toBe(true);
+  });
+
+  // #174 SR5 (decision S1): the deadline is the creator's or an admin's,
+  // a member with W edits the rest; a new task's deadline is the user's own
+  it("locks the deadline for a member with W, not for the creator or a new task", () => {
+    const deadline = (task) => mount(TaskForm, { props: { task } }).find('#deadline').attributes('disabled');
+    const others = { ...mockExistingTask, created_by: 2, task_members: [{ user_id: 1, flags: 6 }] };
+    expect(deadline(others)).toBeDefined();
+    expect(deadline(mockExistingTask)).toBeUndefined();
+    expect(deadline(null)).toBeUndefined();
+    expect(mount(TaskForm, { props: { task: others } }).find('#title').attributes('disabled')).toBeUndefined();
   });
 
   // #147 FE8: the column's "+" opens a new task in that column
@@ -539,5 +550,128 @@ describe('TaskForm subtask builder', () => {
     const wrapper = mount(TaskForm, { props: { task: null } });
 
     expect(wrapper.findComponent({ name: 'SubtaskBuilder' }).exists()).toBe(true);
+  });
+});
+
+// #164 G16: teachers and students lack manage_users, so the form takes the
+// people from the selection list (GET /users/for-chat), not GET /users
+describe('TaskForm.vue member select (#164)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    usersApi.getAll.mockRejectedValue(new Error('403'));
+    usersApi.getAllForSelection.mockResolvedValue({
+      data: [{ user_id: 3, firstname: 'Peter', lastname: 'Schmidt', username: 'pschmidt' }],
+    });
+  });
+
+  it('loads the people from the selection list and labels them by username', async () => {
+    const wrapper = mount(TaskForm, { props: { task: null } });
+    await flushPromises();
+
+    expect(usersApi.getAllForSelection).toHaveBeenCalled();
+    expect(usersApi.getAll).not.toHaveBeenCalled();
+    const options = wrapper.findAll('#creation-members option');
+    expect(options.map((o) => o.text())).toEqual(['Peter Schmidt (@pschmidt)']);
+  });
+});
+
+// #179 (finding 7, D2): one person, optional, from the member picker's people;
+// only who plans the task (creator, admin) changes it (#174 SR5)
+describe('TaskForm.vue assignee (#179)', () => {
+  const existing = {
+    task_id: 1, title: 'Test Task', description: '', deadline: '2030-01-15T11:00:00Z', priority_id: 2,
+    status: 'TODO', progress: 0, created_by: 1, assigned_to: 4,
+  };
+  const saved = (wrapper) => {
+    const event = (wrapper.emitted('save') ?? wrapper.emitted('save-with-subtasks'))[0][0];
+    return event.taskData ?? event;
+  };
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    // the creator of `existing` is signed in (earlier tests switch the user)
+    const { useAuthStore } = await import('@/stores/authStore');
+    useAuthStore.mockReturnValue({ userId: 1, userRole: 'student' });
+    taskMembersApi.getTaskMembers.mockResolvedValue({ data: [] });
+    taskMembersApi.checkPermission.mockResolvedValue({ data: { has_read: true, has_write: true } });
+    usersApi.getAllForSelection.mockResolvedValue({
+      data: [
+        { user_id: 3, firstname: 'Peter', lastname: 'Schmidt', username: 'pschmidt' },
+        { user_id: 4, firstname: 'Felix', lastname: 'Fuchs', username: 'ffuchs' },
+      ],
+    });
+  });
+
+  it('offers nobody and the people of the member picker', async () => {
+    const wrapper = mount(TaskForm, { props: { task: null } });
+    await flushPromises();
+    const options = wrapper.findAll('#assigned_to option').map((o) => o.text());
+    expect(options).toEqual(['Niemand', 'Peter Schmidt (@pschmidt)', 'Felix Fuchs (@ffuchs)']);
+    expect(wrapper.find('label[for="assigned_to"]').text()).toBe('Zugewiesen an');
+  });
+
+  it('sends the chosen person with a new task', async () => {
+    const wrapper = mount(TaskForm, { props: { task: null } });
+    await flushPromises();
+    await wrapper.find('#title').setValue('Mit Zuweisung');
+    await wrapper.find('#deadline').setValue('2030-01-15');
+    await wrapper.find('input[type="time"]').setValue('12:00');
+    await wrapper.find('#assigned_to').setValue('4');
+    await wrapper.find('form').trigger('submit');
+    expect(saved(wrapper).assigned_to).toBe(4);
+  });
+
+  it('sends no assignee for a new task without one', async () => {
+    const wrapper = mount(TaskForm, { props: { task: null } });
+    await flushPromises();
+    await wrapper.find('#title').setValue('Ohne Zuweisung');
+    await wrapper.find('#deadline').setValue('2030-01-15');
+    await wrapper.find('input[type="time"]').setValue('12:00');
+    await wrapper.find('form').trigger('submit');
+    expect(saved(wrapper)).not.toHaveProperty('assigned_to');
+  });
+
+  it("shows a task's assignee, and clearing it sends null", async () => {
+    const wrapper = mount(TaskForm, { props: { task: existing } });
+    await flushPromises();
+    expect(wrapper.find('#assigned_to').element.value).toBe('4');
+    await wrapper.find('#assigned_to').setValue('');
+    await wrapper.find('form').trigger('submit');
+    expect(saved(wrapper).assigned_to).toBeNull();
+  });
+
+  it('offers the people to the creator of an existing task, too', async () => {
+    const wrapper = mount(TaskForm, { props: { task: existing } });
+    await flushPromises();
+    await wrapper.find('#assigned_to').setValue('3');
+    await wrapper.find('form').trigger('submit');
+    expect(saved(wrapper).assigned_to).toBe(3);
+  });
+
+  // e.g. an assignee the selection list leaves out
+  it('keeps an assignee who is not in the list, by name', async () => {
+    const task = { ...existing, assigned_to: 9, users_tasks_assigned_toTousers: { firstname: 'Tina', lastname: 'Eder' } };
+    const wrapper = mount(TaskForm, { props: { task } });
+    await flushPromises();
+    expect(wrapper.find('#assigned_to').element.value).toBe('9');
+    expect(wrapper.find('#assigned_to option:checked').text()).toBe('Tina Eder');
+  });
+
+  // a member may save the task; an unchanged assignee would be a 403 for them
+  it('leaves the assignee out when it did not change', async () => {
+    const wrapper = mount(TaskForm, { props: { task: existing } });
+    await flushPromises();
+    await wrapper.find('form').trigger('submit');
+    expect(saved(wrapper)).not.toHaveProperty('assigned_to');
+  });
+
+  it('locks the assignee for a member, not for the creator', async () => {
+    const field = async (task) => {
+      const wrapper = mount(TaskForm, { props: { task } });
+      await flushPromises();
+      return wrapper.find('#assigned_to').attributes('disabled');
+    };
+    expect(await field({ ...existing, created_by: 2, task_members: [{ user_id: 1, flags: 6 }] })).toBeDefined();
+    expect(await field(existing)).toBeUndefined();
   });
 });

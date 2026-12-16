@@ -86,6 +86,8 @@ export class ChatMessagesService {
           userId: memberId,
           type: "chat_message",
           text,
+          // #160: reading the room reads this notification too
+          chat: { roomId: input.room_id, messageId: message.message_id },
         });
       }
     } catch (error) {

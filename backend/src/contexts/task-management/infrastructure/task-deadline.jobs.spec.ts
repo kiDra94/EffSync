@@ -1,7 +1,10 @@
-import { SCHEDULE_CRON_OPTIONS } from "@nestjs/schedule/dist/schedule.constants";
 import { CronExpression } from "@nestjs/schedule";
 import type { TaskDeadlinesService } from "../application/task-deadlines.service";
 import { TaskDeadlineJobs } from "./task-deadline.jobs";
+
+// @nestjs/schedule 12 exports only its public API, so the metadata key that
+// @Cron() writes is spelled out (a renamed key leaves the options undefined)
+const SCHEDULE_CRON_OPTIONS = "SCHEDULE_CRON_OPTIONS";
 
 // M23: the schedule of the deadline jobs (daily at 8, hourly), and a failing
 // run doesn't crash the scheduler

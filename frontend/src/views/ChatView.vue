@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { MessagesSquare } from '@lucide/vue';
@@ -65,7 +65,19 @@ watch(() => route.query.room, async (room) => {
   await open(roomId);
 });
 
+// #160 (P4): messages that arrived while the tab was hidden are read on return
+function onVisibility() {
+  if (document.visibilityState !== 'hidden') chatStore.readOpenRoom();
+}
+// #160 (RT2 review): away from the chat no room is open, so new messages
+// count as unread instead of being marked read
+onBeforeUnmount(() => {
+  document.removeEventListener('visibilitychange', onVisibility);
+  chatStore.closeRoom();
+});
+
 onMounted(async () => {
+  document.addEventListener('visibilitychange', onVisibility);
   connect();
   await chatStore.getRooms();
   const roomId = Number(route.query.room);

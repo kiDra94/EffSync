@@ -63,7 +63,7 @@ describe("TaskService: create and read (characterization, M1)", () => {
       prisma.tasks.create.mockResolvedValue({ task_id: 5, title: "A" });
 
       await service.create(
-        { title: "A", created_by: 99, deadline: "2026-12-01" } as never,
+        { title: "A", created_by: 99, deadline: "2026-12-01" },
         1,
       );
 

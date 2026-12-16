@@ -147,7 +147,7 @@ describe("TaskService: update, delete and subtasks (characterization, M1)", () =
     it("ignores is_locked, locked_reason and locked_until from the body", async () => {
       await service.update(
         1,
-        { is_locked: true, locked_reason: "x", title: "y" } as never,
+        { is_locked: true, locked_reason: "x", title: "y" },
         5,
       );
 
@@ -391,15 +391,6 @@ describe("TaskService: update, delete and subtasks (characterization, M1)", () =
       await expect(
         service.update(1, { parent_task_id: 1 }, undefined),
       ).rejects.toThrow("Task cannot be its own parent");
-    });
-
-    it("returns the documents linked to a task", async () => {
-      prisma.task_documents.findMany.mockResolvedValue([
-        { documents: { document_id: 3 } },
-      ]);
-      await expect(service.getDocuments(1)).resolves.toEqual([
-        { document_id: 3 },
-      ]);
     });
 
     // M15 (decision Q16): the discussion comments are in `comments`

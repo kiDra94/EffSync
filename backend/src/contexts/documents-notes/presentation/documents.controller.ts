@@ -17,6 +17,7 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Query,
   Req,
   Res,
   StreamableFile,
@@ -40,13 +41,22 @@ import type { AuthenticatedRequest } from "../../../shared/presentation/security
 import { DocumentGradingService } from "../application/document-grading.service";
 import { DocumentQueriesService } from "../application/document-queries.service";
 import { DocumentUploadsService } from "../application/document-uploads.service";
-import { ALLOWED_EXTENSIONS, extensionOf } from "../domain/file-type";
+import {
+  ALLOWED_EXTENSIONS,
+  downloadContentType,
+  extensionOf,
+} from "../domain/file-type";
 import { AllowResubmitDto } from "./dto/allow-resubmit.dto";
 import { GradeDocumentDto } from "./dto/grade-document.dto";
+import { ListDocumentsQueryDto } from "./dto/list-documents-query.dto";
 import { UpdateDocumentDto } from "./dto/update-document.dto";
 import { UploadDocumentDto } from "./dto/upload-document.dto";
 
-// check order token → role → permission (T97)
+/**
+ * The routes of /api/documents: upload, download, rename, delete, and the
+ * hand-in and grading of a task's submissions. The guards check the token,
+ * then the role, then the permission (T97).
+ */
 @ApiTags("documents")
 @ApiBearerAuth()
 @ApiUnauthorizedResponse({ description: "Kein oder ungültiges Token" })
@@ -97,17 +107,24 @@ export class DocumentsController {
     return this.uploads.create(
       file,
       req.user.userId,
-      file.mimetype,
       req.user.role,
       body.taskId,
     );
   }
 
-  @ApiOperation({ summary: "The documents the requester may see" })
+  // #153 FG2 (decisions P2, P3): ?task_id= for the task panel's submissions
+  @ApiOperation({
+    summary: "The documents the requester may see",
+    description:
+      "With task_id, only the documents linked to that task, under the same access rules; an empty list for a task without visible documents.",
+  })
   @Get()
   @Permissions("view_dashboard")
-  findAll(@Req() req: AuthenticatedRequest) {
-    return this.queries.findAll(req.user.userId, req.user.role);
+  findAll(
+    @Req() req: AuthenticatedRequest,
+    @Query() query: ListDocumentsQueryDto,
+  ) {
+    return this.queries.findAll(req.user.userId, req.user.role, query.task_id);
   }
 
   /** The current student's grades. */
@@ -150,7 +167,9 @@ export class DocumentsController {
       req.user.role,
     );
 
-    res.setHeader("Content-Type", file.mimeType);
+    // #174 SR4: never HTML or SVG, and a sandbox should a browser render it
+    res.setHeader("Content-Type", downloadContentType(file.mimeType));
+    res.setHeader("Content-Security-Policy", "sandbox");
     res.setHeader(
       "Content-Disposition",
       `attachment; filename*=UTF-8''${encodeURIComponent(file.fileName)}`,
@@ -201,10 +220,13 @@ export class DocumentsController {
   allowResubmit(
     @Param("id", ParseIntPipe) id: number,
     @Body() body: AllowResubmitDto,
+    @Req() req: AuthenticatedRequest,
   ) {
     return this.grading.allowResubmit(
       id,
       body.new_deadline ? new Date(body.new_deadline) : undefined,
+      req.user.userId,
+      req.user.role,
     );
   }
 

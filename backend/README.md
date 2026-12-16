@@ -1,10 +1,10 @@
 # EffSync Backend
 
-The REST and WebSocket API of EffSync, built with **NestJS 11**, **Prisma 7** and **PostgreSQL 17**. Setup, production operation (HTTPS, backups, 2FA) and the feature list are in the [main README](../README.md); this file covers what you need when working on the backend itself.
+The REST and WebSocket API of EffSync, built with **NestJS 12**, **Prisma 7** and **PostgreSQL 17**. Setup, production operation (HTTPS, backups, 2FA) and the feature list are in the [main README](../README.md); this file covers what you need when working on the backend itself.
 
 ## Requirements
 
-- Node.js 22
+- Node.js 24 (`nvm use` reads `.nvmrc`)
 - PostgreSQL 17 (for development; the E2E tests bring their own in Docker)
 - Docker, for the E2E test database
 
@@ -18,7 +18,7 @@ npm run seed              # demo data, for development only
 npm run start:dev
 ```
 
-The API runs at `http://localhost:3000/api`. The Swagger documentation of every endpoint is served at the same address, and the OpenAPI document at `http://localhost:3000/api-json`.
+The API runs at `http://localhost:3000/api`. The Swagger documentation of every endpoint is served at the same address, and the OpenAPI document at `http://localhost:3000/api-json`. In production both are off unless `ENABLE_SWAGGER=true` (#174).
 
 The backend refuses to start without `DATABASE_URL`, `JWT_SECRET` or a valid `TWO_FACTOR_ENCRYPTION_KEY` (64 hex characters), and in production without an `https://` `PUBLIC_URL` (`src/shared/infrastructure/config/env.validation.ts`). All variables are described in [`.env.example`](.env.example).
 
@@ -58,9 +58,9 @@ All routes are under `/api`. Swagger lists every endpoint with its request and r
 
 | Context | Routes |
 |---|---|
-| `identity-access` | `/auth` (login, register, refresh, logout, Google, password reset and change), `/auth/2fa`, `/users` (incl. `/users/me/settings` and avatars), `/roles`, `/permissions` |
+| `identity-access` | `/auth` (login, register with e-mail confirmation, refresh, logout, Google, password reset and change), `/auth/2fa`, `/users` (incl. `/users/me/settings` and avatars), `/roles`, `/permissions` |
 | `task-management` | `/tasks`, with task-scoped sub-routes: `/tasks/:id/members`, `/tasks/:id/comments`, `/tasks/:id/grade-remarks`, `/tasks/:id/activity`, `/tasks/activity`, `/tasks/templates` |
-| `communication` | `/chat-rooms`, incl. `/chat-rooms/:id/messages`; live messages over Socket.io |
+| `communication` | `/chat-rooms` (with `unread_count`), incl. `/chat-rooms/:id/messages` and `/chat-rooms/:id/read`; live messages and read receipts (`room:read`) over Socket.io |
 | `documents-notes` | `/documents` (upload, download, grading, `my-grades`), `/notes` |
 | `school-organization` | `/classes`, `/departments`, `/subjects`, `/rooms`, `/schedules`, `/lesson-slots` |
 | `notifications` | `/notifications`, `/email-preferences` |
@@ -86,6 +86,8 @@ Every request needs a JWT in `Authorization: Bearer …`, except login, registra
 | `npm run depcruise` | check the dependency rules |
 | `npm run depcruise:contexts` | check for cycles between contexts |
 | `npm run load-test` | load test of the main endpoints (`scripts/load-test.mjs`, see its header) |
+
+NestJS 12 ships as ES modules, which Jest loads only when Node runs with `--experimental-vm-modules`. The test scripts pass that flag, so run single files through them (`npm test -- src/swagger-docs.spec.ts`), not with a bare `npx jest`.
 
 `scripts/` also holds `backup.sh`, `restore.sh` and `restore-drill.sh`; how to use them is in the [main README](../README.md#backup-and-restore-runbook).
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { mount, flushPromises } from '@vue/test-utils'
+import { mount, flushPromises, enableAutoUnmount } from '@vue/test-utils'
 
 const chat = vi.hoisted(() => ({ connect: vi.fn(), joinRoom: vi.fn(), leaveRoom: vi.fn() }))
 vi.mock('@/composables/useChat', () => ({ useChat: () => chat }))
@@ -18,6 +18,8 @@ import ChatView from './ChatView.vue'
 import { useChatStore } from '@/stores/entities/chatStore'
 
 const store = useChatStore()
+// #160: each test's view goes, so its visibility listener goes with it
+enableAutoUnmount(afterEach)
 
 // #147 FE12: two panes, one at a time on phones; rooms stay subscribed
 describe('ChatView', () => {
@@ -29,6 +31,7 @@ describe('ChatView', () => {
     Object.assign(store, {
       rooms, activeRoomId: null, messagesByRoom: {}, unreadByRoom: {}, typingUsers: {}, isLoadingRooms: false, isLoadingMessages: false,
       getRooms: vi.fn(), selectRoom: vi.fn(async (id) => { store.activeRoomId = id }), closeRoom: vi.fn(() => { store.activeRoomId = null }),
+      readOpenRoom: vi.fn(),
     })
   })
   afterEach(() => { delete window.matchMedia })
@@ -62,5 +65,26 @@ describe('ChatView', () => {
     expect(view.find('.list-stub').exists()).toBe(true)
     expect(view.find('.window-stub').exists()).toBe(false)
     expect(router.push).toHaveBeenCalledWith({ query: {} })
+  })
+
+  // #160 RT2 (P4): a room read while the tab was hidden is read on return
+  it('reads the open room when the tab becomes visible, until it unmounts', async () => {
+    let visibility = 'hidden'
+    const spy = vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility)
+    const view = mount(ChatView, { global: { stubs } })
+    await flushPromises()
+
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(store.readOpenRoom).not.toHaveBeenCalled()
+    visibility = 'visible'
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(store.readOpenRoom).toHaveBeenCalledTimes(1)
+
+    view.unmount()
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(store.readOpenRoom).toHaveBeenCalledTimes(1)
+    // RT2 review: away from the chat, no room counts as open
+    expect(store.closeRoom).toHaveBeenCalled()
+    spy.mockRestore()
   })
 })

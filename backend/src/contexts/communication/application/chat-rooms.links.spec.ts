@@ -56,11 +56,13 @@ describe("ChatRoomsService DMs and linked chats", () => {
     unitOfWork = { run: jest.fn((work: () => unknown) => work()) };
     service = new ChatRoomsService(
       rooms as unknown as ChatRoomRepository,
-      unitOfWork as unknown as UnitOfWork,
+      unitOfWork,
       permissions as unknown as PermissionsService,
       taskChats as unknown as TaskChatService,
       classChats as unknown as ClassChatService,
       realtime as unknown as ChatRealtime,
+      // #160: only markRead uses it
+      {} as never,
     );
   });
 

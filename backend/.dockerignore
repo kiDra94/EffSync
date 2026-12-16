@@ -1,0 +1,17 @@
+# Only what the image build needs (#173): no secrets, data or test output
+**/node_modules
+dist
+coverage
+.env
+.env.*
+uploads
+uploads-test
+mail-outbox-test
+backups
+generated
+test
+**/*.spec.ts
+.depcruise-result.json
+docker-compose*.yml
+Dockerfile
+.dockerignore

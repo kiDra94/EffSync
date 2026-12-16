@@ -2,6 +2,7 @@
 import { ref, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useLessonSlotStore } from '@/stores/entities/lessonSlotStore';
+import { useAuthStore } from '@/stores/authStore';
 import { useNow } from '@/composables/useNow';
 import { todaysLessons } from '@/utils/lessons';
 import UiPanel from '@/components/ui/UiPanel.vue';
@@ -12,13 +13,15 @@ const props = defineProps({ now: { type: Date, default: null } });
 
 const { t } = useI18n();
 const lessonSlotStore = useLessonSlotStore();
+const authStore = useAuthStore();
 const clock = useNow();
 const slots = ref([]);
 const loading = ref(true);
 const failed = ref(false);
 
-const lessons = computed(() => todaysLessons(slots.value, props.now ?? clock.value));
-const where = (lesson) => [lesson.className, lesson.room].filter(Boolean).join(' · ');
+const lessons = computed(() => todaysLessons(slots.value, props.now ?? clock.value, authStore.userId));
+// #153 FG1 (G4): the teacher after the room
+const where = (lesson) => [lesson.className, lesson.room, lesson.teacher].filter(Boolean).join(' · ');
 
 onMounted(async () => {
   try {

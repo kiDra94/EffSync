@@ -1,0 +1,6830 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/auth/register": {
+      "post": {
+        "operationId": "AuthController_register",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUserDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": ""
+          }
+        },
+        "summary": "Register an account (default role Student); it signs in once the e-mail is confirmed",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/verify-email": {
+      "post": {
+        "operationId": "AuthController_verifyEmail",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyEmailDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Ungültiger oder abgelaufener Link"
+          }
+        },
+        "summary": "Confirm the e-mail address with the mail's token",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "operationId": "AuthController_login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sign in with username or e-mail; returns the access token and sets the refresh cookie, or a 2FA challenge",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/refresh": {
+      "post": {
+        "operationId": "AuthController_refresh",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Refresh-Cookie"
+          },
+          "403": {
+            "description": "Origin ist nicht FRONTEND_URL"
+          }
+        },
+        "security": [
+          {
+            "refresh-cookie": []
+          }
+        ],
+        "summary": "Renew the access token with the refresh cookie (rotates the cookie)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "operationId": "AuthController_logout",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "Origin ist nicht FRONTEND_URL"
+          }
+        },
+        "security": [
+          {
+            "refresh-cookie": []
+          }
+        ],
+        "summary": "End the session of the refresh cookie",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/google": {
+      "get": {
+        "operationId": "AuthController_googleAuth",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Start the Google sign-in",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/google/reset-password": {
+      "get": {
+        "operationId": "AuthController_googleResetPassword",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Start the Google sign-in to set a new password",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/google/callback": {
+      "get": {
+        "operationId": "AuthController_googleAuthCallback",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Google sign-in callback; sets the refresh cookie and redirects to the frontend",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/forgot-password": {
+      "post": {
+        "operationId": "AuthController_forgotPassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Send a password-reset mail (same answer whether the account exists)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/set-new-password": {
+      "post": {
+        "operationId": "AuthController_setNewPassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Set a new password with a reset token",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/change-password": {
+      "post": {
+        "description": "400 for a wrong current password; ends all sessions, returns a new access token and sets a new refresh cookie for this one.",
+        "operationId": "AuthController_changePassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the own password with the current one",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/profile": {
+      "get": {
+        "operationId": "AuthController_getProfile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The signed-in user's profile",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/2fa": {
+      "get": {
+        "operationId": "TwoFactorController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Whether 2FA is on for the signed-in user",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/2fa/setup": {
+      "post": {
+        "description": "The secret stays inactive until POST /auth/2fa/enable confirms it with a code. 409 if 2FA is on.",
+        "operationId": "TwoFactorController_setup",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Start the setup: a new secret with its QR code",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/2fa/enable": {
+      "post": {
+        "operationId": "TwoFactorController_enable",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoFactorCodeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Turn 2FA on with a first code from the app",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/2fa/disable": {
+      "post": {
+        "operationId": "TwoFactorController_disable",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoFactorCodeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Turn 2FA off with a code from the app",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/2fa/verify": {
+      "post": {
+        "operationId": "TwoFactorController_verify",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyTwoFactorDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Falscher Code oder abgelaufene Anmeldung (UC-01b)"
+          }
+        },
+        "summary": "The login's second step: the code for the access token and the refresh cookie",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/sessions": {
+      "get": {
+        "operationId": "SessionsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The own active sessions: device, start, last use, and which one is this browser's",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/sessions/{id}": {
+      "delete": {
+        "operationId": "SessionsController_revoke",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "404": {
+            "description": "Keine aktive eigene Sitzung mit dieser ID"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sign one of the own sessions out; its refresh cookie stops working",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/users": {
+      "post": {
+        "description": "Requires the permission manage_users.",
+        "operationId": "UsersController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUserDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Creates a new user",
+        "tags": [
+          "users"
+        ]
+      },
+      "get": {
+        "description": "Requires the permission manage_users.",
+        "operationId": "UsersController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Returns all users",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/users/profile": {
+      "get": {
+        "description": "Requires the permission view_dashboard.",
+        "operationId": "UsersController_getProfile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Returns the current user's profile with role",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/users/me/settings": {
+      "get": {
+        "description": "Requires the permission view_dashboard.",
+        "operationId": "UsersController_getSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Returns the current user's settings (theme and language)",
+        "tags": [
+          "users"
+        ]
+      },
+      "patch": {
+        "description": "Requires the permission view_dashboard.",
+        "operationId": "UsersController_updateSettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Changes the current user's settings (theme and/or language)",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/users/me/permissions": {
+      "get": {
+        "description": "Requires the permission view_dashboard.",
+        "operationId": "UsersController_getMyPermissions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Returns all roles and permissions of the current user",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/users/{id}/permissions": {
+      "get": {
+        "description": "Requires the permission manage_users.",
+        "operationId": "UsersController_getUserPermissions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Returns all roles and permissions of a given user",
+        "tags": [
+          "users"
+        ]
+      },
+      "post": {
+        "description": "Body: permission_id, optionally valid_from and valid_to. Requires the permission manage_users.",
+        "operationId": "UsersController_addPermissionToUser",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Adds a new permission to a user",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/users/for-chat": {
+      "get": {
+        "description": "Requires the permission view_dashboard.",
+        "operationId": "UsersController_findAllForChat",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Returns all users with minimal info for the chat",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/users/{id}": {
+      "get": {
+        "description": "Requires the permission manage_users. With roles: the user's role names (string[]), by role id.",
+        "operationId": "UsersController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Returns one user",
+        "tags": [
+          "users"
+        ]
+      },
+      "patch": {
+        "description": "Requires the permission manage_users.",
+        "operationId": "UsersController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Updates a user",
+        "tags": [
+          "users"
+        ]
+      },
+      "delete": {
+        "description": "Requires the permission manage_users.",
+        "operationId": "UsersController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Deletes a user",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/users/me": {
+      "patch": {
+        "description": "Requires the permission view_dashboard.",
+        "operationId": "UsersController_updateOwn",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOwnProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Changes the current user's own first and last name",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/users/{id}/two-factor": {
+      "delete": {
+        "description": "Requires the permission manage_users.",
+        "operationId": "UsersController_resetTwoFactor",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Resets a user's two-factor authentication",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/users/{id}/permissions/{permissionId}": {
+      "delete": {
+        "description": "Requires the permission manage_users.",
+        "operationId": "UsersController_removePermissionFromUser",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "permissionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Removes a permission from a user",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/users/{id}/roles": {
+      "post": {
+        "description": "Requires the permission manage_users.",
+        "operationId": "UsersController_addRoleToUser",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Assigns a role to a user",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/users/{id}/roles/{roleId}": {
+      "delete": {
+        "description": "Requires the permission manage_users.",
+        "operationId": "UsersController_removeRoleFromUser",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "roleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Removes a role from a user",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/users/me/avatar": {
+      "put": {
+        "operationId": "AvatarController_upload",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Upload the own profile picture (image, max. 1 MB)",
+        "tags": [
+          "users"
+        ]
+      },
+      "delete": {
+        "operationId": "AvatarController_remove",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete the own profile picture",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/users/{id}/avatar": {
+      "get": {
+        "operationId": "AvatarController_find",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A user's profile picture",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/roles": {
+      "get": {
+        "description": "Requires the permission manage_users.",
+        "operationId": "RolesController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Returns all available roles",
+        "tags": [
+          "roles"
+        ]
+      }
+    },
+    "/api/roles/{id}": {
+      "get": {
+        "description": "Requires the permission manage_users.",
+        "operationId": "RolesController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Returns one role with its permissions",
+        "tags": [
+          "roles"
+        ]
+      }
+    },
+    "/api/roles/{id}/permissions": {
+      "put": {
+        "description": "Requires the Superuser role and manage_system. Flags belong to the permission, for every role.",
+        "operationId": "RolesController_setPermissions",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetRolePermissionsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sets a role's permissions and their flags (Superuser)",
+        "tags": [
+          "roles"
+        ]
+      }
+    },
+    "/api/permissions": {
+      "get": {
+        "description": "Requires the permission manage_users.",
+        "operationId": "PermissionsController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Returns all available permissions",
+        "tags": [
+          "permissions"
+        ]
+      }
+    },
+    "/api/permissions/{id}": {
+      "get": {
+        "description": "Requires the permission manage_users.",
+        "operationId": "PermissionsController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Returns one permission with its details",
+        "tags": [
+          "permissions"
+        ]
+      }
+    },
+    "/api/chat-rooms": {
+      "post": {
+        "operationId": "ChatRoomsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateChatRoomDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a group chat with the requester as creator",
+        "tags": [
+          "chat-rooms"
+        ]
+      },
+      "get": {
+        "description": "#160: each room has unread_count, the others' messages after the requester's read marker (or after joining). In direct chats each member carries last_read_message_id; group rooms carry no read markers.",
+        "operationId": "ChatRoomsController_findRoomsByUser",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The requester's chat rooms (active memberships)",
+        "tags": [
+          "chat-rooms"
+        ]
+      }
+    },
+    "/api/chat-rooms/direct": {
+      "post": {
+        "operationId": "ChatRoomsController_openDirect",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenDirectChatDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The one DM with this user, created on the first call (T113, M21).",
+        "tags": [
+          "chat-rooms"
+        ]
+      }
+    },
+    "/api/chat-rooms/task/{taskId}": {
+      "post": {
+        "operationId": "ChatRoomsController_openTaskChat",
+        "parameters": [
+          {
+            "name": "taskId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The task's chat, created on the first call (T29, M21).",
+        "tags": [
+          "chat-rooms"
+        ]
+      }
+    },
+    "/api/chat-rooms/class/{classId}": {
+      "post": {
+        "operationId": "ChatRoomsController_openClassChat",
+        "parameters": [
+          {
+            "name": "classId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The class's chat, created on the first call (T29, decision D2, M21).",
+        "tags": [
+          "chat-rooms"
+        ]
+      }
+    },
+    "/api/chat-rooms/{id}/read": {
+      "post": {
+        "description": "#160: moves the requester's read marker (last_read_message_id) to message_id, the newest message the client has shown (without it, the room's newest), at most the room's newest and never backwards. When the marker moves in a direct chat, the room's sockets get room:read { roomId, userId, messageId }. 404 for an unknown room, 403 without an active membership, 400 for a message_id below 1.",
+        "operationId": "ChatRoomsController_markRead",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkReadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mark the room read up to a message (members only)",
+        "tags": [
+          "chat-rooms"
+        ]
+      }
+    },
+    "/api/chat-rooms/{id}": {
+      "get": {
+        "operationId": "ChatRoomsController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One chat room (members only)",
+        "tags": [
+          "chat-rooms"
+        ]
+      },
+      "patch": {
+        "operationId": "ChatRoomsController_updateRoom",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateChatRoomDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Rename a chat room (creator only)",
+        "tags": [
+          "chat-rooms"
+        ]
+      },
+      "delete": {
+        "operationId": "ChatRoomsController_deleteRoom",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a chat room with its messages (creator only)",
+        "tags": [
+          "chat-rooms"
+        ]
+      }
+    },
+    "/api/chat-rooms/{id}/members": {
+      "post": {
+        "operationId": "ChatRoomsController_addMember",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddChatMemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a member (creator only)",
+        "tags": [
+          "chat-rooms"
+        ]
+      }
+    },
+    "/api/chat-rooms/{id}/members/{userId}": {
+      "delete": {
+        "operationId": "ChatRoomsController_removeMember",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Leave a room, or remove a member as its creator",
+        "tags": [
+          "chat-rooms"
+        ]
+      }
+    },
+    "/api/chat-rooms/{id}/messages": {
+      "post": {
+        "operationId": "ChatMessagesController_create",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Send a message to a room (members only)",
+        "tags": [
+          "chat-messages"
+        ]
+      },
+      "get": {
+        "operationId": "ChatMessagesController_getMessages",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A room's messages, oldest first (members only)",
+        "tags": [
+          "chat-messages"
+        ]
+      }
+    },
+    "/api/chat-rooms/messages/{id}": {
+      "patch": {
+        "operationId": "ChatMessagesController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateChatMessageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Edit an own message",
+        "tags": [
+          "chat-messages"
+        ]
+      },
+      "delete": {
+        "operationId": "ChatMessagesController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete an own message",
+        "tags": [
+          "chat-messages"
+        ]
+      }
+    },
+    "/api/notifications": {
+      "post": {
+        "operationId": "NotificationsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateNotificationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Notification created successfully"
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          },
+          "404": {
+            "description": "User not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a notification (admin/system)",
+        "tags": [
+          "notifications"
+        ]
+      },
+      "get": {
+        "operationId": "NotificationsController_findAll",
+        "parameters": [
+          {
+            "name": "is_read",
+            "required": false,
+            "in": "query",
+            "description": "true: only read notifications; false: only unread ones; left out: all.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "The page, from 1.",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Notifications per page, at most 100.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notifications retrieved successfully"
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One page of the current user's notifications, newest first",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/unread-count": {
+      "get": {
+        "operationId": "NotificationsController_getUnreadCount",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Unread count retrieved successfully"
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get unread notification count",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/{id}": {
+      "get": {
+        "operationId": "NotificationsController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notification retrieved successfully"
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          },
+          "404": {
+            "description": "Notification not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get notification by ID",
+        "tags": [
+          "notifications"
+        ]
+      },
+      "delete": {
+        "operationId": "NotificationsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notification deleted successfully"
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          },
+          "404": {
+            "description": "Notification not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete notification",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/{id}/read": {
+      "patch": {
+        "operationId": "NotificationsController_markAsRead",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notification marked as read"
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          },
+          "404": {
+            "description": "Notification not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mark notification as read",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/mark-all-read": {
+      "patch": {
+        "operationId": "NotificationsController_markAllAsRead",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "All notifications marked as read"
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mark all notifications as read",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/email-preferences": {
+      "get": {
+        "operationId": "EmailPreferencesController_getPreferences",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The requester's e-mail preferences (created with defaults)",
+        "tags": [
+          "email-preferences"
+        ]
+      },
+      "put": {
+        "operationId": "EmailPreferencesController_updatePreferences",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailPreferencesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the requester's e-mail preferences",
+        "tags": [
+          "email-preferences"
+        ]
+      }
+    },
+    "/api/tasks": {
+      "post": {
+        "operationId": "TaskController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTaskDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a task (the requester is creator and member)",
+        "tags": [
+          "tasks"
+        ]
+      },
+      "get": {
+        "operationId": "TaskController_findAll",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Only tasks in this column.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "TODO",
+                "IN_PROGRESS",
+                "IN_REVIEW",
+                "ON_HOLD",
+                "COMPLETED"
+              ]
+            }
+          },
+          {
+            "name": "priority_id",
+            "required": false,
+            "in": "query",
+            "description": "Only tasks with this priority.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "assigned_to",
+            "required": false,
+            "in": "query",
+            "description": "Only tasks assigned to this user.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "created_by",
+            "required": false,
+            "in": "query",
+            "description": "Only tasks this user created.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "parent_task_id",
+            "required": false,
+            "in": "query",
+            "description": "0 for root tasks, ID for specific parent",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Part of the title or the description; % and _ are plain characters.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "description": "The column to sort by.",
+            "schema": {
+              "default": "created_at",
+              "type": "string",
+              "enum": [
+                "task_id",
+                "title",
+                "status",
+                "progress",
+                "deadline",
+                "priority_id",
+                "assigned_to",
+                "created_by",
+                "parent_task_id",
+                "created_at",
+                "updated_at"
+              ]
+            }
+          },
+          {
+            "name": "sortOrder",
+            "required": false,
+            "in": "query",
+            "description": "Ascending or descending.",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "The page, from 1.",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Tasks per page, at most 100.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "includeRelations",
+            "required": false,
+            "in": "query",
+            "description": "Also returns the creator, the assignee, the priority, the parent, the\nmembers, the tags and the comment and file counts.",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List the visible tasks with filters, sorting and paging",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/api/tasks/activity": {
+      "get": {
+        "operationId": "TaskController_findAllActivity",
+        "parameters": [
+          {
+            "name": "user_id",
+            "required": false,
+            "in": "query",
+            "description": "only entries of this user",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "action",
+            "required": false,
+            "in": "query",
+            "description": "part of the action text",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "from this time (ISO 8601)",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "until this time (ISO 8601); a date alone means the end of that day",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "The page, from 1.",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Entries per page, at most 100.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Audit log of all tasks, deleted ones included",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/api/tasks/templates": {
+      "post": {
+        "operationId": "TaskController_createTemplate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTaskTemplateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Save a private task template",
+        "tags": [
+          "tasks"
+        ]
+      },
+      "get": {
+        "operationId": "TaskController_findTemplates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The requester's task templates",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/api/tasks/templates/{templateId}": {
+      "get": {
+        "operationId": "TaskController_findTemplate",
+        "parameters": [
+          {
+            "name": "templateId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One own template with the tasks created from it",
+        "tags": [
+          "tasks"
+        ]
+      },
+      "patch": {
+        "operationId": "TaskController_updateTemplate",
+        "parameters": [
+          {
+            "name": "templateId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTaskTemplateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change an own template",
+        "tags": [
+          "tasks"
+        ]
+      },
+      "delete": {
+        "operationId": "TaskController_removeTemplate",
+        "parameters": [
+          {
+            "name": "templateId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete an own template (its tasks stay)",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/api/tasks/{id}/tree": {
+      "get": {
+        "operationId": "TaskController_findTree",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A task with all its subtasks as a tree",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/api/tasks/{id}": {
+      "get": {
+        "operationId": "TaskController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One visible task",
+        "tags": [
+          "tasks"
+        ]
+      },
+      "patch": {
+        "operationId": "TaskController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTaskDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change a task (status, progress, rules, tags, parent)",
+        "tags": [
+          "tasks"
+        ]
+      },
+      "delete": {
+        "operationId": "TaskController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a task without subtasks (creator or delete_tasks)",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/api/tasks/{id}/deadline-unlock": {
+      "patch": {
+        "operationId": "TaskController_updateDeadlineAndUnlock",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Set a new deadline and unlock the task",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/api/tasks/{id}/subtasks": {
+      "post": {
+        "operationId": "TaskController_createSubTask",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTaskDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a subtask",
+        "tags": [
+          "tasks"
+        ]
+      },
+      "get": {
+        "operationId": "TaskController_getSubtasks",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A task's direct subtasks",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/api/tasks/{id}/activity": {
+      "get": {
+        "operationId": "TaskController_getActivity",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A task's activity log",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/api/tasks/{id}/lock": {
+      "post": {
+        "operationId": "TaskController_lockTask",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lock a task (creator only)",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/api/tasks/{id}/unlock": {
+      "post": {
+        "operationId": "TaskController_unlockTask",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Unlock a task (creator only)",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/api/tasks/{id}/can-edit": {
+      "get": {
+        "operationId": "TaskController_canEditTask",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Whether the requester may edit the task",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/api/tasks/{id}/comments": {
+      "get": {
+        "operationId": "TaskController_getComments",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A task's comments, oldest first",
+        "tags": [
+          "tasks"
+        ]
+      },
+      "post": {
+        "operationId": "TaskController_createComment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Comment on a task (@mentions are mailed)",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/api/tasks/{id}/comments/{commentId}": {
+      "patch": {
+        "operationId": "TaskController_updateComment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "commentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Edit an own comment",
+        "tags": [
+          "tasks"
+        ]
+      },
+      "delete": {
+        "operationId": "TaskController_removeComment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "commentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete an own comment",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/api/tasks/{id}/grade-remarks": {
+      "get": {
+        "operationId": "TaskController_getGradeRemarks",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A task's grading remarks",
+        "tags": [
+          "tasks"
+        ]
+      },
+      "post": {
+        "operationId": "TaskController_createGradeRemark",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GradeRemarkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a grading remark (staff)",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/api/tasks/{id}/members": {
+      "post": {
+        "operationId": "TaskController_addMember",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTaskMemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a task member",
+        "tags": [
+          "tasks"
+        ]
+      },
+      "get": {
+        "operationId": "TaskController_findMembers",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A task's members",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/api/tasks/{id}/members/{userId}": {
+      "patch": {
+        "operationId": "TaskController_setMemberFlags",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetTaskMemberFlagsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Set a task member's rights (flags)",
+        "tags": [
+          "tasks"
+        ]
+      },
+      "delete": {
+        "operationId": "TaskController_removeMember",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove a task member",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/api/tasks/{id}/members/check-permission": {
+      "get": {
+        "operationId": "TaskController_checkMemberPermission",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Whether the requester may manage the members",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/api/documents/upload": {
+      "post": {
+        "operationId": "DocumentsController_uploadFile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadDocumentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Upload a document (PDF, images, Office; max. 25 MB), optionally for a task",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/api/documents": {
+      "get": {
+        "description": "With task_id, only the documents linked to that task, under the same access rules; an empty list for a task without visible documents.",
+        "operationId": "DocumentsController_findAll",
+        "parameters": [
+          {
+            "name": "task_id",
+            "required": false,
+            "in": "query",
+            "description": "Only the documents linked to this task, with the same access rules",
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The documents the requester may see",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/api/documents/my-grades": {
+      "get": {
+        "operationId": "DocumentsController_getMyGrades",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The current student's grades.",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/api/documents/by-task/{taskId}": {
+      "get": {
+        "operationId": "DocumentsController_getDocumentsByTask",
+        "parameters": [
+          {
+            "name": "taskId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The documents linked to a task: for staff and the task's creator.",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/api/documents/{id}/download": {
+      "get": {
+        "operationId": "DocumentsController_download",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Download a document",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/api/documents/{id}": {
+      "get": {
+        "operationId": "DocumentsController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One document",
+        "tags": [
+          "documents"
+        ]
+      },
+      "patch": {
+        "operationId": "DocumentsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDocumentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Rename a document",
+        "tags": [
+          "documents"
+        ]
+      },
+      "delete": {
+        "operationId": "DocumentsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a document",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/api/documents/{id}/grade": {
+      "patch": {
+        "operationId": "DocumentsController_grade",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GradeDocumentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Grade a student's document (staff)",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/api/documents/{id}/allow-resubmit": {
+      "patch": {
+        "operationId": "DocumentsController_allowResubmit",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AllowResubmitDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lets the student upload again: unlocks the task (staff only).",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/api/notes": {
+      "post": {
+        "operationId": "NotesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateNoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a note",
+        "tags": [
+          "notes"
+        ]
+      },
+      "get": {
+        "operationId": "NotesController_findAll",
+        "parameters": [
+          {
+            "name": "subject_id",
+            "required": false,
+            "in": "query",
+            "description": "Only the notes of this subject",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List the notes",
+        "tags": [
+          "notes"
+        ]
+      }
+    },
+    "/api/notes/{id}": {
+      "get": {
+        "operationId": "NotesController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One note",
+        "tags": [
+          "notes"
+        ]
+      },
+      "patch": {
+        "operationId": "NotesController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change a note",
+        "tags": [
+          "notes"
+        ]
+      },
+      "delete": {
+        "operationId": "NotesController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a note",
+        "tags": [
+          "notes"
+        ]
+      }
+    },
+    "/api/schedules": {
+      "post": {
+        "operationId": "SchedulesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateScheduleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a schedule",
+        "tags": [
+          "schedules"
+        ]
+      },
+      "get": {
+        "description": "Newest first, with classes and lesson_slots; each slot has teacher_name (first and last name, null without a teacher).",
+        "operationId": "SchedulesController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List the schedules",
+        "tags": [
+          "schedules"
+        ]
+      }
+    },
+    "/api/schedules/{id}": {
+      "get": {
+        "description": "With its classes (their students) and lesson_slots; each slot has teacher_name (null without a teacher).",
+        "operationId": "SchedulesController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One schedule",
+        "tags": [
+          "schedules"
+        ]
+      },
+      "patch": {
+        "operationId": "SchedulesController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateScheduleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change a schedule",
+        "tags": [
+          "schedules"
+        ]
+      },
+      "delete": {
+        "operationId": "SchedulesController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a schedule",
+        "tags": [
+          "schedules"
+        ]
+      }
+    },
+    "/api/classes": {
+      "post": {
+        "operationId": "ClassesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateClassDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a class",
+        "tags": [
+          "classes"
+        ]
+      },
+      "get": {
+        "operationId": "ClassesController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List the classes",
+        "tags": [
+          "classes"
+        ]
+      }
+    },
+    "/api/classes/assignable": {
+      "get": {
+        "operationId": "ClassesController_findAssignable",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The students and teachers a class can get (names only; staff only).",
+        "tags": [
+          "classes"
+        ]
+      }
+    },
+    "/api/classes/{id}": {
+      "get": {
+        "operationId": "ClassesController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One class",
+        "tags": [
+          "classes"
+        ]
+      },
+      "patch": {
+        "operationId": "ClassesController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateClassDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change a class",
+        "tags": [
+          "classes"
+        ]
+      },
+      "delete": {
+        "operationId": "ClassesController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a class",
+        "tags": [
+          "classes"
+        ]
+      }
+    },
+    "/api/classes/{id}/students": {
+      "put": {
+        "operationId": "ClassesController_replaceStudents",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceClassStudentsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Replace the class's students (manage_classes or a teacher of the class)",
+        "tags": [
+          "classes"
+        ]
+      }
+    },
+    "/api/classes/{id}/teachers": {
+      "put": {
+        "operationId": "ClassesController_replaceTeachers",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceClassTeachersDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Replace the class's teachers (manage_classes or a teacher of the class)",
+        "tags": [
+          "classes"
+        ]
+      }
+    },
+    "/api/departments": {
+      "post": {
+        "operationId": "DepartmentsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDepartmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a department",
+        "tags": [
+          "departments"
+        ]
+      },
+      "get": {
+        "operationId": "DepartmentsController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List the departments",
+        "tags": [
+          "departments"
+        ]
+      }
+    },
+    "/api/departments/{id}": {
+      "get": {
+        "operationId": "DepartmentsController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One department",
+        "tags": [
+          "departments"
+        ]
+      },
+      "patch": {
+        "operationId": "DepartmentsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDepartmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change a department",
+        "tags": [
+          "departments"
+        ]
+      },
+      "delete": {
+        "operationId": "DepartmentsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a department",
+        "tags": [
+          "departments"
+        ]
+      }
+    },
+    "/api/lesson-slots": {
+      "post": {
+        "description": "409 when another lesson of the timetable has the same lesson number or overlapping times on that weekday (lessons may touch); 400 when the end isn't after the start, or the timetable, subject, room or teacher doesn't exist.",
+        "operationId": "LessonSlotController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLessonSlotDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a lesson slot",
+        "tags": [
+          "lesson-slots"
+        ]
+      },
+      "get": {
+        "operationId": "LessonSlotController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List the lesson slots",
+        "tags": [
+          "lesson-slots"
+        ]
+      }
+    },
+    "/api/lesson-slots/mine": {
+      "get": {
+        "description": "Each slot has subject_name, room_name, class_name and teacher_name (first and last name); null where the slot has none.",
+        "operationId": "LessonSlotController_findMine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The signed-in user's lessons: taught (teacher) or through the class schedule (student), with subject, room and class names",
+        "tags": [
+          "lesson-slots"
+        ]
+      }
+    },
+    "/api/lesson-slots/{id}": {
+      "get": {
+        "operationId": "LessonSlotController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One lesson slot",
+        "tags": [
+          "lesson-slots"
+        ]
+      },
+      "patch": {
+        "description": "409 when another lesson of the timetable has the same lesson number or overlapping times on that weekday (lessons may touch); 400 when the end isn't after the start, or the timetable, subject, room or teacher doesn't exist.",
+        "operationId": "LessonSlotController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLessonSlotDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change a lesson slot",
+        "tags": [
+          "lesson-slots"
+        ]
+      },
+      "delete": {
+        "operationId": "LessonSlotController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a lesson slot",
+        "tags": [
+          "lesson-slots"
+        ]
+      }
+    },
+    "/api/rooms": {
+      "post": {
+        "operationId": "RoomsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRoomDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a room",
+        "tags": [
+          "rooms"
+        ]
+      },
+      "get": {
+        "operationId": "RoomsController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List the rooms",
+        "tags": [
+          "rooms"
+        ]
+      }
+    },
+    "/api/rooms/{id}": {
+      "get": {
+        "operationId": "RoomsController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One room",
+        "tags": [
+          "rooms"
+        ]
+      },
+      "patch": {
+        "operationId": "RoomsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRoomDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change a room",
+        "tags": [
+          "rooms"
+        ]
+      },
+      "delete": {
+        "operationId": "RoomsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a room",
+        "tags": [
+          "rooms"
+        ]
+      }
+    },
+    "/api/subjects": {
+      "post": {
+        "operationId": "SubjectsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSubjectDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a subject",
+        "tags": [
+          "subjects"
+        ]
+      },
+      "get": {
+        "operationId": "SubjectsController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List the subjects",
+        "tags": [
+          "subjects"
+        ]
+      }
+    },
+    "/api/subjects/{id}": {
+      "get": {
+        "operationId": "SubjectsController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One subject",
+        "tags": [
+          "subjects"
+        ]
+      },
+      "patch": {
+        "operationId": "SubjectsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSubjectDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change a subject",
+        "tags": [
+          "subjects"
+        ]
+      },
+      "delete": {
+        "operationId": "SubjectsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a subject",
+        "tags": [
+          "subjects"
+        ]
+      }
+    },
+    "/api/metrics/status-distribution": {
+      "get": {
+        "operationId": "MetricsController_getStatusDistribution",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "FA-32: tasks per status (donut chart).",
+        "tags": [
+          "metrics"
+        ]
+      }
+    },
+    "/api/metrics/task-progress": {
+      "get": {
+        "operationId": "MetricsController_getTaskProgress",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "FA-31: total, open, completed and overdue tasks.",
+        "tags": [
+          "metrics"
+        ]
+      }
+    },
+    "/api/metrics/tasks-by-status": {
+      "get": {
+        "operationId": "MetricsController_getTasksByStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The tasks grouped by status.",
+        "tags": [
+          "metrics"
+        ]
+      }
+    },
+    "/api/metrics/projects": {
+      "get": {
+        "operationId": "MetricsController_getActiveProjects",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "FA-30, FA-34: active projects with their progress (M24).",
+        "tags": [
+          "metrics"
+        ]
+      }
+    },
+    "/api/metrics/top-members": {
+      "get": {
+        "operationId": "MetricsController_getTopMembers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "FA-35: the top 5 members by completed tasks (M24).",
+        "tags": [
+          "metrics"
+        ]
+      }
+    },
+    "/api/metrics/trends": {
+      "get": {
+        "operationId": "MetricsController_getTrends",
+        "parameters": [
+          {
+            "name": "period",
+            "required": false,
+            "in": "query",
+            "description": "Count per week or per month; week by default",
+            "schema": {
+              "enum": [
+                "week",
+                "month"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kein oder ungültiges Token"
+          },
+          "403": {
+            "description": "Fehlende Rolle oder Berechtigung"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "FA-33: created and completed tasks per week or month (M24).",
+        "tags": [
+          "metrics"
+        ]
+      }
+    },
+    "/api/health": {
+      "get": {
+        "operationId": "HealthController_check",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "{ \"status\": \"ok\" }"
+          },
+          "503": {
+            "description": "The database doesn't answer"
+          }
+        },
+        "summary": "Whether the backend and its database answer",
+        "tags": [
+          "health"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "EffSync API",
+    "description": "School Management & Task System - AP 4.6",
+    "version": "1.0",
+    "contact": {}
+  },
+  "tags": [
+    {
+      "name": "auth",
+      "description": "Authentication & Authorization"
+    },
+    {
+      "name": "users",
+      "description": "User Management"
+    },
+    {
+      "name": "roles",
+      "description": "Roles"
+    },
+    {
+      "name": "permissions",
+      "description": "Permissions"
+    },
+    {
+      "name": "tasks",
+      "description": "Task Management"
+    },
+    {
+      "name": "documents",
+      "description": "Document Management"
+    },
+    {
+      "name": "notes",
+      "description": "Personal Notes"
+    },
+    {
+      "name": "chat-rooms",
+      "description": "Chat Rooms"
+    },
+    {
+      "name": "chat-messages",
+      "description": "Chat Messages"
+    },
+    {
+      "name": "notifications",
+      "description": "User Notifications"
+    },
+    {
+      "name": "email-preferences",
+      "description": "E-Mail Preferences"
+    },
+    {
+      "name": "classes",
+      "description": "Classes and their Members"
+    },
+    {
+      "name": "departments",
+      "description": "Departments"
+    },
+    {
+      "name": "subjects",
+      "description": "Subjects"
+    },
+    {
+      "name": "rooms",
+      "description": "Rooms"
+    },
+    {
+      "name": "schedules",
+      "description": "Schedules"
+    },
+    {
+      "name": "lesson-slots",
+      "description": "Lesson Slots"
+    },
+    {
+      "name": "metrics",
+      "description": "Dashboard Metrics"
+    },
+    {
+      "name": "health",
+      "description": "Health Check"
+    }
+  ],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http",
+        "description": "Send the access token in the Authorization header; every route except /auth/refresh and /auth/logout authenticates only this way, so a cross-site request can't carry credentials. CORS only allows FRONTEND_URL."
+      },
+      "refresh-cookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "effsync_rt",
+        "description": "The httpOnly refresh cookie (SameSite=Strict, Path=/api/auth) that login, 2FA, the password change and the Google sign-in set. Only /auth/refresh and /auth/logout read it, and only from FRONTEND_URL (Origin check, 403 otherwise). The browser keeps it from scripts, so these two routes can't be tried from Swagger UI; the frontend calls them."
+      }
+    },
+    "schemas": {
+      "CreateUserDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "The e-mail address; the account signs in once it is confirmed.",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "description": "7–32 characters.",
+            "minLength": 7,
+            "maxLength": 32
+          },
+          "firstname": {
+            "type": "string",
+            "description": "At least 3 characters.",
+            "minLength": 3
+          },
+          "lastname": {
+            "type": "string",
+            "description": "At least 3 characters.",
+            "minLength": 3
+          },
+          "username": {
+            "type": "string",
+            "description": "7–32 characters, unique; others see it in the app.",
+            "minLength": 7,
+            "maxLength": 32
+          }
+        },
+        "required": [
+          "email",
+          "password",
+          "firstname",
+          "lastname",
+          "username"
+        ]
+      },
+      "VerifyEmailDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "The token from the confirmation mail's link."
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "LoginDto": {
+        "type": "object",
+        "properties": {
+          "identifier": {
+            "type": "string",
+            "description": "The username or the e-mail address.",
+            "minLength": 3,
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "description": "The password. No length rules here, so no password another flow accepted\nis refused.",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "identifier",
+          "password"
+        ]
+      },
+      "ForgotPasswordDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "The account's address. The answer is the same whether an account has it\nor not.",
+            "maxLength": 255,
+            "format": "email"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "NewPasswordDto": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string",
+            "description": "The new password, 7–32 characters.",
+            "minLength": 7,
+            "maxLength": 32
+          }
+        },
+        "required": [
+          "password"
+        ]
+      },
+      "ChangePasswordDto": {
+        "type": "object",
+        "properties": {
+          "current_password": {
+            "type": "string",
+            "description": "The password the account has now.",
+            "maxLength": 128
+          },
+          "new_password": {
+            "type": "string",
+            "description": "The new password, 7–32 characters, the same rules as on registration.",
+            "minLength": 7,
+            "maxLength": 32
+          }
+        },
+        "required": [
+          "current_password",
+          "new_password"
+        ]
+      },
+      "TwoFactorCodeDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The current 6-digit code of the authenticator app.",
+            "pattern": "^\\d{6}$",
+            "example": "123456"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "VerifyTwoFactorDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The current 6-digit code of the authenticator app.",
+            "pattern": "^\\d{6}$",
+            "example": "123456"
+          },
+          "challenge_token": {
+            "type": "string",
+            "description": "The challenge token that POST /api/auth/login returned instead of a\nsession."
+          }
+        },
+        "required": [
+          "code",
+          "challenge_token"
+        ]
+      },
+      "UpdateUserSettingsDto": {
+        "type": "object",
+        "properties": {
+          "theme": {
+            "description": "The look: light, dark, or as the device is set.",
+            "enum": [
+              "light",
+              "dark",
+              "system"
+            ],
+            "type": "string"
+          },
+          "language": {
+            "description": "The language of the app and of the mails.",
+            "enum": [
+              "de",
+              "en"
+            ],
+            "type": "string"
+          },
+          "calendar_hide_completed": {
+            "type": "boolean",
+            "description": "The calendar leaves out completed tasks."
+          },
+          "calendar_only_mine": {
+            "type": "boolean",
+            "description": "The calendar shows only the user's own tasks."
+          },
+          "calendar_show_lessons": {
+            "type": "boolean",
+            "description": "The calendar shows the timetable's lessons."
+          },
+          "calendar_day_start": {
+            "type": "number",
+            "description": "The hour the calendar's day view starts at, 0–12.",
+            "minimum": 0,
+            "maximum": 12
+          }
+        }
+      },
+      "UpdateOwnProfileDto": {
+        "type": "object",
+        "properties": {
+          "firstname": {
+            "type": "string",
+            "description": "The new first name, at least 3 characters; left out, it stays.",
+            "minLength": 3
+          },
+          "lastname": {
+            "type": "string",
+            "description": "The new last name, at least 3 characters; left out, it stays.",
+            "minLength": 3
+          }
+        }
+      },
+      "UpdateUserDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "RolePermissionEntryDto": {
+        "type": "object",
+        "properties": {
+          "permission_id": {
+            "type": "number",
+            "description": "The permission, by its id (GET /api/permissions).",
+            "minimum": 1,
+            "example": 1
+          },
+          "flags": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 7,
+            "example": 6,
+            "description": "4 = READ, 2 = WRITE, 1 = EXECUTE; left out, the permission keeps its flags"
+          }
+        },
+        "required": [
+          "permission_id"
+        ]
+      },
+      "SetRolePermissionsDto": {
+        "type": "object",
+        "properties": {
+          "permissions": {
+            "description": "Every permission the role has afterwards; one that is left out is taken\naway.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RolePermissionEntryDto"
+            }
+          }
+        },
+        "required": [
+          "permissions"
+        ]
+      },
+      "CreateChatRoomDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The room's name."
+          },
+          "task_id": {
+            "type": "number",
+            "description": "Ignored: a task's chat opens through its own route."
+          },
+          "class_id": {
+            "type": "number",
+            "description": "Ignored: a class's chat opens through its own route."
+          },
+          "is_private": {
+            "type": "boolean",
+            "description": "Marks the room as private; direct chats are, task and class chats are not."
+          },
+          "direct_chat_hash": {
+            "type": "string",
+            "description": "Ignored: POST /api/chat-rooms/direct opens direct chats."
+          }
+        }
+      },
+      "OpenDirectChatDto": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "number",
+            "description": "The other person of the direct chat.",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "user_id"
+        ]
+      },
+      "MarkReadDto": {
+        "type": "object",
+        "properties": {
+          "message_id": {
+            "type": "number",
+            "minimum": 1,
+            "description": "The newest message the client has shown; without it, the room's newest. Capped at the room's newest message."
+          }
+        }
+      },
+      "UpdateChatRoomDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The room's new name."
+          }
+        }
+      },
+      "AddChatMemberDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "number",
+            "description": "The user who joins the room."
+          }
+        },
+        "required": [
+          "userId"
+        ]
+      },
+      "UpdateChatMessageDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CreateNotificationDto": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "number",
+            "description": "The user who gets the notification."
+          },
+          "type": {
+            "type": "string",
+            "description": "The kind of notification, such as task_assigned."
+          },
+          "text": {
+            "type": "string",
+            "description": "The text the user sees."
+          },
+          "is_read": {
+            "type": "boolean",
+            "description": "Whether it starts as read; unread by default."
+          }
+        },
+        "required": [
+          "user_id",
+          "type",
+          "text"
+        ]
+      },
+      "EmailPreferencesDto": {
+        "type": "object",
+        "properties": {
+          "email_on_comment": {
+            "type": "boolean",
+            "description": "#161: a mail for every new comment on the user's tasks; off by default, and replaced by the digest while it is on"
+          },
+          "email_digest": {
+            "type": "boolean",
+            "description": "#161: one mail at 07:00 (Vienna) with the unread notifications since the last one"
+          },
+          "digest_frequency": {
+            "enum": [
+              "daily",
+              "weekly"
+            ],
+            "type": "string",
+            "description": "#161: daily, or weekly on Mondays"
+          },
+          "email_on_deadline": {
+            "type": "boolean",
+            "description": "A reminder mail before a deadline of the user's tasks; on by default."
+          },
+          "email_on_mention": {
+            "type": "boolean",
+            "description": "A mail when someone mentions the user with @username."
+          }
+        }
+      },
+      "CreateTaskDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "The task's title."
+          },
+          "description": {
+            "type": "string",
+            "description": "What is to be done, as plain text."
+          },
+          "status": {
+            "description": "The column on the board; COMPLETED needs progress 100.",
+            "enum": [
+              "TODO",
+              "IN_PROGRESS",
+              "ON_HOLD",
+              "IN_REVIEW",
+              "COMPLETED"
+            ],
+            "type": "string"
+          },
+          "progress": {
+            "type": "number",
+            "description": "Progress in percent, 0–100.",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "deadline": {
+            "type": "string",
+            "description": "The deadline as an ISO 8601 date or time."
+          },
+          "created_by": {
+            "type": "number",
+            "description": "Ignored: the creator is always the requester."
+          },
+          "assigned_to": {
+            "type": "number",
+            "description": "The user the task is assigned to; becomes a member of the task."
+          },
+          "parent_task_id": {
+            "type": "number",
+            "description": "The parent task, for a subtask; the requester must be in its project."
+          },
+          "priority_id": {
+            "type": "number",
+            "description": "The priority, by its id."
+          },
+          "template_id": {
+            "type": "number",
+            "description": "The requester's own template the task was created from (T110, M18)."
+          },
+          "tags": {
+            "description": "Tag names, at most 20 of up to 50 characters (T59, decision Q8e); on\nupdate they replace the task's tags.",
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 50
+            }
+          }
+        },
+        "required": [
+          "title",
+          "deadline"
+        ]
+      },
+      "CreateTaskTemplateDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The template's name; a task created from it gets it as its title.",
+            "maxLength": 255,
+            "example": "Hausübung"
+          },
+          "description": {
+            "type": "string",
+            "description": "The text a task created from it gets as its description.",
+            "maxLength": 5000,
+            "example": "Kapitel lesen und die Aufgaben lösen"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "UpdateTaskTemplateDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The template's name; a task created from it gets it as its title.",
+            "maxLength": 255,
+            "example": "Hausübung"
+          },
+          "description": {
+            "type": "string",
+            "description": "The text a task created from it gets as its description.",
+            "maxLength": 5000,
+            "example": "Kapitel lesen und die Aufgaben lösen"
+          }
+        }
+      },
+      "ConditionNodeDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "A leaf names one task, an operator combines other nodes.",
+            "enum": [
+              "leaf",
+              "operator"
+            ]
+          },
+          "task_id": {
+            "type": "string",
+            "description": "For a leaf: the id of the subtask whose completion counts, as a string."
+          },
+          "operator": {
+            "type": "string",
+            "description": "For an operator: how its operands combine.",
+            "enum": [
+              "AND",
+              "OR",
+              "XOR",
+              "NOT"
+            ]
+          },
+          "operands": {
+            "description": "For an operator: the nodes it combines; NOT takes one, the others at\nleast two.",
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConditionNodeDto"
+            }
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "UpdateTaskDto": {
+        "type": "object",
+        "properties": {
+          "auto_complete": {
+            "type": "boolean",
+            "description": "The task completes itself once its completion rule holds."
+          },
+          "is_locked": {
+            "type": "boolean",
+            "description": "Ignored: POST /api/tasks/{id}/lock and /unlock change the lock."
+          },
+          "locked_reason": {
+            "type": "string",
+            "description": "Ignored, like is_locked."
+          },
+          "locked_until": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Ignored, like is_locked."
+          },
+          "completion_rule": {
+            "description": "The rule of subtasks that completes this task when auto_complete is on.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ConditionNodeDto"
+              }
+            ]
+          }
+        }
+      },
+      "CommentDto": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string",
+            "description": "The comment's text; `@username` mentions a member.",
+            "maxLength": 5000
+          }
+        },
+        "required": [
+          "content"
+        ]
+      },
+      "GradeRemarkDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "The remark on the grade.",
+            "maxLength": 5000
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "CreateTaskMemberDto": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "number",
+            "description": "The user who becomes a member of the task.",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "user_id"
+        ]
+      },
+      "SetTaskMemberFlagsDto": {
+        "type": "object",
+        "properties": {
+          "flags": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 7,
+            "example": 6,
+            "description": "4 = READ (see the members), 2 = WRITE (add and remove them), 1 = EXECUTE (change flags)"
+          }
+        },
+        "required": [
+          "flags"
+        ]
+      },
+      "UploadDocumentDto": {
+        "type": "object",
+        "properties": {
+          "taskId": {
+            "type": "number",
+            "description": "The task the document is handed in for; the uploader must be allowed to\nlink to it."
+          }
+        }
+      },
+      "UpdateDocumentDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The document's new file name.",
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "GradeDocumentDto": {
+        "type": "object",
+        "properties": {
+          "grade": {
+            "type": "string",
+            "description": "The grade, as the teacher writes it (such as 1 or sehr gut).",
+            "maxLength": 32
+          },
+          "feedback": {
+            "type": "string",
+            "description": "The teacher's feedback on the submission.",
+            "maxLength": 2000
+          }
+        }
+      },
+      "AllowResubmitDto": {
+        "type": "object",
+        "properties": {
+          "new_deadline": {
+            "type": "string",
+            "description": "the new deadline (ISO date); without it the deadline stays"
+          }
+        }
+      },
+      "CreateNoteDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "The note's title."
+          },
+          "description": {
+            "type": "string",
+            "description": "The note's text."
+          },
+          "subject_id": {
+            "type": "number",
+            "description": "The subject the note belongs to."
+          },
+          "priority_id": {
+            "type": "number",
+            "description": "The priority by its id; wins over priority."
+          },
+          "priority": {
+            "type": "string",
+            "description": "The priority by its name, when priority_id is left out.",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          }
+        },
+        "required": [
+          "title",
+          "description"
+        ]
+      },
+      "UpdateNoteDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CreateScheduleDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The timetable's name."
+          },
+          "valid_from": {
+            "type": "string",
+            "description": "The first day it is valid; before valid_to."
+          },
+          "valid_to": {
+            "type": "string",
+            "description": "The last day it is valid."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "UpdateScheduleDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CreateClassDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The class's name, such as 5AHIT."
+          },
+          "department_id": {
+            "type": "number",
+            "description": "The department the class belongs to."
+          },
+          "head_teacher_id": {
+            "type": "number",
+            "description": "The class's head teacher."
+          },
+          "schedule_id": {
+            "type": "number",
+            "description": "The class's timetable."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "UpdateClassDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The new name; left out, it stays; never empty."
+          }
+        }
+      },
+      "ReplaceClassStudentsDto": {
+        "type": "object",
+        "properties": {
+          "student_ids": {
+            "description": "Every student of the class afterwards; one that is left out leaves the\nclass.",
+            "uniqueItems": true,
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "student_ids"
+        ]
+      },
+      "ReplaceClassTeachersDto": {
+        "type": "object",
+        "properties": {
+          "teacher_ids": {
+            "description": "Every teacher of the class afterwards; one that is left out leaves the\nclass.",
+            "uniqueItems": true,
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "teacher_ids"
+        ]
+      },
+      "CreateDepartmentDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The department's name.",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "UpdateDepartmentDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The new name; left out, it stays; never empty."
+          }
+        }
+      },
+      "CreateLessonSlotDto": {
+        "type": "object",
+        "properties": {
+          "schedule_id": {
+            "type": "number",
+            "description": "The timetable the lesson belongs to."
+          },
+          "subject_id": {
+            "type": "number",
+            "description": "The lesson's subject."
+          },
+          "teacher_id": {
+            "type": "number",
+            "description": "The teacher who gives the lesson."
+          },
+          "room_id": {
+            "type": "number",
+            "description": "The room of the lesson."
+          },
+          "day_of_week": {
+            "type": "number",
+            "description": "The weekday, 1 (Monday) to 7 (Sunday).",
+            "minimum": 1,
+            "maximum": 7
+          },
+          "lesson_number": {
+            "type": "number",
+            "description": "The lesson's number in the day; the first lesson is 1.",
+            "minimum": 1
+          },
+          "start_time": {
+            "type": "string",
+            "description": "When the lesson starts, as an ISO 8601 time; only the time of day\ncounts."
+          },
+          "end_time": {
+            "type": "string",
+            "description": "When the lesson ends, as an ISO 8601 time; only the time of day counts."
+          }
+        },
+        "required": [
+          "schedule_id",
+          "day_of_week",
+          "lesson_number"
+        ]
+      },
+      "UpdateLessonSlotDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CreateRoomDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The room's name."
+          },
+          "type": {
+            "type": "string",
+            "description": "The kind of room, such as a lab."
+          },
+          "capacity": {
+            "type": "number",
+            "description": "How many people fit.",
+            "minimum": 1
+          },
+          "building": {
+            "type": "string",
+            "description": "The building the room is in."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "UpdateRoomDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The new name; left out, it stays; never empty."
+          }
+        }
+      },
+      "CreateSubjectDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The subject's name.",
+            "maxLength": 100
+          },
+          "short_name": {
+            "type": "string",
+            "description": "The short name, such as POS.",
+            "maxLength": 20
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "UpdateSubjectDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The subject's name.",
+            "maxLength": 100
+          },
+          "short_name": {
+            "type": "string",
+            "description": "The short name, such as POS.",
+            "maxLength": 20
+          }
+        }
+      }
+    }
+  }
+}

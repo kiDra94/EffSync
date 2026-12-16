@@ -2,6 +2,7 @@ import { INestApplication } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { randomUUID } from "node:crypto";
 import request from "supertest";
 import { App } from "supertest/types";
 import { AppModule } from "../src/app.module";
@@ -22,7 +23,8 @@ describe("Task comments with @mentions (e2e)", () => {
   let teacher: string;
   let taskId: number;
   const outbox = process.env.MAIL_OUTBOX_DIR as string;
-  const title = "Kommentar-Projekt M27";
+  // unique per run: the outbox keeps the mails of earlier runs (#174 SR11)
+  const title = `Kommentar-Projekt M27 ${randomUUID().slice(0, 8)}`;
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -30,8 +32,17 @@ describe("Task comments with @mentions (e2e)", () => {
     }).compile();
     app = await createTestApp(moduleFixture);
     prisma = app.get(PrismaService);
-    taskId = (await prisma.tasks.create({ data: { title, created_by: 2 } }))
-      .task_id;
+    // Felix is a member: a mention reaches only someone who sees the task
+    // (#174 SR11)
+    taskId = (
+      await prisma.tasks.create({
+        data: {
+          title,
+          created_by: 2,
+          task_members: { create: { user_id: 4 } },
+        },
+      })
+    ).task_id;
     teacher = (
       (
         await request(app.getHttpServer())

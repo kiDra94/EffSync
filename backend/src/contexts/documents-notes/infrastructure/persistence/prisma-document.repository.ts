@@ -1,6 +1,10 @@
 import { Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { PrismaUnitOfWork } from "../../../../shared/infrastructure/prisma/prisma-unit-of-work";
+import {
+  taskScopeSql,
+  withRecursive,
+} from "../../../../shared/infrastructure/prisma/task-scope.sql";
 import { DocumentRepository } from "../../application/ports/document.repository";
 import type {
   DocumentScope,
@@ -87,13 +91,56 @@ export class PrismaDocumentRepository extends DocumentRepository {
     });
   }
 
-  countAccessible(documentId: number, userId: number, studentContext: boolean) {
+  async countAccessible(
+    documentId: number,
+    userId: number,
+    scope: DocumentScope,
+  ) {
     return this.db.documents.count({
       where: {
         document_id: documentId,
-        OR: studentContext ? ownOrShared(userId) : related(userId),
+        ...(await this.inScope(scope, userId)),
       },
     });
+  }
+
+  /** The documents of the scope as a filter; none for "all". */
+  private async inScope(
+    scope: DocumentScope,
+    userId: number,
+  ): Promise<Prisma.documentsWhereInput | undefined> {
+    if (scope === "all") return undefined;
+    if (scope === "student") return { OR: ownOrShared(userId) };
+    if (scope === "related") return { OR: related(userId) };
+    // #174 SR8 (decision S3): a teacher reads what they did before, except a
+    // document linked only to tasks they don't see (a student's private
+    // to-do). Documents without a task, their own and shared ones stay.
+    return {
+      OR: [
+        ...related(userId),
+        { task_documents: { none: {} } },
+        {
+          task_documents: {
+            some: { task_id: { in: await this.linkedTasksVisibleTo(userId) } },
+          },
+        },
+      ],
+    };
+  }
+
+  /**
+   * The tasks with documents that the user sees: the visible set of the task
+   * list (taskScopeSql, decision I5), only among tasks that have documents,
+   * so the ids stay few.
+   */
+  private async linkedTasksVisibleTo(userId: number) {
+    const { cte, where } = taskScopeSql({ viewerId: userId });
+    const rows = await this.db.$queryRaw<{ task_id: number }[]>`
+      ${withRecursive(cte)}
+      SELECT DISTINCT td.task_id FROM task_documents td
+      JOIN tasks t ON t.task_id = td.task_id
+      WHERE ${where}`;
+    return rows.map((row) => Number(row.task_id));
   }
 
   // the user's rooms first, so the count runs on the room index instead of
@@ -112,11 +159,13 @@ export class PrismaDocumentRepository extends DocumentRepository {
     });
   }
 
-  findAll(scope: DocumentScope, userId: number) {
+  async findAll(scope: DocumentScope, userId: number, taskId?: number) {
+    const access = await this.inScope(scope, userId);
+    // #153 FG2 (decision P2): the task filter goes next to the access scope
     const where =
-      scope === "all"
-        ? undefined
-        : { OR: scope === "student" ? ownOrShared(userId) : related(userId) };
+      taskId === undefined
+        ? access
+        : { ...access, task_documents: { some: { task_id: taskId } } };
     return this.db.documents.findMany({
       where,
       include: RELATIONS,
@@ -190,13 +239,27 @@ export class PrismaDocumentRepository extends DocumentRepository {
     });
   }
 
-  async findUserIdsWithRoles(roleNames: string[]) {
-    const entries = await this.db.user_roles.findMany({
-      where: { roles: { name: { in: roleNames } } },
+  async findTaskStaffIds(taskId: number, roleNames: string[]) {
+    const task = await this.db.tasks.findUnique({
+      where: { task_id: taskId },
+      select: {
+        created_by: true,
+        assigned_to: true,
+        task_members: { select: { user_id: true } },
+      },
+    });
+    if (!task) return [];
+    const involved = [
+      task.created_by,
+      task.assigned_to,
+      ...task.task_members.map((member) => member.user_id),
+    ].filter((userId): userId is number => userId != null);
+    const staff = await this.db.user_roles.findMany({
+      where: { user_id: { in: involved }, roles: { name: { in: roleNames } } },
       select: { user_id: true },
       distinct: ["user_id"],
     });
-    return entries.map((entry) => Number(entry.user_id));
+    return staff.map((entry) => Number(entry.user_id));
   }
 
   findTaskForLinking(taskId: number, userId: number) {

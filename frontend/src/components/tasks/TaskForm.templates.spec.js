@@ -10,7 +10,8 @@ vi.mock('@/api/taskMembers', () => ({
     checkPermission: vi.fn().mockResolvedValue({ data: { has_write: true } }),
   },
 }))
-vi.mock('@/api/usersService', () => ({ usersApi: { getAll: vi.fn().mockResolvedValue({ data: [] }) } }))
+// #164: the form loads the people from the selection list
+vi.mock('@/api/usersService', () => ({ usersApi: { getAllForSelection: vi.fn().mockResolvedValue({ data: [] }) } }))
 vi.mock('@/stores/authStore', () => ({ useAuthStore: () => ({ userId: 1, userRole: 'teacher' }) }))
 vi.mock('@/stores/entities/taskStore', () => ({
   useTaskStore: () => ({ getSubtasks: () => [], tasks: [] }),

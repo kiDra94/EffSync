@@ -110,6 +110,10 @@
     "permissions": "My permissions",
     "logout": "Log out"
   },
+  "help": {
+    "link": "Help",
+    "newTab": " (opens in a new tab)"
+  },
   "role": {
     "student": "Student",
     "teacher": "Teacher",
@@ -167,7 +171,19 @@
       "confirm": "Confirm password",
       "rule": "7 to 32 characters",
       "submit": "Create account",
-      "haveAccount": "Already have an account?"
+      "haveAccount": "Already have an account?",
+      "sentTitle": "Check your inbox",
+      "sentLead": "We sent an e-mail to {email}.",
+      "sent": "Confirm your address in it, then you can sign in. The link is valid for 24 hours.",
+      "invalid": {
+        "firstnameShort": "The first name is too short: at least {min} characters.",
+        "lastnameShort": "The last name is too short: at least {min} characters.",
+        "usernameShort": "The username is too short: at least {min} characters.",
+        "usernameLong": "The username is too long: at most {max} characters.",
+        "email": "Enter a valid e-mail address.",
+        "passwordShort": "The password is too short: at least {min} characters.",
+        "passwordLong": "The password is too long: at most {max} characters."
+      }
     },
     "forgot": {
       "title": "Forgot your password?",
@@ -178,7 +194,8 @@
     },
     "reset": {
       "title": "Set a new password",
-      "lead": "Google confirmed that it's you.",
+      "leadGoogle": "Google confirmed that it's you.",
+      "leadMail": "Choose a new password for your account.",
       "password": "New password",
       "submit": "Save password",
       "done": "Password changed. Taking you to the login.",
@@ -194,13 +211,23 @@
       "code": "The code is wrong or has expired.",
       "codeFormat": "The code has 6 digits.",
       "tooMany": "Too many attempts. Please wait a minute.",
+      "accountLocked": "Too many failed attempts for this account. Please wait 15 minutes.",
       "invalid": "Please check your input.",
       "generic": "Something went wrong. Please try again.",
       "later": "Something went wrong. Please try again later.",
       "mismatch": "The passwords don't match.",
       "google": "Logging in with Google didn't work. Please try again.",
+      "googleAccount": "This Google account doesn't match a free account. Sign in with your username and password, or contact the administrator.",
       "offline": "The server can't be reached right now. Please check your connection.",
-      "length": "The password must be 7 to 32 characters long."
+      "length": "The password must be 7 to 32 characters long.",
+      "unverified": "Please confirm your e-mail address first. We sent you the link again."
+    },
+    "verify": {
+      "title": "Confirm e-mail",
+      "checking": "Checking your link …",
+      "done": "Your e-mail address is confirmed. You can sign in now.",
+      "badLink": "The link is invalid or has expired. Sign in with your password and we will send you a new one.",
+      "toLogin": "Go to sign in"
     }
   },
   "dashboard": {
@@ -262,10 +289,14 @@
     "save": "Save",
     "quickNoteSaved": "Saved to your notes.",
     "quickNoteError": "The note could not be saved.",
+    "recentNotes": "Latest notes",
+    "allNotes": "All notes",
+    "noNotes": "No notes yet. What you type above shows up here.",
     "overdueNote": "Overdue tasks count only under \"Overdue\".",
     "metricsError": "The figures could not be loaded."
   },
   "board": {
+    "assignedTo": "Assigned to {name}",
     "moveTo": "Move to \"{status}\"",
     "edit": "Edit",
     "rule": "Completion rule",
@@ -348,6 +379,7 @@
     "NOT": "NOT"
   },
   "detail": {
+    "assignedTo": "Assigned to",
     "subtasks": "Subtasks",
     "addSubtask": "Subtask",
     "noSubtasks": "No subtasks yet.",
@@ -426,6 +458,8 @@
     "none": "No comments yet.",
     "label": "Comment",
     "placeholder": "Write a comment … mention someone with {'@'}username",
+    "hint": "Everyone on the task sees comments and gets notified.",
+    "mentionList": "People to mention",
     "send": "Send",
     "deletedUser": "Deleted user"
   },
@@ -433,6 +467,7 @@
     "loadError": "The remarks could not be loaded.",
     "saveError": "The remark could not be saved.",
     "title": "Grading remarks",
+    "hint": "Only teachers write here · no notification",
     "none": "No remarks yet.",
     "label": "Grading remark",
     "placeholder": "Remark on the grade …",
@@ -455,6 +490,9 @@
     "todoNeeds0": "An open task should have 0 % progress."
   },
   "form": {
+    "assignee": "Assigned to",
+    "assigneeNone": "Nobody",
+    "assigneeHint": "Optional. This person gets the deadline reminders.",
     "newTitle": "New task",
     "editTitle": "Edit task",
     "title": "Title",
@@ -616,6 +654,7 @@
     "youSaid": "You: {text}",
     "someoneSaid": "{name}: {text}",
     "unread": "{n} unread | {n} unread",
+    "seen": "Seen",
     "yesterday": "yesterday",
     "today": "Today",
     "yesterdayTitle": "Yesterday",
@@ -956,12 +995,45 @@
     "emptyAdmin": "Create a timetable and assign it to the classes.",
     "emptyRead": "As soon as the school creates a timetable, it shows here.",
     "noLessonsTitle": "No lessons in this timetable yet.",
-    "noLessonsText": "Lessons can't be entered in the app yet.",
+    "noLessonsManage": "Switch to “Edit lessons” and enter the first lesson.",
+    "noLessonsRead": "No lessons have been entered in this timetable yet.",
     "free": "Free",
     "deleteTitle": "Delete timetable?",
     "deleteText": "The timetable is deleted. This isn't possible while it still has lessons."
   },
+  "lessons": {
+    "editMode": "Edit lessons",
+    "done": "Done",
+    "add": "Lesson",
+    "addOn": "Add a lesson on {day}",
+    "addTitle": "Add lesson",
+    "editTitle": "Edit lesson",
+    "weekday": "Weekday",
+    "number": "Lesson (no.)",
+    "start": "Start",
+    "end": "End",
+    "subject": "Subject",
+    "room": "Room",
+    "teacher": "Teacher",
+    "numberNeeded": "Enter a lesson number from 1.",
+    "timesNeeded": "Enter the start and the end.",
+    "endBeforeStart": "The end must be after the start.",
+    "overlap": "Overlaps lesson {n} ({from}–{to}).",
+    "overlapNumber": "Overlaps lesson {n}.",
+    "overlapAny": "Overlaps another lesson ({from}–{to}).",
+    "delete": "Delete lesson",
+    "deleteConfirm": "Really delete this lesson?",
+    "teachersFailed": "The teachers couldn’t be loaded. Leave edit mode and try again.",
+    "reloadFailed": "The timetable couldn’t be reloaded after saving."
+  },
   "admin": {
+    "twoFactor": "Two-factor sign-in",
+    "twoFactorOn": "On",
+    "twoFactorOff": "Off",
+    "resetTwoFactor": "Reset 2FA",
+    "resetTwoFactorQuestion": "Reset {name}'s two-factor sign-in? They then sign in with the password alone and can set up 2FA again in their profile.",
+    "resetTwoFactorDone": "{name}'s two-factor sign-in is reset.",
+    "resetTwoFactorError": "The two-factor sign-in could not be reset.",
     "title": "Administration",
     "sub": "The school's accounts, roles and permissions.",
     "sections": "Administration sections",
@@ -971,6 +1043,7 @@
       "system": "System configuration"
     },
     "newAccount": "New account",
+    "viewProfile": "View profile",
     "editAccount": "Edit account",
     "deleteAccount": "Delete account",
     "loading": "Loading users …",
@@ -1085,6 +1158,7 @@
     "tab": {
       "profile": "Profile",
       "security": "Security",
+      "sessions": "Sessions",
       "notifications": "Notifications",
       "email": "Email"
     },
@@ -1114,6 +1188,8 @@
     "next": "New password",
     "confirm": "Repeat new password",
     "lengthHint": "7 to 32 characters. Your other devices are signed out afterwards.",
+    "noPassword": "Signed in with Google and no password?",
+    "setPassword": "Set one through \"Forgot password\"",
     "changePassword": "Change password",
     "changed": "Password changed.",
     "mismatch": "The passwords do not match.",
@@ -1158,10 +1234,36 @@
     "deadlineHint": "When one of your tasks is due soon or overdue.",
     "mention": "Mentions",
     "mentionHint": "When someone mentions you in a comment.",
+    "comment": "Comments",
+    "commentHint": "When someone comments on a task you are involved in.",
+    "commentInDigest": "Come in the summary while it is on.",
+    "digest": "Summary",
+    "digestHint": "An email at 7 a.m. with everything unread since the last summary. Deadlines and mentions still come one by one.",
+    "frequency": "How often",
+    "daily": "Daily",
+    "weekly": "Weekly (Mondays)",
     "loading": "Loading settings …",
     "loadError": "The email settings could not be loaded.",
     "saveError": "The change was not saved. Try again.",
     "saved": "Saved."
+  },
+  "sessions": {
+    "title": "Signed-in devices",
+    "intro": "You're signed in here right now. A sign-in lasts 7 days. We store only the browser and system, no IP address.",
+    "loading": "Loading sessions …",
+    "loadError": "The sessions couldn't be loaded.",
+    "empty": "No active sessions.",
+    "unknownDevice": "Unknown device",
+    "current": "This device",
+    "since": "Signed in on {date}",
+    "lastUse": "last active {time}",
+    "revoke": "Sign out",
+    "revokeFor": "Sign out {device}",
+    "confirmTitle": "Sign out device?",
+    "confirmText": "{device} will be signed out and has to sign in there again. A page still open there can keep working for up to 15 minutes.",
+    "revokeError": "The device wasn't signed out. Please try again.",
+    "revoked": "{device} was signed out.",
+    "gone": "That session had already ended. The list is reloaded."
   },
   "settings": {
     "title": "Settings",

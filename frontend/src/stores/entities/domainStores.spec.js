@@ -13,6 +13,7 @@ const taskMembersApi = vi.hoisted(() => ({
 const adminService = vi.hoisted(() => ({
   getAllUsers: vi.fn(), getAllRoles: vi.fn(), getAllPermissions: vi.fn(), assignRoleToUser: vi.fn(),
   removeRoleFromUser: vi.fn(), assignPermissionToUser: vi.fn(), removePermissionFromUser: vi.fn(),
+  resetTwoFactor: vi.fn(),
 }))
 vi.mock('@/api/documents', () => documents)
 vi.mock('@/api/lessonSlots', () => lessonSlots)
@@ -31,6 +32,7 @@ import { useAdminStore } from './adminStore'
 describe.each([
   ['documentStore', useDocumentStore, documents, [
     ['fetchDocuments', 'fetchDocuments', []],
+    ['fetchDocuments', 'fetchDocuments', [{ taskId: 7 }]], // #153 FG2: one task's documents
     ['uploadDocument', 'uploadDocument', ['file', 4]],
     ['renameDocument', 'renameDocument', [7, 'Neu']],
     ['gradeDocument', 'gradeDocument', [7, { grade: 1 }]],
@@ -58,6 +60,8 @@ describe.each([
     ['removeRole', 'removeRoleFromUser', [3, 2]],
     ['assignPermission', 'assignPermissionToUser', [3, 5, null, '2026-12-31']],
     ['removePermission', 'removePermissionFromUser', [3, 5]],
+    // #179 (finding 2): the admin's 2FA reset
+    ['resetTwoFactor', 'resetTwoFactor', [3]],
   ]],
 ])('%s', (_name, useStore, api, actions) => {
   beforeEach(() => {

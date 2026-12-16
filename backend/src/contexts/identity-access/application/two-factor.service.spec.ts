@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   HttpException,
   NotFoundException,
   UnauthorizedException,
@@ -25,8 +26,9 @@ describe("TwoFactorService", () => {
   };
   let cipher: { encrypt: jest.Mock; decrypt: jest.Mock };
   let challenges: { sign: jest.Mock; verify: jest.Mock };
-  let users: { findById: jest.Mock };
+  let users: { findById: jest.Mock; findByIdWithRoles: jest.Mock };
   let refreshTokens: { revokeAllForUser: jest.Mock };
+  let realtime: { disconnectUser: jest.Mock; disconnectSession: jest.Mock };
   let service: TwoFactorService;
 
   beforeEach(() => {
@@ -74,15 +76,26 @@ describe("TwoFactorService", () => {
       findById: jest.fn((userId: number) =>
         Promise.resolve(userId === 99 ? null : { user_id: userId }),
       ),
+      // #174 SR9: user 1 is the Superuser, everyone else an Admin
+      findByIdWithRoles: jest.fn((userId: number) =>
+        Promise.resolve({
+          user_id: userId,
+          user_roles: [
+            { roles: { name: userId === 1 ? "Superuser" : "Admin" } },
+          ],
+        }),
+      ),
     };
     refreshTokens = { revokeAllForUser: jest.fn() };
+    realtime = { disconnectUser: jest.fn(), disconnectSession: jest.fn() };
     service = new TwoFactorService(
       repository as unknown as TwoFactorRepository,
-      totp as unknown as Totp,
-      cipher as unknown as SecretCipher,
-      challenges as unknown as TwoFactorChallenges,
+      totp,
+      cipher,
+      challenges,
       users as unknown as UserRepository,
       refreshTokens as unknown as RefreshTokenRepository,
+      realtime,
     );
   });
 
@@ -174,16 +187,25 @@ describe("TwoFactorService", () => {
   it("lets an admin reset it by deleting the row (decision Q8d)", async () => {
     await enabled();
 
-    await service.reset(4);
+    await service.reset(4, 2);
 
     expect(repository.delete).toHaveBeenCalledWith(4);
     await expect(service.isEnabled(4)).resolves.toBe(false);
   });
 
+  // #174 SR9 (L1): an Admin who resets it signs in with the password alone
+  it("refuses an Admin the reset of a Superuser's 2FA, and lets a Superuser do it", async () => {
+    await expect(service.reset(1, 2)).rejects.toThrow(ForbiddenException);
+    expect(repository.delete).not.toHaveBeenCalled();
+
+    await service.reset(1, 1);
+    expect(repository.delete).toHaveBeenCalledWith(1);
+  });
+
   // review M32
   it("answers 404 when the admin resets a missing user or the ghost user", async () => {
-    await expect(service.reset(99)).rejects.toThrow(NotFoundException);
-    await expect(service.reset(0)).rejects.toThrow(NotFoundException);
+    await expect(service.reset(99, 1)).rejects.toThrow(NotFoundException);
+    await expect(service.reset(0, 1)).rejects.toThrow(NotFoundException);
     expect(repository.delete).not.toHaveBeenCalled();
   });
 
@@ -191,6 +213,8 @@ describe("TwoFactorService", () => {
     await enabled();
 
     expect(refreshTokens.revokeAllForUser).toHaveBeenCalledWith(4);
+    // #174 SR6: and their live sockets
+    expect(realtime.disconnectUser).toHaveBeenCalledWith(4);
   });
 
   it("opens a challenge only once", async () => {

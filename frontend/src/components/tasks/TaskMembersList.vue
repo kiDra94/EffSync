@@ -40,7 +40,7 @@
       <div class="add-member-form">
         <select id="member-select" v-model="selectedUserIds" class="member-select" multiple size="5" aria-describedby="member-hint">
           <option v-for="user in availableUsers" :key="user.user_id" :value="user.user_id">
-            {{ user.firstname }} {{ user.lastname }} ({{ user.email }})
+            {{ personLabel(user) }}
           </option>
         </select>
         <button type="button" class="btn-add" :disabled="selectedUserIds.length === 0 || isAddingMember" @click.stop.prevent="addMembers">
@@ -64,9 +64,11 @@ import { useI18n } from 'vue-i18n';
 import { X } from '@lucide/vue';
 import { useTaskMemberStore } from '@/stores/entities/taskMemberStore';
 import { useUserStore } from '@/stores/entities/userStore';
+import { useAuthStore } from '@/stores/authStore';
 import UserAvatar from '@/components/profile/UserAvatar.vue';
 import TaskMemberFlags from '@/components/tasks/TaskMemberFlags.vue';
 import TaskMemberRemoveDialog from '@/components/tasks/TaskMemberRemoveDialog.vue';
+import { personLabel } from '@/utils/people';
 
 // M25 (decision Q19): data through stores, not the api/ layer
 const taskMemberStore = useTaskMemberStore();
@@ -102,7 +104,9 @@ const canRead = ref(false);
 const canChangeFlags = ref(false);
 // members whose flag change is on its way: a second one waits (review of M38)
 const pendingFlags = ref(new Set());
-const currentUserId = ref(Number(localStorage.getItem('userId')) || null);
+// #149: the signed-in user from the auth store (nothing is kept in storage)
+const authStore = useAuthStore();
+const currentUserId = computed(() => authStore.userId);
 
 const memberToRemove = ref(null);
 const showRemoveDialog = ref(false);
@@ -167,15 +171,9 @@ const loadUsers = async () => {
     const users = response?.data?.data ?? response?.data ?? [];
     allUsers.value = Array.isArray(users) ? users : [];
   } catch (error) {
-    console.error('Fehler beim Laden der Benutzer (for-chat), versuche Fallback /users:', error);
-    try {
-      const fallbackResponse = await userStore.fetchAll();
-      const users = fallbackResponse?.data?.data ?? fallbackResponse?.data ?? [];
-      allUsers.value = Array.isArray(users) ? users : [];
-    } catch (fallbackError) {
-      console.error('Fehler beim Laden der Benutzer (Fallback /users):', fallbackError);
-      allUsers.value = [];
-    }
+    // #164 G16: no fallback to GET /users, which needs manage_users
+    console.error('Fehler beim Laden der Benutzer:', error);
+    allUsers.value = [];
   }
 };
 

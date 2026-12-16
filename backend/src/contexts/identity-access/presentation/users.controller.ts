@@ -35,6 +35,10 @@ import { RolesGuard } from "./security/roles.guard";
 import { Permissions } from "./security/permissions.decorator";
 import { Roles } from "./security/roles.decorator";
 
+/**
+ * The routes of /api/users: the administration's user accounts, and /me for the
+ * user's own profile and settings.
+ */
 @ApiTags("users")
 @ApiBearerAuth()
 @ApiUnauthorizedResponse({ description: "Kein oder ungültiges Token" })
@@ -192,7 +196,9 @@ export class UsersController {
    */
   @ApiOperation({
     summary: "Returns one user",
-    description: "Requires the permission manage_users.",
+    // #153 FG3 (decisions P3, P4)
+    description:
+      "Requires the permission manage_users. With roles: the user's role names (string[]), by role id.",
   })
   @Get(":id")
   @Permissions("manage_users")
@@ -268,8 +274,11 @@ export class UsersController {
   @Delete(":id/two-factor")
   @Permissions("manage_users", PermissionFlag.EXECUTE)
   @HttpCode(HttpStatus.NO_CONTENT)
-  resetTwoFactor(@Param("id", ParseIntPipe) id: number) {
-    return this.twoFactor.reset(id);
+  resetTwoFactor(
+    @Param("id", ParseIntPipe) id: number,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.twoFactor.reset(id, req.user.userId);
   }
 
   /**
@@ -301,6 +310,7 @@ export class UsersController {
       valid_from?: string;
       valid_to?: string;
     },
+    @Req() req: AuthenticatedRequest,
   ) {
     const validFrom = dto.valid_from ? new Date(dto.valid_from) : null;
     const validTo = dto.valid_to ? new Date(dto.valid_to) : null;
@@ -310,6 +320,7 @@ export class UsersController {
       dto.permission_id,
       validFrom,
       validTo,
+      req.user.userId,
     );
   }
 
@@ -329,8 +340,13 @@ export class UsersController {
   async removePermissionFromUser(
     @Param("id") userId: string,
     @Param("permissionId") permissionId: string,
+    @Req() req: AuthenticatedRequest,
   ) {
-    return this.usersService.removePermissionFromUser(+userId, +permissionId);
+    return this.usersService.removePermissionFromUser(
+      +userId,
+      +permissionId,
+      req.user.userId,
+    );
   }
 
   /**

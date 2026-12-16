@@ -19,9 +19,19 @@ const routes = [
         component: () => import('@/views/ForgotPasswordView.vue'),
     },
     {
+        // #174 SR10: the link of the confirmation mail (token in the fragment)
+        path: '/verify-email',
+        name: 'VerifyEmail',
+        component: () => import('@/views/VerifyEmailView.vue'),
+        meta: { restoreSession: false },
+    },
+    {
         path: '/reset-password',
         name: 'ResetPassword',
         component: () => import('@/views/ResetPasswordView.vue'),
+        // M12, #149: the reset token starts no session; an earlier session's
+        // cookie must not come back under it (it would replace the token)
+        meta: { restoreSession: false },
     },
     {
         path: '/auth-callback',

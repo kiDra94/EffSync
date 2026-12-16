@@ -15,21 +15,43 @@ export abstract class RealtimePublisher {
   abstract removeUserFromChannel(userId: number, channel: string): void;
 }
 
+/**
+ * Ends live sockets when a session ends (#174 SR6, Vuln 6); the transport
+ * implements it, identity-access calls it after a password change, a
+ * sign-out and the like. The browser of a session that still lives
+ * reconnects with a fresh token.
+ */
+export abstract class RealtimeSessions {
+  /** Disconnects every socket of the user. */
+  abstract disconnectUser(userId: number): void;
+  /** Disconnects the sockets opened with the session's access tokens. */
+  abstract disconnectSession(sessionId: string): void;
+}
+
 /** The channel of all sockets of a user. */
 export function userChannel(userId: number): string {
   return `user_${userId}`;
+}
+
+/** The channel of the sockets of one session (#174 SR6). */
+export function sessionChannel(sessionId: string): string {
+  return `session_${sessionId}`;
 }
 
 /** Who a socket belongs to, once its handshake token is accepted. */
 export interface RealtimeUser {
   userId: number;
   username: string;
+  /** the session the access token belongs to (#174 SR6) */
+  sessionId: string;
+  /** when the access token expires, in ms since 1970; the socket ends then */
+  expiresAt: number;
 }
 
 /**
  * Checks a socket's handshake token (port; identity-access implements it):
  * the user, or null if the socket must be refused (also for an invalid or
- * expired token).
+ * expired token, or one whose session has ended).
  */
 export abstract class RealtimeAuthenticator {
   abstract authenticate(token: unknown): Promise<RealtimeUser | null>;

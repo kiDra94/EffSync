@@ -30,15 +30,20 @@ const code = ref('');
 
 onMounted(() => {
   // M32: a 2FA user coming back from the Google sign-in enters the code here
-  const fromGoogle = sessionStorage.getItem('twoFactorChallenge');
+  // (#149 CK3: handed over in the auth store's memory)
+  const fromGoogle = authStore.takeTwoFactorChallenge();
   if (fromGoogle) {
-    sessionStorage.removeItem('twoFactorChallenge');
     challengeToken.value = fromGoogle;
   }
   // #147 FE6: the callback sends a failed Google sign-in back here; the
   // message stays, the address loses it (a reload doesn't show it again)
-  if (route.query.error === 'google') {
-    error.value = { key: 'auth.error.google' };
+  // #152 decision C4: an account conflict, where trying again won't help
+  const googleError = new Map([
+    ['google', 'auth.error.google'],
+    ['google-account', 'auth.error.googleAccount'],
+  ]).get(route.query.error);
+  if (googleError) {
+    error.value = { key: googleError };
     router.replace({ query: withoutKeys(route.query, 'error') });
   }
 });
@@ -46,6 +51,10 @@ onMounted(() => {
 function failure(err, { codeStep = false } = {}) {
   const status = err?.response?.status;
   if (status === 401) return { key: codeStep ? 'auth.error.code' : 'auth.error.credentials' };
+  // #174 SR10: the password was right, the address isn't confirmed yet
+  if (status === 403 && err.response.data?.error === 'EMAIL_NOT_VERIFIED') return { key: 'auth.error.unverified' };
+  // #179 (finding 1): five failed sign-ins lock the account for 15 minutes
+  if (err?.response?.data?.error === 'ACCOUNT_LOCKED') return { key: 'auth.error.accountLocked' };
   // httpClient turns a 429 into an Error marked rateLimited
   if (status === 429 || err?.rateLimited) return { key: 'auth.error.tooMany' };
   if (status === 400) return codeStep ? { key: 'auth.error.codeFormat' } : (serverMessage(err) ? { text: serverMessage(err) } : { key: 'auth.error.invalid' });

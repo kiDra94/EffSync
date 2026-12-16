@@ -3,7 +3,7 @@ import { Test, TestingModule } from "@nestjs/testing";
 import request from "supertest";
 import { App } from "supertest/types";
 import { AppModule } from "../src/app.module";
-import { AuthService } from "../src/contexts/identity-access/application/auth.service";
+import { SessionService } from "../src/contexts/identity-access/application/session.service";
 import { PrismaService } from "../src/shared/infrastructure/prisma/prisma.service";
 import { createTestApp } from "./setup/create-test-app";
 
@@ -56,7 +56,7 @@ describe("Task-level member rights (e2e)", () => {
     }).compile();
     app = await createTestApp(moduleFixture);
     prisma = app.get(PrismaService);
-    const auth = app.get(AuthService);
+    const sessions = app.get(SessionService);
 
     const user = async (username: string) =>
       (await prisma.users.findUniqueOrThrow({ where: { username } })).user_id;
@@ -110,7 +110,7 @@ describe("Task-level member rights (e2e)", () => {
     });
 
     for (const who of Object.keys(id)) {
-      token[who] = (await auth.issueTokenFor(id[who])).token;
+      token[who] = (await sessions.signIn(id[who])).access.token;
     }
   });
 

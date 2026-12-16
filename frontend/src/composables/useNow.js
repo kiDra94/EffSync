@@ -6,6 +6,10 @@ const now = ref(new Date());
 let users = 0;
 let timer = null;
 
+/**
+ * The shared clock: the current time, updated every minute while a component
+ * uses it.
+ */
 export function useNow() {
     users += 1;
     now.value = new Date();

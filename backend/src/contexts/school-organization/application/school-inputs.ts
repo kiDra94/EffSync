@@ -6,15 +6,18 @@ export interface ClassInput {
   schedule_id?: number;
 }
 
+/** A department's fields. */
 export interface DepartmentInput {
   name?: string;
 }
 
+/** A subject's fields. */
 export interface SubjectInput {
   name?: string;
   short_name?: string;
 }
 
+/** A room's fields. */
 export interface RoomInput {
   name?: string;
   type?: string;
@@ -22,12 +25,14 @@ export interface RoomInput {
   building?: string;
 }
 
+/** A timetable's fields; the dates as ISO 8601. */
 export interface ScheduleInput {
   name?: string;
   valid_from?: string;
   valid_to?: string;
 }
 
+/** A lesson's fields; the times as ISO 8601. */
 export interface LessonSlotInput {
   schedule_id?: number;
   subject_id?: number;
@@ -38,6 +43,9 @@ export interface LessonSlotInput {
   start_time?: string;
   end_time?: string;
 }
+
+/** #156 LE1: the rows a lesson slot points to. */
+export type LessonSlotReference = "schedule" | "subject" | "room" | "teacher";
 
 /** A new lesson slot: the schedule, day and lesson number are required. */
 export type NewLessonSlot = LessonSlotInput & {

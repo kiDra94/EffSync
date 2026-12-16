@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue';
+import { roleLabel } from '@/utils/roles';
 import { useI18n } from 'vue-i18n';
 import { X } from '@lucide/vue';
 import UiButton from '@/components/ui/UiButton.vue';
@@ -43,12 +44,12 @@ async function add() {
     <ul v-if="user.user_roles?.length" class="admin-card__list">
       <li v-for="role in user.user_roles" :key="role.role_id" class="admin-card__item">
         <span class="role-text">
-          <span class="role-name">{{ role.roles?.name }}</span>
-          <small v-if="!canRemove(role)" class="role-hint">{{ t('admin.lastHolder', { name: role.roles?.name }) }}</small>
+          <span class="role-name">{{ roleLabel(t, role.roles?.name) }}</span>
+          <small v-if="!canRemove(role)" class="role-hint">{{ t('admin.lastHolder', { name: roleLabel(t, role.roles?.name) }) }}</small>
         </span>
         <button type="button" class="admin-card__remove btn-remove" :disabled="busy || !canRemove(role)"
-          :title="canRemove(role) ? t('admin.removeRole', { name: role.roles?.name }) : t('admin.lastHolder', { name: role.roles?.name })"
-          :aria-label="t('admin.removeRole', { name: role.roles?.name })" @click="emit('remove', role.role_id)"><X aria-hidden="true" /></button>
+          :title="canRemove(role) ? t('admin.removeRole', { name: roleLabel(t, role.roles?.name) }) : t('admin.lastHolder', { name: roleLabel(t, role.roles?.name) })"
+          :aria-label="t('admin.removeRole', { name: roleLabel(t, role.roles?.name) })" @click="emit('remove', role.role_id)"><X aria-hidden="true" /></button>
       </li>
     </ul>
     <p v-else class="admin-card__muted no-items">{{ t('admin.noRoles') }}</p>
@@ -58,7 +59,7 @@ async function add() {
         <UiField v-slot="field" id="role-select" :label="t('admin.addRoleLabel')">
           <select :id="field.id" v-model="newRoleId" class="ui-control">
             <option value="">{{ t('admin.pickRole') }}</option>
-            <option v-for="role in roles" :key="role.role_id" :value="role.role_id">{{ role.name }}</option>
+            <option v-for="role in roles" :key="role.role_id" :value="role.role_id">{{ roleLabel(t, role.name) }}</option>
           </select>
         </UiField>
         <UiButton class="btn-add" :disabled="!newRoleId || busy" @click="add">{{ t('admin.addRole') }}</UiButton>

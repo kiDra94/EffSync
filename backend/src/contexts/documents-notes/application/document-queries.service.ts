@@ -8,7 +8,8 @@ import { DocumentAccessService } from "./document-access.service";
 import { toDocumentView } from "./document-view";
 import { DocumentRepository } from "./ports/document.repository";
 import { DocumentStorage } from "./ports/document-storage";
-import { studentMaySee } from "../domain/document-access";
+import { studentMaySee, mayDelete } from "../domain/document-access";
+import { TaskVisibilityService } from "../../task-management/application";
 
 /** Reading documents: lists, one document, grades, downloads, a task's documents. */
 @Injectable()
@@ -17,18 +18,18 @@ export class DocumentQueriesService {
     private readonly documents: DocumentRepository,
     private readonly access: DocumentAccessService,
     private readonly storage: DocumentStorage,
+    private readonly taskVisibility: TaskVisibilityService,
   ) {}
 
-  async findAll(userId: number, role?: string) {
-    const studentContext = await this.access.isStudentContext(userId, role);
-    const readsAll = await this.access.canReadAll(userId, role);
-    // canReadAll is false in a student context
-    const scope = studentContext ? "student" : readsAll ? "all" : "related";
+  /** The documents the user may see; with a task id, only that task's (#153 FG2). */
+  async findAll(userId: number, role?: string, taskId?: number) {
+    const scope = await this.access.scope(userId, role);
 
-    const documents = await this.documents.findAll(scope, userId);
-    const visible = studentContext
-      ? documents.filter((document) => studentMaySee(document, userId))
-      : documents;
+    const documents = await this.documents.findAll(scope, userId, taskId);
+    const visible =
+      scope === "student"
+        ? documents.filter((document) => studentMaySee(document, userId))
+        : documents;
 
     const who = this.access.requester(userId, role);
     return visible.map((document) =>
@@ -94,13 +95,20 @@ export class DocumentQueriesService {
     };
   }
 
-  /** The documents linked to a task: for staff and the task's creator. */
+  /**
+   * The documents linked to a task: for Admin and Superuser, the task's
+   * creator, and a teacher who sees the task (#174 SR8, decision S3).
+   */
   async getDocumentsByTask(taskId: number, userId: number, role?: string) {
     const task = await this.documents.findTask(taskId);
     if (!task) throw new NotFoundException("Task nicht gefunden");
 
     const who = this.access.requester(userId, role);
-    if (!who.isTeacher && !who.isPrivileged && task.created_by !== userId) {
+    const allowed =
+      who.isPrivileged ||
+      task.created_by === userId ||
+      (who.isTeacher && (await this.taskVisibility.isVisible(taskId, userId)));
+    if (!allowed) {
       throw new ForbiddenException(
         "Keine Berechtigung zum Einsehen dieser Task-Dokumente",
       );
@@ -125,7 +133,15 @@ export class DocumentQueriesService {
       permissions: {
         can_download: true, // staff may always download
         can_grade: who.isTeacher || who.isPrivileged,
-        can_delete: who.isPrivileged, // only an admin deletes
+        // #179 (finding 5): the same rule as the delete route
+        can_delete: mayDelete(
+          {
+            added_by: doc.added_by,
+            graded_at: doc.graded_at,
+            task_documents: [{ tasks: { created_by: task.created_by } }],
+          },
+          who,
+        ),
         can_edit: who.isTeacher || who.isPrivileged,
       },
     }));

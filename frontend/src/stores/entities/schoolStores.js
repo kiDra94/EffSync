@@ -62,9 +62,13 @@ const defineCatalogStore = (name, api, idKey) =>
         return { items, loading, error, load, add, edit, remove, run };
     });
 
+/** The departments, as defineCatalogStore keeps them. */
 export const useDepartmentStore = defineCatalogStore('departments', departmentsApi, 'department_id');
+/** The subjects, as defineCatalogStore keeps them. */
 export const useSubjectStore = defineCatalogStore('subjects', subjectsApi, 'subject_id');
+/** The rooms, as defineCatalogStore keeps them. */
 export const useRoomStore = defineCatalogStore('rooms', roomsApi, 'room_id');
+/** The timetables, as defineCatalogStore keeps them. */
 export const useScheduleStore = defineCatalogStore('schedules', schedulesApi, 'schedule_id');
 
 const useClassCatalog = defineCatalogStore('classCatalog', classesApi, 'class_id');

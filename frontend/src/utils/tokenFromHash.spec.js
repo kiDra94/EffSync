@@ -27,15 +27,16 @@ describe('takeTokenFromHash', () => {
     ).resolves.toBeNull()
   })
 
-  // M12: the Google sign-in also passes the refresh token in the fragment
-  it('returns the access and the refresh token', async () => {
+  // #149: a refresh token never travels in a URL; one in an old link is
+  // removed with the fragment and never read
+  it('never reads a refresh token, and removes it with the fragment', async () => {
     const router = { replace: vi.fn().mockResolvedValue(undefined) }
     const route = { path: '/auth-callback', query: {}, hash: '#token=a.b.c&refreshToken=r-1' }
 
     await expect(takeTokensFromHash(route, router)).resolves.toEqual({
       token: 'a.b.c',
-      refreshToken: 'r-1',
       challenge: null,
+      via: null,
     })
     expect(router.replace).toHaveBeenCalledTimes(1)
   })
@@ -47,8 +48,21 @@ describe('takeTokenFromHash', () => {
 
     await expect(takeTokensFromHash(route, router)).resolves.toEqual({
       token: null,
-      refreshToken: null,
       challenge: 'c.h.j',
+      via: null,
     })
+  })
+
+  // #179 (D3): the Google reset callback says where the link comes from
+  it('returns which way a reset link came, and removes it with the fragment', async () => {
+    const router = { replace: vi.fn().mockResolvedValue(undefined) }
+    const route = { path: '/reset-password', query: {}, hash: '#token=r.e.s&via=google' }
+
+    await expect(takeTokensFromHash(route, router)).resolves.toEqual({
+      token: 'r.e.s',
+      challenge: null,
+      via: 'google',
+    })
+    expect(router.replace).toHaveBeenCalledWith({ path: '/reset-password', query: {}, hash: '' })
   })
 })

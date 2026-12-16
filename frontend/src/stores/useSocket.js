@@ -6,6 +6,10 @@ import { socketAuth, reconnectWithFreshToken } from '@/api/socketAuth';
 const socket = ref(null);
 const isConnected = ref(false);
 
+/**
+ * The one WebSocket connection of the page, shared by all components: connect,
+ * disconnect, listen and send.
+ */
 export function useSocket() {
     function connect(token) {
         if(socket.value?.connected) return;

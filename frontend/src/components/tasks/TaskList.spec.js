@@ -7,7 +7,8 @@ vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 describe('TaskList', () => {
   const now = new Date(2026, 10, 17, 9, 0)
   const tasks = [
-    { task_id: 1, title: 'Projekt', status: 'IN_PROGRESS', priority_id: 3, progress: 40, deadline: new Date(2026, 10, 18, 12, 0).toISOString() },
+    // the student (user 4) created the project (#174 SR5: who may move it)
+    { task_id: 1, created_by: 4, title: 'Projekt', status: 'IN_PROGRESS', priority_id: 3, progress: 40, deadline: new Date(2026, 10, 18, 12, 0).toISOString() },
     { task_id: 2, title: 'Teil', status: 'TODO', parent_task_id: 1 },
     { task_id: 3, title: 'Referat', status: 'COMPLETED', priority_id: 1, progress: 100, deadline: null },
   ]

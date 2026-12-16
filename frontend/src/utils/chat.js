@@ -21,6 +21,7 @@ export function otherMember(room, userId) {
   return room.chat_room_users?.find((member) => Number(member.user_id) !== Number(userId))?.users ?? null;
 }
 
+/** A user's full name, else the username, else an empty string. */
 export const fullName = (user) => [user?.firstname, user?.lastname].filter(Boolean).join(' ') || user?.username || '';
 
 /** A room's name; a direct chat is named after the other person. */

@@ -7,6 +7,7 @@ import {
 import * as bcrypt from "bcrypt";
 import { AuthService } from "./auth.service";
 import { UnitOfWork } from "../../../shared/application/unit-of-work";
+import { RealtimeSessions } from "../../../shared/application/realtime";
 import { PasswordResetMailer } from "./ports/password-reset-mailer";
 import { RefreshTokenRepository } from "./ports/refresh-token.repository";
 import { ResetTokens } from "./ports/reset-tokens";
@@ -25,6 +26,7 @@ export class PasswordResetService {
     private readonly refreshTokens: RefreshTokenRepository,
     private readonly auth: AuthService,
     private readonly unitOfWork: UnitOfWork,
+    private readonly realtime: RealtimeSessions,
   ) {}
 
   /**
@@ -104,12 +106,17 @@ export class PasswordResetService {
   /**
    * Sets the new password and ends all of the user's sessions (M12, M13), in
    * one unit of work: a failed revoke rolls the password change back.
-   * Access tokens issued before stay valid until they expire (15 minutes).
+   * Access tokens issued before stay valid for HTTP until they expire (15
+   * minutes); the live sockets end at once and can't reconnect (#174 SR6).
    */
   async changePassword(userId: number, password: string): Promise<void> {
     await this.unitOfWork.run(async () => {
       await this.auth.setNewPassword(userId, password);
       await this.refreshTokens.revokeAllForUser(userId);
+      // #174 SR10: the reset link came by mail (or Google proved the
+      // address), so an unconfirmed account is confirmed with it
+      await this.users.confirmEmail(userId);
     });
+    this.realtime.disconnectUser(userId);
   }
 }

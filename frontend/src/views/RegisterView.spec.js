@@ -23,17 +23,45 @@ describe('RegisterView', () => {
     expect(wrapper.findAll('label').map((l) => l.text())).toEqual(['Vorname', 'Nachname', 'Benutzername', 'E-Mail', 'Passwort', 'Passwort bestätigen'])
     expect(wrapper.text()).toContain('7 bis 32 Zeichen')
     expect(wrapper.find('[name="username"]').attributes('minlength')).toBe('7')
-    expect(wrapper.find('[name="password"]').attributes('maxlength')).toBe('32')
+    // no maxlength: it cut long input off without a word; the form says it
+    expect(wrapper.find('[name="password"]').attributes('maxlength')).toBeUndefined()
+    expect(wrapper.find('form').attributes('novalidate')).toBeDefined()
   })
 
-  it('creates the account and opens the dashboard', async () => {
-    register.mockResolvedValue({})
+  // the form names what is wrong at the field, not only in the browser's bubble
+  it('says at the field that the username is too short, and sends nothing', async () => {
+    const wrapper = mountIt()
+    await fill(wrapper, { username: 'kiDra' })
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(register).not.toHaveBeenCalled()
+    expect(wrapper.find('[role="alert"]').text()).toContain('Der Benutzername ist zu kurz: mindestens 7 Zeichen.')
+    expect(wrapper.find('[name="username"]').attributes('aria-invalid')).toBe('true')
+  })
+
+  it('says a password over 32 characters is too long', async () => {
+    const wrapper = mountIt()
+    const long = 'p'.repeat(33)
+    await fill(wrapper, { password: long, confirm: long })
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(register).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('Das Passwort ist zu lang: höchstens 32 Zeichen.')
+  })
+
+  // #174 SR10: the account signs in once the mailed link confirms it
+  it('creates the account and asks to check the inbox', async () => {
+    register.mockResolvedValue({ message: 'Fast geschafft' })
     const wrapper = mountIt()
     await fill(wrapper)
     await wrapper.find('form').trigger('submit')
     await flushPromises()
     expect(register).toHaveBeenCalledWith({ firstname: 'Mia', lastname: 'Berger', username: 'mberger1', email: 'mia@schule.at', password: 'geheim123' })
-    expect(pushMock).toHaveBeenCalledWith({ name: 'Dashboard' })
+    expect(pushMock).not.toHaveBeenCalled()
+    expect(wrapper.find('h1').text()).toBe('Postfach prüfen')
+    expect(wrapper.text()).toContain('mia@schule.at')
+    expect(wrapper.find('[data-test="register-sent"]').exists()).toBe(true)
+    expect(wrapper.find('form').exists()).toBe(false)
   })
 
   it('stops at different passwords', async () => {

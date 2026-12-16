@@ -2,6 +2,7 @@ import {
   ApiBearerAuth,
   ApiForbiddenResponse,
   ApiOperation,
+  ApiQuery,
   ApiTags,
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
@@ -78,6 +79,12 @@ export class MetricsController {
   /** FA-33: created and completed tasks per week or month (M24). */
   @ApiOperation({
     summary: "FA-33: created and completed tasks per week or month (M24).",
+  })
+  @ApiQuery({
+    name: "period",
+    required: false,
+    enum: ["week", "month"],
+    description: "Count per week or per month; week by default",
   })
   @Get("trends")
   @Permissions("view_dashboard")

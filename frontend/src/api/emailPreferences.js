@@ -1,6 +1,7 @@
 // Email Preferences API Service
 import { apiClient } from './httpClient';
 
+/** The user's e-mail preferences: read and change them. */
 export const emailPreferencesService = {
   /**
    * Returns the current user's e-mail preferences

@@ -243,13 +243,6 @@ export class TaskController {
     return this.tasks.getSubtasksOfTask(id);
   }
 
-  @ApiOperation({ summary: "The documents linked to a task" })
-  @Get(":id/documents")
-  @Permissions("view_dashboard")
-  getDocuments(@Param("id", ParseIntPipe) id: number) {
-    return this.tasks.getDocuments(id);
-  }
-
   @ApiOperation({ summary: "A task's activity log" })
   @Get(":id/activity")
   @Permissions("view_dashboard")

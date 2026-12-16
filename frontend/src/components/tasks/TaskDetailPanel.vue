@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { X, MessagesSquare, Link2, CircleDot, Flag, Gauge, UserRound, Tag } from '@lucide/vue';
+import { X, MessagesSquare, Link2, CircleDot, Flag, Gauge, UserRound, UserCheck, Tag } from '@lucide/vue';
 import { useTaskStore } from '@/stores/entities/taskStore';
 import { useTemplateStore } from '@/stores/entities/templateStore';
 import { useTaskChat } from '@/composables/useTaskChat';
@@ -60,8 +60,10 @@ const me = computed(() => (props.userId == null ? null : String(props.userId)));
 const isTeacher = computed(() => ['teacher', 'admin', 'superuser'].includes(props.role));
 const isCreator = computed(() => me.value !== null && String(task.value?.created_by) === me.value);
 // the same rights as the board's menu (utils/tasks.js)
-const rights = computed(() => (task.value ? taskRights(task.value, props.userId, props.role) : {}));
+// #174 SR5: over the tasks above it too, as the server decides
+const rights = computed(() => (task.value ? taskRights(task.value, props.userId, props.role, taskStore.tasks) : {}));
 const canEdit = computed(() => Boolean(rights.value.edit));
+const canMove = computed(() => Boolean(rights.value.status));
 const canDelete = computed(() => Boolean(rights.value.delete));
 const canTemplate = computed(() => Boolean(rights.value.template));
 const subtaskCount = computed(() => taskStore.tasks.filter((t) => t.parent_task_id === id.value).length);
@@ -69,6 +71,13 @@ const parent = computed(() => taskStore.tasks.find((t) => t.task_id === task.val
 const creator = computed(() => {
   const user = task.value?.users_tasks_created_byTousers;
   return user ? `${user.firstname} ${user.lastname}` : props.people[task.value?.created_by] ?? null;
+});
+// #179 (finding 7): who the task is assigned to
+const assignee = computed(() => {
+  const id = task.value?.assigned_to;
+  if (id == null) return null;
+  const user = task.value?.users_tasks_assigned_toTousers;
+  return user ? `${user.firstname} ${user.lastname}` : props.people[id] ?? `#${id}`;
 });
 const tags = computed(() => (task.value?.task_tags ?? []).map((e) => e.tags?.name).filter(Boolean));
 
@@ -233,7 +242,7 @@ onBeforeUnmount(() => {
             <DeadlineBox :deadline="task.deadline" :done="task.status === 'COMPLETED'" :now="now" />
             <dl class="meta">
               <div><dt><CircleDot aria-hidden="true" />{{ t('detail.status') }}</dt><dd data-test="status">
-                <UiMenu v-if="canEdit" chip align="start" :label="t('detail.status')" :text="t(statusOf(task.status).labelKey)" :items="statusItems" @select="change({ status: $event })" />
+                <UiMenu v-if="canMove" chip align="start" :label="t('detail.status')" :text="t(statusOf(task.status).labelKey)" :items="statusItems" @select="change({ status: $event })" />
                 <StatusChip v-else :status="task.status" /></dd></div>
               <div><dt><Flag aria-hidden="true" />{{ t('toolbar.priority') }}</dt><dd data-test="priority">
                 <UiMenu v-if="canEdit" chip align="start" :label="t('toolbar.priority')" :text="PRIORITIES.find((p) => p.id === task.priority_id)?.label ?? '–'" :items="priorityItems" @select="change({ priority_id: $event })" />
@@ -242,6 +251,8 @@ onBeforeUnmount(() => {
                 <UiProgress :value="task.progress ?? 0" :label="t('detail.progress')" /><span class="num">{{ task.progress ?? 0 }} %</span></dd></div>
               <div><dt><UserRound aria-hidden="true" />{{ t('detail.createdBy') }}</dt><dd>
                 <UiAvatar v-if="creator" :name="creator" size="sm" /><span>{{ creator ?? '–' }}</span></dd></div>
+              <div><dt><UserCheck aria-hidden="true" />{{ t('detail.assignedTo') }}</dt><dd data-test="assignee">
+                <UiAvatar v-if="assignee" :name="assignee" size="sm" /><span>{{ assignee ?? '–' }}</span></dd></div>
               <div><dt><Tag aria-hidden="true" />{{ t('toolbar.tags') }}</dt><dd class="meta__tags">
                 <span v-for="tag in tags" :key="tag" class="meta__tag">{{ tag }}</span><span v-if="!tags.length">–</span></dd></div>
             </dl>
@@ -251,7 +262,7 @@ onBeforeUnmount(() => {
             </template>
           </section>
           <section id="detail-subtasks" class="detail__section">
-            <SubtaskList :task="task" :tasks="taskStore.tasks" :people="people" :can-edit="canEdit"
+            <SubtaskList :task="task" :tasks="taskStore.tasks" :people="people" :can-edit="canEdit" :can-tick="canMove"
               @move="moveSubtask" @rule="emit('rule', task)" @add="emit('edit', task)" />
           </section>
           <section class="detail__section">

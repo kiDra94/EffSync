@@ -28,6 +28,10 @@ import {
   Permissions,
 } from "../../../shared/presentation/security";
 
+/**
+ * The routes of a chat room's messages: send, list, edit and delete; only the
+ * room's members, and only one's own messages change.
+ */
 @ApiTags("chat-messages")
 @ApiBearerAuth()
 @ApiUnauthorizedResponse({ description: "Kein oder ungültiges Token" })

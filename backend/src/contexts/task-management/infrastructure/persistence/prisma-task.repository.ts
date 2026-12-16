@@ -15,8 +15,9 @@ import type {
   TaskPageRequest,
 } from "../../application/ports/task-records";
 
+// #174 SR3: names only; a task's readers don't get the people's e-mail
 const USER_SUMMARY = {
-  select: { user_id: true, email: true, firstname: true, lastname: true },
+  select: { user_id: true, firstname: true, lastname: true },
 } as const;
 
 /** The relations a task is read with (TasksService.basicInclude before M15). */
@@ -24,8 +25,10 @@ const TASK_RELATIONS = {
   users_tasks_created_byTousers: USER_SUMMARY,
   users_tasks_assigned_toTousers: USER_SUMMARY,
   priorities: true,
-  tasks: true, // parent task
-  task_members: { select: { user_id: true } },
+  // the parent by id and title only: a subtask's reader may not see it (#174 SR3)
+  tasks: { select: { task_id: true, title: true } },
+  // the flags too: the app offers only what the user may change (#174 SR5)
+  task_members: { select: { user_id: true, flags: true } },
   // T59 (M18): the task's tags
   task_tags: { select: { tags: { select: { tag_id: true, name: true } } } },
   // #147 FE8 (decision K3): the board's comment and file counts per card
@@ -410,13 +413,5 @@ export class PrismaTaskRepository extends TaskRepository {
         feedback: true,
       },
     });
-  }
-
-  async findDocuments(taskId: number) {
-    const taskDocuments = await this.db.task_documents.findMany({
-      where: { task_id: taskId },
-      include: { documents: true },
-    });
-    return taskDocuments.map((td) => td.documents);
   }
 }

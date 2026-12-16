@@ -4,6 +4,8 @@ import { createDocumentServices } from "./documents.fixtures";
 describe("grading use cases", () => {
   const mockPrismaService = {
     $transaction: jest.fn(),
+    // #174 SR8: a teacher's document scope reads the visible tasks in SQL
+    $queryRaw: jest.fn().mockResolvedValue([]),
     documents: {
       create: jest.fn(),
       findMany: jest.fn(),
@@ -64,6 +66,8 @@ describe("grading use cases", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    // #174 SR8: the graded documents are in the teacher's scope
+    mockPrismaService.documents.count.mockResolvedValue(1);
     ({ grading } = createDocumentServices(
       mockPrismaService,
       mockNotificationsService,

@@ -17,6 +17,7 @@ export interface StatusCount {
   progress: number;
 }
 
+/** A task as the dashboard's status lists show it. */
 export interface TaskStatRow {
   task_id: number;
   title: string | null;
@@ -32,6 +33,7 @@ interface ProjectRow {
   progress: number | null;
 }
 
+/** An assignee and how many tasks they completed. */
 export interface MemberCount {
   user_id: number;
   firstname: string;

@@ -1,14 +1,19 @@
 import { useSocket } from '@/stores/useSocket';
 import { useChatStore } from '@/stores/entities/chatStore';
 import { sendMessageRest } from '@/api/chat';
+import { useAuthStore } from '@/stores/authStore';
 
+/**
+ * The chat's socket and store together: connect with the access token, join
+ * rooms, and send, edit and delete messages.
+ */
 export const useChat = () => {
     const chatStore = useChatStore();
     const { socket, isConnected, connect: socketConnect, disconnect: socketDisconnect, socket_on, socket_off, socket_emit, socket_emit_ack } = useSocket();
 
     const connect = () => {
-        const token = localStorage.getItem('authToken');
-        socketConnect(token);
+        // #149: the access token lives in the auth store, not in storage
+        socketConnect(useAuthStore().token);
 
         socket_off('chat:new');
         socket_on('chat:new', (message) => {
@@ -51,6 +56,10 @@ export const useChat = () => {
         socket_on('room:new', async () => {
             await chatStore.getRooms();
         });
+
+        socket_off('room:read');
+        // #160 (P3): the other person of a direct chat has read up to a message
+        socket_on('room:read', (read) => chatStore.applyRead(read));
 
         socket_off('delete:room');
         socket_on('delete:room', ({ roomId }) => {

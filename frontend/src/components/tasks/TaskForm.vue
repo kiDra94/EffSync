@@ -39,7 +39,7 @@
 
       <section class="task-form__section">
         <UiField v-slot="field" id="deadline" :label="t('form.deadline')" :error="errors.deadline ? t(errors.deadline) : ''">
-          <DeadlineField :id="field.id" v-model="formData.deadline" :invalid="field.invalid" :described-by="field.describedBy" :disabled="isTaskLocked"
+          <DeadlineField :id="field.id" v-model="formData.deadline" :invalid="field.invalid" :described-by="field.describedBy" :disabled="isTaskLocked || !canPlan"
             @update:model-value="onDeadline" />
         </UiField>
         <UiField v-if="task?.task_id" v-slot="field" id="progress" :label="t('detail.progress')" :error="errors.progress ? t(errors.progress) : ''">
@@ -56,10 +56,18 @@
       </section>
 
       <section class="task-form__section">
+        <!-- #179 (finding 7, D2): one person, optional, from the member picker's people -->
+        <UiField v-slot="field" id="assigned_to" :label="t('form.assignee')" :help="t('form.assigneeHint')">
+          <select :id="field.id" v-model="formData.assigned_to" class="ui-control" :aria-describedby="field.describedBy"
+            :disabled="isTaskLocked || !canPlan || isLoadingUsers">
+            <option value="">{{ t('form.assigneeNone') }}</option>
+            <option v-for="user in assigneeOptions" :key="user.user_id" :value="String(user.user_id)">{{ personLabel(user) }}</option>
+          </select>
+        </UiField>
         <UiField v-if="!task?.task_id" v-slot="field" id="creation-members" :label="t('form.members')" :help="t('form.membersHint')">
           <select :id="field.id" v-model="creationMembers" class="ui-control task-form__members" multiple size="4"
             :aria-describedby="field.describedBy" :disabled="isTaskLocked || isLoadingUsers">
-            <option v-for="user in selectableUsers" :key="user.user_id" :value="user.user_id">{{ user.firstname }} {{ user.lastname }} ({{ user.email }})</option>
+            <option v-for="user in selectableUsers" :key="user.user_id" :value="user.user_id">{{ personLabel(user) }}</option>
           </select>
         </UiField>
         <TaskMemberChips v-if="!task?.task_id && selectedMembersForDisplay.length > 0" :members="selectedMembersForDisplay" @remove="removeMember" />
@@ -112,8 +120,10 @@ import TaskMembersList from '@/components/tasks/TaskMembersList.vue';
 import TaskLockNotice from '@/components/tasks/TaskLockNotice.vue';
 import TaskMemberChips from '@/components/tasks/TaskMemberChips.vue';
 import { useTaskStore } from '@/stores/entities/taskStore';
+import { taskRights } from '@/utils/tasks';
 import { useAuthStore } from '@/stores/authStore';
 import { useUserStore } from '@/stores/entities/userStore';
+import { personLabel } from '@/utils/people';
 
 // M25 (decision Q19): data through stores, not the api/ layer
 const userStore = useUserStore();
@@ -155,6 +165,9 @@ const isTaskLocked = computed(() => {
 });
 
 const isTaskCreator = computed(() => props.task?.created_by === authStore.userId);
+// #174 SR5: the deadline of an existing task is its owner's (creator, admin)
+const canPlan = computed(() => !props.task?.task_id
+  || taskRights(props.task, authStore.userId, (authStore.userRole || '').toLowerCase(), taskStore.tasks).plan);
 const isTeacher = computed(() => ['teacher', 'admin', 'superuser'].includes((authStore.userRole || '').toLowerCase()));
 // T41, decision Q2 (M16): the backend lets only the root task's creator,
 // assignee and members add subtasks, so the builder shows only for them; a
@@ -201,11 +214,15 @@ const formData = reactive({
   // T59 (M18): the tag names, edited as one comma-separated text
   tags: (props.task?.task_tags || []).map((t) => t.tags?.name).filter(Boolean).join(', '),
   // T110 (M18): the template the new task is created from
-  template_id: null
+  template_id: null,
+  // #179 (finding 7): the select's value, '' for nobody
+  assigned_to: props.task?.assigned_to != null ? String(props.task.assigned_to) : '',
 });
 
 // an update replaces the tags, so they are sent only after a change (M18)
 const initialTags = formData.tags;
+// #179: likewise the assignee, which only its owner may change (#174 SR5)
+const initialAssignee = formData.assigned_to;
 
 const parseTags = (text) =>
   String(text || '').split(',').map((tag) => tag.trim()).filter((tag) => tag.length > 0);
@@ -230,14 +247,26 @@ const creationMembers = ref([]);
 const selectableUsers = ref([]);
 const isLoadingUsers = ref(false);
 
+// #179 (finding 7): the people to assign; the current assignee stays
+// listed even when the selection list doesn't have them
+const assigneeOptions = computed(() => {
+  const id = props.task?.assigned_to;
+  if (id == null || selectableUsers.value.some((u) => u.user_id === Number(id))) return selectableUsers.value;
+  const known = props.task?.users_tasks_assigned_toTousers;
+  return [...selectableUsers.value, { user_id: Number(id), firstname: known?.firstname ?? `#${id}`, lastname: known?.lastname ?? '' }];
+});
+
 onMounted(async () => {
-  if (props.task?.task_id) {
+  // an existing task's members load their own list (TaskMembersList); the
+  // assignee needs the people only when it may change
+  if (props.task?.task_id && !canPlan.value) {
     return;
   }
 
   try {
     isLoadingUsers.value = true;
-    const response = await userStore.fetchAll();
+    // #164 G16: the selection list needs no manage_users, unlike GET /users
+    const response = await userStore.fetchForSelection();
     const users = response?.data?.data ?? response?.data ?? [];
     selectableUsers.value = Array.isArray(users) ? users : [];
   } catch (error) {
@@ -286,6 +315,7 @@ const submitTask = () => {
     progress: formData.progress ?? 0,
     ...(formData.tags !== initialTags && { tags: parseTags(formData.tags) }),
     ...(formData.template_id && { template_id: formData.template_id }),
+    ...(formData.assigned_to !== initialAssignee && { assigned_to: formData.assigned_to ? Number(formData.assigned_to) : null }),
     ...(props.task?.task_id && { task_id: props.task.task_id })
   };
 

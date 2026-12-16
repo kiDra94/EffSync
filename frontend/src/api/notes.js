@@ -25,27 +25,32 @@ const sanitizeNotePayload = (noteData = {}) => {
     return payload;
 };
 
+/** The user's notes, normalized by note id. */
 export const fetchNotes = async () => {
     const response = await apiClient.get(ENDPOINT);
     const notes = response.data?.data ?? response.data;
     return normalizeEntities(notes, ID_KEY);
 };
 
+/** Creates a note. */
 export const createNote = async (noteData) => {
     const response = await apiClient.post(ENDPOINT, serializeEntity(sanitizeNotePayload(noteData), ID_KEY));
     return normalizeEntity(response.data, ID_KEY);
 };
 
+/** Changes a note. */
 export const updateNote = async (note_id, noteData) => {
     const response = await apiClient.patch(`${ENDPOINT}/${note_id}`, serializeEntity(sanitizeNotePayload(noteData), ID_KEY));
     return normalizeEntity(response.data, ID_KEY);
 };
 
+/** Deletes a note. */
 export const deleteNote = async (note_id) => {
     const response = await apiClient.delete(`${ENDPOINT}/${note_id}`);
     return response.data;
 };
 
+/** Shares a note with another user. */
 export const shareNote = async (note_id, user_id) => {
     const response = await apiClient.post(`${ENDPOINT}/${note_id}/share`, { user_id });
     return response.data;

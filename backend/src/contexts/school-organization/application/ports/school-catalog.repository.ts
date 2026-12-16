@@ -27,6 +27,10 @@ export abstract class DepartmentRepository {
   abstract delete(departmentId: number): Promise<boolean>;
 }
 
+/**
+ * The subjects (port); a delete answers false while lessons still use the
+ * subject.
+ */
 export abstract class SubjectRepository {
   abstract findAll(): Promise<SubjectRecord[]>;
   abstract findById(subjectId: number): Promise<SubjectRecord | null>;
@@ -40,6 +44,9 @@ export abstract class SubjectRepository {
   abstract delete(subjectId: number): Promise<boolean>;
 }
 
+/**
+ * The rooms (port); a delete answers false while lessons still use the room.
+ */
 export abstract class RoomRepository {
   abstract findAll(): Promise<RoomRecord[]>;
   abstract findById(roomId: number): Promise<RoomRecord | null>;

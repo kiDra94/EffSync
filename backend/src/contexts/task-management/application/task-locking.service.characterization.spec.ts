@@ -25,12 +25,15 @@ describe("TaskLockingService (characterization, M1)", () => {
   let gateway: { emitTaskUpdated: jest.Mock; emitTaskLocked: jest.Mock };
   let activityLog: { create: jest.Mock };
   let service: TaskLockingService;
+  let editAccess: jest.Mock;
 
   beforeEach(() => {
     prisma = createPrismaMock();
     gateway = { emitTaskUpdated: jest.fn(), emitTaskLocked: jest.fn() };
     activityLog = { create: jest.fn() };
-    service = createTaskServices(prisma, gateway, activityLog).locking;
+    const services = createTaskServices(prisma, gateway, activityLog);
+    service = services.locking;
+    editAccess = services.members.editAccess;
     jest.spyOn(console, "error").mockImplementation(() => undefined);
     jest.spyOn(console, "log").mockImplementation(() => undefined);
   });
@@ -156,17 +159,26 @@ describe("TaskLockingService (characterization, M1)", () => {
       expect(gateway.emitTaskLocked).not.toHaveBeenCalled();
     });
 
-    it("allows editing only for the creator of an unlocked task", async () => {
+    // #174 SR5: the same rule as PATCH, the details need `full` or `write`
+    it("allows editing an unlocked task with full or write access", async () => {
+      const unlocked = { task_id: 1, is_locked: false, created_by: 5 };
       prisma.tasks.findUnique
         .mockResolvedValueOnce(null)
-        .mockResolvedValueOnce({ task_id: 1, is_locked: true, created_by: 5 })
-        .mockResolvedValueOnce({ task_id: 1, is_locked: false, created_by: 5 })
-        .mockResolvedValueOnce({ task_id: 1, is_locked: false, created_by: 5 });
+        .mockResolvedValueOnce({ ...unlocked, is_locked: true })
+        .mockResolvedValue(unlocked);
+      editAccess
+        .mockResolvedValueOnce("progress")
+        .mockResolvedValueOnce("none")
+        .mockResolvedValueOnce("write")
+        .mockResolvedValueOnce("full");
 
       await expect(service.canEditTask(1, 5)).resolves.toBe(false);
       await expect(service.canEditTask(1, 5)).resolves.toBe(false);
       await expect(service.canEditTask(1, 6)).resolves.toBe(false);
+      await expect(service.canEditTask(1, 6)).resolves.toBe(false);
+      await expect(service.canEditTask(1, 6)).resolves.toBe(true);
       await expect(service.canEditTask(1, 5)).resolves.toBe(true);
+      expect(editAccess).toHaveBeenCalledWith(6, 1);
     });
   });
 });

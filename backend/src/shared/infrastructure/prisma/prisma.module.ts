@@ -3,6 +3,7 @@ import { PrismaService } from "./prisma.service";
 import { PrismaUnitOfWork } from "./prisma-unit-of-work";
 import { UnitOfWork } from "../../application/unit-of-work";
 
+/** Provides the database connection and the unit of work to every context. */
 @Module({
   providers: [
     PrismaService,

@@ -1,0 +1,40 @@
+/* the app's blue (frontend/src/styles/tokens.css), light and dark */
+:root {
+  --vp-c-brand-1: #004aad;
+  --vp-c-brand-2: #003d8f;
+  --vp-c-brand-3: #004aad;
+  --vp-c-brand-soft: rgba(0, 74, 173, 0.12);
+}
+.dark {
+  --vp-c-brand-1: #7aa9f2;
+  --vp-c-brand-2: #5d93ea;
+  --vp-c-brand-3: #2b6fd8;
+  --vp-c-brand-soft: rgba(43, 111, 216, 0.2);
+}
+
+/* an app label (<Ui>): how a button or menu entry reads in the app */
+.ui-label {
+  padding: 1px 6px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 6px;
+  background: var(--vp-c-bg-soft);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* the screenshot that fits the theme (screenshots.ts) */
+.vp-doc img.shot--dark { display: none; }
+.dark .vp-doc img.shot--light { display: none; }
+.dark .vp-doc img.shot--dark { display: inline; }
+
+/* screenshots of the app stand apart from the page */
+.vp-doc img[src*='/screenshots/'] {
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  box-shadow: 0 2px 12px rgb(0 0 0 / 6%);
+}
+
+/* a phone screenshot at a phone's size, not the column's */
+.vp-doc img[src*='-phone.'] {
+  max-width: 280px;
+}

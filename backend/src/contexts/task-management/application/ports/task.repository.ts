@@ -1,6 +1,5 @@
 import type { TaskScope } from "../../../../shared/application/task-scope";
 import type {
-  DocumentRecord,
   NewTask,
   ParentLinkRecord,
   ParticipantProfile,
@@ -67,7 +66,9 @@ export abstract class TaskRepository {
     createdBy: number,
     includeRelations: boolean,
   ): Promise<TaskRow[]>;
+  /** Every task that has a completion rule. */
   abstract findWithCompletionRule(): Promise<TaskRecord[]>;
+  /** The ids of the task's completed direct subtasks. */
   abstract findCompletedChildIds(parentId: number): Promise<number[]>;
 
   abstract create(data: NewTask): Promise<TaskWithRelations>;
@@ -80,6 +81,10 @@ export abstract class TaskRepository {
   ): Promise<TaskWithRelations>;
   /** An update that returns only the task row (status, locks). */
   abstract updateRow(taskId: number, data: TaskChanges): Promise<TaskRecord>;
+  /**
+   * Completes the tasks that aren't yet, with progress 100: a completed task
+   * completes its subtasks.
+   */
   abstract completeAll(taskIds: number[]): Promise<void>;
   /**
    * Deletes the task with its comments, grading remarks and document links,
@@ -101,12 +106,15 @@ export abstract class TaskRepository {
     studentIds: number[],
     taskIds: number[],
   ): Promise<{ added_by: number | null; taskIds: number[] }[]>;
+  /**
+   * Completes the tasks, with progress 100: every student's submission is
+   * graded (T119).
+   */
   abstract completeTasks(taskIds: number[]): Promise<void>;
   abstract findSubmissionsOf(
     taskId: number,
     userId: number,
   ): Promise<StudentSubmission[]>;
-  abstract findDocuments(taskId: number): Promise<DocumentRecord[]>;
 }
 
 /** A task the deadline jobs work on, with its assignee (M23). */

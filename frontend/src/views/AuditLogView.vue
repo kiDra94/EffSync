@@ -89,7 +89,12 @@ onMounted(() => load(1));
 .audit { display: grid; gap: var(--sp-4); min-width: 0; color: var(--text); }
 .audit h1 { margin: 0; font-size: var(--fs-2xl); font-weight: 650; }
 .audit__sub { margin: 2px 0 0; color: var(--text-muted); }
-.audit__filter { display: grid; grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)) auto; gap: var(--sp-3); align-items: end; padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--r-card); background: var(--bg-sheet); }
+.audit__filter { display: grid; grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)) auto; gap: 6px var(--sp-3); padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--r-card); background: var(--bg-sheet); }
+/* the user's check (2026-12-15): label, input and hint each share one row, so
+   the inputs and the button line up although only "Aktion" has a hint */
+.audit__filter > .ui-field { grid-row: span 3; grid-template-rows: subgrid; align-content: start; }
+/* a set row is placed first: without the column the button would take the first one */
+.audit__filter > .ui-btn { grid-row: 2; grid-column: -2; align-self: center; }
 .audit__error { margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-control); background: var(--st-overdue-bg); color: var(--st-overdue); font-weight: 600; }
 .audit__state { margin: 0; color: var(--text-muted); }
 .audit__table { overflow-x: auto; padding: var(--sp-1) var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-card); background: var(--bg-sheet); }
@@ -101,7 +106,9 @@ tbody tr:last-child td { border-bottom: 0; }
 .audit__deleted { color: var(--text-muted); font-style: italic; }
 .pager { display: flex; align-items: center; justify-content: center; gap: var(--sp-3); color: var(--text-2); font-size: var(--fs-sm); }
 @media (max-width: 760px) {
-  .audit__filter { grid-template-columns: minmax(0, 1fr); }
+  .audit__filter { grid-template-columns: minmax(0, 1fr); row-gap: var(--sp-3); }
+  .audit__filter > .ui-field { grid-row: auto; grid-template-rows: none; }
+  .audit__filter > .ui-btn { grid-row: auto; grid-column: auto; }
   thead { display: none; }
   table, tbody, tr, td { display: block; }
   tr { padding: var(--sp-2) 0; border-bottom: 1px solid var(--border); }

@@ -14,7 +14,20 @@ export class EmailPreferencesService {
     return this.preferences.upsert(userId, {});
   }
 
-  update(userId: number, changes: EmailPreferenceChanges) {
+  /**
+   * #161 (review CM2): switching the digest on starts it fresh, so the first
+   * one covers one day or one week, not the whole time it was off.
+   */
+  async update(userId: number, changes: EmailPreferenceChanges) {
+    if (changes.email_digest === true) {
+      const current = await this.preferences.find(userId);
+      if (!current?.email_digest) {
+        return this.preferences.upsert(userId, {
+          ...changes,
+          last_digest_at: null,
+        });
+      }
+    }
     return this.preferences.upsert(userId, changes);
   }
 }

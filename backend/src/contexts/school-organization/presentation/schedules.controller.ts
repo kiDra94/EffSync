@@ -26,6 +26,7 @@ import {
   Permissions,
 } from "../../../shared/presentation/security";
 
+/** The routes of /api/schedules: the timetables. */
 @ApiTags("schedules")
 @ApiBearerAuth()
 @ApiUnauthorizedResponse({ description: "Kein oder ungültiges Token" })
@@ -42,14 +43,23 @@ export class SchedulesController {
     return this.schedulesService.create(createScheduleDto);
   }
 
-  @ApiOperation({ summary: "List the schedules" })
+  // #153 FG1 (decisions P1, P3): the week grid reads this list
+  @ApiOperation({
+    summary: "List the schedules",
+    description:
+      "Newest first, with classes and lesson_slots; each slot has teacher_name (first and last name, null without a teacher).",
+  })
   @Get()
   @Permissions("view_schedules")
   findAll() {
     return this.schedulesService.findAll();
   }
 
-  @ApiOperation({ summary: "One schedule" })
+  @ApiOperation({
+    summary: "One schedule",
+    description:
+      "With its classes (their students) and lesson_slots; each slot has teacher_name (null without a teacher).",
+  })
   @Get(":id")
   @Permissions("view_schedules")
   findOne(@Param("id", ParseIntPipe) id: number) {

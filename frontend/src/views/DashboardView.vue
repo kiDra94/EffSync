@@ -39,7 +39,7 @@ const stripCounts = computed(() => ({
 
 onMounted(async () => {
   const [loaded] = await Promise.all([
-    metricsStore.loadDashboardCounts({ userId: authStore.userId ?? localStorage.getItem('userId'), role: authStore.userRole }),
+    metricsStore.loadDashboardCounts({ userId: authStore.userId, role: authStore.userRole }),
     noteStore.getNotes().catch(() => {}),
     taskStore.getTasks().catch(() => {}),
   ]);
@@ -58,11 +58,12 @@ onMounted(async () => {
         <TrendChart />
       </div>
       <div class="dashboard__side">
+        <!-- first in the column (the user's check, 2026-12-15); the store adds
+             the note to its list, so the Notizen tile and the list count it -->
+        <QuickNote />
         <TodayLessons />
         <StatusDistributionChart />
         <TopMembersList />
-        <!-- the store adds the note to its list, so the Notizen tile counts it -->
-        <QuickNote />
       </div>
     </div>
   </div>

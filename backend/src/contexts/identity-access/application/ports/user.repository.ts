@@ -13,6 +13,7 @@ import type {
   UserWithRoles,
 } from "./identity-records";
 
+/** A new account's fields. */
 export interface NewUser {
   email: string;
   username: string;
@@ -21,9 +22,17 @@ export interface NewUser {
   /** null for an account that signs in only with Google */
   password_hash: string | null;
   google_id?: string;
+  /** #174 SR10: null only from the registration, else confirmed now */
+  email_verified_at?: Date | null;
 }
 
-export type UserChanges = Partial<Omit<NewUser, "password_hash" | "google_id">>;
+/**
+ * What PATCH /api/users/{id} and /me change: names, e-mail and username, never
+ * the password or the Google id.
+ */
+export type UserChanges = Partial<
+  Omit<NewUser, "password_hash" | "google_id" | "email_verified_at">
+>;
 
 /** The user as JwtStrategy reads them on every request (M37). */
 export interface SessionUser {
@@ -58,7 +67,15 @@ export abstract class UserRepository {
   abstract findByGoogleIdWithRoles(
     googleId: string,
   ): Promise<UserWithRoles | null>;
-  abstract linkGoogleId(userId: number, googleId: string): Promise<void>;
+  /**
+   * Links the Google id and clears the password (#174 SR7): whoever
+   * registered with the address before can't sign in with theirs. Google
+   * proved the address, so it counts as confirmed (SR10). Joins an open
+   * unit of work.
+   */
+  abstract linkGoogleAccount(userId: number, googleId: string): Promise<void>;
+  /** #174 SR10: the address is confirmed now; joins an open unit of work. */
+  abstract confirmEmail(userId: number): Promise<void>;
   abstract findSummary(userId: number): Promise<UserSummary | null>;
   abstract findAllForChat(): Promise<UserForChat[]>;
   abstract findAllWithAccess(): Promise<UserWithAccess[]>;

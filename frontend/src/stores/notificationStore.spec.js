@@ -138,6 +138,35 @@ describe('notificationStore', () => {
     expect(store.notifications).toHaveLength(2)
   })
 
+  // #160 (manual check): reading a chat room reads its chat notifications on
+  // the server, which names them and the new total; the bell and the
+  // sidebar's chat badge follow
+  it('marks the notifications the server read and takes its unread total', async () => {
+    const store = useNotificationStore()
+    await store.fetchNotifications()
+    store.initSocketListeners()
+
+    socket.handlers['notifications:read']({ notificationIds: [3, 40, 41], unreadCount: 4 })
+
+    expect(store.notifications.find((n) => n.notification_id === 3).is_read).toBe(true)
+    expect(store.unreadNotifications).toHaveLength(1)
+    expect(store.unreadCount).toBe(4)
+  })
+
+  // review: a page that was asked for before the read would undo it
+  it('loads again when the server read some while a page was loading', async () => {
+    const store = useNotificationStore()
+    store.initSocketListeners()
+    let answer
+    api.fetchNotificationPage.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve }))
+    const loading = store.fetchNotifications()
+
+    socket.handlers['notifications:read']({ notificationIds: [3], unreadCount: 6 })
+    answer({ notifications: page.map((n) => ({ ...n })), meta: { page: 1, totalPages: 1 } })
+    await loading
+    await vi.waitFor(() => expect(api.fetchNotificationPage).toHaveBeenCalledTimes(2))
+  })
+
   // #147 FE16: the toast decides when it goes (it pauses under the pointer)
   it('shows a toast for a deadline and keeps it until it is closed', async () => {
     vi.useFakeTimers()

@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useTaskStore } from '@/stores/entities/taskStore';
 import { useBoardDragDrop } from '@/composables/useBoardDragDrop';
 import { STATUSES } from '@/config/taskStatus';
-import { isLocked } from '@/utils/tasks';
+import { isLocked, taskRights } from '@/utils/tasks';
 import { serverMessage } from '@/utils/serverMessage';
 import TaskColumn from './TaskColumn.vue';
 import TaskCard from './TaskCard.vue';
@@ -36,12 +36,15 @@ const columns = computed(() => STATUSES.map((status) => ({
   tasks: cards.value.filter((task) => task.status === status.id),
 })));
 
+// #174 SR5: a card moves when its user may change the status (not locked)
+const canMove = (task) => taskRights(task, props.userId, props.role, taskStore.tasks).status;
+
 const dnd = useBoardDragDrop({
   scroller,
   // on phones the columns stack and the shell's content scrolls, not the board
   pageScroller: () => scrollParent(scroller.value),
   onMove: (task, status) => move(task, status),
-  canDrag: (task) => !isLocked(task),
+  canDrag: (task) => canMove(task),
 });
 
 function startDrag(event, task) {
@@ -109,7 +112,7 @@ onBeforeUnmount(() => observer?.disconnect());
         :add-link="column.status.id === 'TODO'" @add="emit('add', $event)">
         <TaskCard v-for="task in column.tasks" :key="task.task_id" :task="task" :tasks="taskStore.tasks"
           :user-id="userId" :role="role" :people="people" :dragging="dnd.dragging.value?.task_id === task.task_id"
-          :data-draggable="String(!isLocked(task))" :draggable="!isLocked(task)"
+          :data-draggable="String(canMove(task))" :draggable="canMove(task)"
           :style="dnd.dragging.value?.task_id === task.task_id ? { transform: `translate(${dnd.offset.value.x}px, ${dnd.offset.value.y}px)` } : null"
           @pointerdown="startDrag($event, task)" @open="emit('open', $event)" @move="move"
           @action="(id, target) => emit('action', id, target)" />

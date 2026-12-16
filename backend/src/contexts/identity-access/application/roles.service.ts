@@ -9,6 +9,10 @@ import {
   type RolePermissionEntry,
 } from "./ports/access.repositories";
 
+/**
+ * The roles and the permissions each one has; setPermissions replaces a role's
+ * whole set.
+ */
 @Injectable()
 export class RolesService {
   constructor(private readonly roles: RoleRepository) {}

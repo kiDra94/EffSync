@@ -1,9 +1,15 @@
+import { frontendUrl } from "../../../shared/application/frontend-url";
 import { Injectable, Logger } from "@nestjs/common";
 import { daysUntil } from "../domain/days-until";
+import type { DigestFrequency, DigestSection } from "../domain/digest";
 import {
+  generateCommentEmailHtml,
+  generateDigestEmailHtml,
   generateDeadlineEmailHtml,
   generateMentionEmailHtml,
   generatePasswordResetEmailHtml,
+  generateEmailConfirmationHtml,
+  generateAccountExistsHtml,
 } from "./mail-templates";
 import { MentionMailer } from "./mention-mailer";
 import { EmailLogRepository } from "./ports/email.repository";
@@ -51,7 +57,7 @@ export class EmailService extends MentionMailer {
     );
   }
 
-  /** The mail for an @mention in a comment (T09). */
+  /** The mail for an `@mention` in a comment (T09). */
   async sendMentionEmail(
     mentionedUserId: number,
     mentionedUserEmail: string,
@@ -66,6 +72,43 @@ export class EmailService extends MentionMailer {
       generateMentionEmailHtml(mentionerName, taskTitle, commentExcerpt),
       "mention",
       `Mention: ${taskTitle}`,
+    );
+  }
+
+  /** The mail for a new comment on a task the user is involved in (#161). */
+  async sendCommentEmail(
+    userId: number,
+    userEmail: string,
+    commenterName: string,
+    taskTitle: string,
+    commentExcerpt: string,
+  ): Promise<boolean> {
+    return this.sendAndLog(
+      userId,
+      userEmail,
+      `💬 Neuer Kommentar: ${taskTitle}`,
+      generateCommentEmailHtml(commenterName, taskTitle, commentExcerpt),
+      "comment",
+      `Comment: ${taskTitle}`,
+    );
+  }
+
+  /** The daily or weekly digest of the unread notifications (#161). */
+  async sendDigestEmail(
+    userId: number,
+    userEmail: string,
+    period: DigestFrequency,
+    digest: { sections: DigestSection[]; total: number },
+  ): Promise<boolean> {
+    const name = period === "daily" ? "tägliche" : "wöchentliche";
+    const subject = `📬 Deine ${name} Zusammenfassung: ${digest.total} neu`;
+    return this.sendAndLog(
+      userId,
+      userEmail,
+      subject,
+      generateDigestEmailHtml(period, digest.sections, digest.total),
+      "digest",
+      subject,
     );
   }
 
@@ -88,6 +131,40 @@ export class EmailService extends MentionMailer {
       subject,
       generatePasswordResetEmailHtml(link),
       "password_reset",
+      subject,
+    );
+  }
+
+  /** #174 SR10: the confirmation link, at most one every 5 minutes. */
+  async sendEmailConfirmation(userId: number, userEmail: string, link: string) {
+    const subject = "EffSync: E-Mail-Adresse bestätigen";
+    const since = new Date(Date.now() - PASSWORD_RESET_COOLDOWN_MS);
+    if (await this.logs.sentSince(userId, "email_confirmation", since))
+      return true;
+    return this.sendAndLog(
+      userId,
+      userEmail,
+      subject,
+      generateEmailConfirmationHtml(link),
+      "email_confirmation",
+      subject,
+    );
+  }
+
+  /** #174 SR10: the notice to an address that has an account. */
+  async sendAccountExistsEmail(userId: number, userEmail: string) {
+    const subject = "EffSync: Du hast bereits ein Konto";
+    const since = new Date(Date.now() - PASSWORD_RESET_COOLDOWN_MS);
+    if (await this.logs.sentSince(userId, "account_exists", since)) return true;
+    return this.sendAndLog(
+      userId,
+      userEmail,
+      subject,
+      generateAccountExistsHtml(
+        `${frontendUrl()}/login`,
+        `${frontendUrl()}/forgot-password`,
+      ),
+      "account_exists",
       subject,
     );
   }

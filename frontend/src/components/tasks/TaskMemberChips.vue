@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n';
 import { X } from '@lucide/vue';
 import UiAvatar from '@/components/ui/UiAvatar.vue';
 import UiIconButton from '@/components/ui/UiIconButton.vue';
+import { personLabel } from '@/utils/people';
 
 // the members chosen for a new task, as chips that can be removed
 // (Definition of done: out of TaskForm). #147 FE17: the shared avatar (same
@@ -18,7 +19,7 @@ const nameOf = (member) => `${member.firstname} ${member.lastname}`;
 
 <template>
   <ul class="selected-members-chips">
-    <li v-for="member in members" :key="member.user_id" class="member-chip" :title="`${nameOf(member)} (${member.email})`">
+    <li v-for="member in members" :key="member.user_id" class="member-chip" :title="personLabel(member)">
       <span class="chip-avatar" aria-hidden="true"><UiAvatar :name="nameOf(member)" :picture="member.profile_picture ?? null" size="sm" /></span>
       <span class="chip-name">{{ nameOf(member) }}</span>
       <UiIconButton class="chip-remove" size="sm" :label="t('form.removeMember', { name: nameOf(member) })"

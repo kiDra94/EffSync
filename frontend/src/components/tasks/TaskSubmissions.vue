@@ -34,7 +34,8 @@ const dateOf = (doc) => (doc.created_at
 
 async function load() {
   try {
-    const answer = await documentStore.fetchDocuments();
+    // #153 FG2 (G5): only this task's documents from the server
+    const answer = await documentStore.fetchDocuments({ taskId: props.taskId });
     all.value = documentList(answer);
   } catch {
     message.value = { tone: 'alert', key: 'detail.submissionsError' };

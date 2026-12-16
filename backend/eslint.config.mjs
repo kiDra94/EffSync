@@ -40,4 +40,13 @@ export default tseslint.config(
       "prettier/prettier": ["warn", { endOfLine: "auto" }],
     },
   },
+  {
+    // #176: since typescript-eslint 8.76 with TypeScript 6 a Jest mock on a
+    // typed stub (`expect(res.cookie)`) counts as an unbound method; tests
+    // only hand mocks to expect(), so the rule guards production code alone
+    files: ["**/*.spec.ts", "test/**/*.ts"],
+    rules: {
+      "@typescript-eslint/unbound-method": "off",
+    },
+  },
 );

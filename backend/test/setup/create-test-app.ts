@@ -14,5 +14,5 @@ export async function createTestApp(
   const app = moduleFixture.createNestApplication<NestExpressApplication>();
   configureApp(app);
   await app.init();
-  return app as INestApplication<App>;
+  return app;
 }

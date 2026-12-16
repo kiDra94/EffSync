@@ -16,11 +16,12 @@ export function useTaskActions(props, emit) {
     const router = useRouter();
     const openChat = useTaskChat();
     const isTeacher = computed(() => ['teacher', 'admin', 'superuser'].includes(props.role));
-    const rights = computed(() => taskRights(props.task, props.userId, props.role));
+    const rights = computed(() => taskRights(props.task, props.userId, props.role, props.tasks));
     const hasSubtasks = computed(() => Boolean(subtaskSummary(props.task, props.tasks)));
 
     const items = computed(() => [
-        ...STATUSES.map((status) => ({
+        // #174 SR5: only who may change the status is offered the moves
+        ...(rights.value.status ? STATUSES : []).map((status) => ({
             id: `status:${status.id}`,
             label: t('board.moveTo', { status: t(status.labelKey) }),
             disabled: status.id === props.task.status || (status.id === 'COMPLETED' && (props.task.progress ?? 0) < 100),

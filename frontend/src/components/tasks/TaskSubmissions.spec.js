@@ -21,6 +21,8 @@ describe('TaskSubmissions', () => {
 
   it("lists only this task's submissions", async () => {
     const wrapper = await mountAs('teacher')
+    // #153 FG2 (G5): the server filters by the task
+    expect(store.fetchDocuments).toHaveBeenCalledWith({ taskId: 7 })
     expect(wrapper.findAll('.submission__name').map((n) => n.text())).toEqual(['abgabe-felix.pdf', 'abgabe-laura.pdf'])
     expect(wrapper.emitted('count')).toEqual([[2]])
   })

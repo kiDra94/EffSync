@@ -115,6 +115,11 @@ const changePassword = async () => {
         <div class="security__actions">
           <UiButton type="submit" variant="primary" :loading="busy">{{ t('security.changePassword') }}</UiButton>
         </div>
+        <!-- #174 SR7: an account linked to Google may have no password; the reset sets one -->
+        <p class="security__hint" data-test="no-password">
+          {{ t('security.noPassword') }}
+          <RouterLink :to="{ name: 'ForgotPassword' }">{{ t('security.setPassword') }}</RouterLink>
+        </p>
       </form>
     </UiPanel>
 

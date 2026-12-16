@@ -1,0 +1,23 @@
+{
+  "//": "#180 O5: the frontend's plain JavaScript with JSDoc, for TypeDoc",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true,
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "baseUrl": "../../frontend",
+    "paths": { "@/*": ["src/*"] },
+    "typeRoots": ["../../frontend/node_modules/@types"],
+    "types": [],
+    "skipLibCheck": true
+  },
+  "include": [
+    "../../frontend/src/api/**/*.js",
+    "../../frontend/src/stores/**/*.js",
+    "../../frontend/src/composables/**/*.js",
+    "../../frontend/src/utils/**/*.js"
+  ],
+  "exclude": ["../../frontend/src/**/*.spec.js", "../../frontend/src/**/*.test.js"]
+}

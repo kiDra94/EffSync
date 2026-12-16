@@ -3,6 +3,7 @@ import { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { App } from "supertest/types";
 import { AppModule } from "../src/app.module";
+import { PrismaService } from "../src/shared/infrastructure/prisma/prisma.service";
 import { createTestApp } from "./setup/create-test-app";
 
 // Chat-room authorization (GOALS.md M6, T02, T114, T96, T128) against the
@@ -42,7 +43,14 @@ describe("Chat rooms authorization (e2e)", () => {
     felix = await login(FELIX.username);
   });
 
+  // the database is reset once per run: Laura goes back into the class chat,
+  // which chat-links.e2e-spec.ts expects to hold the whole class (#174 SR9:
+  // it failed whenever this file ran first)
   afterAll(async () => {
+    await app.get(PrismaService).chat_room_users.updateMany({
+      where: { room_id: CLASS_CHAT, user_id: LAURA_ID },
+      data: { left_at: null },
+    });
     await app.close();
   });
 

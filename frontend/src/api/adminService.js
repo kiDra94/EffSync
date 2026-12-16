@@ -38,6 +38,11 @@ export const adminService = {
     return response.data;
   },
 
+  // #179 (finding 2): the admin's reset of a lost 2FA (M32)
+  async resetTwoFactor(userId) {
+    await apiClient.delete(`/users/${userId}/two-factor`);
+  },
+
   // the signed-in user's role names, all of them (review M35: the token names the first only)
   async getMyRoleNames() {
     const response = await apiClient.get('/users/me/permissions');

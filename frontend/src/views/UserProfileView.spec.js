@@ -18,6 +18,7 @@ const stubs = {
   AvatarEditor: { name: 'AvatarEditor', props: ['initials'], template: '<div class="avatar-editor-stub"><slot /></div>' },
   ProfileDetails: { name: 'ProfileDetails', props: ['user', 'editable'], template: '<div class="profile-details-stub" />' },
   SecurityTab: { name: 'SecurityTab', template: '<div />' },
+  SessionsList: { name: 'SessionsList', template: '<div />' },
   NotificationsList: { name: 'NotificationsList', template: '<div />' },
   EmailPreferences: { name: 'EmailPreferences', template: '<div />' },
   RouterLink: { template: '<a><slot /></a>' },
@@ -30,7 +31,7 @@ const mountProfile = async () => {
 const tabLabels = (wrapper) => wrapper.findAll('[role="tab"]').map((tab) => tab.text())
 
 // T47, decision Q8c (M27) and #147 FE16 (decisions K13, K14): the own profile
-// with its four tabs; another person's profile read-only for admins only
+// with its five tabs (#165: Sitzungen); another person's profile read-only for admins only
 describe('UserProfileView', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -43,12 +44,12 @@ describe('UserProfileView', () => {
     notifications.unreadCount = 0
   })
 
-  it('shows the own profile with the picture editor and four tabs', async () => {
+  it('shows the own profile with the picture editor and five tabs', async () => {
     const wrapper = await mountProfile()
 
     expect(wrapper.find('h1').text()).toBe('Felix Fuchs')
     expect(wrapper.findComponent({ name: 'AvatarEditor' }).props('initials')).toBe('FF')
-    expect(tabLabels(wrapper)).toEqual(['Profil', 'Sicherheit', 'Benachrichtigungen', 'E-Mail'])
+    expect(tabLabels(wrapper)).toEqual(['Profil', 'Sicherheit', 'Sitzungen', 'Benachrichtigungen', 'E-Mail'])
     const details = wrapper.findComponent({ name: 'ProfileDetails' })
     expect(details.props('editable')).toBe(true)
     expect(details.props('user')).toMatchObject({ username: 'ffuchs', email: 'f@htl.at' })
@@ -63,6 +64,14 @@ describe('UserProfileView', () => {
     expect(wrapper.findComponent({ name: 'SecurityTab' }).exists()).toBe(true)
     expect(wrapper.findComponent({ name: 'EmailPreferences' }).exists()).toBe(false)
     expect(router.replace).toHaveBeenCalledWith({ query: { tab: 'security' } })
+  })
+
+  // #165: the sessions tab, also from the address
+  it('opens the sessions tab', async () => {
+    route.query = { tab: 'sessions' }
+    const wrapper = await mountProfile()
+    expect(wrapper.findComponent({ name: 'SessionsList' }).exists()).toBe(true)
+    expect(wrapper.find('[data-tab="sessions"]').attributes('aria-selected')).toBe('true')
   })
 
   it('counts the unread notifications on their tab', async () => {
@@ -85,16 +94,28 @@ describe('UserProfileView', () => {
     auth.userRole = 'admin'
     auth.isAdmin = true
     route.params.id = '42'
-    users.fetchUser.mockResolvedValue({ data: { user_id: 42, firstname: 'Maria', lastname: 'Muster', username: 'mmuster', email: 'm@htl.at' } })
+    users.fetchUser.mockResolvedValue({ data: { user_id: 42, firstname: 'Maria', lastname: 'Muster', username: 'mmuster', email: 'm@htl.at', roles: ['Teacher', 'Admin'] } })
     const wrapper = await mountProfile()
 
     expect(users.fetchUser).toHaveBeenCalledWith(42)
     expect(wrapper.find('h1').text()).toBe('Maria Muster')
+    // #153 FG3 (G6, decision P4): one chip per role, in the UI language
+    expect(wrapper.findAll('.profile__role').map((chip) => chip.text())).toEqual(['Lehrer', 'Admin'])
     expect(wrapper.find('[role="tablist"]').exists()).toBe(false)
     expect(wrapper.findComponent({ name: 'AvatarEditor' }).exists()).toBe(false)
     const details = wrapper.findComponent({ name: 'ProfileDetails' })
     expect(details.props('editable')).toBe(false)
     expect(details.props('user')).toMatchObject({ username: 'mmuster' })
+  })
+
+  // FG3 review: two role names with the same label give one chip
+  it('shows a role label once when two role names give the same text', async () => {
+    auth.userRole = 'admin'
+    auth.isAdmin = true
+    route.params.id = '42'
+    users.fetchUser.mockResolvedValue({ data: { user_id: 42, firstname: 'Maria', lastname: 'Muster', username: 'mmuster', roles: ['Admin', 'admin'] } })
+    const wrapper = await mountProfile()
+    expect(wrapper.findAll('.profile__role').map((chip) => chip.text())).toEqual(['Admin'])
   })
 
   // FE16 review: GET /users/:id needs manage_users, not only the admin role

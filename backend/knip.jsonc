@@ -1,5 +1,10 @@
 {
-  "$schema": "https://unpkg.com/knip@5/schema-jsonc.json",
-  // E2E specs (test/jest-e2e.json) and the test seed run by their globalSetup
-  "entry": ["src/main.ts", "test/**/*.e2e-spec.ts", "prisma/test-seed.ts"]
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  // the production bootstrap (#173), E2E specs (test/jest-e2e.json) and the test seed run by their globalSetup
+  "entry": ["src/bootstrap.ts", "test/**/*.e2e-spec.ts", "prisma/test-seed.ts"],
+  // #176: the scripts start Jest through node (for require(esm)), which knip
+  // doesn't read as a Jest call, so both configs are named here
+  "jest": {
+    "config": ["package.json", "test/jest-e2e.json"]
+  }
 }

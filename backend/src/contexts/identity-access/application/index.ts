@@ -12,6 +12,7 @@ export {
   isRoleIn,
   getPermissionsForRole,
 } from "../domain/role-permissions";
+export { PERMISSIONS } from "../domain/permission-catalog";
 export { BCRYPT_COST } from "./password-hashing";
 export { GHOST_USER, GHOST_USER_ID } from "../domain/ghost-user";
 export {
@@ -19,3 +20,4 @@ export {
   type AccountDeletionParticipant,
 } from "./account-deletion";
 export { PasswordResetMailer } from "./ports/password-reset-mailer";
+export { RegistrationMailer } from "./ports/registration-mailer";

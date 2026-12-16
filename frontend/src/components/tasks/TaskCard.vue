@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { CalendarClock, CircleCheck, GripVertical, Lock, MessageSquare, Paperclip } from '@lucide/vue';
+import { CalendarClock, CircleCheck, GripVertical, Lock, MessageSquare, Paperclip, UserCheck } from '@lucide/vue';
 import { formatDue } from '@/utils/dueLabel';
 import { isLocked, isPrivate, subtaskSummary } from '@/utils/tasks';
 import { useTaskActions } from '@/composables/useTaskActions';
@@ -38,6 +38,13 @@ const members = computed(() => {
   const ids = [...new Set([props.task.assigned_to, ...(props.task.task_members ?? []).map((m) => m.user_id)].filter((id) => id != null))];
   return ids.map((id) => ({ id, name: props.people[id] ?? `#${id}` }));
 });
+// #179 (finding 7): who the task is assigned to
+const assignee = computed(() => {
+  const id = props.task.assigned_to;
+  if (id == null) return null;
+  const user = props.task.users_tasks_assigned_toTousers;
+  return user ? `${user.firstname} ${user.lastname}` : props.people[id] ?? `#${id}`;
+});
 const comments = computed(() => props.task._count?.comments ?? 0);
 const files = computed(() => props.task._count?.task_documents ?? 0);
 </script>
@@ -59,6 +66,7 @@ const files = computed(() => props.task._count?.task_documents ?? 0);
       <component :is="done ? CircleCheck : CalendarClock" aria-hidden="true" />{{ formatDue(task.deadline, locale) }}
     </p>
     <DueChip v-if="!done" :deadline="task.deadline" :now="now" class="tcard__chip" />
+    <p v-if="assignee" class="tcard__assignee" data-test="assignee"><UserCheck aria-hidden="true" />{{ t('board.assignedTo', { name: assignee }) }}</p>
     <div v-if="subtasks" class="tcard__subtasks">
       <!-- Q8: the subtasks themselves are in the detail panel (FE9) -->
       <div class="tcard__subtasks-row num">
@@ -121,6 +129,8 @@ const files = computed(() => props.task._count?.task_documents ?? 0);
 .tcard__chip { justify-self: start; }
 .tcard__subtasks { display: grid; gap: 6px; }
 .tcard__subtasks-row { display: flex; justify-content: space-between; color: var(--text-muted); font-size: var(--fs-xs); }
+.tcard__assignee { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--text-muted); font-size: var(--fs-xs); overflow-wrap: anywhere; }
+.tcard__assignee svg { flex: none; width: 14px; height: 14px; }
 .tcard__tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .tcard__tag { padding: 2px 8px; border-radius: var(--r-chip); background: var(--bg-subtle); color: var(--text-2); font-size: var(--fs-xs); font-weight: 500; }
 .tcard__foot { display: flex; align-items: center; gap: var(--sp-3); color: var(--text-muted); font-size: var(--fs-xs); }

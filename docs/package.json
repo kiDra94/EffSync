@@ -1,0 +1,30 @@
+{
+  "name": "effsync-docs",
+  "version": "1.0.0",
+  "private": true,
+  "description": "EffSync's user and operations manuals (#49, #50, DOCS_GOALS.md)",
+  "type": "module",
+  "engines": {
+    "node": ">=24.15.0"
+  },
+  "scripts": {
+    "dev": "vitepress dev --port 5174",
+    "build": "vitepress build && node scripts/security-headers.mjs",
+    "preview": "vitepress preview --port 5174",
+    "check:pages": "node scripts/check-pages.mjs",
+    "gen:config": "node scripts/gen-config.mjs",
+    "check:config": "node scripts/gen-config.mjs --check",
+    "gen:api": "node scripts/gen-api.mjs",
+    "check:api": "node scripts/gen-api.mjs --check",
+    "gen:code": "node scripts/gen-code.mjs",
+    "check:code": "node scripts/gen-code.mjs --check",
+    "test": "node --test \"scripts/**/*.test.mjs\""
+  },
+  "devDependencies": {
+    "typedoc": "0.28.20",
+    "typedoc-plugin-markdown": "4.14.1",
+    "typedoc-vitepress-theme": "1.1.4",
+    "typescript": "6.0.3",
+    "vitepress": "2.0.0-alpha.21"
+  }
+}

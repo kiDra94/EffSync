@@ -19,6 +19,7 @@ import { TaskService } from "./task.service";
 import { TaskNotificationsService } from "./task-notifications.service";
 import { TaskVisibilityService } from "./task-visibility.service";
 import { TaskTemplatesService } from "./task-templates.service";
+import { TaskMembersService } from "./task-members.service";
 
 export type FindManyArgs = {
   where?: {
@@ -103,6 +104,8 @@ export function createTaskServices(
     statusChanged: jest.fn(),
   } as unknown as TaskNotificationsService;
   const completion = new TaskCompletionService(tasks, realtime, notifications);
+  // #174 SR5: who may change which field has its own specs (domain and e2e)
+  const members = { editAccess: jest.fn().mockResolvedValue("full") };
   const taskService = new TaskService(
     tasks,
     log,
@@ -116,6 +119,7 @@ export function createTaskServices(
     new TaskVisibilityService(tasks, permissions),
     // M18: templates have their own spec
     { assertOwner: jest.fn() } as unknown as TaskTemplatesService,
+    members as unknown as TaskMembersService,
   );
   const locking = new TaskLockingService(
     tasks,
@@ -124,6 +128,7 @@ export function createTaskServices(
     realtime,
     permissions,
     unitOfWork,
+    members as unknown as TaskMembersService,
   );
-  return { taskService, locking, completion };
+  return { taskService, locking, completion, members };
 }

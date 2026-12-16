@@ -9,6 +9,7 @@ export const useAdminStore = defineStore('admin', () => ({
     createUser: (data) => adminService.createUser(data),
     updateUser: (userId, changes) => adminService.updateUser(userId, changes),
     deleteUser: (userId) => adminService.deleteUser(userId),
+    resetTwoFactor: (userId) => adminService.resetTwoFactor(userId),
     fetchMyRoles: () => adminService.getMyRoleNames(),
     setRolePermissions: (roleId, permissions) => adminService.setRolePermissions(roleId, permissions),
     assignRole: (userId, roleId) => adminService.assignRoleToUser(userId, roleId),

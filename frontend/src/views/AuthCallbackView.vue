@@ -11,34 +11,35 @@ const route = useRoute()
 const authStore = useAuthStore()
 const { t } = useI18n()
 
-// decision Q9: the Google callback sends the tokens in the URL fragment
-// (/auth-callback#token=…&refreshToken=…, M12); the store loads the user
-// (M25: views reach the API only through stores, decision Q19)
+// decision Q9, #149: the Google callback sets the httpOnly refresh cookie and
+// redirects here; the session comes from that cookie, and the router guard
+// loads the user on the way to the dashboard (M25: through the store, Q19)
 onMounted(async () => {
-  // the tokens must not stay in the address bar or the browser history
-  const { token, refreshToken, challenge } = await takeTokensFromHash(route, router)
+  // no token may stay in the address bar or the browser history
+  const { challenge } = await takeTokensFromHash(route, router)
 
-  // M32: with 2FA on, the login page asks for the code first
+  // M32: with 2FA on, the login page asks for the code first; the challenge
+  // goes there in the store's memory (#149 CK3)
   if (challenge) {
-    sessionStorage.setItem('twoFactorChallenge', challenge)
-    router.push({ name: 'Login' })
+    authStore.keepTwoFactorChallenge(challenge)
+    // another user's session still in this browser ends first, or the
+    // login page would send this one to that user's dashboard (CK2 review)
+    if (authStore.isAuthenticated) {
+      await authStore.logout()
+    } else {
+      router.push({ name: 'Login' })
+    }
     return
   }
 
-  if (!token) {
-    console.error('Kein Token im Auth-Callback erhalten')
-    router.push({ name: 'Login', query: { error: 'google' } })
-    return
-  }
-
-  try {
-    await authStore.completeGoogleSignIn({ token, refreshToken })
-    router.push({ name: 'Dashboard' })
-  } catch (error) {
-    console.error('Fehler beim Verarbeiten des Auth-Callbacks:', error)
+  await authStore.restoreSession()
+  if (!authStore.isAuthenticated) {
+    console.error('Keine Sitzung nach der Google-Anmeldung')
     // #147 FE6: the login page says that the Google sign-in failed
     router.push({ name: 'Login', query: { error: 'google' } })
+    return
   }
+  router.push({ name: 'Dashboard' })
 })
 </script>
 

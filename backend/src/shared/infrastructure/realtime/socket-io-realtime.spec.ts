@@ -1,6 +1,7 @@
 import { JwtService } from "@nestjs/jwt";
 import { Socket } from "socket.io";
 import { PermissionsService } from "../../../contexts/identity-access/application";
+import type { RefreshTokenRepository } from "../../../contexts/identity-access/application/ports/refresh-token.repository";
 import { JwtRealtimeAuthenticator } from "../../../contexts/identity-access/infrastructure/jwt-realtime-authenticator";
 import { ChatRealtime } from "../../../contexts/communication/application/chat-realtime";
 import type { ChatRoomRepository } from "../../../contexts/communication/application/ports/chat-room.repository";
@@ -18,6 +19,10 @@ describe("SocketIoRealtime", () => {
   let chat: ChatRealtime;
   let permissions: { hasPermission: jest.Mock };
   let jwt: { verify: jest.Mock };
+  let refreshTokens: { isSessionActive: jest.Mock };
+  let disconnectSockets: jest.Mock;
+  // the token expires in 15 minutes
+  const EXP = Math.floor(Date.now() / 1000) + 15 * 60;
   let rooms: { findActiveRoomIds: jest.Mock };
   let socketsLeave: jest.Mock;
   let serverIn: jest.Mock;
@@ -26,24 +31,31 @@ describe("SocketIoRealtime", () => {
 
   beforeEach(() => {
     permissions = { hasPermission: jest.fn().mockResolvedValue(true) };
-    jwt = { verify: jest.fn().mockReturnValue({ sub: 4, username: "felix" }) };
+    jwt = {
+      verify: jest
+        .fn()
+        .mockReturnValue({ sub: 4, username: "felix", sid: "s-1", exp: EXP }),
+    };
+    refreshTokens = { isSessionActive: jest.fn().mockResolvedValue(true) };
     rooms = { findActiveRoomIds: jest.fn().mockResolvedValue([2]) };
     const registry = new RealtimeChannelRegistry();
     realtime = new SocketIoRealtime(
       new JwtRealtimeAuthenticator(
         jwt as unknown as JwtService,
         permissions as unknown as PermissionsService,
+        refreshTokens as unknown as RefreshTokenRepository,
       ),
       registry,
     );
     chat = new ChatRealtime(
       rooms as unknown as ChatRoomRepository,
       registry,
-      realtime as RealtimePublisher,
+      realtime,
     );
     chat.onModuleInit();
     socketsLeave = jest.fn();
-    serverIn = jest.fn(() => ({ socketsLeave }));
+    disconnectSockets = jest.fn();
+    serverIn = jest.fn(() => ({ socketsLeave, disconnectSockets }));
     emit = jest.fn();
     serverTo = jest.fn(() => ({ emit }));
     realtime.server = { to: serverTo, in: serverIn } as never;
@@ -56,6 +68,7 @@ describe("SocketIoRealtime", () => {
         id: "socket-1",
         handshake: { auth },
         data: {},
+        disconnected: false,
         join: jest.fn(),
         disconnect: jest.fn(),
       }) as unknown as Socket & { join: jest.Mock; disconnect: jest.Mock };
@@ -70,12 +83,53 @@ describe("SocketIoRealtime", () => {
         "view_dashboard",
       );
       expect(socket.join).toHaveBeenCalledWith("user_4");
+      expect(socket.join).toHaveBeenCalledWith("session_s-1");
       expect(socket.join).toHaveBeenCalledWith("chat_2");
+      expect(refreshTokens.isSessionActive).toHaveBeenCalledWith(4, "s-1");
       expect((socket.data as { user?: unknown }).user).toEqual({
         userId: 4,
         username: "felix",
+        sessionId: "s-1",
+        expiresAt: EXP * 1000,
       });
       expect(socket.disconnect).not.toHaveBeenCalled();
+      realtime.handleDisconnect(socket);
+    });
+
+    // #174 SR6 (Vuln 6): a token from before the fix, or of a session that ended
+    it("disconnects a token without a session or of an ended session", async () => {
+      jwt.verify.mockReturnValueOnce({ sub: 4, username: "felix", exp: EXP });
+      const withoutSession = connecting();
+      await realtime.handleConnection(withoutSession);
+      expect(withoutSession.disconnect).toHaveBeenCalled();
+      expect(withoutSession.join).not.toHaveBeenCalled();
+
+      refreshTokens.isSessionActive.mockResolvedValue(false);
+      const ended = connecting();
+      await realtime.handleConnection(ended);
+      expect(ended.disconnect).toHaveBeenCalled();
+      expect(ended.join).not.toHaveBeenCalled();
+    });
+
+    it("disconnects the socket when its token expires, and not after it closed", async () => {
+      jest.useFakeTimers({ now: (EXP - 60) * 1000 });
+      try {
+        const socket = connecting();
+        await realtime.handleConnection(socket);
+
+        jest.advanceTimersByTime(59_000);
+        expect(socket.disconnect).not.toHaveBeenCalled();
+        jest.advanceTimersByTime(1_000);
+        expect(socket.disconnect).toHaveBeenCalledWith(true);
+
+        const closed = connecting();
+        await realtime.handleConnection(closed);
+        realtime.handleDisconnect(closed);
+        jest.advanceTimersByTime(120_000);
+        expect(closed.disconnect).not.toHaveBeenCalled();
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
     it("disconnects a user without view_dashboard before joining anything", async () => {
@@ -118,6 +172,17 @@ describe("SocketIoRealtime", () => {
     realtime.server = undefined as never;
 
     expect(() => realtime.toUser(4, "task:locked", {})).not.toThrow();
+  });
+
+  // #174 SR6: identity-access ends the sockets of a user or of a session
+  it("disconnects the sockets of a user and of a session", () => {
+    realtime.disconnectUser(4);
+    realtime.disconnectSession("s-1");
+
+    expect(serverIn).toHaveBeenNthCalledWith(1, "user_4");
+    expect(serverIn).toHaveBeenNthCalledWith(2, "session_s-1");
+    expect(disconnectSockets).toHaveBeenCalledTimes(2);
+    expect(disconnectSockets).toHaveBeenCalledWith(true);
   });
 
   it("unsubscribes all sockets of a removed member from the room", () => {

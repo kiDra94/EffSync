@@ -14,8 +14,8 @@ class Handlers {
 }
 
 // the decorated methods as plain functions, the way Nest hands them to the guard
-const restricted = Reflect.get(Handlers.prototype, "restricted") as () => void;
-const open = Reflect.get(Handlers.prototype, "open") as () => void;
+const restricted = Reflect.get(Handlers.prototype, "restricted");
+const open = Reflect.get(Handlers.prototype, "open");
 
 describe("RolesGuard", () => {
   const hasAnyRole = jest.fn();

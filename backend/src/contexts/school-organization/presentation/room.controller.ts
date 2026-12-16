@@ -26,6 +26,7 @@ import {
   Permissions,
 } from "../../../shared/presentation/security";
 
+/** The routes of /api/rooms. */
 @ApiTags("rooms")
 @ApiBearerAuth()
 @ApiUnauthorizedResponse({ description: "Kein oder ungültiges Token" })

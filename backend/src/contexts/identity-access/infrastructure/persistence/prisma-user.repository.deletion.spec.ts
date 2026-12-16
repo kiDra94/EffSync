@@ -38,7 +38,10 @@ describe("PrismaUserRepository.anonymizeAndDelete", () => {
   });
 
   it("deletes the user row last", () => {
-    expect(tx.users.delete).toHaveBeenCalledWith({ where: { user_id: 5 } });
+    expect(tx.users.delete).toHaveBeenCalledWith({
+      where: { user_id: 5 },
+      omit: { password_hash: false, google_id: false },
+    });
     const deleteOrder = tx.users.delete.mock.invocationCallOrder[0];
     expect(tx.user_roles.deleteMany.mock.invocationCallOrder[0]).toBeLessThan(
       deleteOrder,

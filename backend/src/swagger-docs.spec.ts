@@ -1,7 +1,7 @@
 import { readdirSync, statSync } from "fs";
 import { join } from "path";
 import { GUARDS_METADATA } from "@nestjs/common/constants";
-import { DECORATORS } from "@nestjs/swagger/dist/constants";
+import { DECORATORS } from "@nestjs/swagger";
 import { API_TAGS } from "./app.setup";
 
 // T65 (NFA-10, GOALS.md M30): every controller is documented in Swagger with
@@ -51,8 +51,7 @@ describe("Swagger docs of the controllers", () => {
       expect(controller).toBeDefined();
 
       const tags = Reflect.getMetadata(DECORATORS.API_TAGS, controller!) as
-        | string[]
-        | undefined;
+        string[] | undefined;
       expect(tags?.length).toBeGreaterThan(0);
       // review M30: declared with a description in the Swagger setup
       expect(Object.keys(API_TAGS)).toEqual(expect.arrayContaining(tags!));

@@ -35,6 +35,14 @@ describe('SystemConfiguration', () => {
     return wrapper
   }
 
+  // #179 (finding 6): the role choice in the app's language
+  it("names the roles in the app's language", async () => {
+    const wrapper = await mountAndPick(2)
+    const options = wrapper.findAll('select[name="role"] option').map((o) => o.text())
+    expect(options).toContain('Schüler')
+    expect(options).not.toContain('Student')
+  })
+
   it("shows every permission, marked where the role has it, with the permission's flags", async () => {
     const wrapper = await mountAndPick(2)
 

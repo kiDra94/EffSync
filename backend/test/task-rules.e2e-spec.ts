@@ -86,8 +86,10 @@ describe("Task rules (e2e)", () => {
     );
 
     expect(
+      // the newest: other suites may have added user 5 to their tasks (#174)
       await prisma.notifications.findFirst({
         where: { user_id: 5, type: "task_member_added" },
+        orderBy: { notification_id: "desc" },
       }),
     ).toMatchObject({
       text: 'Du wurdest zur Aufgabe "Mathe Test" hinzugefügt.',

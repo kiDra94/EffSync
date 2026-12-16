@@ -23,6 +23,8 @@ function createPrismaMock() {
       deleteMany: jest.fn(),
     },
     chat_messages: { deleteMany: jest.fn() },
+    // #160: the unread counts (no unread messages)
+    $queryRaw: jest.fn().mockResolvedValue([]),
     $transaction: jest.fn(),
   };
   prisma.$transaction.mockImplementation(
@@ -46,6 +48,7 @@ describe("ChatRoomsService (characterization, M2)", () => {
       {} as never,
       {} as never,
       {} as never,
+      {} as never,
     );
   });
 
@@ -53,7 +56,7 @@ describe("ChatRoomsService (characterization, M2)", () => {
   // ignored; the server builds it for POST /chat-rooms/direct
   it("creates a room with the creator as first member and ignores a client-supplied DM hash", async () => {
     await service.createRoom(
-      { name: "DM", is_private: true, direct_chat_hash: "abc" } as never,
+      { name: "DM", is_private: true, direct_chat_hash: "abc" },
       5,
     );
 
@@ -69,7 +72,7 @@ describe("ChatRoomsService (characterization, M2)", () => {
   });
 
   it("defaults is_private to false", async () => {
-    await service.createRoom({ name: "Gruppe" } as never, 5);
+    await service.createRoom({ name: "Gruppe" }, 5);
     expect(prisma.chat_rooms.create).toHaveBeenCalledWith({
       data: expect.objectContaining({ is_private: false }) as unknown,
     });
@@ -234,6 +237,22 @@ describe("ChatRoomsService (characterization, M2)", () => {
       });
       expect(prisma.chat_rooms.findUnique).toHaveBeenCalledWith({
         where: { room_id: 1 },
+      });
+    });
+
+    // #174 SR2: a rename never writes the room's links, whatever comes in
+    it("writes only the name, even when handed the links", async () => {
+      await service.updateRoom(1, {
+        name: "Neu",
+        task_id: 9,
+        class_id: 1,
+        is_private: false,
+        direct_chat_hash: "direct_2_5",
+      } as { name: string });
+
+      expect(prisma.chat_rooms.update).toHaveBeenCalledWith({
+        where: { room_id: 1 },
+        data: { name: "Neu" },
       });
     });
   });

@@ -1,10 +1,10 @@
-import { ValidationPipe } from "@nestjs/common";
+import { INestApplication, ValidationPipe } from "@nestjs/common";
 import { NestExpressApplication } from "@nestjs/platform-express";
-import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
-import * as fs from "fs";
+import { DocumentBuilder, OpenAPIObject, SwaggerModule } from "@nestjs/swagger";
+import cookieParser from "cookie-parser";
 import helmet from "helmet";
-import { join } from "path";
 import { httpsOnly } from "./shared/presentation/https-only";
+import { trustProxyHops } from "./shared/presentation/trust-proxy";
 
 /**
  * HTTP configuration shared by main.ts and the E2E test app, so the tests
@@ -13,12 +13,16 @@ import { httpsOnly } from "./shared/presentation/https-only";
  */
 export function configureApp(app: NestExpressApplication) {
   // M30 (T62, decision Q4): production runs behind a TLS-terminating reverse
-  // proxy (README); plain HTTP is redirected there, HSTS (Helmet) stays
+  // proxy (README); plain HTTP is redirected there, HSTS (Helmet) stays.
+  // TRUST_PROXY (#173): 2 in the Docker setup, outer proxy plus nginx
   if (process.env.NODE_ENV === "production") {
-    app.set("trust proxy", 1);
+    app.set("trust proxy", trustProxyHops(process.env.TRUST_PROXY));
     app.use(httpsOnly(process.env.PUBLIC_URL ?? ""));
   }
   app.use(helmet());
+  // cookies are read only by /auth/refresh and /auth/logout (#149, the refresh
+  // token) and by the Google callback (#152, the OAuth state)
+  app.use(cookieParser());
 
   app.enableCors({
     // a list, so the header is only sent for a matching origin (T13): with a
@@ -39,16 +43,17 @@ export function configureApp(app: NestExpressApplication) {
     }),
   );
 
-  const uploadDir = process.env.UPLOAD_DIR || "./uploads";
-  if (!fs.existsSync(uploadDir)) {
-    fs.mkdirSync(uploadDir, { recursive: true });
-    console.log(`📁 Ordner ${uploadDir} wurde automatisch erstellt.`);
-  }
-  app.useStaticAssets(join(process.cwd(), uploadDir), {
-    prefix: "/api/uploads/",
-  });
+  // #174 SR11 (L5): UPLOAD_DIR is no longer served as static files: they
+  // went out without a login, also after access was withdrawn. Documents
+  // stored as files are read only through GET /documents/:id/download.
 
-  setupSwagger(app);
+  // #174 SR12 (L11): a map of the API only outside production, or on purpose
+  if (swaggerEnabled(process.env)) setupSwagger(app);
+}
+
+/** Swagger UI outside production, or with ENABLE_SWAGGER=true (#174 SR12). */
+function swaggerEnabled(env: NodeJS.ProcessEnv): boolean {
+  return env.NODE_ENV !== "production" || env.ENABLE_SWAGGER === "true";
 }
 
 /** Every controller's @ApiTags, in the order Swagger UI shows them (M30). */
@@ -71,9 +76,19 @@ export const API_TAGS: Record<string, string> = {
   schedules: "Schedules",
   "lesson-slots": "Lesson Slots",
   metrics: "Dashboard Metrics",
+  health: "Health Check",
 };
 
 function setupSwagger(app: NestExpressApplication) {
+  SwaggerModule.setup("api", app, openApiDocument(app));
+}
+
+/**
+ * The OpenAPI document of every route, for Swagger UI and for the operations
+ * manual's API reference (#180, `npm run openapi:export`). Call it after
+ * `setGlobalPrefix("api")`, so the paths carry the prefix.
+ */
+export function openApiDocument(app: INestApplication): OpenAPIObject {
   const config = new DocumentBuilder()
     .setTitle("EffSync API")
     .setDescription("School Management & Task System - AP 4.6")
@@ -83,11 +98,22 @@ function setupSwagger(app: NestExpressApplication) {
         type: "http",
         scheme: "bearer",
         bearerFormat: "JWT",
-        // CSRF by design (T13, decision Q3)
+        // CSRF (T13): decision Q3, and C2 of #149 for the refresh cookie
         description:
-          "Send the JWT in the Authorization header. The API sets no auth cookies, so cross-site requests can't carry credentials (CSRF protection by design), and CORS only allows FRONTEND_URL.",
+          "Send the access token in the Authorization header; every route except /auth/refresh and /auth/logout authenticates only this way, so a cross-site request can't carry credentials. CORS only allows FRONTEND_URL.",
       },
       "bearer",
+    )
+    // #149: the refresh token lives only in this httpOnly cookie
+    .addCookieAuth(
+      "effsync_rt",
+      {
+        type: "apiKey",
+        in: "cookie",
+        description:
+          "The httpOnly refresh cookie (SameSite=Strict, Path=/api/auth) that login, 2FA, the password change and the Google sign-in set. Only /auth/refresh and /auth/logout read it, and only from FRONTEND_URL (Origin check, 403 otherwise). The browser keeps it from scripts, so these two routes can't be tried from Swagger UI; the frontend calls them.",
+      },
+      "refresh-cookie",
     )
     .build();
   // listed here, so Swagger UI shows the groups in this order with a text
@@ -96,6 +122,5 @@ function setupSwagger(app: NestExpressApplication) {
     description,
   }));
 
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup("api", app, document);
+  return SwaggerModule.createDocument(app, config);
 }

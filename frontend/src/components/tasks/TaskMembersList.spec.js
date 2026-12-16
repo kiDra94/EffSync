@@ -10,6 +10,9 @@ import { taskMembersApi } from '@/api/taskMembers';
 import { usersApi } from '@/api/usersService';
 
 // Mock APIs
+// #149: the signed-in user comes from the auth store, not from storage
+const authState = vi.hoisted(() => ({ userId: null }));
+vi.mock('@/stores/authStore', () => ({ useAuthStore: () => authState }));
 vi.mock('@/api/taskMembers');
 vi.mock('@/api/usersService');
 
@@ -52,6 +55,7 @@ describe('TaskMembersList.vue', () => {
       user_id: 1,
       firstname: 'Admin',
       lastname: 'User',
+      username: 'admin',
       email: 'admin@example.com'
     },
     {
@@ -70,6 +74,7 @@ describe('TaskMembersList.vue', () => {
       user_id: 4,
       firstname: 'Bob',
       lastname: 'Johnson',
+      username: 'bjohnson',
       email: 'bob@example.com'
     }
   ];
@@ -211,11 +216,11 @@ describe('TaskMembersList.vue', () => {
 
     // second review of M38: the controls only where the backend allows them
     it('offers no editor on the own card (nobody changes their own flags)', async () => {
-      localStorage.setItem('userId', '3');
+      authState.userId = 3;
       const wrapper = await mountList({ has_read: true, has_write: true, has_execute: true });
 
       expect(card(wrapper, 'Jane').find('.flag-editor').exists()).toBe(false);
-      localStorage.removeItem('userId');
+      authState.userId = null;
     });
 
     it('offers no remove for a member with EXECUTE to someone without it', async () => {
@@ -539,5 +544,28 @@ describe('TaskMembersList.vue', () => {
     expect(wrapper.vm.getInitials('Jane', 'Smith')).toBe('JS');
     // FE3 review: one shared rule (utils/initials); no made-up letter for a missing name
     expect(wrapper.vm.getInitials('', 'Doe')).toBe('D');
+  });
+
+  // #164 G16: the selection list carries no e-mail; the label shows the username
+  it('labels the people to add by username', async () => {
+    const wrapper = mount(TaskMembersList, {
+      props: { taskId: mockTask.task_id, creatorId: mockTask.created_by, assignedToId: null },
+    });
+    await new Promise(resolve => setTimeout(resolve, 100));
+
+    const bob = wrapper.findAll('.member-select option').find((o) => o.text().startsWith('Bob'));
+    expect(bob.text()).toBe('Bob Johnson (@bjohnson)');
+  });
+
+  // #164 G16: no fallback to GET /users, which needs manage_users
+  it('does not fall back to the full user list when the selection list fails', async () => {
+    usersApi.getAllForSelection.mockRejectedValue(new Error('500'));
+    const wrapper = mount(TaskMembersList, {
+      props: { taskId: mockTask.task_id, creatorId: mockTask.created_by, assignedToId: null },
+    });
+    await new Promise(resolve => setTimeout(resolve, 100));
+
+    expect(usersApi.getAll).not.toHaveBeenCalled();
+    expect(wrapper.findAll('.member-select option')).toHaveLength(0);
   });
 });

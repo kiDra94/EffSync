@@ -8,6 +8,10 @@ import type {
 /** Chat messages (port); the queries ChatMessagesService made before M20. */
 export abstract class ChatMessageRepository {
   abstract roomExists(roomId: number): Promise<boolean>;
+  /**
+   * How many current memberships the user has in the room: 0 means not a
+   * member.
+   */
   abstract countActiveMemberships(
     roomId: number,
     userId: number,

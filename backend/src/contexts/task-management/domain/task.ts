@@ -55,6 +55,7 @@ export function normalizeTags(names: string[]): string[] {
 /** How long a lock holds (overdue and manual locks). */
 export const LOCK_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
 
+/** Whether a task would become its own parent. */
 export function isOwnParent(taskId: number, parentTaskId: number): boolean {
   return taskId === parentTaskId;
 }
@@ -96,18 +97,47 @@ export async function findRootId(
   return current?.task_id ?? taskId;
 }
 
+/** Fields an update ignores: the creator and the lock have use cases of their own. */
+const IGNORED_ON_UPDATE = new Set([
+  "created_by",
+  "is_locked",
+  "locked_reason",
+  "locked_until",
+]);
+
+const sameValue = (sent: unknown, stored: unknown): boolean => {
+  if (sent === null || stored === null || stored === undefined) {
+    return (sent ?? null) === (stored ?? null);
+  }
+  if (stored instanceof Date) {
+    const time = new Date(sent as string | Date).getTime();
+    return time === stored.getTime();
+  }
+  return typeof sent !== "object" && sent === stored;
+};
+
+/**
+ * The fields an update really changes (#174 SR5): the task form sends the
+ * whole task, so a field sent with the value it has is no change. Tags and
+ * rules count as changed whenever they are sent.
+ */
+export function changedTaskFields(
+  stored: Record<string, unknown>,
+  input: Record<string, unknown>,
+): string[] {
+  return Object.entries(input)
+    .filter(([, value]) => value !== undefined)
+    .filter(([field]) => !IGNORED_ON_UPDATE.has(field))
+    .filter(([field, value]) => !sameValue(value, stored[field]))
+    .map(([field]) => field);
+}
+
 /** A locked task can only be changed by its creator. */
 export function mayChangeLockedTask(
   task: TaskState,
   userId: number | undefined,
 ): boolean {
   return !(task.is_locked && userId && task.created_by !== userId);
-}
-
-/** The creator may edit their task while it isn't locked. */
-export function mayEdit(task: TaskState, userId: number): boolean {
-  if (task.is_locked) return false;
-  return task.created_by === userId;
 }
 
 /** Only the creator locks or unlocks a task by hand. */

@@ -25,7 +25,7 @@ describe("TaskDeadlinesService", () => {
     service = new TaskDeadlinesService(
       tasks as unknown as TaskRepository,
       locking as unknown as TaskLockingService,
-      mailer as unknown as DeadlineMailer,
+      mailer,
       notifier as unknown as Notifier,
     );
   });

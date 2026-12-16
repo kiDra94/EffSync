@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue';
+import { ROLE_KEYS } from '@/utils/roles';
 import { useI18n } from 'vue-i18n';
 import { UserRound, Settings, ShieldCheck, LogOut } from '@lucide/vue';
 import { useAuthStore } from '@/stores/authStore';
@@ -8,7 +9,8 @@ import UiAvatar from '@/components/ui/UiAvatar.vue';
 import LanguageSwitch from '@/components/settings/LanguageSwitch.vue';
 
 // #147 FE5: the account menu: profile, settings, the user's own rights
-// ("Meine Rechte", W3), the language (decision L2) and logout
+// ("Meine Rechte", W3), the language (decision L2) and logout; the help
+// is in the top bar (#50)
 const { t } = useI18n();
 const authStore = useAuthStore();
 const { open, root, trigger, toggle, hide, onKeydown } = usePopover();
@@ -18,7 +20,6 @@ const name = computed(() => [details.value.firstname, details.value.lastname].fi
   || details.value.username || '?');
 const handle = computed(() => (details.value.username ? `@${details.value.username}` : ''));
 // written out, so check:i18n sees every key in use
-const ROLE_KEYS = { student: 'role.student', teacher: 'role.teacher', admin: 'role.admin', superuser: 'role.superuser' };
 const roleKey = computed(() => ROLE_KEYS[authStore.userRole] ?? null);
 
 const links = computed(() => [

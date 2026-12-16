@@ -36,7 +36,9 @@ const canSave = computed(() => !saving.value && !done.value && selectedId.value 
 
 onMounted(async () => {
   try {
-    documents.value = submissionsOf(documentList(await documentStore.fetchDocuments()), props.task.task_id);
+    // #153 FG2 (G5): the server filters by the task; submissionsOf stays as the check
+    const answer = await documentStore.fetchDocuments({ taskId: props.task.task_id });
+    documents.value = submissionsOf(documentList(answer), props.task.task_id);
     selectedId.value = documents.value[0]?.document_id ?? null;
   } catch {
     message.value = { tone: 'alert', text: t('gradeModal.loadError') };

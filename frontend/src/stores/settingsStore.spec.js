@@ -15,6 +15,11 @@ vi.mock('@/api/emailPreferences', () => ({ emailPreferencesService }))
 import { i18n, setLocale } from '@/i18n'
 import { useSettingsStore } from './settingsStore'
 
+// #149 (decision C5): the language before login lives in this readable cookie
+const languageCookie = () => document.cookie.split('; ').find((c) => c.startsWith('effsync_lang='))?.split('=')[1] ?? null
+const setLanguageCookie = (value) => { document.cookie = `effsync_lang=${value}; Path=/` }
+const clearLanguageCookie = () => { document.cookie = 'effsync_lang=; Path=/; Max-Age=0' }
+
 // T67, T68, decision Q8f (M25): the theme is stored per user on the server
 describe('settingsStore', () => {
   let systemDark
@@ -26,6 +31,7 @@ describe('settingsStore', () => {
     delete document.documentElement.dataset.theme
     delete document.documentElement.dataset.bsTheme
     localStorage.clear()
+    clearLanguageCookie()
     systemDark = false
     listeners.length = 0
     window.matchMedia = vi.fn(() => ({
@@ -77,7 +83,7 @@ describe('settingsStore', () => {
     expect(document.documentElement.dataset.theme).toBe('dark')
   })
 
-  it('saves a new theme on the server, never in localStorage', async () => {
+  it('saves a new theme on the server, never in the browser', async () => {
     const store = useSettingsStore()
 
     await store.setTheme('light')
@@ -170,29 +176,16 @@ describe('settingsStore', () => {
     expect(store.theme).toBe('system')
   })
 
-  it("moves this browser's old theme to the server once and forgets it", async () => {
-    localStorage.setItem('theme', 'dark')
-    localStorage.setItem('darkMode', 'dark')
+  // #149: the theme from before M25 in this browser is no longer read
+  it('takes the theme from the server only, never from the browser', async () => {
     settingsApi.getSettings.mockResolvedValue({ data: { theme: 'light' } })
     const store = useSettingsStore()
 
     await store.load()
 
-    expect(store.theme).toBe('dark')
-    expect(settingsApi.updateSettings).toHaveBeenCalledWith({ theme: 'dark' })
-    expect(localStorage.getItem('theme')).toBeNull()
-    expect(localStorage.getItem('darkMode')).toBeNull()
-  })
-
-  it('keeps a theme already on the server over an old browser one', async () => {
-    localStorage.setItem('darkMode', 'system')
-    const store = useSettingsStore()
-
-    await store.load() // the server says dark
-
-    expect(store.theme).toBe('dark')
+    expect(store.theme).toBe('light')
     expect(settingsApi.updateSettings).not.toHaveBeenCalled()
-    expect(localStorage.getItem('darkMode')).toBeNull()
+    expect(localStorage.length).toBe(0)
   })
 
   it('forgets the theme at logout, so the next user starts light', async () => {
@@ -255,7 +248,7 @@ describe('settingsStore', () => {
     })
 
     it("lets the server's language win over this browser's", async () => {
-      localStorage.setItem('language', 'en')
+      setLanguageCookie('en')
       settingsApi.getSettings.mockResolvedValue({ data: { theme: 'light', language: 'de' } })
       const store = useSettingsStore()
 
@@ -264,11 +257,11 @@ describe('settingsStore', () => {
       await store.load()
 
       expect(i18n.global.locale.value).toBe('de')
-      expect(localStorage.getItem('language')).toBe('de')
+      expect(languageCookie()).toBe('de')
     })
 
     it("uses this browser's last choice before login, and saves nothing on the server then", async () => {
-      localStorage.setItem('language', 'en')
+      setLanguageCookie('en')
       const store = useSettingsStore()
 
       store.initLanguage()
@@ -277,7 +270,28 @@ describe('settingsStore', () => {
       await store.setLanguage('de', { save: false })
       expect(i18n.global.locale.value).toBe('de')
       expect(settingsApi.updateSettings).not.toHaveBeenCalled()
-      expect(localStorage.getItem('language')).toBe('de')
+      expect(languageCookie()).toBe('de')
+      expect(localStorage.length).toBe(0)
+    })
+
+    // #149 (decision C5): a readable cookie, not localStorage
+    it('keeps the choice in the cookie effsync_lang', async () => {
+      const store = useSettingsStore()
+      store.initLanguage()
+
+      await store.setLanguage('en', { save: false })
+
+      expect(languageCookie()).toBe('en')
+      expect(localStorage.length).toBe(0)
+    })
+
+    it('ignores a cookie with a language the app does not have', () => {
+      setLanguageCookie('fr')
+      const store = useSettingsStore()
+
+      store.initLanguage()
+
+      expect(store.language).toBe('de')
     })
 
     it('goes back to the saved language and says so in its own message when saving fails', async () => {
@@ -293,7 +307,7 @@ describe('settingsStore', () => {
     })
 
     it('keeps the language picked before the first login and stores it for the user', async () => {
-      localStorage.setItem('language', 'en')
+      setLanguageCookie('en')
       settingsApi.getSettings.mockResolvedValue({ data: { theme: 'light', language: null } })
       const store = useSettingsStore()
 

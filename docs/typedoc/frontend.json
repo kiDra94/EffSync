@@ -1,0 +1,13 @@
+{
+  "extends": ["./common.json"],
+  "name": "Frontend",
+  "tsconfig": "./tsconfig.frontend.json",
+  "entryPoints": [
+    "../../frontend/src/api",
+    "../../frontend/src/stores",
+    "../../frontend/src/composables",
+    "../../frontend/src/utils"
+  ],
+  "readme": "./frontend.md",
+  "out": "../src/en/operations/reference/code/frontend"
+}

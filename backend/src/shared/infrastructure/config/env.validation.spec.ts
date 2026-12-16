@@ -73,4 +73,16 @@ describe("validateEnv", () => {
       ).toThrow("PUBLIC_URL");
     });
   });
+
+  // #179 (finding 1): the sign-in limit per IP address, a whole number
+  it("accepts AUTH_THROTTLE_LIMIT as a positive whole number and refuses anything else", () => {
+    expect(validateEnv({ ...valid, AUTH_THROTTLE_LIMIT: "40" })).toMatchObject({
+      AUTH_THROTTLE_LIMIT: "40",
+    });
+    for (const value of ["0", "-3", "zwanzig", "2.5"]) {
+      expect(() =>
+        validateEnv({ ...valid, AUTH_THROTTLE_LIMIT: value }),
+      ).toThrow("AUTH_THROTTLE_LIMIT must be a whole number of at least 1");
+    }
+  });
 });

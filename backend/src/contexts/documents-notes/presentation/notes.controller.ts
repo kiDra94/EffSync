@@ -2,6 +2,7 @@ import {
   ApiBearerAuth,
   ApiForbiddenResponse,
   ApiOperation,
+  ApiQuery,
   ApiTags,
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
@@ -29,6 +30,7 @@ import { NotesService } from "../application/notes.service";
 import { CreateNoteDto } from "./dto/create-note.dto";
 import { UpdateNoteDto } from "./dto/update-note.dto";
 
+/** The routes of /api/notes: the requester's own notes. */
 @ApiTags("notes")
 @ApiBearerAuth()
 @ApiUnauthorizedResponse({ description: "Kein oder ungültiges Token" })
@@ -54,6 +56,12 @@ export class NotesController {
   }
 
   @ApiOperation({ summary: "List the notes" })
+  @ApiQuery({
+    name: "subject_id",
+    required: false,
+    type: Number,
+    description: "Only the notes of this subject",
+  })
   @Get()
   @Permissions("view_dashboard")
   findAll(
